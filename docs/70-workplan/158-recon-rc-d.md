@@ -61,4 +61,3 @@
 - 窄屏偏好截图：`/private/tmp/yucer-recon-rcd-dark-large-390.png`、`/private/tmp/yucer-recon-rcd-drawer-dark-large-390.png`。
 - 本地分支`feat/recon-rc-a`，工作树`/private/tmp/yucer-launcher-metrics`；4060预览保留。原用户／生产标签页未修改。
 - 无新配置、依赖或能力键；未创建PR、触发远程CI、合并、标签、生产迁移或部署，生产仍为v0.1.151／a5722366。RC-E不在本次批准范围。
-
