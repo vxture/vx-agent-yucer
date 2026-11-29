@@ -114,6 +114,9 @@ export const en: Dictionary = {
     countMetrics: "objectives", countsSeparate: "Confirm special targets individually; do not combine their counts across strategies.", savedNotCommitted: "Draft is not a formal commitment", publishedCommitment: "Formal commitment", evidenceCount: "Evidence items", evidenceCountHelp: "Special results currently count valid evidence entries, not distinct registered customers or partners. An object may support multiple strategies; do not add these figures across strategies.", axisHelp: "Time and region allocate the same annual target"
   },
   SIGNAL_WORKSPACE_TEXT: {
+  manualPromote: "Confirm and create lead",
+  manualPromotionHint: "Confirm this evidence is valid and worth following up. Original evidence is retained; no automatic score is generated.",
+
   "pending": "Awaiting review",
   "all": "All signals",
   "processed": "Processed",
@@ -1127,6 +1130,11 @@ export const en: Dictionary = {
       "Create an account or select an existing one for strategic management. Strategic and key accounts appear here.",
   },
   ROUTING_TEXT: {
+    singleLead: "This lead",
+    queue: "Open queue",
+    applyOwner: "Assign",
+    analysing: "Analysing",
+
     title: "Lead routing",
     why: "Territory first, then load: territory decides who may take it, load decides which of them should.",
     none: "No leads awaiting assignment",
@@ -3867,6 +3875,10 @@ export const en: Dictionary = {
     }
   },
   SIGNAL_ACTION_ERROR: {
+  conversion_transaction_unavailable: "Cannot commit safely right now. Please retry later.",
+  requirement_required: "Enter the customer requirement.",
+  member_unavailable: "This member cannot be assigned. Choose another member.",
+
   signal_input_invalid: "Check required fields, lengths, dates, amount and source URL.",
   signal_changed: "The signal changed or was processed. Refresh and retry.",
   signal_feed_disabled: "No external source is connected. You can record signals manually.",
@@ -5292,6 +5304,11 @@ export const en: Dictionary = {
     other: "Other",
   } as Record<string, string>,
   FUNNEL_TEXT: {
+  unit: {"signal": "signals", "lead": "leads", "opportunity": "opportunities", "project": "projects", "revenue": "instalments"},
+  inventoryNote: "Stages are counted independently; totals are not added across stages.",
+  unavailable: "Stage data unavailable",
+  reasonsUnavailable: "Exit reasons unavailable",
+
     title: "The whole funnel",
     why: "Every number counts rows the modules already show. \"No reason recorded\" has two causes: deals, projects and cash have no surface that asks yet, and rows that ended before signals and leads got one never recorded it.",
     moduleWhy: "Signal to lead to deal to project to cash. The one page about the whole chain - every other module is about one link in it.",
@@ -5319,6 +5336,12 @@ export const en: Dictionary = {
   },
 
   LEAD_TEXT: {
+  sourceUnavailable: "Source campaign unavailable",
+
+    viewOpportunity: "View opportunity",
+    campaignSource: "Source campaign",
+    confirmSource: "Confirm this lead came from this campaign. The source is fixed after saving.",
+
   editDetails: "Edit information",
   editDetailsHint: "Correct company and contact names without changing the source or conversion history.",
     title: "Leads",
@@ -6009,6 +6032,15 @@ export const en: Dictionary = {
   // --- /campaign ----------------------------------------------------------
 
   CAMPAIGN_TEXT: {
+  returnBasis: "Attributed won revenue / campaign budget; not profit ROI.",
+  wonRevenue: "Attributed won revenue",
+  returnUnknown: "No ratio without a budget or with mixed currencies.",
+
+  registerLead: "Register lead",
+  executionUnavailable: "Execution data unavailable",
+  executionUpgrade: "Execution management requires Business",
+  executionDenied: "Execution access required",
+
     newCampaign: "New campaign",
     newExecution: "Add execution",
     editCampaign: "Edit campaign",
@@ -6032,7 +6064,7 @@ export const en: Dictionary = {
     formCreate: "Create campaign",
     formSave: "Save changes",
     tagCount: (n: number) => `${n} campaigns`,
-    tagSpend: (budget: string, won: string) => `${budget} spent, ${won} won`,
+    tagSpend: (budget: string, won: string) => `Budget ${budget} / attributed won revenue ${won}`,
     executionsTitle: "Campaign executions",
     executionsWhy:
       'What a campaign is actually made of. The "N/M done" column above counts these - and a campaign cannot be marked complete while any is outstanding.',

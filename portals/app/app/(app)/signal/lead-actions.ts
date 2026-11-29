@@ -48,6 +48,7 @@ export interface LeadActionResult {
   ok: boolean;
   error?: string;
   /** Set after a successful conversion, so the UI can point at the new deal. */
+  opportunityId?: string;
   opportunityNo?: string;
   attributionSource?: string;
 }
@@ -235,23 +236,26 @@ export async function convertLeadNow(
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
-  const result = await convertLeadToOpportunity(
-    {
-      workspaceId: session.workspaceId,
-      sub: session.user.sub,
-      holder: session.authz,
-      entitlement: session.entitlement,
-      signalStore: session.stores.signal(),
-      pipelineStore: session.stores.pipeline(),
-      catalogStore: getCatalogStore(),
-    },
-    { leadId, requirement },
-  );
-  if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
-  revalidatePath("/lead");
-  return {
-    ok: true,
-    opportunityNo: result.value.opportunity.opportunityNo,
-    attributionSource: result.value.attribution.source,
-  };
+  try {
+    const result = await convertLeadToOpportunity(
+      {
+        workspaceId: session.workspaceId,
+        sub: session.user.sub,
+        holder: session.authz,
+        entitlement: session.entitlement,
+        signalStore: session.stores.signal(),
+        pipelineStore: session.stores.pipeline(),
+        catalogStore: getCatalogStore(),
+      },
+      { leadId, requirement },
+    );
+    if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
+    for (const path of ["/lead", "/pipeline", "/campaign", "/funnel", "/domain/recon"]) revalidatePath(path);
+    return {
+      ok: true,
+      opportunityId: result.value.opportunity.id,
+      opportunityNo: result.value.opportunity.opportunityNo,
+      attributionSource: result.value.attribution.source,
+    };
+  } catch { return { ok: false, error: "save_failed" }; }
 }

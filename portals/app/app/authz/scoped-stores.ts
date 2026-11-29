@@ -45,6 +45,11 @@ export function scopeSignalStore(store: SignalStore, scope: DataScope): SignalSt
 }
 
 class ScopedPipelineStore implements PipelineStore {
+  conversionTransaction<T>(work: () => Promise<T>): Promise<T> {
+    if (!this.inner.conversionTransaction) throw new Error("conversion_transaction_unavailable");
+    return this.inner.conversionTransaction(work);
+  }
+
   constructor(
     private readonly inner: PipelineStore,
     private readonly scope: DataScope,
@@ -373,6 +378,11 @@ class ScopedAccountStore implements AccountStore {
 }
 
 class ScopedSignalStore implements SignalStore {
+  conversionTransaction<T>(workspaceId: string, leadId: string, work: () => Promise<T>): Promise<T> {
+    if (!this.inner.conversionTransaction) throw new Error("conversion_transaction_unavailable");
+    return this.inner.conversionTransaction(workspaceId, leadId, work);
+  }
+
   constructor(
     private readonly inner: SignalStore,
     private readonly scope: DataScope,
@@ -381,7 +391,9 @@ class ScopedSignalStore implements SignalStore {
   async listLeads(
     ...args: Parameters<SignalStore["listLeads"]>
   ): ReturnType<SignalStore["listLeads"]> {
-    return visibleRows(this.scope, await this.inner.listLeads(...args));
+    const [workspaceId, filter] = args;
+    const rows = visibleRows(this.scope, await this.inner.listLeads(workspaceId, filter?.limit ? { ...filter, limit: undefined } : filter));
+    return filter?.limit ? rows.slice(0, filter.limit) : rows;
   }
 
   async getLead(...args: Parameters<SignalStore["getLead"]>): ReturnType<SignalStore["getLead"]> {

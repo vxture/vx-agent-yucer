@@ -192,8 +192,8 @@ test("campaign return is measured against WON revenue, not pipeline", async () =
 
   assert.equal(r.attributedCount, 3);
   assert.equal(r.wonCount, 1);
-  assert.equal(r.attributedAmount.amount, 1_600_000, "everything attributed");
-  assert.equal(r.wonAmount.amount, 600_000, "only the won subset");
+  assert.equal(r.attributedAmount?.amount, 1_600_000, "everything attributed");
+  assert.equal(r.wonAmount?.amount, 600_000, "only the won subset");
   assert.equal(r.returnOnBudget, 3, "600k won against 200k budget");
 });
 
@@ -205,7 +205,7 @@ test("no budget yields a null return rather than a divide by zero", async () => 
   });
   const r = unwrap(await campaignReturn(ctx("marketing_manager", "business", store), "camp_1"));
   assert.equal(r.returnOnBudget, null);
-  assert.equal(r.wonAmount.amount, 500_000);
+  assert.equal(r.wonAmount?.amount, 500_000);
 });
 
 test("a campaign that produced nothing reports zeroes, not an error", async () => {
@@ -213,7 +213,7 @@ test("a campaign that produced nothing reports zeroes, not an error", async () =
   store.seed({ campaigns: [campaign()] });
   const r = unwrap(await campaignReturn(ctx("marketing_manager", "business", store), "camp_1"));
   assert.equal(r.attributedCount, 0);
-  assert.equal(r.wonAmount.amount, 0);
+  assert.equal(r.wonAmount?.amount, 0);
   assert.equal(r.returnOnBudget, 0);
 });
 
@@ -834,4 +834,18 @@ test("approval locks direct relation writes and a concurrent draft save is refus
   assert.equal(await store.updatePlan(WS,draft!.id,{solutionIds:[]}),false);
   assert.equal(await store.updatePlan(WS,draft!.id,{period:"2027"}),false);
   assert.equal((await transitionPlan(c,"plan_1","draft")).ok,false);
+});
+
+
+test("campaign revenue stays separate by currency without losing execution progress", async () => {
+  const store = new InMemoryStrategyStore();
+  store.seed({ campaigns: [campaign()], executions: [exec("done")], attributed: { [`${WS}|camp_1`]: [
+    { id: "o1", status: "won", amount: money(100, "CNY") },
+    { id: "o2", status: "won", amount: money(20, "USD") },
+  ] } });
+  const r = unwrap(await campaignReturn(ctx("marketing_manager", "business", store), "camp_1"));
+  assert.equal(r.progress.done, 1);
+  assert.equal(r.wonAmount, null);
+  assert.equal(r.returnOnBudget, null);
+  assert.deepEqual(r.wonAmounts, [money(100, "CNY"), money(20, "USD")]);
 });

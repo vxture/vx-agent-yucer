@@ -1,10 +1,12 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { can } from "../../../authz/decide";
+import { listCampaigns } from "../../../domains/strategy/service";
+import { getStrategyStore } from "../../../domains/shared/registry";
 import { listAccounts } from "../../../domains/account/service";
 import { LeadForm } from "../../components/lead-form";
 import { saveLead } from "../assign-actions";
@@ -18,7 +20,7 @@ import { saveLead } from "../assign-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewLeadPage() {
+export default async function NewLeadPage({ searchParams }: { readonly searchParams: Promise<{ campaign?: string }> }) {
   const { DOMAIN_LABEL, LEAD_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -29,6 +31,15 @@ export default async function NewLeadPage() {
     redirect("/lead");
   }
 
+  const { campaign: campaignId } = await searchParams;
+  let campaign: { id: string; name: string } | undefined;
+  if (campaignId) {
+    const result = await listCampaigns({ workspaceId: session.workspaceId, sub: session.user.sub,
+      holder: session.authz, entitlement: session.entitlement, store: getStrategyStore() });
+    const found = result.ok ? result.value.find(c => c.id === campaignId && c.status !== "draft" && c.status !== "cancelled") : null;
+    if (!found) return <EmptyState title={LEAD_TEXT.sourceUnavailable} />;
+    campaign = { id: found.id, name: found.name };
+  }
   const accounts = await listAccounts({
     workspaceId: session.workspaceId,
     sub: session.user.sub,
@@ -45,6 +56,7 @@ export default async function NewLeadPage() {
       />
       <ViewHeader title={LEAD_TEXT.addLead} help={LEAD_TEXT.addLeadWhy} />
       <LeadForm
+        campaign={campaign}
         accounts={(accounts.ok ? accounts.value : []).map((a) => ({ id: a.id, name: a.name }))}
         onSave={saveLead}
       />

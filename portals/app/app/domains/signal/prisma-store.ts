@@ -1,5 +1,5 @@
 import type { FunnelExitDraft } from "../shared/funnel-exit";
-import { getPrismaClient } from "../../lib/db";
+import { withDomainTransaction, getPrismaClient } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
 import type { SignalStatus, SignalType } from "./lib/scoring";
 import type {
@@ -54,6 +54,14 @@ function toExit(r: Record<string, unknown>): FunnelExitRecord {
 }
 
 export class PrismaSignalStore implements SignalStore {
+  async conversionTransaction<T>(workspaceId: string, leadId: string, work: () => Promise<T>): Promise<T> {
+    return withDomainTransaction(async () => {
+      const p = await getPrismaClient();
+      await p.$queryRaw`SELECT id FROM yucer_pipeline.lead WHERE workspace_id = ${workspaceId}::uuid AND id = ${leadId}::uuid FOR UPDATE`;
+      return work();
+    });
+  }
+
   async recordSignal(workspaceId: string, signal: NewSignal): Promise<SignalRecord | null> {
     const p = await getPrismaClient();
     try {
@@ -176,13 +184,13 @@ export class PrismaSignalStore implements SignalStore {
   }
 
   async promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null> {
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null> {
     const p = await getPrismaClient();
     return p.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey("lead_no")}::int, hashtext(${workspaceId})::int)`;
-      if (expected.score === null) return null;
+      if (expected.score === null && expected.status !== "new") return null;
       const moved = await tx.signal.updateMany({
-        where: { id: signalId, workspaceId, status: "scored", score: expected.score, accountId: expected.accountId },
+        where: { id: signalId, workspaceId, status: expected.status ?? "scored", score: expected.score, accountId: expected.accountId },
         data: { status: "promoted", updatedAt: new Date() },
       });
       if (moved.count !== 1) return null;

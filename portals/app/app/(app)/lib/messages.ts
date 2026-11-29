@@ -351,6 +351,11 @@ export const ACCOUNT_OPERATING_TEXT = {
 } as const;
 
 export const ROUTING_TEXT = {
+  singleLead: "\u5f53\u524d\u7ebf\u7d22",
+  queue: "\u5f85\u5904\u7406\u961f\u5217",
+  applyOwner: "\u786e\u8ba4\u5206\u6d3e",
+  analysing: "\u5206\u6790\u4e2d",
+
   title: "线索分派",
   why: "先按区域，再按负载：区域决定谁有资格接，负载决定这几个人里该谁接。",
   none: "没有待分派的线索",
@@ -1580,6 +1585,10 @@ export const AUTONOMY_ERROR: Record<string, string> = {
 };
 
 export const SIGNAL_ACTION_ERROR: Record<string, string> = {
+  conversion_transaction_unavailable: "\u6682\u65f6\u65e0\u6cd5\u5b89\u5168\u63d0\u4ea4\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002",
+  requirement_required: "\u8bf7\u8865\u5145\u5ba2\u6237\u9700\u6c42\u3002",
+  member_unavailable: "\u8be5\u6210\u5458\u5f53\u524d\u4e0d\u53ef\u5206\u6d3e\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u3002",
+
   signal_input_invalid: "\u8bf7\u68c0\u67e5\u5fc5\u586b\u9879\u3001\u5b57\u6570\u3001\u65e5\u671f\u3001\u91d1\u989d\u53ca\u6765\u6e90\u94fe\u63a5\u3002",
   signal_changed: "\u4fe1\u53f7\u5df2\u88ab\u5904\u7406\u6216\u53d1\u751f\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   signal_feed_disabled: "\u5c1a\u672a\u63a5\u5165\u5916\u90e8\u4fe1\u53f7\u6e90\uff0c\u53ef\u5148\u767b\u8bb0\u4e1a\u52a1\u4fe1\u53f7\u3002",
@@ -5134,6 +5143,9 @@ export const TABLE_TOOLBAR_TEXT = {
 } as const;
 
 export const SIGNAL_WORKSPACE_TEXT = {
+  manualPromote: "\u786e\u8ba4\u6709\u6548\u5e76\u8f6c\u7ebf\u7d22",
+  manualPromotionHint: "\u4eba\u5de5\u786e\u8ba4\u6b64\u4fe1\u606f\u6709\u6548\u5e76\u503c\u5f97\u8ddf\u8fdb\uff0c\u5c06\u4fdd\u7559\u539f\u59cb\u8bc1\u636e\uff0c\u4e0d\u751f\u6210\u81ea\u52a8\u8bc4\u5206\u3002",
+
   "pending": "\u5f85\u5224\u65ad",
   "all": "\u5168\u90e8\u4fe1\u53f7",
   "processed": "\u5df2\u5904\u7406",
@@ -6605,6 +6617,15 @@ export const PLAN_STATUS_LABEL: Record<string, string> = {
 };
 
 export const CAMPAIGN_TEXT = {
+  returnBasis: "\u5f52\u56e0\u8d62\u5355\u8425\u6536 \u00f7 \u6d3b\u52a8\u9884\u7b97\uff0c\u975e\u5229\u6da6\u56de\u62a5\u7387",
+  wonRevenue: "\u5f52\u56e0\u8d62\u5355\u8425\u6536",
+  returnUnknown: "\u672a\u8bbe\u9884\u7b97\u6216\u5e01\u79cd\u4e0d\u4e00\u81f4\u65f6\u4e0d\u8ba1\u7b97\u500d\u6570",
+
+  registerLead: "\u767b\u8bb0\u7ebf\u7d22",
+  executionUnavailable: "\u6267\u884c\u6570\u636e\u672a\u53d6\u5f97",
+  executionUpgrade: "\u6267\u884c\u7ba1\u7406\u9700\u5546\u52a1\u7248",
+  executionDenied: "\u65e0\u6267\u884c\u6570\u636e\u6743\u9650",
+
   newCampaign: "\u65b0\u5efa\u6d3b\u52a8",
   newExecution: "新增执行项",
   editCampaign: "\u7f16\u8f91\u6d3b\u52a8",
@@ -6628,7 +6649,7 @@ export const CAMPAIGN_TEXT = {
   formCreate: "\u521b\u5efa\u6d3b\u52a8",
   formSave: "保存修改",
   tagCount: (n: number) => `${n} \u4e2a\u8425\u9500\u6d3b\u52a8`,
-  tagSpend: (budget: string, won: string) => `投入 ${budget} · 赢回 ${won}`,
+  tagSpend: (budget: string, won: string) => `\u9884\u7b97 ${budget} \u00b7 \u5f52\u56e0\u8d62\u5355\u8425\u6536 ${won}`,
   executionsTitle: "\u8425\u9500\u6d3b\u52a8\u6267\u884c\u9879",
   executionsWhy:
     "\u4e00\u573a\u8425\u9500\u6d3b\u52a8\u7531\u54ea\u4e9b\u52a8\u4f5c\u6784\u6210\u3002\u4e0a\u9762\u90a3\u5217\u300cN/M \u5b8c\u6210\u300d\u5c31\u662f\u4ece\u8fd9\u91cc\u6570\u51fa\u6765\u7684\u2014\u2014\u800c\u4e14\u8fd8\u6709\u672a\u5b8c\u6210\u9879\u65f6\uff0c\u8425\u9500\u6d3b\u52a8\u65e0\u6cd5\u6807\u8bb0\u5b8c\u6210\u3002",
@@ -6718,6 +6739,11 @@ export const EXIT_REASON_LABEL: Record<string, string> = {
 };
 
 export const FUNNEL_TEXT = {
+  unit: {"signal": "\u6761\u4fe1\u53f7", "lead": "\u6761\u7ebf\u7d22", "opportunity": "\u4e2a\u5546\u673a", "project": "\u4e2a\u9879\u76ee", "revenue": "\u7b14\u671f\u6b21"},
+  inventoryNote: "\u5404\u9636\u6bb5\u72ec\u7acb\u8ba1\u6570\uff0c\u4e0d\u8de8\u9636\u6bb5\u7d2f\u52a0",
+  unavailable: "\u5f53\u524d\u65e0\u6cd5\u67e5\u770b\u8be5\u9636\u6bb5\u6570\u636e",
+  reasonsUnavailable: "\u7ec8\u6b62\u539f\u56e0\u672a\u53d6\u5f97",
+
   title: "漏斗全景",
   why: "每一段的数字都是各自模块里那些行的计数。「没有记录原因」有两种来路：商机、项目、回款三段还没有录入入口；信号和线索有入口，但更早结束的行本来就没留下原因。",
   moduleWhy: "信号 → 线索 → 商机 → 项目 → 回款。这是唯一一个讲整条链的页面——其余每个模块只讲自己那一段。",
@@ -6733,8 +6759,8 @@ export const FUNNEL_TEXT = {
     open: "在手上",
     exited: "已终止",
   } as Record<string, string>,
-  passed: (pct: number, reached: number) => `${pct}% 推进 · 共到达 ${reached}`,
-  nothingReached: "还没有东西走到这一段",
+  passed: (pct: number, reached: number) => `${pct}% \u5df2\u63a8\u8fdb \u00b7 \u5f53\u524d ${reached}`,
+  nothingReached: "\u5f53\u524d\u6682\u65e0\u8bb0\u5f55",
   byStage: "分段明细",
   // SAYS THE FACT, NOT A CAUSE. A row can be unexplained because the stage has
   // no surface that asks (商机/项目/回款 today) or because it ended before the
@@ -6748,6 +6774,12 @@ export const FUNNEL_TEXT = {
 } as const;
 
 export const LEAD_TEXT = {
+  sourceUnavailable: "\u6765\u6e90\u6d3b\u52a8\u4e0d\u53ef\u7528",
+
+  viewOpportunity: "\u67e5\u770b\u5546\u673a",
+  campaignSource: "\u6765\u6e90\u6d3b\u52a8",
+  confirmSource: "\u786e\u8ba4\u6b64\u7ebf\u7d22\u6765\u81ea\u8be5\u6d3b\u52a8\uff1b\u4fdd\u5b58\u540e\u6765\u6e90\u4e0d\u53ef\u4fee\u6539",
+
   editDetails: "\u7f16\u8f91\u4fe1\u606f",
   editDetailsHint: "\u4fee\u6b63\u516c\u53f8\u4e0e\u8054\u7cfb\u4eba\u540d\u79f0\uff0c\u4fdd\u7559\u539f\u6765\u6e90\u548c\u8f6c\u5316\u8bb0\u5f55\u3002",
   title: "线索",

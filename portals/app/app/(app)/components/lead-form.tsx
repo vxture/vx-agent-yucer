@@ -5,48 +5,43 @@ import { Button, Field, FieldLabel, Input, NativeSelect, Section, StatusBadge } 
 import { useMessages } from "../lib/i18n/provider";
 import { FormFields, FormPage, useFormSubmit } from "./form-page";
 
-// 添加线索 - the hand-entered half of the funnel's mouth.
-//
-// FOUR FIELDS, AND ONLY ONE IS REQUIRED. A lead taken at a stand is a company
-// name and not much else; demanding a contact or a customer match at the door
-// would push people to type placeholders, and a placeholder in `account_id` is
-// worse than a null - it points a deal at the wrong customer.
-//
-// NO OWNER FIELD, AND NO SCORE. Both are decisions this form is not the place
-// for: who works it is 智能分配's question (by territory then load), and a
-// score is the signal rule's arithmetic over a signal's type and age - this
-// lead has no signal, so a number here would be invented.
-//
-// NO CAMPAIGN EITHER, and that one is a rule rather than a preference.
-// `campaign_id` is a frozen attribution key (ADR-016): whatever is written
-// here is what a future deal is credited to, forever. A hand-entered lead is
-// self-sourced by definition, and offering the field would invite somebody to
-// credit a campaign that did not produce it.
+// Origin is confirmed before saving and cannot be edited later.
 
 type Saved = { ok: boolean; error?: string };
 
 export function LeadForm({
   accounts,
+  campaign,
   onSave,
 }: {
+  readonly campaign?: { id: string; name: string };
   readonly accounts: readonly { readonly id: string; readonly name: string }[];
   readonly onSave: (input: {
     companyName: string;
     contactName: string | null;
     accountId: string | null;
+    campaignId?: string | null;
   }) => Promise<Saved>;
 }) {
   const { LEAD_TEXT, SIGNAL_ACTION_ERROR } = useMessages();
   const [form, setForm] = useState({ companyName: "", contactName: "", accountId: "" });
-  const submit = useFormSubmit("/lead");
+  const [confirmed, setConfirmed] = useState(false);
+  const submit = useFormSubmit(`/lead?search=${encodeURIComponent(form.companyName.trim())}`);
 
-  const ready = form.companyName.trim() !== "";
+  const ready = form.companyName.trim() !== "" && (!campaign || confirmed);
 
   return (
     <FormPage
       form={
         <Section icon="target">
           <div className="gap-xl flex flex-col">
+            {campaign ? <Field>
+              <FieldLabel>{LEAD_TEXT.campaignSource}</FieldLabel>
+              <p className="text-body">{campaign.name}</p>
+              <label className="flex items-start gap-xs text-body-small text-muted-foreground">
+                <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />{LEAD_TEXT.confirmSource}
+              </label>
+            </Field> : null}
             <FormFields>
             <Field>
               <FieldLabel>{LEAD_TEXT.columnCompany}</FieldLabel>
@@ -92,6 +87,7 @@ export function LeadForm({
                   submit.run(
                     () =>
                       onSave({
+                        campaignId: campaign?.id ?? null,
                         companyName: form.companyName.trim(),
                         contactName: form.contactName.trim() === "" ? null : form.contactName.trim(),
                         accountId: form.accountId === "" ? null : form.accountId,

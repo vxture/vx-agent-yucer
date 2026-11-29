@@ -10,6 +10,10 @@
 //   3. The lead -> opportunity conversion is the seam of the whole attribution
 //      chain, and the campaign is COPIED across and then frozen on both sides.
 
+import { listCampaigns } from "../strategy/service";
+import type { StrategyStore } from "../strategy/store";
+import { listAccounts } from "../account/service";
+import type { AccountStore } from "../account/store";
 import type { Entitlement } from "../../entitlement/types";
 import { can, type PermissionHolder } from "../../authz/decide";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
@@ -46,6 +50,8 @@ export interface SignalContext {
   holder: PermissionHolder;
   entitlement: Entitlement;
   store: SignalStore;
+  campaigns?: StrategyStore;
+  accounts?: AccountStore;
 }
 
 export async function listSignals(
@@ -247,7 +253,7 @@ export interface PromotionResult {
 export async function promoteSignal(
   ctx: SignalContext,
   signalId: string,
-  opts: { companyName?: string; ownerSub?: string } = {},
+  opts: { companyName?: string; ownerSub?: string; manualConfirmed?: boolean } = {},
 ): Promise<RuleResult<PromotionResult>> {
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -255,13 +261,13 @@ export async function promoteSignal(
   const signal = await ctx.store.getSignal(ctx.workspaceId, signalId);
   if (!signal) return fail(violation("not_found", `signal ${signalId} was not found`, "signalId"));
 
-  const plan = planPromotion({ signal: { ...signal, id: signalId }, companyName: opts.companyName });
+  const plan = planPromotion({ signal: { ...signal, id: signalId }, companyName: opts.companyName, manualConfirmed: opts.manualConfirmed });
   if (!plan.ok) return plan as RuleResult<PromotionResult>;
 
   const lead = await ctx.store.promoteToLead(ctx.workspaceId, signalId, {
     ...plan.value.lead,
     ownerSub: opts.ownerSub ?? ctx.sub,
-  }, { score: signal.score, accountId: signal.accountId });
+  }, { score: signal.score, accountId: signal.accountId, status: signal.status });
   if (!lead) return fail(violation("signal_changed", "signal changed; reload before promoting", "signalId"));
 
   const updated = await ctx.store.getSignal(ctx.workspaceId, signalId);
@@ -419,7 +425,7 @@ export async function previewRouting(
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.view", "data");
   if (!gate.allowed) return denied(gate);
 
-  const leads = await ctx.store.listLeads(ctx.workspaceId, { limit: 500 });
+  const leads = await ctx.store.listLeads(ctx.workspaceId);
 
   // Open leads only, and load counted BEFORE any of this plan is applied - a
   // load shifting mid-preview would make the answer depend on row order.
@@ -520,6 +526,7 @@ export async function createLead(
     contactName?: string | null;
     accountId?: string | null;
     ownerSub?: string | null;
+    campaignId?: string | null;
   },
 ): Promise<RuleResult<LeadRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
@@ -530,17 +537,27 @@ export async function createLead(
     return fail(violation("company_required", "a lead needs a company", "companyName"));
   }
 
+  if (input.accountId) {
+    if (!ctx.accounts) return fail(violation("not_found", "account is unavailable", "accountId"));
+    const accounts = await listAccounts({ ...ctx, store: ctx.accounts });
+    if (!accounts.ok) return accounts as RuleResult<LeadRecord>;
+    if (!accounts.value.some(a => a.id === input.accountId)) return fail(violation("not_found", "account is unavailable", "accountId"));
+  }
+  if (input.campaignId) {
+    if (!ctx.campaigns) return fail(violation("not_found", "campaign is unavailable", "campaignId"));
+    const campaigns = await listCampaigns({ ...ctx, store: ctx.campaigns });
+    if (!campaigns.ok) return campaigns as RuleResult<LeadRecord>;
+    if (!campaigns.value.some(c => c.id === input.campaignId && c.status !== "draft" && c.status !== "cancelled"))
+      return fail(violation("not_found", "campaign is unavailable", "campaignId"));
+  }
   return ok(
     await ctx.store.createLead(ctx.workspaceId, {
       companyName,
       contactName: input.contactName?.trim() || null,
       accountId: input.accountId ?? null,
-      // NO SIGNAL AND NO CAMPAIGN, and both are frozen attribution keys
-      // (ADR-016). A hand-entered lead is self-sourced by definition; writing
-      // a campaign here would credit a campaign that did not produce it, and
-      // the credit could never be corrected afterwards.
+      // Origin is confirmed at creation and immutable afterwards.
       signalId: null,
-      campaignId: null,
+      campaignId: input.campaignId ?? null,
       // UNSCORED, not zero. Scoring is the signal rule's arithmetic over a
       // signal's type and age, and this lead has neither - a 0 would read as
       // "we scored it and it is worthless".

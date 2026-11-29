@@ -42,7 +42,7 @@ export default async function SignalDeck() {
     <AgentCapture data={bundle.agent} canRecord={bundle.canRecord} canAsk={bundle.canAsk} onRecord={recordAction("")} />
   );
 
-  const signals = await listSignals({ ...base, store: session.stores.signal() }, { limit: 200 });
+  const signals = await listSignals({ ...base, store: session.stores.signal() }, {});
   if (!signals.ok) return <div className="flex flex-col gap-sm">{capture}</div>;
 
   const accounts = await listAccounts({ ...base, store: session.stores.account() });

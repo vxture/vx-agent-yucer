@@ -1,15 +1,15 @@
-import { StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { ViewLayout } from "@vxture/design-ui";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
 import { listSignals, listLeads, workspaceExits } from "../../domains/signal/service";
 import { listPipeline } from "../../domains/pipeline/service";
-import { listProjects, projectView } from "../../domains/delivery/service";
+import { listProjects, funnelInstalments } from "../../domains/delivery/service";
 import { getDeliveryStore } from "../../domains/shared/registry";
-import { readFunnel, type StageInput } from "../../domains/shared/funnel";
+import { readFunnel, currentExitReasons, type StageInput } from "../../domains/shared/funnel";
 import type { FunnelStage } from "../../domains/shared/funnel-exit";
 import { ModuleHeadline } from "../components/module-headline";
 import { FunnelOverview } from "../components/funnel-overview";
-import { Tag } from "../components/tag";
+import { loadFailureText } from "../lib/load-failure";
 import { lockedPage } from "../components/locked-page";
 
 // 漏斗总览 - the whole chain in one reading (design_yucer_110 batch E).
@@ -28,7 +28,7 @@ import { lockedPage } from "../components/locked-page";
 export const dynamic = "force-dynamic";
 
 export default async function FunnelPage() {
-  const { FUNNEL_TEXT } = await getMessages();
+  const { FUNNEL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Not bought: the upgrade template in place of the page (owner 2026-09-28).
@@ -46,35 +46,19 @@ export default async function FunnelPage() {
   };
   const signalCtx = { ...base, store: session.stores.signal() };
 
-  const [signals, leads, deals, projects, exits] = await Promise.all([
-    listSignals(signalCtx, { limit: 500 }),
-    listLeads(signalCtx, { limit: 500 }),
+  const [signals, leads, deals, projects, exits, revenue] = await Promise.all([
+    listSignals(signalCtx),
+    listLeads(signalCtx),
     listPipeline({ ...base, store: session.stores.pipeline() }, { includeClosed: true }),
     listProjects({ ...base, store: getDeliveryStore() }, {}),
     workspaceExits(signalCtx),
+    funnelInstalments({ ...base, store: getDeliveryStore() }),
   ]);
 
-  // THE MONEY STAGE COSTS A READ PER PROJECT, like the collections page: an
-  // instalment lives on the project view rather than on a workspace-wide list.
-  // Worth it here because the funnel's last stage is the one the whole chain
-  // exists to reach - a funnel that stopped at "delivered" would stop one step
-  // before the point.
-  let revenueOpen = 0;
-  let revenueSettled = 0;
-  let revenueWrittenOff = 0;
-  if (projects.ok) {
-    const views = await Promise.all(
-      projects.value.map((p) => projectView({ ...base, store: getDeliveryStore() }, p.id)),
-    );
-    for (const v of views) {
-      if (!v.ok) continue;
-      for (const inst of v.value.instalments) {
-        if (inst.status === "settled") revenueSettled += 1;
-        else if (inst.status === "written_off") revenueWrittenOff += 1;
-        else revenueOpen += 1;
-      }
-    }
-  }
+  const receipts = revenue.ok ? revenue.value : [];
+  const revenueOpen = receipts.filter(i => i.status !== "settled" && i.status !== "written_off").length;
+  const revenueSettled = receipts.filter(i => i.status === "settled").length;
+  const revenueWrittenOff = receipts.filter(i => i.status === "written_off").length;
 
   const sig = signals.ok ? signals.value : [];
   const lead = leads.ok ? leads.value : [];
@@ -119,7 +103,13 @@ export default async function FunnelPage() {
 
   const reading = readFunnel(
     byStage,
-    (exits.ok ? exits.value : []).map((e) => ({ stage: e.stage, reasonCode: e.reasonCode })),
+    currentExitReasons(exits.ok ? exits.value : [], new Map<FunnelStage, ReadonlySet<string>>([
+      ["signal", new Set(sig.filter(s => s.status === "dismissed" || s.status === "duplicate").map(s => s.id))],
+      ["lead", new Set(lead.filter(l => l.status === "disqualified").map(l => l.id))],
+      ["opportunity", new Set(opp.filter(o => o.status === "lost" || o.status === "abandoned").map(o => o.id))],
+      ["project", new Set(prj.filter(p => p.status === "cancelled").map(p => p.id))],
+      ["revenue", new Set(receipts.filter(i => i.status === "written_off").map(i => i.id))],
+    ])),
   );
 
   // WHICH STAGES THIS READER COULD NOT SEE. Reported rather than shown as
@@ -129,32 +119,23 @@ export default async function FunnelPage() {
     ...(signals.ok ? [] : (["signal"] as const)),
     ...(leads.ok ? [] : (["lead"] as const)),
     ...(deals.ok ? [] : (["opportunity"] as const)),
-    ...(projects.ok ? [] : (["project", "revenue"] as const)),
+    ...(projects.ok ? [] : (["project"] as const)),
+    ...(revenue.ok ? [] : (["revenue"] as const)),
   ];
 
+  const unavailable: Partial<Record<FunnelStage, string>> = {};
+  const reads = { signal: signals, lead: leads, opportunity: deals, project: projects, revenue };
+  for (const stage of blind) {
+    const result = reads[stage];
+    if (!result.ok) unavailable[stage] = loadFailureText(result.violations, LOAD_ERROR);
+  }
   return (
     <ViewLayout>
       <ModuleHeadline
         moduleKey="funnel"
-        tags={
-          <>
-            <StatusBadge tone="success">{FUNNEL_TEXT.tagEntered(reading.entered)}</StatusBadge>
-            <StatusBadge tone="info">{FUNNEL_TEXT.tagLive(reading.live)}</StatusBadge>
-            {/* NOT a warning tone. Which stage loses most is a fact about
-                every funnel - one of them always loses most - and colouring it
-                as an alarm would make the page shout on every visit. */}
-            {reading.biggestLeak ? (
-              <Tag>
-                {FUNNEL_TEXT.tagLeak(
-                  FUNNEL_TEXT.stage[reading.biggestLeak.stage] ?? reading.biggestLeak.stage,
-                  reading.biggestLeak.exited,
-                )}
-              </Tag>
-            ) : null}
-          </>
-        }
+        tags={<span className="text-body-small text-muted-foreground">{FUNNEL_TEXT.inventoryNote}</span>}
       />
-      <FunnelOverview reading={reading} blind={blind} />
+      <FunnelOverview reading={reading} blind={blind} reasonsAvailable={exits.ok} unavailable={unavailable} />
     </ViewLayout>
   );
 }

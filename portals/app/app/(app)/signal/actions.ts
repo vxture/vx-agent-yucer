@@ -61,7 +61,7 @@ export async function actOnSignal(signalId: string, action: SignalAction): Promi
 
 export async function confirmSignalPromotion(signalId: string, companyName: string): Promise<SignalActionResult> {
   return mutate(async session => {
-    const result = await promoteSignal(ctxOf(session), signalId, { companyName });
+    const result = await promoteSignal(ctxOf(session), signalId, { companyName, manualConfirmed: true });
     return result.ok ? { ok: true, leadId: result.value.lead.id, leadNo: result.value.lead.leadNo }
       : { ok: false, error: result.violations[0]?.code ?? "denied" };
   });

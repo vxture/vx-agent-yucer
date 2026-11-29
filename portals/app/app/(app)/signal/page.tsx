@@ -22,7 +22,7 @@ export default async function SignalPage({ searchParams }: {
   readonly searchParams: Promise<{ focus?: string }>;
 }) {
   const { focus } = await searchParams;
-  const { SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SHELL_TEXT, LOAD_ERROR } = await getMessages();
+  const { SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SHELL_TEXT, SIGNAL_ACTION_ERROR, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   const locked = lockedPage(session, "signal");
@@ -68,6 +68,8 @@ export default async function SignalPage({ searchParams }: {
       canTriage={can(session.authz, session.entitlement, "signal.triage", "ui").allowed}
       canPromote={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed}
       canRescore={can(session.authz, session.entitlement, "signal.rescore", "ui").allowed}
+      rescoreDenial={SIGNAL_ACTION_ERROR[can(session.authz, session.entitlement, "signal.rescore", "ui").reason ?? ""]}
+      syncDenial={SIGNAL_ACTION_ERROR[can(session.authz, session.entitlement, "signal.feed.ingest", "ui").reason ?? ""]}
       canSync={can(session.authz, session.entitlement, "signal.feed.ingest", "ui").allowed}
       feedConfigured={getArdaConfig().enabled}
       onAct={actOnSignal} onPromote={confirmSignalPromotion} onDismiss={dismissSignal}

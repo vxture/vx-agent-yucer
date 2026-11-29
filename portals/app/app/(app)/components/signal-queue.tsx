@@ -35,6 +35,8 @@ export interface SignalQueueProps {
   readonly canTriage: boolean;
   readonly canPromote: boolean;
   readonly canRescore: boolean;
+  readonly rescoreDenial?: string;
+  readonly syncDenial?: string;
   readonly canSync: boolean;
   readonly feedConfigured: boolean;
   readonly focusId?: string;
@@ -106,7 +108,7 @@ export function SignalQueue(props: SignalQueueProps) {
       onReset={query || type || match ? () => { setQuery(""); setType(""); setMatch(""); pagination.resetPage(); } : undefined}
       actions={<>
         <Button size="xl" variant="outline" disabled={pending || !props.canSync || !props.feedConfigured}
-          title={!props.feedConfigured ? W.syncDisabled : undefined} onClick={() => run(props.onSync)}><Icon name="refresh" size="xs" />{W.sync}</Button>
+          title={!props.canSync ? props.syncDenial : !props.feedConfigured ? W.syncDisabled : undefined} onClick={() => run(props.onSync)}><Icon name="refresh" size="xs" />{W.sync}</Button>
         <Button size="xl" disabled={pending || !props.canTriage} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs" />{W.register}</Button>
       </>}>
       <FilterSlot><NativeSelect value={type} aria-label={W.allTypes} onChange={e => { setType(e.target.value); pagination.resetPage(); }}>
@@ -182,14 +184,14 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
         {sourceUrl ? <Button asChild size="xl" variant="ghost"><a href={sourceUrl} target="_blank" rel="noopener noreferrer">{W.source}<Icon name="external-link" size="xs" /></a></Button> : null}
         <Button size="xl" variant="ghost" aria-expanded={open} onClick={onToggle}>{W.evidence}<Icon name={open ? "chevron-up" : "chevron-down"} size="xs" /></Button>
         {active ? <>
-          {needsScore ? <Button size="xl" variant="outline" disabled={pending || !props.canRescore} title={!props.canRescore ? T.noRescorePermission : undefined} onClick={() => onAct("rescore")}>{T.rescore}</Button> : null}
-          <Button size="xl" disabled={pending || !props.canPromote || needsScore}
-            title={needsScore ? W.promoteNeedsScore : !props.canPromote ? W.promoteNoPermission : undefined} onClick={() => onDialog("promote")}>{T.promote}</Button>
+          {needsScore ? <Button size="xl" variant="outline" disabled={pending || !props.canRescore} title={!props.canRescore ? props.rescoreDenial ?? T.noRescorePermission : undefined} onClick={() => onAct("rescore")}>{T.rescore}</Button> : null}
+          <Button size="xl" disabled={pending || !props.canPromote}
+            title={!props.canPromote ? W.promoteNoPermission : needsScore ? W.manualPromotionHint : undefined} onClick={() => onDialog("promote")}>{needsScore ? W.manualPromote : T.promote}</Button>
           <Button size="xl" variant="outline" disabled={pending || !props.canTriage} onClick={() => onDialog("dismiss")}>{T.dismiss}</Button>
           <ActionMenu label={T.rowMenu} align="end" items={[
             { id: "match", label: W.match, icon: "users", disabled: pending || !props.canTriage || !props.accounts.length, onSelect: () => onDialog("match") },
             { id: "duplicate", label: T.markDuplicate, icon: "copy", disabled: pending || !props.canTriage, onSelect: () => onAct("duplicate") },
-            { id: "rescore", label: T.rescore, icon: "refresh", disabled: pending || !props.canRescore, hint: props.canRescore ? undefined : T.noRescorePermission, onSelect: () => onAct("rescore") },
+            { id: "rescore", label: T.rescore, icon: "refresh", disabled: pending || !props.canRescore, hint: props.canRescore ? undefined : props.rescoreDenial ?? T.noRescorePermission, onSelect: () => onAct("rescore") },
           ]} />
         </> : lead ? <Button asChild size="xl" variant="outline"><Link href={`/lead?search=${encodeURIComponent(lead.no)}`}>{W.openLead}</Link></Button> : <span className="text-body-small text-muted-foreground">{W.completed}</span>}
       </div>
@@ -221,8 +223,8 @@ function SignalDialog({ dialog, accounts, pending, error, onClose, onSubmit }: {
   }));
   const update = <K extends keyof DialogInput>(key: K, value: DialogInput[K]) => setForm(f => ({ ...f, [key]: value }));
   const titles = { register: W.register, promote: W.promoteTitle, match: W.matchTitle, dismiss: T.dismiss };
-  const descriptions = { register: W.registerHint, promote: W.promoteHint, match: W.matchHint, dismiss: T.dismissWhy };
-  const labels = { register: W.register, promote: W.promoteConfirm, match: W.matchConfirm, dismiss: T.dismiss };
+  const descriptions = { register: W.registerHint, promote: dialog.signal?.record.status === "new" ? W.manualPromotionHint : W.promoteHint, match: W.matchHint, dismiss: T.dismissWhy };
+  const labels = { register: W.register, promote: dialog.signal?.record.status === "new" ? W.manualPromote : W.promoteConfirm, match: W.matchConfirm, dismiss: T.dismiss };
   const count = (value: string, max: number) => <span className="text-body-small text-muted-foreground tabular-nums">{value.length}/{max}</span>;
   const disabled = pending || (dialog.kind === "match" ? !form.accountId : dialog.kind === "dismiss" ? !form.reason || (form.reason === "other" && !form.note.trim()) : !form.companyName.trim());
   return <Drawer open width="md" title={titles[dialog.kind]} description={descriptions[dialog.kind]} onClose={onClose}

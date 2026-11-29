@@ -3,6 +3,7 @@ import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
 import { leadExitReasons, listLeads, previewAttribution } from "../../domains/signal/service";
+import { listPipeline } from "../../domains/pipeline/service";
 import { listAccounts } from "../../domains/account/service";
 import { LeadList } from "../components/lead-list";
 import { ModuleHeadline } from "../components/module-headline";
@@ -60,8 +61,8 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
     store: session.stores.signal(),
   };
 
-  const [leads, accounts] = await Promise.all([
-    listLeads(ctx, { limit: 200 }),
+  const [leads, accounts, deals] = await Promise.all([
+    listLeads(ctx),
     listAccounts({
       workspaceId: session.workspaceId,
       sub: session.user.sub,
@@ -69,6 +70,7 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
       entitlement: session.entitlement,
       store: session.stores.account(),
     }),
+    listPipeline({ ...ctx, store: session.stores.pipeline() }, { includeClosed: true }),
   ]);
   if (!leads.ok) {
     return (
@@ -166,6 +168,7 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
         key={search ?? ""}
         initialQuery={typeof search === "string" ? search : ""}
         leads={leads.value}
+        convertedOpportunities={new Set(deals.ok ? deals.value.map(d => d.id) : [])}
         regionOf={regionOf}
         exitReasons={exitReasons}
         attributionPreviews={attributionPreviews}

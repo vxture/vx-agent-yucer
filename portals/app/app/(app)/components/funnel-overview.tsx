@@ -52,7 +52,11 @@ const SHARE = {
 export function FunnelOverview({
   reading,
   blind,
+  reasonsAvailable = true,
+  unavailable,
 }: {
+  readonly reasonsAvailable?: boolean;
+  readonly unavailable?: Partial<Record<FunnelStage, string>>;
   readonly reading: FunnelReading;
   /** Stages this reader is not entitled to see - reported, not drawn as zero. */
   readonly blind: readonly FunnelStage[];
@@ -79,11 +83,13 @@ export function FunnelOverview({
       ) : null}
 
       <div className="flex flex-col gap-md">
-        {reading.stages.map((s) => (
+        {reading.stages.map((s) => blind.includes(s.stage) ? (
+          <Card key={s.stage} className="flex flex-col gap-sm p-lg"><span className="text-label">{FUNNEL_TEXT.stage[s.stage]}</span><span className="text-body-small text-muted-foreground">{unavailable?.[s.stage] ?? FUNNEL_TEXT.unavailable}</span></Card>
+        ) : (
           <Card key={s.stage} className="flex flex-col gap-sm p-lg">
             <div className="flex flex-wrap items-baseline justify-between gap-sm">
               <span className="text-foreground text-label">
-                {FUNNEL_TEXT.stage[s.stage] ?? s.stage}
+                {FUNNEL_TEXT.stage[s.stage] ?? s.stage}<span className="ml-xs text-body-small text-muted-foreground">{FUNNEL_TEXT.unit[s.stage]}</span>
               </span>
               <span className="text-muted-foreground tabular-nums text-body-small">
                 {/* NULL IS NOT ZERO. Nothing reached this stage is a different
@@ -129,7 +135,8 @@ export function FunnelOverview({
               </div>
             ) : null}
 
-            {s.unexplained > 0 ? (
+            {!reasonsAvailable ? <span className="text-body-small text-muted-foreground">{FUNNEL_TEXT.reasonsUnavailable}</span> : null}
+            {reasonsAvailable && s.unexplained > 0 ? (
               // THE BLIND SPOT, said out loud. These are subjects that ended
               // here with nothing recording why - because this stage has no
               // surface that asks yet.

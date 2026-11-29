@@ -6,13 +6,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   EmptyState,
+  Tooltip, TooltipTrigger,
   ListCard,
   ListCardGrid,
   TableTitleCell,
   type DataTableColumn,
   type FilterBarView,
 } from "@vxture/design-ui";
-import { RowActions, useTableSort } from "./table-fittings";
+import { useTableSort } from "./table-fittings";
 import {
   nextCampaignStatuses,
   type CampaignStatus,
@@ -21,6 +22,7 @@ import { formatMoney } from "../lib/view-model";
 import { LifecycleControl } from "./lifecycle-control";
 
 import { useMessages } from "../lib/i18n/provider";
+import { BusinessTooltipContent, BusinessTooltipDetails } from "./business-tooltip";
 import { Tag } from "./tag";
 // The campaign table. Client-side because DataTableColumn.cell is a function
 // and functions do not cross the RSC boundary - see account-table.tsx.
@@ -37,15 +39,18 @@ export interface CampaignRow {
   budget: number | null;
   currency: string;
   status: string;
-  done: number;
-  total: number;
-  skipped: number;
+  done: number | null;
+  total: number | null;
+  skipped: number | null;
+  detailError?: string;
   wonAmount: number | null;
+  wonAmounts?: { amount: number; currency: string }[];
   returnOnBudget: number | null;
 }
 
 export interface CampaignTableProps {
   readonly rows: readonly CampaignRow[];
+  readonly canRegisterLead?: boolean;
   readonly canMove: boolean;
   /** campaign.upsert: 编辑 in the row menu. */
   readonly canEdit?: boolean;
@@ -63,7 +68,7 @@ const SORT_ON = {
     budget: (r: CampaignRow) => r.budget,
   };
 
-export function CampaignTable({ rows, canMove, canEdit = false, onMove }: CampaignTableProps) {
+export function CampaignTable({ rows, canMove, canEdit = false, canRegisterLead = false, onMove }: CampaignTableProps) {
   const { DATA_TABLE_LABELS, DS_LABELS, CAMPAIGN_STATUS_LABEL, CAMPAIGN_TEXT, TABLE_TOOLBAR_TEXT } =
     useMessages();
   const router = useRouter();
@@ -105,19 +110,19 @@ export function CampaignTable({ rows, canMove, canEdit = false, onMove }: Campai
     {
       id: "progress",
       header: CAMPAIGN_TEXT.columnProgress,
-      cell: (row) => CAMPAIGN_TEXT.progress(row.done, row.total, row.skipped),
+      cell: (row) => row.done === null ? <span className="text-muted-foreground text-body-small">{row.detailError === "feature_not_in_tier" ? CAMPAIGN_TEXT.executionUpgrade : row.detailError === "permission_denied" ? CAMPAIGN_TEXT.executionDenied : CAMPAIGN_TEXT.executionUnavailable}</span> : CAMPAIGN_TEXT.progress(row.done, row.total ?? 0, row.skipped ?? 0),
     },
     {
       id: "return",
       header: CAMPAIGN_TEXT.columnReturn,
-      cell: (row) =>
-        row.returnOnBudget == null ? (
-          "-"
-        ) : (
-          <Tag tone={row.returnOnBudget >= 1 ? "success" : "neutral"}>
-            {row.returnOnBudget.toFixed(1)}x
-          </Tag>
-        ),
+      cell: (row) => <Tooltip><TooltipTrigger asChild><span tabIndex={0} className="inline-flex">
+        {row.returnOnBudget === null ? "-" : <Tag tone={row.returnOnBudget >= 1 ? "success" : "neutral"}>{row.returnOnBudget.toFixed(1)}x</Tag>}
+      </span></TooltipTrigger><BusinessTooltipContent><BusinessTooltipDetails data={{
+        description: CAMPAIGN_TEXT.returnBasis,
+        rows: [{ label: CAMPAIGN_TEXT.columnBudget, value: formatMoney(row.budget, row.currency) },
+          ...(row.wonAmounts ?? []).map(m => ({ label: CAMPAIGN_TEXT.wonRevenue, value: formatMoney(m.amount, m.currency), emphasis: true }))],
+        note: row.detailError ? CAMPAIGN_TEXT.executionUnavailable : row.returnOnBudget === null ? CAMPAIGN_TEXT.returnUnknown : undefined,
+      }} /></BusinessTooltipContent></Tooltip>
     },
     {
       id: "status",
@@ -134,33 +139,31 @@ export function CampaignTable({ rows, canMove, canEdit = false, onMove }: Campai
   ];
 
   const actions = (row: CampaignRow) =>
-    /* A finished campaign has no next status; the column keeps its place with
-       the DS's disabled trigger rather than an empty cell (表格三件标配, DS 14
-       batch 4) - the same grid for every row. */
-    nextCampaignStatuses(row.status as CampaignStatus).length === 0 ? (
-      <RowActions label={DS_LABELS.actionMenu} items={[]} />
-    ) : (
     <LifecycleControl
       id={row.id}
       status={row.status}
       options={nextCampaignStatuses(row.status as CampaignStatus)}
       label={CAMPAIGN_STATUS_LABEL}
       canChange={canMove}
-      extraItems={
-        canEdit
+      extraItems={[
+        ...(canEdit
           ? [
               {
                 id: "edit",
                 label: CAMPAIGN_TEXT.editCampaign,
-                icon: "edit",
+                icon: "edit" as const,
                 onSelect: () => router.push(`/campaign/create?no=${encodeURIComponent(row.campaignNo)}`),
               },
             ]
-          : undefined
-      }
+          : []),
+        ...(canRegisterLead && row.status !== "draft" && row.status !== "cancelled" ? [{
+          id: "register-lead", label: CAMPAIGN_TEXT.registerLead, icon: "plus" as const,
+          onSelect: () => router.push(`/lead/new?campaign=${encodeURIComponent(row.id)}`),
+        }] : []),
+      ]}
+
       onChange={onMove}
-    />
-    );
+    />;
 
   return (
     <>
@@ -218,7 +221,7 @@ export function CampaignTable({ rows, canMove, canEdit = false, onMove }: Campai
                         : formatMoney(row.budget, row.currency)}
                     </span>
                     <span>
-                      {CAMPAIGN_TEXT.progress(row.done, row.total, row.skipped)}
+                      {row.done === null ? <span className="text-muted-foreground text-body-small">{row.detailError === "feature_not_in_tier" ? CAMPAIGN_TEXT.executionUpgrade : row.detailError === "permission_denied" ? CAMPAIGN_TEXT.executionDenied : CAMPAIGN_TEXT.executionUnavailable}</span> : CAMPAIGN_TEXT.progress(row.done, row.total ?? 0, row.skipped ?? 0)}
                     </span>
                     <span>
                       {row.returnOnBudget == null

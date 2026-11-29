@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import { Button, Icon } from "@vxture/design-ui";
+import { useAssistantVisibility } from "./assistant-visibility";
 import { AssistantPanel, AssistantPanelControls } from "./assistant-panel";
 import { XiaoyuSurface } from "./xiaoyu-workspace";
 import { usePageAssistantAvailable } from "./form-assist-slot";
@@ -11,11 +12,15 @@ import { useMessages } from "../lib/i18n/provider";
 export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof AssistantPanel>) {
   const { XIAOYU_TEXT: T } = useMessages();
   const pathname = usePathname();
+  const { pageToolsRequest } = useAssistantVisibility();
   const pageAssist = usePageAssistantAvailable();
   const [selectedPage, setSelectedPage] = useState<string | null>(null);
   // A new route always returns to the shared task. The legacy page assistant
   // stays mounted, retaining its portal/draft without a second active input.
   const pageActive = selectedPage === pathname;
+  useEffect(() => {
+    setSelectedPage(pageToolsRequest?.path === pathname ? pathname : null);
+  }, [pageToolsRequest, pathname]);
   return <AssistantPanel {...frame}>
     <div className={pageActive ? "hidden" : "flex min-h-0 flex-1 flex-col"} hidden={pageActive} inert={pageActive}>
       <XiaoyuSurface controls={<AssistantPanelControls {...frame} closeOnly />}
@@ -27,7 +32,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
         <span className="ml-auto"><AssistantPanelControls {...frame} /></span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-hidden px-md pb-md">
-        <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p>
+        {pathname !== "/lead" ? <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p> : null}
         {children}
       </div>
     </div>

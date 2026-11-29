@@ -445,3 +445,21 @@ execution-count mistakes retained; only interrupted checks resumed, no product
 changes. Admin/Chrome158 only; ordinary-member/multi-space and all27 component
 branches not manually exhausted. No model calls. Final docs through one PR,
 no new application tag. Evidence /private/tmp/yucer-v151-live-*.
+
+RC-A recon checkpoint (2026-11-29): owner approved task planning and implementation,
+not release. Worktree /private/tmp/yucer-launcher-metrics, feat/recon-rc-a, baseline
+4fbd6a6b. Workplan155 covers routing, campaign lead intake, conversion receipts,
+atomic/idempotent conversion, authorized inventory counts and Starter human
+confirmation. No new capability key, DDL or configuration. Shared assistant context
+replaces lossy cross-route routing events; ordinary member and unavailable-data
+states stay gated. Unit3680 passed/540 skipped, localPG55 targeted passed;
+final typecheck/build86 pages and UI guards15 passed. Final foreground-browser
+checks7 passed: queue/focused routing with persisted owner, conversion receipt
+and created-opportunity readback, campaign-confirmed intake and immediate lookup,
+independent funnel counts/units. Early background-tab click timeouts were script
+input failures, not proven hydration defects. Local preview4060 remains running;
+no production writes, external feed/model calls, release tag or deployment.
+Backend boundaries were tested; browser covered Enterprise/sales_leader only.
+Existing optional pg-native and one child-key dev warning remain documented in155.
+Dedicated local test database yucer_recon_rca_1129 was dropped after validation;
+other databases untouched. Local feature branch only, no PR/remote CI/merge yet.

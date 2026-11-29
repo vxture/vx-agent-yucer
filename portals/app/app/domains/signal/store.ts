@@ -106,6 +106,7 @@ export interface LeadFilter {
 }
 
 export interface SignalStore {
+  conversionTransaction?<T>(workspaceId: string, leadId: string, work: () => Promise<T>): Promise<T>;
   /** Returns null when the dedup key already exists - the same external record
    * enters once per workspace, and a duplicate is not an error. */
   recordSignal(workspaceId: string, signal: NewSignal): Promise<SignalRecord | null>;
@@ -122,7 +123,7 @@ export interface SignalStore {
   createLead(workspaceId: string, lead: NewLead): Promise<LeadRecord>;
   /** Compare the resolution, create a lead and close the signal atomically. */
   promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null>;
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null>;
   listLeads(workspaceId: string, filter?: LeadFilter): Promise<LeadRecord[]>;
   getLead(workspaceId: string, id: string): Promise<LeadRecord | null>;
   updateLead(
@@ -182,6 +183,18 @@ export interface FunnelExitRecord extends FunnelExitDraft {
 }
 
 export class InMemorySignalStore implements SignalStore {
+  private conversionTail: Promise<void> = Promise.resolve();
+  async conversionTransaction<T>(_workspaceId: string, _leadId: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.conversionTail;
+    let release!: () => void;
+    this.conversionTail = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    const saved = structuredClone(this.leads);
+    try { return await work(); }
+    catch (error) { this.leads = saved; throw error; }
+    finally { release(); }
+  }
+
   private signals = new Map<string, SignalRecord>();
   private leads = new Map<string, LeadRecord>();
   private seq = 0;
@@ -284,14 +297,14 @@ export class InMemorySignalStore implements SignalStore {
   }
 
   async promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null> {
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null> {
     const signal = this.signals.get(signalId);
-    if (!signal || signal.workspaceId !== workspaceId || signal.status !== "scored" ||
-      signal.score === null || signal.score !== expected.score || signal.accountId !== expected.accountId) return null;
+    if (!signal || signal.workspaceId !== workspaceId || signal.status !== (expected.status ?? "scored") ||
+      (signal.score === null && expected.status !== "new") || signal.score !== expected.score || signal.accountId !== expected.accountId) return null;
     // Synchronous until the signal is reserved, so concurrent calls cannot win twice.
     signal.status = "promoted";
     try { return await this.createLead(workspaceId, lead); }
-    catch (error) { signal.status = "scored"; throw error; }
+    catch (error) { signal.status = expected.status ?? "scored"; throw error; }
   }
 
   async listLeads(workspaceId: string, filter: LeadFilter = {}): Promise<LeadRecord[]> {

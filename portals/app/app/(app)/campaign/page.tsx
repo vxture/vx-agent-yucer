@@ -22,6 +22,7 @@ import {
 
 import { getMessages } from "../lib/i18n/server";
 import { loadFailureText } from "../lib/load-failure";
+import { totalsByCurrency } from "../../domains/shared/money";
 import { pricingPolicy } from "../../domains/catalog/service";
 import { DEFAULT_PRICING_POLICY } from "../../domains/catalog/lib/pricing-policy";
 import { lockedPage } from "../components/locked-page";
@@ -36,6 +37,7 @@ export const dynamic = "force-dynamic";
 function campaignRow(
   c: CampaignRecord,
   detail: CampaignReturn | null,
+  detailError?: string,
 ): CampaignRow {
   return {
     id: c.id,
@@ -45,10 +47,12 @@ function campaignRow(
     budget: c.budgetAmount?.amount ?? null,
     currency: c.currency,
     status: c.status,
-    done: detail?.progress.done ?? 0,
-    total: detail?.progress.total ?? 0,
-    skipped: detail?.progress.skipped ?? 0,
-    wonAmount: detail?.wonAmount.amount ?? null,
+    done: detail?.progress.done ?? null,
+    total: detail?.progress.total ?? null,
+    skipped: detail?.progress.skipped ?? null,
+    detailError,
+    wonAmount: detail?.wonAmount?.amount ?? null,
+    wonAmounts: detail?.wonAmounts ?? [],
     returnOnBudget: detail?.returnOnBudget ?? null,
   };
 }
@@ -108,6 +112,7 @@ export default async function CampaignPage() {
     );
   }
 
+  const executionAccess = can(session.authz, session.entitlement, "campaign.execution.view", "data");
   const rows: CampaignRow[] = [];
   const executions: ExecutionRow[] = [];
   for (const c of campaigns.value) {
@@ -116,7 +121,7 @@ export default async function CampaignPage() {
     // page refusing.
     const detail = await campaignReturn(ctx, c.id);
     const value = detail.ok ? detail.value : null;
-    rows.push(campaignRow(c, value));
+    rows.push(campaignRow(c, value, detail.ok ? undefined : detail.violations[0]?.code));
     executions.push(...executionRows(c, value));
   }
 
@@ -127,17 +132,11 @@ export default async function CampaignPage() {
     "ui",
   ).allowed;
 
-  // Totalled here rather than in the table: the headline is a statement about
-  // the page, and a table that also had to produce page-level sums would be
-  // answering two questions at once.
-  //
-  // The currency is taken from the first row that carries one. Mixing
-  // currencies in a single total would be wrong, and this domain has no
-  // conversion - if that day comes the sum has to become per-currency rather
-  // than quietly adding yuan to dollars.
-  const currency = rows.find((r) => r.budget != null)?.currency ?? defaultCurrency;
-  const budgetTotal = rows.reduce((n, r) => n + (r.budget ?? 0), 0);
-  const wonTotal = rows.reduce((n, r) => n + (r.wonAmount ?? 0), 0);
+  const budgetTotals = totalsByCurrency(rows.flatMap(r => r.budget === null ? [] : [{ amount: r.budget, currency: r.currency }]));
+  const wonTotals = totalsByCurrency(rows.flatMap(r => r.wonAmounts ?? []));
+  const amounts = (items: { amount: number; currency: string }[]) => items.map(m => formatMoney(m.amount, m.currency)).join(" / ");
+  const budgetText = budgetTotals.length ? amounts(budgetTotals) : formatMoney(0, defaultCurrency);
+  const wonText = rows.some(r => r.detailError) ? executionAccess.reason === "permission_denied" ? CAMPAIGN_TEXT.executionDenied : executionAccess.reason === "feature_not_in_tier" ? CAMPAIGN_TEXT.executionUpgrade : CAMPAIGN_TEXT.executionUnavailable : wonTotals.length ? amounts(wonTotals) : formatMoney(0, defaultCurrency);
 
   return (
     <ViewLayout>
@@ -161,8 +160,8 @@ export default async function CampaignPage() {
             <StatusBadge tone="success">{CAMPAIGN_TEXT.tagCount(rows.length)}</StatusBadge>
             <StatusBadge tone="info">
               {CAMPAIGN_TEXT.tagSpend(
-                formatMoney(budgetTotal, currency),
-                formatMoney(wonTotal, currency),
+                budgetText,
+                wonText,
               )}
             </StatusBadge>
           </>
@@ -173,17 +172,17 @@ export default async function CampaignPage() {
           sentence twice on one screen makes a reader check whether the two
           agree instead of reading either. */}
       <Section>
-        <CampaignTable rows={rows} canMove={canMove} canEdit={canMove} onMove={moveCampaign} />
+        <CampaignTable rows={rows} canMove={canMove} canEdit={canMove} canRegisterLead={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed} onMove={moveCampaign} />
       </Section>
 
       {/* BELOW the table, because the table is where a campaign is completed
           and this is what blocks that: a campaign with one outstanding item
           cannot be marked complete. The reader meets the refusal first and
           then what to do about it. */}
-      <ExecutionPanel
+      {executionAccess.allowed ? <ExecutionPanel
         rows={executions}
         canEdit={can(session.authz, session.entitlement, "campaign.execution.upsert", "ui").allowed}
-      />
+      /> : <p className="text-body-small text-muted-foreground">{executionAccess.reason === "permission_denied" ? CAMPAIGN_TEXT.executionDenied : CAMPAIGN_TEXT.executionUpgrade}</p>}
     </ViewLayout>
   );
 }

@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAssistantVisibility } from "./assistant-visibility";
 import { MemberPicker } from "./member-picker";
 
 import { DataTable, FilterBar, ActionMenu } from "./business-controls";
@@ -29,7 +32,6 @@ import {
   SearchSlot,
   useTableSort,
 } from "./table-fittings";
-import { ROUTING_ANALYSE_EVENT } from "../lib/routing-signal";
 import {
   LEAD_DISQUALIFY_REASONS,
   LEAD_TERMINATE_REASONS,
@@ -67,6 +69,7 @@ export interface LeadListProps {
    * the click is the one moment this answer is worth anything.
    */
   readonly attributionPreviews: ReadonlyMap<string, { source: string; campaignId: string | null }>;
+  readonly convertedOpportunities?: ReadonlySet<string>;
   readonly canTriage: boolean;
   readonly onEdit: (leadId: string, input: { companyName: string; contactName: string | null }) => Promise<{ ok: boolean; error?: string }>;
   readonly canConvert: boolean;
@@ -79,7 +82,7 @@ export interface LeadListProps {
   readonly onConvert: (
     leadId: string,
     requirement: string,
-  ) => Promise<{ ok: boolean; error?: string; opportunityNo?: string; attributionSource?: string }>;
+  ) => Promise<{ ok: boolean; error?: string; opportunityNo?: string; opportunityId?: string; attributionSource?: string }>;
   /** 判定不合格 / 终结 - both endings, with the reason that separates them. */
   readonly onEnd: (
     leadId: string,
@@ -109,6 +112,7 @@ const SORT_ON = {
 
 export function LeadList({
   initialQuery = "",
+  convertedOpportunities = new Set<string>(),
   regionOf,
   exitReasons,
   leads,
@@ -134,7 +138,10 @@ export function LeadList({
     SIGNAL_ACTION_ERROR,
     TABLE_TOOLBAR_TEXT,
   } = useMessages();
+  const router = useRouter();
   const nameOf = useMemberName();
+  const { openPageTools } = useAssistantVisibility();
+  const [createdOpportunityId, setCreatedOpportunityId] = useState<string | null>(null);
   const sorted = useTableSort<LeadRecord>([], SORT_ON);
 
   // Built here rather than at module scope: it is made OF copy, and copy now
@@ -371,6 +378,7 @@ export function LeadList({
         label={DS_LABELS.actionMenu}
         disabled={busy}
         items={[
+          ...(row.convertedOpportunityId && convertedOpportunities.has(row.convertedOpportunityId) ? [{ id: "opportunity", label: LEAD_TEXT.viewOpportunity, onSelect: () => router.push(`/pipeline/${row.convertedOpportunityId}`) }] : []),
           { id: "edit", label: LEAD_TEXT.editDetails, disabled: !canTriage || pending,
             onSelect: () => { setError(null); setEditing({ id: row.id, companyName: row.companyName, contactName: row.contactName ?? "" }); } },
           {
@@ -462,7 +470,7 @@ export function LeadList({
                 ? LEAD_TEXT.hintNoTriage
                 : LEAD_TEXT.hintAssignOpensPanel,
             onSelect: () =>
-              window.dispatchEvent(new CustomEvent(ROUTING_ANALYSE_EVENT)),
+              openPageTools("lead-routing", row.id),
           },
           {
             id: "match",
@@ -698,6 +706,7 @@ export function LeadList({
               if (!r.ok) {
                 setError(SIGNAL_ACTION_ERROR[r.error ?? "denied"] ?? SIGNAL_ACTION_ERROR.denied);
               } else if (r.opportunityNo) {
+                setCreatedOpportunityId(r.opportunityId ?? null);
                 // Attribution is frozen from here. This is the only moment it
                 // is worth stating, because it can never be changed after.
                 setNote(
@@ -779,7 +788,7 @@ export function LeadList({
           </Field>
         </DialogForm>
       ) : null}
-      {note ? <StatusBadge tone="success">{note}</StatusBadge> : null}
+      {note ? <div className="flex items-center gap-sm"><StatusBadge tone="success">{note}</StatusBadge>{createdOpportunityId ? <Link className="text-body-small text-primary" href={`/pipeline/${createdOpportunityId}`}>{LEAD_TEXT.viewOpportunity}</Link> : null}</div> : null}
       {error ? <StatusBadge tone="danger">{error}</StatusBadge> : null}
       {/* THE DS'S OWN TOOL ROW (design-ui `FilterBar`), not a hand-rolled one.
           I built this out of Field + Input + NativeSelect on 2026-09-06 and
