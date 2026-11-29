@@ -175,6 +175,7 @@ export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
   "yucer_pipeline.signal": ["account_id", "score", "status", "targeting", "updated_at"],
   // lead: signal_id / campaign_id are the attribution record.
   "yucer_pipeline.lead": [
+    "subject", "summary", "contact_id", "next_follow_up_on",
     "company_name",
     "contact_name",
     "account_id",

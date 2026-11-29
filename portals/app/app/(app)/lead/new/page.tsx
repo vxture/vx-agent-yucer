@@ -56,6 +56,7 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
       />
       <ViewHeader title={LEAD_TEXT.addLead} help={LEAD_TEXT.addLeadWhy} />
       <LeadForm
+        canCreateAccount={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}
         campaign={campaign}
         accounts={(accounts.ok ? accounts.value : []).map((a) => ({ id: a.id, name: a.name }))}
         onSave={saveLead}

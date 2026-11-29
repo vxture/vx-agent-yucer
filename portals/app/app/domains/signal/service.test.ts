@@ -71,6 +71,7 @@ function ctx(role: RoleCode, tier: Entitlement["tier"], store = new InMemorySign
     holder: { permissions: new Set(permissionsForRoles([role])) },
     entitlement: { ...EMPTY_ENTITLEMENT, workspace_id: WS, product: "yucer", tier },
     store,
+    members: { listMembers: async () => [{ sub: "usr_new", status: "active" }] as never },
   };
 }
 
@@ -473,7 +474,7 @@ test("lead display names can be corrected after conversion without rewriting the
   store.seed({ leads: [original] });
   const changed = unwrap(await updateLeadDetails(ctx("sales_rep", "pro", store), original.id, {
     companyName: "  Mapping Systems  ", contactName: "  Chen  ",
-    ...{ campaignId: "camp_wrong", signalId: "sig_wrong", ownerSub: "other", status: "new", convertedOpportunityId: null },
+    ...{ campaignId: "camp_wrong", signalId: "sig_wrong", status: "new", convertedOpportunityId: null },
   }));
   assert.equal(changed.companyName, "Mapping Systems");
   assert.equal(changed.contactName, "Chen");

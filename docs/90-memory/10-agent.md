@@ -479,3 +479,25 @@ one signal promotion and one dismissal; no production writes, external feed/mode
 calls, tag or deployment. Production remains v0.1.151/a5722366. Preview4060 and original
 work tabs are retained. Stop at concrete visual review; RC-C/D/E and ordinary-member/
 multi-space browser coverage remain pending, not implicit in this batch.
+
+RC-C recon checkpoint (2026-11-29): owner approved task planning and execution,
+not release. Workplan157/design270 cover demand-first leads, new nullable demand
+fields in0144, current-person association, next follow-up date, scoped customer
+selection/explicit creation, direct assignment, prefilled human-confirmed
+conversion and usable opportunity receipts. Business-service gates are shared;
+no agent DB access. Details save validates before one optimistic write, protects
+terminal handoff identities and acknowledges transfers that leave caller scope.
+Final typecheck and131 distinct targeted checks passed; fixtures/scope stage156 overlaps
+and is not additive. Fresh DB27 had one wrapped-error assertion failure, fixed
+and its4 affected cases passed; upgraded DB27/27 passed. Incremental rehearsal
+applied only0144 once, repeat0; legacy values retained and fresh/upgrade schema
+and ACLs match21f71dfadec9. Both task databases were dropped after validation.
+Browser verified same-customer separate needs, current contact/details/date,
+conversion receipt/readback, assignment, explicit customer then lead creation,
+terminal locks, table/actions, end/delete safeguards and source inline evidence.
+Real dark/large/compact390px drawer fits and uses16px input; preferences restored.
+Initial hydration/refresh selectors, expected signal drawer (actually inline
+evidence) and manual-class theme checks were corrected, not hidden. Local
+4060 preview remains; only in-memory samples changed. No production writes,
+model/external calls, PR, remote CI, full RC-C build/suite, release tag or deploy.
+0144 is local only; future release needs explicit owner direction.

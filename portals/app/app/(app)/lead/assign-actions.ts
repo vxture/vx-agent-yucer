@@ -43,6 +43,8 @@ export async function applyAssignment(input: {
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
     },
     input.leadId,
     input.ownerSub,
@@ -92,7 +94,7 @@ export async function analyseAssignments(leadId?: string): Promise<{
   ok: boolean;
   error?: string;
   proposals?: AssignmentProposal[];
-  leads?: { leadId: string; companyName: string; currentOwner: string | null }[];
+  leads?: { leadId: string; leadNo?: string; subject?: string | null; companyName: string; currentOwner: string | null }[];
   /** What the analysis could NOT propose, and why - one result, not two
    * panels. A lead nobody can place is a hole in the territory map, and
    * reporting it as a move nobody can accept would be worse than silence. */
@@ -160,18 +162,13 @@ export async function analyseAssignments(leadId?: string): Promise<{
     // a list of 2 waiting things is the page counting itself.
   ).filter((f) => f.kind !== "pending_assignments");
 
-  return { ok: true, proposals, findings, leads: rows.filter(p => leadId || p.outcome.kind !== "assigned" || p.outcome.ownerSub !== p.currentOwner).map(p => ({ leadId: p.leadId, companyName: p.companyName, currentOwner: p.currentOwner })) };
+  return { ok: true, proposals, findings, leads: rows.filter(p => leadId || p.outcome.kind !== "assigned" || p.outcome.ownerSub !== p.currentOwner).map(p => ({ leadId: p.leadId, leadNo: p.leadNo, subject: p.subject, companyName: p.companyName, currentOwner: p.currentOwner })) };
 }
 
 
 /** 添加线索 - the hand-entered lead. See createLead for why it arrives
  * unowned and unscored, with its source confirmed at creation. */
-export async function saveLead(input: {
-  companyName: string;
-  contactName: string | null;
-  accountId: string | null;
-  campaignId?: string | null;
-}): Promise<{ ok: boolean; error?: string }> {
+export async function saveLead(input: import("../../domains/signal/lib/lead-workspace").LeadDetails & { campaignId?: string | null }): Promise<{ ok: boolean; error?: string; leadId?: string; leadNo?: string }> {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
@@ -182,6 +179,7 @@ export async function saveLead(input: {
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
       accounts: session.stores.account(),
       campaigns: getStrategyStore(),
     },
@@ -189,5 +187,5 @@ export async function saveLead(input: {
   );
   if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
   revalidatePath("/lead");
-  return { ok: true };
+  return { ok: true, leadId: r.value.id, leadNo: r.value.leadNo };
 }

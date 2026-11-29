@@ -34,9 +34,8 @@ export interface ConvertInput {
   /** Required when the lead was never matched to an account. */
   accountId?: string;
   /**
-   * What the customer wants (incr/0034). REQUIRED, and it cannot be defaulted:
-   * a lead carries a company, a contact and a score, none of which say what
-   * they need. Converting is the moment somebody writes it down.
+   * Confirmed customer requirement. The UI may prefill known demand, but
+   * conversion still requires the caller to explicitly submit it.
    */
   requirement: string;
   name?: string;
@@ -96,7 +95,7 @@ async function convertOnce(
 
   // 2. D6 creates the opportunity, carrying the frozen attribution.
   const opportunity = await ctx.pipelineStore.createOpportunity(ctx.workspaceId, {
-    name: input.name?.trim() || lead.companyName,
+    name: input.name?.trim() || lead.subject?.trim() || lead.companyName,
     accountId: plan.value.opportunity.accountId,
     campaignId: plan.value.opportunity.campaignId,
     planId: plan.value.opportunity.planId,
@@ -108,13 +107,7 @@ async function convertOnce(
     // fallback is now unreachable rather than load-bearing. It stays as the
     // belt to the rule's braces.
     ownerSub: lead.ownerSub ?? ctx.sub,
-    // WHAT THE CUSTOMER WANTS, and the caller has to supply it (incr/0034).
-    //
-    // IT CANNOT BE DERIVED FROM THE LEAD. A lead carries a company, a contact
-    // and a score - nothing that says what they need - so converting is the
-    // moment somebody writes it down. The alternative was to copy the company
-    // name into the requirement, which would satisfy the column and teach
-    // every reader afterwards that the field means nothing.
+    // The caller explicitly confirms known demand or supplies a new requirement.
     requirement: input.requirement,
     amount: input.amount ?? null,
     currency,

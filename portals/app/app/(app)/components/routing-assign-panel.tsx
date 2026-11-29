@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button, Card, StatusBadge } from "@vxture/design-ui";
-import { MemberName, useMemberName } from "../lib/member-names";
-import { MemberPicker } from "./member-picker";
+import { useMemberName } from "../lib/member-names";
+import { ReconMember as MemberName, ReconMemberPicker as MemberPicker } from "./recon-workspace";
 import { useMessages } from "../lib/i18n/provider";
 import { useAssistantVisibility } from "./assistant-visibility";
 import type { analyseAssignments, applyAssignment } from "../lead/assign-actions";
@@ -15,7 +15,7 @@ export function RoutingAssignPanel({ canAssign, onAnalyse, onAccept }: {
   readonly onAnalyse: typeof analyseAssignments;
   readonly onAccept: typeof applyAssignment;
 }) {
-  const { ROUTING_TEXT: T, SIGNAL_ACTION_ERROR: E } = useMessages();
+  const { ROUTING_TEXT: T, SIGNAL_ACTION_ERROR: E, LEAD_WORKSPACE_TEXT: W } = useMessages();
   const nameOf = useMemberName();
   const { pageToolsRequest } = useAssistantVisibility();
   const handled = useRef<typeof pageToolsRequest>(null);
@@ -72,7 +72,8 @@ export function RoutingAssignPanel({ canAssign, onAnalyse, onAccept }: {
       const p = result?.proposals?.find(p => p.leadId === l.leadId);
       const done = accepted.includes(l.leadId);
       return <div key={l.leadId} className="flex flex-col gap-sm border-b border-dashed border-border pb-md">
-        <span className="text-body font-medium">{l.companyName}</span>
+        <span className="text-body font-medium">{l.subject ?? W.missingSubject}</span>
+        <span className="text-body-small text-muted-foreground">{l.companyName}{l.leadNo ? ` \u00b7 ${l.leadNo}` : ""}</span>
         <MemberName sub={l.currentOwner} fallback={T.unowned}/>
         {p ? <p className="text-body-small text-muted-foreground">{p.contenders === 1
           ? T.basisSole(p.region, p.territoryName) : T.basisTie(p.region, p.contenders, p.territoryName, p.load)}</p> : null}
@@ -99,7 +100,7 @@ export function RoutingAssignPanel({ canAssign, onAnalyse, onAccept }: {
     })}
     {result?.ok && result.findings?.map(f => <p key={f.id} className="text-body-small text-muted-foreground">{
       f.kind === "no_region" ? T.adviceNoRegion(f.count) : f.kind === "no_territory" ? T.adviceNoTerritory(f.count)
-      : f.kind === "no_owner" ? T.adviceNoOwner(f.count) : T.adviceImbalance(nameOf(f.sub ?? "") ?? T.unowned, f.count, f.share ?? 0)
+      : f.kind === "no_owner" ? T.adviceNoOwner(f.count) : T.adviceImbalance(nameOf(f.sub ?? "") === f.sub ? T.unowned : nameOf(f.sub ?? "") ?? T.unowned, f.count, f.share ?? 0)
     }</p>)}
 
     </div>

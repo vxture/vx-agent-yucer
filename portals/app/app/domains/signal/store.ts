@@ -53,6 +53,10 @@ export interface NewSignal {
 export type LeadStatus = "new" | "working" | "qualified" | "converted" | "disqualified";
 
 export interface LeadRecord {
+  subject?: string | null;
+  summary?: string | null;
+  contactId?: string | null;
+  nextFollowUpOn?: string | null;
   id: string;
   workspaceId: string;
   leadNo: string;
@@ -79,6 +83,10 @@ export interface LeadRecord {
 }
 
 export interface NewLead {
+  subject?: string | null;
+  summary?: string | null;
+  contactId?: string | null;
+  nextFollowUpOn?: string | null;
   companyName: string;
   /** Fixtures place leads in time; live creation leaves it to the clock. */
   createdAt?: Date;
@@ -130,6 +138,10 @@ export interface SignalStore {
     workspaceId: string,
     id: string,
     patch: {
+      subject?: string | null;
+      summary?: string | null;
+      contactId?: string | null;
+      nextFollowUpOn?: string | null;
       companyName?: string;
       contactName?: string | null;
       accountId?: string | null;
@@ -138,6 +150,7 @@ export interface SignalStore {
       status?: LeadStatus;
       convertedOpportunityId?: string | null;
     },
+    expected?: LeadRecord,
   ): Promise<boolean>;
 
   /**
@@ -281,6 +294,8 @@ export class InMemorySignalStore implements SignalStore {
       workspaceId,
       leadNo: `LEAD-${String([...this.leads.values()].filter(row => row.workspaceId === workspaceId)
         .reduce((max, row) => Math.max(max, Number(/^LEAD-(\d+)$/.exec(row.leadNo)?.[1] ?? 0)), 0) + 1).padStart(5, "0")}`,
+      subject: lead.subject ?? null, summary: lead.summary ?? null,
+      contactId: lead.contactId ?? null, nextFollowUpOn: lead.nextFollowUpOn ?? null,
       companyName: lead.companyName,
       contactName: lead.contactName ?? null,
       accountId: lead.accountId,
@@ -370,9 +385,12 @@ export class InMemorySignalStore implements SignalStore {
     workspaceId: string,
     id: string,
     patch: Partial<LeadRecord>,
+    expected?: LeadRecord,
   ): Promise<boolean> {
     const l = this.leads.get(id);
     if (!l || l.workspaceId !== workspaceId) return false;
+    if (expected && ["status", "accountId", "ownerSub", "contactId", "subject", "summary", "nextFollowUpOn", "companyName", "contactName"].some(key =>
+      (l[key as keyof LeadRecord] ?? null) !== (expected[key as keyof LeadRecord] ?? null))) return false;
     // signal_id and campaign_id are absent from the patch type on purpose; this
     // guard is the runtime half of the same rule.
     const {

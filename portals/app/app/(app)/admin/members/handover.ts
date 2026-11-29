@@ -73,8 +73,8 @@ export async function handOverBook(from: string, to: string): Promise<HandoverRe
     entitlement: session.entitlement,
   };
 
-  // THE RECIPIENT MUST BE AN ACTIVE MEMBER, checked here because no domain can
-  // check it: `local_authz` sits under all of them. Handing a book to somebody
+  // THE RECIPIENT MUST BE AN ACTIVE MEMBER, checked here before moving any domain; each lead service also
+  // receives the member-directory port for its own assignment validation. Handing a book to somebody
   // who has also left, or to a sub this workspace has never seen, is worse than
   // leaving it where it is - the work becomes invisible to everyone instead of
   // just to its departed owner.
@@ -106,7 +106,7 @@ export async function handOverBook(from: string, to: string): Promise<HandoverRe
     else skipped.push({ kind: "opportunity", id: d.id, reason: r.violations[0]?.code ?? "denied" });
   }
 
-  const signalCtx = { ...base, store: session.stores.signal() };
+  const signalCtx = { ...base, store: session.stores.signal(), members: getAuthzStore() };
   const leads = await listLeads(signalCtx, { ownerSub: from });
   if (!leads.ok) return { ok: false, error: leads.violations[0]?.code ?? "denied" };
   for (const l of leads.value) {

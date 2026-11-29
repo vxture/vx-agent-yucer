@@ -74,6 +74,7 @@ const ACTIONS_REPLACED: Record<string, string> = {
  * one but relying on the OTHER also being absent stays a bug, not a pass.
  */
 const FITTING_EXEMPTIONS: Record<string, { skip: readonly ("选择" | "序号")[]; reason: string }> = {
+  "lead-list.tsx": { skip: ["\u9009\u62e9"], reason: "Demand leads have individual lifecycle actions; no batch mutation is offered." },
   "strategy-workspace.tsx": {
     skip: ["\u9009\u62e9"],
     reason: "Strategy rows have individual lifecycle actions and no batch operation; owner removed the empty leading column on 2026-11-13.",

@@ -302,3 +302,15 @@ test("a converted result cannot be read without conversion permission", async ()
   const denied = await convertLeadToOpportunity(ctx("marketing_manager", "pro", signals, pipeline), { leadId: "lead_1", requirement: "Service" });
   assert.equal(!denied.ok && denied.violations[0]?.code, "permission_denied");
 });
+
+test("two needs at one customer create distinct demand-named deals and replay safely", async () => {
+  const signals = new InMemorySignalStore(), pipeline = new InMemoryPipelineStore();
+  signals.seed({ leads: [lead({ id: "one", subject: "Platform upgrade" }), lead({ id: "two", subject: "Mobile field work" })], signals: [signal()] });
+  const c = ctx("sales_rep", "pro", signals, pipeline);
+  const one = unwrap(await convertLeadToOpportunity(c, { leadId: "one", requirement: "Review integrations" }));
+  const two = unwrap(await convertLeadToOpportunity(c, { leadId: "two", requirement: "Offline capture" }));
+  const retry = unwrap(await convertLeadToOpportunity(c, { leadId: "one", requirement: "Retry" }));
+  assert.equal(one.opportunity.name, "Platform upgrade"); assert.equal(two.opportunity.name, "Mobile field work");
+  assert.notEqual(one.opportunity.id, two.opportunity.id); assert.equal(retry.opportunity.id, one.opportunity.id);
+  assert.equal(one.opportunity.accountId, two.opportunity.accountId); assert.equal(one.opportunity.campaignId, "camp_1");
+});

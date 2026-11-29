@@ -1,22 +1,16 @@
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
-import { leadExitReasons, listLeads, previewAttribution } from "../../domains/signal/service";
+import { leadExitReasons, listLeads, listSignals, previewAttribution } from "../../domains/signal/service";
 import { listPipeline } from "../../domains/pipeline/service";
 import { listAccounts } from "../../domains/account/service";
 import { LeadList } from "../components/lead-list";
-import { ModuleHeadline } from "../components/module-headline";
-import { RoutingAnalyseButton } from "../components/routing-analyse-button";
-import {
-  actOnLead,
-  claimLead,
-  convertLeadNow,
-  endLead,
-  editLeadDetails,
-  matchLead,
-  removeLead,
-} from "../signal/lead-actions";
+import { listCampaigns } from "../../domains/strategy/service";
+import { getStrategyStore } from "../../domains/shared/registry";
+import { signalText } from "../../domains/signal/lib/intelligence";
+import { orderLeadQueue, type LeadWorkspaceRow } from "../lib/lead-workspace";
+
 import { loadFailureText } from "../lib/load-failure";
 import { lockedPage } from "../components/locked-page";
 
@@ -41,9 +35,9 @@ import { lockedPage } from "../components/locked-page";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadPage({ searchParams }: { readonly searchParams: Promise<{ search?: string }> }) {
-  const { search } = await searchParams;
-  const { LEAD_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
+export default async function LeadPage({ searchParams }: { readonly searchParams: Promise<{ search?: string; focus?: string }> }) {
+  const { search, focus } = await searchParams;
+  const { LEAD_WORKSPACE_TEXT: T, LEAD_TEXT, EXIT_REASON_LABEL, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Not bought: the upgrade template in place of the page (owner 2026-09-28).
@@ -61,7 +55,7 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
     store: session.stores.signal(),
   };
 
-  const [leads, accounts, deals] = await Promise.all([
+  const [leads, accounts, deals, signals, campaigns] = await Promise.all([
     listLeads(ctx),
     listAccounts({
       workspaceId: session.workspaceId,
@@ -71,6 +65,8 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
       store: session.stores.account(),
     }),
     listPipeline({ ...ctx, store: session.stores.pipeline() }, { includeClosed: true }),
+    listSignals(ctx),
+    listCampaigns({ ...ctx, store: getStrategyStore() }),
   ]);
   if (!leads.ok) {
     return (
@@ -121,68 +117,33 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
       }),
   );
 
-  // THE REGION, resolved through the lead's account. It is the fact assignment
-  // turns on - a territory covers regions and nothing else - so a lead with
-  // none cannot be placed, and this is the only column that says why. A failed
-  // account read leaves it blank rather than failing the page.
-  const regionOf = new Map((accounts.ok ? accounts.value : []).map((a) => [a.id, a.region]));
-
-  // Counted off the same array the list is built from, so a badge and the
-  // table under it cannot describe different leads.
-  const open = leads.value.filter(
-    (l) => l.status !== "converted" && l.status !== "disqualified",
-  ).length;
-  const qualified = leads.value.filter((l) => l.status === "qualified").length;
-  // UNOWNED IS A HEADLINE NUMBER because it is a BLOCKER now: a lead nobody
-  // owns cannot be qualified (2026-09-06), so this count is the size of the
-  // queue that cannot move until somebody routes it.
-  const unowned = leads.value.filter(
-    (l) => l.ownerSub === null && l.status !== "converted" && l.status !== "disqualified",
-  ).length;
-  const converted = leads.value.filter((l) => l.status === "converted").length;
-
-  return (
-    <ViewLayout>
-      <ModuleHeadline
-        moduleKey="lead"
-        tags={
-          <>
-            <StatusBadge tone="success">{LEAD_TEXT.tagOpen(open)}</StatusBadge>
-            {qualified > 0 ? (
-              <StatusBadge tone="info">{LEAD_TEXT.tagQualified(qualified)}</StatusBadge>
-            ) : null}
-            {unowned > 0 ? (
-              <StatusBadge tone="warning">{LEAD_TEXT.tagUnowned(unowned)}</StatusBadge>
-            ) : null}
-            {converted > 0 ? (
-              <StatusBadge tone="info">{LEAD_TEXT.tagConverted(converted)}</StatusBadge>
-            ) : null}
-          </>
-        }
-        pageActions={{ secondary: <RoutingAnalyseButton /> }}
-        create={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed
-          ? { href: "/lead/new", label: LEAD_TEXT.addLead } : undefined}
-      />
-
-      <LeadList
-        key={search ?? ""}
-        initialQuery={typeof search === "string" ? search : ""}
-        leads={leads.value}
-        convertedOpportunities={new Set(deals.ok ? deals.value.map(d => d.id) : [])}
-        regionOf={regionOf}
-        exitReasons={exitReasons}
-        attributionPreviews={attributionPreviews}
-        canTriage={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed}
-        canConvert={can(session.authz, session.entitlement, "signal.lead.convert", "ui").allowed}
-        onEdit={editLeadDetails}
-        onAct={actOnLead}
-        onClaim={claimLead}
-        onRemove={removeLead}
-        onMatch={matchLead}
-        onEnd={endLead}
-        onConvert={convertLeadNow}
-        accounts={(accounts.ok ? accounts.value : []).map((a) => ({ id: a.id, name: a.name }))}
-      />
-    </ViewLayout>
-  );
+  const accountMap = new Map((accounts.ok ? accounts.value : []).map(a => [a.id, a]));
+  const signalMap = new Map((signals.ok ? signals.value : []).map(s => [s.id, s]));
+  const campaignMap = new Map((campaigns.ok ? campaigns.value : []).map(c => [c.id, c]));
+  const visibleDeals = new Set(deals.ok ? deals.value.map(d => d.id) : []);
+  const sourceNames: Record<string, string> = { campaign: LEAD_TEXT.sourceCampaign, signal_campaign: LEAD_TEXT.sourceSignalCampaign, signal: LEAD_TEXT.sourceSignal, self_sourced: LEAD_TEXT.sourceSelf };
+  const rows: LeadWorkspaceRow[] = leads.value.map(l => {
+    const signal = l.signalId ? signalMap.get(l.signalId) : undefined;
+    const campaign = l.campaignId ? campaignMap.get(l.campaignId) : undefined;
+    const account = l.accountId ? accountMap.get(l.accountId) : undefined;
+    const exit = exitReasons.get(l.id);
+    const attribution = attributionPreviews.get(l.id);
+    return { ...l, displaySubject: l.subject || signal?.subject || null,
+      displaySummary: l.summary || (signal ? signalText(signal.payload, "summary", "abstract", "description", "brief") : null),
+      sourceDerived: !l.subject && !!signal?.subject,
+      accountName: account?.name ?? null, region: account?.region ?? null,
+      sourceLabel: signal ? T.signal : l.signalId ? T.unavailable : campaign ? campaign.name : l.campaignId ? T.unavailable : T.manual,
+      sourceHref: signal ? `/signal?focus=${encodeURIComponent(signal.id)}` : campaign ? `/campaign?focus=${encodeURIComponent(campaign.id)}` : null,
+      opportunityVisible: !!l.convertedOpportunityId && visibleDeals.has(l.convertedOpportunityId),
+      attribution: attribution ? sourceNames[attribution.source] ?? null : null,
+      exitReason: exit ? `${EXIT_REASON_LABEL[exit.reasonCode as keyof typeof EXIT_REASON_LABEL] ?? T.ended}${exit.note ? ` - ${exit.note}` : ""}` : null,
+    };
+  });
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return <ViewLayout><LeadList initialQuery={typeof search === "string" ? search : ""} focusId={focus} rows={orderLeadQueue(rows, today)}
+    accounts={(accounts.ok ? accounts.value : []).map(a => ({ id: a.id, name: a.name }))}
+    canTriage={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed}
+    canConvert={can(session.authz, session.entitlement, "signal.lead.convert", "ui").allowed}
+    canCreateAccount={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}
+    today={today}/></ViewLayout>;
 }

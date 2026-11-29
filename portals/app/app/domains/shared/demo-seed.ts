@@ -1051,6 +1051,8 @@ function seedSignals(workspaceId: string, stores: DemoStores): void {
       // the 无人认领 badge or the reason 线索分派 exists. This one arrives with
       // nobody on it, which is how a lead actually arrives.
       lead("lead_demo_6", workspaceId, 6, DEMO_ACCOUNTS[5].name, "acc_demo_6", null, null, 64, null, "new", null),
+      // Two separate needs at one customer exercise demand-first handoff.
+      lead("lead_demo_7", workspaceId, 7, DEMO_ACCOUNTS[3].name, "acc_demo_4", null, null, 0, null, "new", null),
       // 全国样本, and MATCHED TO AN ACCOUNT every time. A lead reaches a
       // province only through its account, so unmatched ones - the common real
       // state, which the six curated rows above already cover - are invisible
@@ -1768,11 +1770,35 @@ function lead(
   /** How long ago it arrived. 本期新增 counts these, so they have to be real. */
   agedDays = 9,
 ) {
+  const demands: Record<number, { subject: string; summary: string; due: number }> = {
+  "2": {
+    "subject": "\u5e74\u5ea6\u91c7\u8d2d\u9700\u6c42\u786e\u8ba4",
+    "summary": "\u5ba2\u6237\u63d0\u51fa\u591a\u90e8\u95e8\u91c7\u8d2d\u9700\u6c42\uff0c\u9700\u786e\u8ba4\u91c7\u8d2d\u8303\u56f4\u3001\u9884\u7b97\u4e0e\u8d1f\u8d23\u7a97\u53e3\u3002",
+    "due": -1
+  },
+  "4": {
+    "subject": "\u8fd0\u8425\u5e73\u53f0\u5347\u7ea7\u4e0e\u7cfb\u7edf\u96c6\u6210",
+    "summary": "\u73b0\u6709\u5e73\u53f0\u9700\u8fde\u63a5\u65b0\u4e1a\u52a1\u7cfb\u7edf\uff0c\u5148\u786e\u8ba4\u63a5\u53e3\u8303\u56f4\u3001\u8bd5\u70b9\u6d41\u7a0b\u4e0e\u9a8c\u6536\u6807\u51c6\u3002",
+    "due": 1
+  },
+  "5": {
+    "subject": "\u5ba2\u6237\u670d\u52a1\u6d41\u7a0b\u4f18\u5316",
+    "summary": "\u68b3\u7406\u670d\u52a1\u53d7\u7406\u548c\u8de8\u90e8\u95e8\u534f\u540c\u6d41\u7a0b\uff0c\u786e\u8ba4\u5173\u952e\u75db\u70b9\u4e0e\u63a8\u8fdb\u65f6\u95f4\u3002",
+    "due": -2
+  },
+  "7": {
+    "subject": "\u4e00\u7ebf\u56e2\u961f\u79fb\u52a8\u4f5c\u4e1a\u9700\u6c42",
+    "summary": "\u4e0e\u5e73\u53f0\u5347\u7ea7\u4e3a\u72ec\u7acb\u9700\u6c42\uff1b\u9700\u8bbf\u8c08\u4e00\u7ebf\u4eba\u5458\uff0c\u786e\u8ba4\u79fb\u52a8\u91c7\u96c6\u4e0e\u79bb\u7ebf\u4f5c\u4e1a\u8303\u56f4\u3002",
+    "due": 2
+  }
+};
+  const demand = demands[n];
   return {
     createdAt: daysAgo(agedDays),
     id,
     workspaceId,
     leadNo: `LEAD-${String(n).padStart(5, "0")}`,
+    ...(demand ? { subject: demand.subject, summary: demand.summary, nextFollowUpOn: daysAhead(demand.due).toISOString().slice(0, 10) } : {}),
     companyName,
     contactName: null,
     accountId,

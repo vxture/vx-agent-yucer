@@ -72,3 +72,5 @@
   .field { grid-template-columns: 5em minmax(0, 1fr); }
 }
 :global(html:lang(en)) .field { grid-template-columns: 9em minmax(0, 1fr); }
+
+.titleLink { font: inherit; height: auto; min-height: 0; padding: 0; justify-content: start; text-align: start; white-space: normal; }

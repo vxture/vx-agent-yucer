@@ -770,7 +770,7 @@
       "file": "(app)/lead/new/page.tsx",
       "kind": "context",
       "entry": {
-        "file": "(app)/lead/page.tsx",
+        "file": "(app)/components/lead-list.tsx",
         "needle": "/lead/new"
       },
       "reason": "Creation/editing entry on parent page or business panel.",

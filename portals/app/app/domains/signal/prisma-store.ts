@@ -156,6 +156,8 @@ export class PrismaSignalStore implements SignalStore {
         data: {
           workspaceId,
           leadNo,
+          subject: lead.subject ?? null, summary: lead.summary ?? null, contactId: lead.contactId ?? null,
+          nextFollowUpOn: lead.nextFollowUpOn ? new Date(lead.nextFollowUpOn) : null,
           companyName: lead.companyName,
           contactName: lead.contactName ?? null,
           accountId: lead.accountId,
@@ -197,6 +199,8 @@ export class PrismaSignalStore implements SignalStore {
       const leadNo = await nextLeadNo(tx, workspaceId);
       const row = await tx.lead.create({ data: {
         workspaceId, leadNo,
+        subject: lead.subject ?? null, summary: lead.summary ?? null, contactId: lead.contactId ?? null,
+        nextFollowUpOn: lead.nextFollowUpOn ? new Date(lead.nextFollowUpOn) : null,
         companyName: lead.companyName, contactName: lead.contactName ?? null,
         accountId: expected.accountId, signalId, campaignId: lead.campaignId,
         score: expected.score, ownerSub: lead.ownerSub ?? null,
@@ -215,6 +219,10 @@ export class PrismaSignalStore implements SignalStore {
     workspaceId: string,
     id: string,
     patch: {
+      subject?: string | null;
+      summary?: string | null;
+      contactId?: string | null;
+      nextFollowUpOn?: string | null;
       companyName?: string;
       contactName?: string | null;
       accountId?: string | null;
@@ -223,9 +231,12 @@ export class PrismaSignalStore implements SignalStore {
       status?: LeadStatus;
       convertedOpportunityId?: string | null;
     },
+    expected?: LeadRecord,
   ): Promise<boolean> {
     const p = await getPrismaClient();
     const data: Record<string, unknown> = { ...patch, updatedAt: new Date() };
+
+    if (patch.nextFollowUpOn !== undefined) data.nextFollowUpOn = patch.nextFollowUpOn ? new Date(patch.nextFollowUpOn) : null;
 
     // signal_id and campaign_id are the attribution record. They are absent from
     // the patch type, and this catches anything that got past the type system.
@@ -236,7 +247,12 @@ export class PrismaSignalStore implements SignalStore {
       );
     }
 
-    const res = await p.lead.updateMany({ where: { id, workspaceId }, data });
+    const res = await p.lead.updateMany({ where: { id, workspaceId, ...(expected ? {
+      status: expected.status, accountId: expected.accountId, ownerSub: expected.ownerSub,
+      contactId: expected.contactId ?? null, subject: expected.subject ?? null, summary: expected.summary ?? null,
+      companyName: expected.companyName, contactName: expected.contactName,
+      nextFollowUpOn: expected.nextFollowUpOn ? new Date(expected.nextFollowUpOn) : null,
+    } : {}) }, data });
     return res.count > 0;
   }
 
@@ -314,6 +330,9 @@ function toSignal(r: Record<string, unknown>): SignalRecord {
 
 function toLead(r: Record<string, unknown>): LeadRecord {
   return {
+    subject: r.subject as string | null ?? null, summary: r.summary as string | null ?? null,
+    contactId: r.contactId as string | null ?? null,
+    nextFollowUpOn: r.nextFollowUpOn instanceof Date ? r.nextFollowUpOn.toISOString().slice(0, 10) : null,
     id: String(r.id),
     workspaceId: String(r.workspaceId),
     leadNo: String(r.leadNo),
