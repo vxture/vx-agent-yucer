@@ -82,6 +82,8 @@
 
 ## 远程检查与清理
 
-候选源码`0cff1710`的六项必需检查（quality-gate／build／test-coverage／audit／gitleaks／db-contract）及CodeQL分析已通过；Sonar当时仍在运行，不能标为通过。最终PR头的状态以[检查页](https://github.com/vxture/vx-agent-yucer/pull/841/checks)实时结果为准，本记录不替代合并／发布门。没有变更Sonar阈值、规则或扫描范围。
+候选源码`0cff1710`的六项必需检查（quality-gate／build／test-coverage／audit／gitleaks／db-contract）及CodeQL分析已通过；首次Sonar外部门未通过：覆盖87%、安全／重复率合格，但地区名称默认排序触发1项可靠性BUG；已改为localeCompare排序，等待重新分析。另有232项可维护性提示、评级A，未将它们误记为0告警或存量已解决。最终PR头的状态以[检查页](https://github.com/vxture/vx-agent-yucer/pull/841/checks)实时结果为准，本记录不替代合并／发布门。没有变更Sonar阈值、规则或扫描范围。
 
 两座本轮专属数据库已删除，其余数据库不动。普通成员4061进程已停止；本地独立包4071验收后停止，只保留4060预览。没有改生产数据／配置，没有合并main、创建标签或触发生产运行。
+
+Sonar原始结果保留`rc-global-sonar-gate.json`、`rc-global-sonar-issues-all.json`。地区排序修正只改变选项顺序，无业务写入或DS变化。

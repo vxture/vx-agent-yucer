@@ -70,7 +70,7 @@ export function FunnelOverview({ data }: { readonly data: FunnelSnapshot }) {
   const filtersActive = Object.values(filter).some(v => v !== "all");
   const sourceValues = ["all", "manual", "signal", "campaign", "signal_campaign"];
   const owners = [...new Set(data.leads.flatMap(l => l.ownerSub ? [l.ownerSub] : []))];
-  const regions = [...new Set(data.accounts.flatMap(a => a.region ? [a.region] : []))].sort();
+  const regions = [...new Set(data.accounts.flatMap(a => a.region ? [a.region] : []))].sort((a, b) => a.localeCompare(b));
   const invalidFilter = !cohortPeriod(filter.period) ||
     !sourceValues.includes(filter.source) && !data.campaigns.some(c => filter.source === `campaign:${c.id}`) ||
     filter.owner !== "all" && filter.owner !== "unowned" && !owners.includes(filter.owner) ||
