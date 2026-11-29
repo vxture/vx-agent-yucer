@@ -1,3 +1,5 @@
+import { readFocusPortfolio } from "./focus-portfolio";
+import { changeGlobalFocusAccounts } from "../account/focus-service";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryAccountStore, type AccountRecord } from "../account/store";
@@ -132,4 +134,30 @@ test("year discovery exposes only years with visible published work, and never f
   assert.deepEqual(await listFocusPlanningYears({ ...ctx, workspaceId: "other" }), []);
   assert.deepEqual(await listFocusPlanningYears({ ...ctx, scope: { kind: "own", sub: "nobody", accountIds: [] } }), []);
   assert.deepEqual(await listFocusPlanningYears({ ...ctx, sub: "rep", scope: { kind: "own", sub: "rep", accountIds: ["a", "c"] } }), [{ year: 2026, published: true, draft: false }]);
+});
+
+test("global roster survives year boundaries and removal leaves annual commitments immutable", async () => {
+  const {ctx,plan}=fixture();
+  const accountCtx={workspaceId:ctx.workspaceId,sub:ctx.sub,holder:ctx.holder,entitlement:ctx.entitlement,scope:ctx.scope,store:ctx.accounts};
+  assert.equal((await changeGlobalFocusAccounts(accountCtx,["a","b"],true)).ok,true);
+  const before=JSON.stringify(await ctx.store.read("ws",2026));
+  const portfolio=await readFocusPortfolio(ctx);
+  assert.deepEqual(portfolio.rows.map(r=>r.id).sort(),["a","b"]);
+  assert.equal(portfolio.rows.find(r=>r.id === "a")!.commitments[0].year,2026);
+  assert.deepEqual(portfolio.rows.find(r=>r.id === "a")!.commitments[0].revenue,[{currency:"CNY",amount:"50.30"}]);
+  assert.equal(portfolio.rows.find(r=>r.id === "b")!.commitments.length,0);
+  assert.equal((await changeGlobalFocusAccounts(accountCtx,["a"],false)).ok,true);
+  assert.deepEqual((await readFocusPortfolio(ctx)).rows.map(r=>r.id),["b"]);
+  assert.equal(JSON.stringify(await ctx.store.read("ws",2026)),before);
+  assert.ok((await readFocusDetail(ctx,{year:2026,accountId:"a"})).row);
+  assert.equal(plan.revisions[0].content.actions.length,3);
+});
+
+test("annual source failure keeps the independent roster visible without invented commitments", async()=>{
+  const {ctx}=fixture();
+  await ctx.accounts.setFocusAccounts(ctx.workspaceId,["a","b"],true);
+  const broken=new Proxy(ctx.store,{get(target,key){if(key === "list")return async()=>{throw Error("database unavailable");};const value=Reflect.get(target,key);return typeof value === "function" ? value.bind(target) : value;}});
+  const roster=await readFocusPortfolio({...ctx,store:broken});
+  assert.equal(roster.rows.length,2);assert.equal(roster.commitmentsState,"unavailable");
+  assert.ok(roster.rows.every(r=>r.commitments.length === 0));
 });

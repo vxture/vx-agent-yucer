@@ -17,7 +17,7 @@ test("strategy summary keeps the latest publication beside its draft and require
     { ...publication, id: "closed", lineageId: "closed", status: "closed" as const },
     { ...publication, id: "foreign-period", lineageId: "other", period: "Y2026" }];
   assert.deepEqual(strategyModuleSummary(plans, "Y2027", { state: "ready", rows: [handoff] }),
-    { active: 1, published: 1, accepted: 0, draft: 1 });
+    { total: 1, history: 2, active: 1, published: 1, accepted: 0, draft: 1 });
   const current = { ...handoff, strategyId: "v2", strategyVersion: 2 };
   assert.equal(strategyModuleSummary(plans, "Y2027", { state: "ready", rows: [current, current] })?.accepted, 1);
   assert.equal(strategyModuleSummary(plans, "", { state: "ready", rows: [] })?.active, 2);
@@ -31,7 +31,7 @@ test("scheduled or draft acceptance is not effective adoption and unreadable ado
     assert.equal(strategyModuleSummary([publication], "", { state })?.accepted, null);
   }
   assert.equal(strategyModuleSummary(null, "", { state: "ready", rows: [] }), null);
-  assert.deepEqual(strategyModuleSummary([], "", { state: "ready", rows: [] }), { active: 0, published: 0, accepted: 0, draft: 0 });
+  assert.deepEqual(strategyModuleSummary([], "", { state: "ready", rows: [] }), { total: 0, history: 0, active: 0, published: 0, accepted: 0, draft: 0 });
 });
 
 test("an annual strategy summary cannot borrow adoption from a different sales year", () => {
@@ -51,7 +51,7 @@ test("market coverage deduplicates actual matches and ignores incomplete profile
     { status: "active" as const, customers: [], productIds: [], solutionIds: [] },
     { status: "paused" as const, customers: [customer("hidden")] },
   ];
-  assert.deepEqual(marketModuleSummary(markets), { active: 3, matched: 3, withoutOfferings: 1 });
+  assert.deepEqual(marketModuleSummary(markets), { active: 3, history: 1, matched: 3, withoutOfferings: 1 });
   assert.equal(marketModuleSummary([...markets, { status: "active", customers: null }])?.matched, null);
   assert.equal(marketModuleSummary(null), null);
 });
@@ -68,7 +68,7 @@ test("solution preparation counts each active gap once without requiring optiona
   const prices = new Map([["a", { listPrice: 0, floorPrice: null, minPrice: null }]]);
   const facts = Object.fromEntries(solutions.map(s => [s.solution.id, solutionPricingFacts(s.items, new Map(), [], prices)]));
   assert.deepEqual(solutionModuleSummary(solutions, [{ id: "a" }, { id: "b" }, { id: "c" }], facts, true, true),
-    { active: 4, covered: 2, unready: 3 });
+    { active: 4, history: 1, covered: 2, unready: 3 });
   assert.equal(solutionModuleSummary(solutions, [], facts, false, true)?.unready, null);
   assert.equal(solutionModuleSummary([], [], {}, true, false), null);
 });
@@ -80,7 +80,7 @@ test("product price coverage uses current currency and effective time; valid zer
     workspaceId: "w", productId, currency, effectiveAt: new Date(effectiveAt), listPrice: 0, floorPrice: 0, minPrice: 0, supersedesId: null });
   const current = inForceByProduct([price("zero", "CNY", "2026-11-01"), price("future", "CNY", "2027-01-01"),
     price("foreign", "USD", "2026-11-01")], "CNY", Date.parse("2026-11-26"));
-  assert.deepEqual(productModuleSummary(products, statuses, current, true, true), { total: 4, active: 3, development: 1, priced: 1 });
+  assert.deepEqual(productModuleSummary(products, statuses, current, true, true), { total: 4, history: 0, active: 3, development: 1, priced: 1 });
   assert.equal(productModuleSummary(products, statuses, current, true, false)?.priced, null);
   assert.equal(productModuleSummary(products, statuses, current, false, true), null);
   assert.equal(productModuleSummary(products, [], current, true, true), null);
@@ -99,6 +99,6 @@ test("awaiting-publication count excludes drafts whose published base is no long
 test("no products in development cannot imply all products are on sale", () => {
   const statuses = [{ id: "sale", statusCode: "active" }, { id: "old", statusCode: "retired" }, { id: "custom", statusCode: "custom" }];
   const products = [{ id: "p1", statusId: "sale" }, { id: "p2", statusId: "old" }, { id: "p3", statusId: "custom" }];
-  assert.deepEqual(productModuleSummary(products, statuses, new Map(), true, true), { total: 3, active: 1, development: 0, priced: 0 });
-  assert.deepEqual(productModuleSummary([], statuses, new Map(), true, true), { total: 0, active: 0, development: 0, priced: 0 });
+  assert.deepEqual(productModuleSummary(products, statuses, new Map(), true, true), { total: 2, history: 1, active: 1, development: 0, priced: 0 });
+  assert.deepEqual(productModuleSummary([], statuses, new Map(), true, true), { total: 0, history: 0, active: 0, development: 0, priced: 0 });
 });

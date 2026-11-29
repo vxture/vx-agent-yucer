@@ -966,7 +966,7 @@ export async function recordRenewalOutcome(
 }
 
 /** One workspace read, rather than a project-by-project query in the shell. */
-export async function collectionSummary(ctx: DeliveryContext): Promise<RuleResult<{ open: number; overdue: number }>> {
+export async function collectionSummary(ctx: DeliveryContext): Promise<RuleResult<{ open: number; overdue: number; total: number }>> {
   for (const action of ["delivery.project.view", "delivery.revenue.view"] as const) {
     const gate = can(ctx.holder, ctx.entitlement, action, "data");
     if (!gate.allowed) return denied(gate);
@@ -975,6 +975,7 @@ export async function collectionSummary(ctx: DeliveryContext): Promise<RuleResul
     ctx.store.listProjects(ctx.workspaceId), ctx.store.listInstalments(ctx.workspaceId),
   ]);
   const ids = new Set(projects.map(p => p.id));
-  const open = instalments.filter(i => ids.has(i.projectId) && i.status !== "settled" && i.status !== "written_off");
-  return ok({ open: open.length, overdue: open.filter(i => i.status === "overdue").length });
+  const visible = instalments.filter(i => ids.has(i.projectId) && i.status !== "written_off");
+  const open = visible.filter(i => i.status !== "settled");
+  return ok({ open: open.length, overdue: open.filter(i => i.status === "overdue").length, total: visible.length });
 }

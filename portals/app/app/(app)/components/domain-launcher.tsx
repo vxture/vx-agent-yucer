@@ -1,9 +1,12 @@
 "use client";
 
 import { HEADER_ICON_CONTROL } from "./header-ladder";
+import { COLUMN_RULE } from "./launcher-layout";
+import metricStyles from "./launcher-metric.module.css";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon, StatusBadge, Popover, PopoverTrigger } from "@vxture/design-ui";
 import {
   ShellIconButton,
@@ -97,8 +100,7 @@ const FEATURED_MODULE_KEYS = new Set(["signal", "pipeline"]);
  * the edge rather than between two things. Below xl the columns are separated
  * by whitespace, which is what a wrapped layout can honestly say.
  */
-export const COLUMN_RULE =
-  "xl:border-l xl:border-dashed xl:border-primary/10 xl:dark:border-primary/20 xl:pl-md xl:pr-md";
+
 
 /**
  * The same rule, on the crosscutting row, at EVERY width.
@@ -122,6 +124,15 @@ export function DomainLauncher({
   modules,
 }: DomainLauncherProps) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const lastRead = useRef(0);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (next && Date.now() - lastRead.current >= 30_000) {
+      lastRead.current = Date.now();
+      router.refresh();
+    }
+  };
   const closePanel = () => setOpen(false);
   const {
     DOMAIN_LABEL,
@@ -143,17 +154,20 @@ export function DomainLauncher({
     const primary = metrics?.[0];
     const unavailable = showMetric && modules[key]?.unavailable;
     const summary = metrics
-      ?.map((metric) => `${metric.value} ${metric.label}`)
+      ?.map((metric) => `${metric.value}${metric.total === undefined ? "" : `/${metric.total}`} ${metric.label}`)
       .join(" \u00b7 ");
     return (
       <span className="inline-flex min-w-0 max-w-full items-center gap-xs align-middle" title={modules[key]?.hint}>
         {moduleName(label)}
         {primary?.value ? (
           <span
-            className="shrink-0 text-body-small font-normal text-muted-foreground tabular-nums"
+            className={metricStyles.metric}
+            data-tone={primary.tone ?? "info"}
+            aria-label={summary}
             title={summary}
           >
             {primary.value}
+            {primary.total !== undefined ? <span className={metricStyles.total}>/{primary.total}</span> : null}
           </span>
         ) : null}
         {unavailable ? <span className="shrink-0 text-body-small text-muted-foreground" title={LAUNCHER_TEXT.unavailable} aria-label={LAUNCHER_TEXT.unavailable}>{"\u2014"}</span> : null}
@@ -295,7 +309,7 @@ export function DomainLauncher({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <ShellIconButton
           className={HEADER_ICON_CONTROL}

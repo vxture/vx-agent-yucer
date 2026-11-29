@@ -340,3 +340,10 @@ DO $$ BEGIN
     REVOKE UPDATE, DELETE ON yucer_agent.agent_task_checkpoint FROM yucer_svc;
   END IF;
 END $$;
+
+-- Global focus membership is independent of immutable annual commitments.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='yucer_core' AND table_name='account' AND column_name='is_focus') THEN
+    GRANT UPDATE (is_focus) ON yucer_core.account TO yucer_svc;
+  END IF;
+END $$;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardSourceFailed, launcherRevenueTargets, launcherAttainment, pendingQuoteOpportunities, readBoardSource } from "./launcher-metrics";
+import { boardSourceFailed, launcherCount, launcherRevenueTargets, launcherAttainment, pendingQuoteOpportunities, readBoardSource } from "./launcher-metrics";
 import { ok } from "../../domains/shared/result";
 import type { TargetRecord } from "../../domains/planning/store";
 const target = (patch: Partial<TargetRecord> = {}): TargetRecord => ({ id: "annual", workspaceId: "w", scopeType: "workspace", territoryId: null, ownerSub: null, period: "Y2027", metric: "revenue", targetValue: { unit: "money", amount: 20000000, currency: "CNY" }, status: "committed", planId: null, ...patch });
@@ -28,19 +28,30 @@ test("quote approvals count visible deals once and exclude another member's line
   const line = (opportunityId: string, approved = false) => ({ opportunityId, approved, needsApproval: true });
   assert.deepEqual(pendingQuoteOpportunities([line("visible"), line("visible"), line("foreign"), line("done", true)], [{ id: "visible" }, { id: "done" }]), ["visible"]);
 });
-test("attainment keeps personal and regional progress separate from company figures", () => {
-  const row = (t: TargetRecord, amount: number) => ({ target: t, measurement: { kind: "measured" as const, achieved: { unit: "money" as const, currency: "CNY", amount }, ratio: amount / t.targetValue.amount } });
-  const rows = [row(target(), 10000000), row(target({ id: "own", scopeType: "owner", ownerSub: "rep", targetValue: { unit: "money", currency: "CNY", amount: 100 } }), 150), row(target({ id: "east", scopeType: "territory", territoryId: "east", targetValue: { unit: "money", currency: "CNY", amount: 1000 } }), 250)];
-  assert.equal(launcherAttainment(rows, { kind: "workspace" }, now)[0].ratio, .5);
-  assert.equal(launcherAttainment(rows, { kind: "own", sub: "rep", accountIds: [] }, now)[0].ratio, 1.5);
-  assert.equal(launcherAttainment(rows, { kind: "territory", territoryIds: ["east"], ownerSubs: [], accountIds: [], unplacedAccountIds: [] }, now)[0].ratio, .25);
-  assert.deepEqual(launcherAttainment(rows, { kind: "own", sub: "foreign", accountIds: [] }, now), []);
+const won = (amount: number, patch: Partial<import("../../domains/pipeline/store").OpportunityRecord> = {}) => ({ id: "won", status: "won", closedAt: new Date("2027-02-01"), amount: {unit:"money", currency:"CNY",amount}, currency:"CNY", territoryId: "east", ownerSub:"rep", ...patch } as import("../../domains/pipeline/store").OpportunityRecord);
+test("attainment uses live wins at the same personal, regional and company scope as the page", () => {
+  const targets = [target(), target({ id: "own", scopeType: "owner", ownerSub: "rep", targetValue: { unit: "money", currency: "CNY", amount: 100 } }), target({ id: "east", scopeType: "territory", territoryId: "east", targetValue: { unit: "money", currency: "CNY", amount: 1000 } })];
+  const deals=[won(150),won(100,{id:"other",ownerSub:"other"})];
+  assert.equal(launcherAttainment(targets,deals, { kind: "workspace" }, now)[0].ratio, 250/20000000);
+  assert.equal(launcherAttainment(targets,deals, { kind: "own", sub: "rep", accountIds: [] }, now)[0].ratio, 1.5);
+  assert.equal(launcherAttainment(targets,deals, { kind: "territory", territoryIds: ["east"], ownerSubs: [], accountIds: [], unplacedAccountIds: [] }, now)[0].ratio, .25);
+  assert.deepEqual(launcherAttainment(targets,deals, { kind: "own", sub: "foreign", accountIds: [] }, now), []);
 });
-test("missing measurements and mismatched currencies cannot create false progress", () => {
-  const t = target({ scopeType: "territory", territoryId: "east" });
-  const scope = { kind: "territory" as const, territoryIds: ["east", "west"], ownerSubs: [], accountIds: [], unplacedAccountIds: [] };
-  const measured = { target: t, measurement: { kind: "measured" as const, achieved: { unit: "money" as const, currency: "CNY", amount: 500 }, ratio: 0 } };
-  assert.deepEqual(launcherAttainment([measured, { target: { ...t, id: "west", territoryId: "west" }, measurement: { kind: "not_measurable", code: "no_snapshot" } }], scope, now), []);
-  assert.deepEqual(launcherAttainment([{ ...measured, measurement: { ...measured.measurement, achieved: { ...measured.measurement.achieved, currency: "USD" } } }], scope, now), []);
-  assert.deepEqual(launcherAttainment([{ ...measured, target: { ...t, targetValue: { unit: "money", currency: "CNY", amount: 0 } } }], scope, now), []);
+test("unknown amount, date or conflicting currency cannot create false progress", () => {
+  for(const d of [won(1,{amount:null}),won(1,{closedAt:null}),won(1,{amount:{currency:"USD",amount:1},currency:"USD"})]) {
+    assert.deepEqual(launcherAttainment([target()],[d],{kind:"workspace"},now),[]);
+  }
+  assert.equal(launcherAttainment([target()],[won(100,{closedAt:new Date("2026-01-01")})],{kind:"workspace"},now)[0].ratio,0);
+  assert.deepEqual(launcherAttainment([target({targetValue:{unit:"money",currency:"CNY",amount:0}})],[],{kind:"workspace"},now),[]);
+});
+test("period selection skips past quarters and normalizes annual aliases", () => {
+  const targets=[target({id:"q1",period:"2026Q1"}),target({id:"q4",period:"2026Q4"})];
+  assert.equal(launcherRevenueTargets(targets,{kind:"workspace"},now)[0].period,"2026Q4");
+  assert.equal(launcherRevenueTargets([...targets,target({period:"2026"})],{kind:"workspace"},now)[0].amount,20000000);
+});
+test("execution ratios preserve measured zero and use semantic tones", () => {
+  assert.deepEqual(launcherCount(0,"Reviews",{total:10,kind:"pending"}),{value:"0",total:10,label:"Reviews",tone:"good"});
+  assert.equal(launcherCount(1,"Reviews",{total:10,kind:"pending"}).tone,"warn");
+  assert.equal(launcherCount(5,"Projects",{total:5,kind:"active"}).tone,"info");
+  assert.equal(launcherCount(1,"Collections",{total:5,kind:"pending",overdue:true}).tone,"bad");
 });

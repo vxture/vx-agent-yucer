@@ -4209,3 +4209,5 @@ owner「继续」后按 YC-021 的验收句逐项核对进阶 23 项：续约因
 
 - [152 承诺达成设计与导航](152-attainment-analysis-navigation.md)
 - [153 承诺达成正式实施与统一上线](153-attainment-implementation-release.md)：v0.1.150已上线，47项真实登录复验通过；保留多成员及客户目标保存等待验项。
+
+- [154 Launcher 业务数字与全局重点客户](154-launcher-metrics-global-focus.md)：本地实现与集中验证完成，预览待用户检查；当前未授权发布，0143 仅本地演练。

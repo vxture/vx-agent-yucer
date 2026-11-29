@@ -339,3 +339,27 @@ touching domain code. The three that most often surprise:
 - `docs/60-operations/00-index.md` - tech-debt register (TD-001 is open: the
   business rules exist as documented canon and DB constraints, but have no
   application-layer implementation yet).
+
+
+Launcher/focus correction (2026-11-28, workplan154): the owner confirmed an
+independent global focus-customer roster. Add/remove applies everywhere;
+annual goals, actions and historical commitments stay in their plans.
+Current implementation is isolated in /private/tmp/yucer-launcher-metrics,
+feat/launcher-business-metrics, baseline6545195f. No release authorization for
+this bundle: finish implementation and reviewable preview, do not tag/deploy.
+Launcher rules: inventory total, execution active-or-pending/total, urgent
+pending-only without a meaningless total; semantic DS tones; historical strategy
+versions excluded. Reviews use pending/ended, including0/10. Summary figures
+are clickable filters with repeat-to-clear and total-to-reset behavior.
+Increment0143 is local only until owner authorizes a later release.
+Local typecheck/build and targeted browser checks are complete; see154 for
+honest first-run failures and corrected targeted reruns. Fresh database534/534
+passed; upgraded database533/534 first run had one invalid test fixture,
+corrected and verified with both new database cases. Upgrade/fresh schema and
+grants match; repeated migration applies0. Only the task-created local DBs
+were removed after recording evidence. Runtime preview4060 stays running.
+Global membership browser edits were restored to the original3 customers;
+old-year URLs show the same roster, annual detail/adjustment remains available.
+Narrow drawer overflow was fixed and verified at390px; DS512px desktop width
+is preserved. Launcher opens re-read the current route once, then reopen
+within30seconds adds0 reads. No PR, tag, production write or model call.

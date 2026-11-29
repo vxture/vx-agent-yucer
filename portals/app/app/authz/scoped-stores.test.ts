@@ -231,7 +231,7 @@ for (const port of PORTS) {
       // Composite review reads check a visible parent or filter before limit;
       // the dedicated review-scope test below covers their ordered behavior.
       if (port.name === "PipelineStore" && ["getWinLossReview", "listWinLossReviews", "listUnreviewedClosed"].includes(m)) continue;
-      if (port.name === "AccountStore" && ["listCooperationHistory", "appendCooperationHistory"].includes(m)) continue;
+      if (port.name === "AccountStore" && ["listCooperationHistory", "appendCooperationHistory", "listFocusAccountIds", "setFocusAccounts"].includes(m)) continue;
       const wrapped = port.wrap(proxy as never, MINE) as Record<
         string,
         (...a: readonly unknown[]) => Promise<unknown>
@@ -323,4 +323,17 @@ test("cooperation history reads and writes follow the visible customer scope", a
   assert.deepEqual((await scoped.listCooperationHistory(WS)).map(r=>r.accountId),["acc_mine"]);
   await assert.rejects(scoped.appendCooperationHistory(WS,{...assertion,id:"h3",accountId:"acc_theirs",requestKey:"scope-3"}),/not_found/);
   assert.equal((await scoped.appendCooperationHistory(WS,{...assertion,id:"h4",requestKey:"scope-4"})).id,"h4");
+});
+
+test("global focus membership follows visible customers and rejects mixed-scope writes atomically", async()=>{
+  const inner=new InMemoryAccountStore();
+  inner.seed({accounts:[account({id:"acc_mine",ownerSub:"usr_me"}),account({id:"acc_theirs"})]});
+  await inner.setFocusAccounts(WS,["acc_mine","acc_theirs"],true);
+  const scoped=scopeAccountStore(inner,MINE);
+  assert.deepEqual(await scoped.listFocusAccountIds(WS),["acc_mine"]);
+  await assert.rejects(scoped.setFocusAccounts(WS,["acc_mine","acc_theirs"],false));
+  assert.deepEqual((await inner.listFocusAccountIds(WS)).sort(),["acc_mine","acc_theirs"]);
+  await scoped.setFocusAccounts(WS,["acc_mine"],false);
+  assert.deepEqual(await scoped.listFocusAccountIds(WS),[]);
+  assert.deepEqual(await inner.listFocusAccountIds(WS),["acc_theirs"]);
 });

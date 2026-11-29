@@ -593,6 +593,6 @@ test("collection navigation counts outstanding instalments, with both gates and 
     instalment({ id: "done", status: "settled" }), instalment({ id: "off", status: "written_off" }),
     { ...instalment({ id: "other" }), workspaceId: "another" },
   ] });
-  assert.deepEqual(unwrap(await collectionSummary(ctx("delivery_manager", "business", store))), { open: 2, overdue: 1 });
+  assert.deepEqual(unwrap(await collectionSummary(ctx("delivery_manager", "business", store))), { total: 3, open: 2, overdue: 1 });
   assert.equal((await collectionSummary(ctx("delivery_manager", "starter", store))).ok, false);
 });

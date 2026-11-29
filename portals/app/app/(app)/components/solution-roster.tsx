@@ -2,6 +2,7 @@
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import { ModuleHeadline } from "./module-headline";
+import { useSummaryFilter } from "./use-summary-filter";
 import { SolutionModuleSummary } from "./planning-module-summary";
 import { CollectionHistory, CollectionToolbar } from "./collection-layout";
 import { CollectionTable, CollectionTitleCell } from "./collection-table";
@@ -137,8 +138,16 @@ export function SolutionRoster({
      tables, and a dropdown re-answering the headings changes nothing. */
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const narrowed = query.trim() !== "" || typeFilter !== "";
+  const summary = useSummaryFilter();
+  const selectSummary = (value: string) => { setQuery(""); setTypeFilter(""); summary.select(value); };
+  const narrowed = query.trim() !== "" || typeFilter !== "" || summary.value !== "all";
   const match = (r: (typeof solutions)[number]) => {
+    const historical = r.solution.status === "retired";
+    if (summary.value === "history" ? !historical : historical) return false;
+    const standard = r.items.filter(i=>!i.optional);
+    const unready = !standard.length || standard.some(i=>!products.some(p=>p.id === i.productId)) || !facts[r.solution.id] || factsOf(r).missing.listPrice > 0;
+    if (summary.value === "unready" && !unready || summary.value === "ready" && unready) return false;
+    if (summary.value === "covered" && !r.items.some(i=>products.some(p=>p.id === i.productId))) return false;
     if (typeFilter !== "") {
       // A 一级类 matches a solution carrying any of its 二级类 (incr/0100).
       const family = typeFamily(types, typeFilter);
@@ -358,7 +367,7 @@ export function SolutionRoster({
   return (
     <>
       <ModuleHeadline moduleKey="solution"
-        description={<SolutionModuleSummary input={[solutions, products, facts, !!summaryReads?.prices && !!summaryReads?.policy, !!summaryReads?.solutions]}/>}
+        description={<SolutionModuleSummary input={[solutions, products, facts, !!summaryReads?.prices && !!summaryReads?.policy, !!summaryReads?.solutions]} filter={summary.value} onFilter={selectSummary}/>}
         pageActions={{more:<RowActions label={W.pageActions(DOMAIN_LABEL.solution)} items={[
           {id:"products",label:DOMAIN_LABEL.catalog,icon:"cube",onSelect:()=>router.push("/catalog")},
           ...(canConfigureProducts?[{id:"settings",label:W.systemSettings,icon:"settings" as const,separatorBefore:true,onSelect:()=>router.push("/admin/product")}]:[]),
@@ -389,7 +398,7 @@ export function SolutionRoster({
           narrowed
             ? () => {
                 setQuery("");
-                setTypeFilter("");
+                setTypeFilter(""); summary.select("all");
               }
             : undefined
         }

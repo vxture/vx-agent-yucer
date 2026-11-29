@@ -209,6 +209,15 @@ class ScopedPipelineStore implements PipelineStore {
 }
 
 class ScopedAccountStore implements AccountStore {
+  async listFocusAccountIds(ws: string) {
+    const visible = new Set((await this.listAccounts(ws)).map(a=>a.id));
+    return (await this.inner.listFocusAccountIds(ws)).filter(id=>visible.has(id));
+  }
+  async setFocusAccounts(ws: string, ids: readonly string[], active: boolean) {
+    const visible = new Set((await this.listAccounts(ws)).map(a=>a.id));
+    if (ids.some(id=>!visible.has(id))) throw new Error("account_unknown");
+    return this.inner.setFocusAccounts(ws, ids, active);
+  }
   async listCooperationHistory(ws: string) {
     const ids = new Set((await this.listAccounts(ws)).map((a) => a.id));
     return (await this.inner.listCooperationHistory(ws)).filter((r) =>

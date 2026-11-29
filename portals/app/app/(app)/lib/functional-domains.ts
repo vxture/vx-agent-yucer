@@ -136,7 +136,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
       // /account/[id]; what was missing was the ROSTER - who our named
       // accounts are, together - and a control on a detail page is not a
       // surface.
-      // Focus accounts are a period-specific planning view, not tier maintenance.
+      // Global focus membership is independent of annual commitments and tier.
       built("planning"),
       built("namedAccount"),
       // Forecast review is an internal view of attainment, not a second module.

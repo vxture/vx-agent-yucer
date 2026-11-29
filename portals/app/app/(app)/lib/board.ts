@@ -1,9 +1,8 @@
-import { readBoardSource, boardSourceFailed, launcherRevenueTargets, launcherAttainment, pendingQuoteOpportunities } from "./launcher-metrics";
+import { readBoardSource, boardSourceFailed, launcherCount, launcherRevenueTargets, launcherAttainment, pendingQuoteOpportunities } from "./launcher-metrics";
 import type { DataScope } from "../../authz/scope";
-import { preferredPlanningYear } from "../../domains/planning/plan-years";
-import { listFocusPlanningYears, readFocusWorkspace } from "../../domains/planning/focus-read";
+import { readGlobalFocusAccounts } from "../../domains/account/focus-service";
 import { ok } from "../../domains/shared/result";
-import { currentStrategyPlans } from "../../domains/strategy/store";
+import { liveStrategyPlans } from "../../domains/strategy/lib/current-plans";
 import { cache } from "react";
 import { can } from "../../authz/decide";
 import { resolveNavigation } from "./navigation";
@@ -36,7 +35,6 @@ import { listPlans, listCampaigns, listSegments } from "../../domains/strategy/s
 import {
   listTargets,
   listTerritories,
-  attainment,
 } from "../../domains/planning/service";
 import { listSignals, listLeads } from "../../domains/signal/service";
 import { listProjects, listRenewals, collectionSummary } from "../../domains/delivery/service";
@@ -44,6 +42,7 @@ import { listProposals } from "../../domains/copilot/service";
 import {
   listOpportunityLines,
   listProducts as listCatalogProducts,
+  listProductStatuses,
   listSolutions,
 } from "../../domains/catalog/service";
 import { judgementFeed, type JudgementContext, type FeedOptions } from "../../domains/judgement/service";
@@ -53,7 +52,6 @@ import { rollUp } from "../../domains/pipeline/lib/forecast";
 // follows the request's locale. Both entry points await the dictionary; it is
 // resolved once per render by next/headers, so two calls cost one resolution.
 import { getMessages } from "./i18n/server";
-import { summaryTarget } from "../../domains/planning/lib/target";
 import type { AppSession } from "./session";
 
 // The numbers behind the navigation board.
@@ -72,7 +70,8 @@ import type { AppSession } from "./session";
 export interface BoardMetric {
   readonly label: string;
   /** Colour carries meaning here, so it is data rather than a style choice. */
-  readonly tone?: "bad" | "warn" | "good";
+  readonly tone?: "bad" | "warn" | "good" | "info";
+  readonly total?: number;
   /** Pre-formatted, because a number's unit is part of what it means. */
   readonly value: string;
   /**
@@ -220,7 +219,7 @@ function count(
   label: string,
 ): BoardMetric[] {
   if (!result.ok || !Array.isArray(result.value)) return [];
-  return [{ label, value: String(result.value.length) }];
+  return [launcherCount(result.value.length, label)];
 }
 
 /**
@@ -297,7 +296,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     signals, leads, projects, lineResult, catalogueResult, segments, solutions,
     unreviewed, renewedIds, categories, collections, focus] = await Promise.all([
     readBoardSource(() => cachedFeed(base)),
-    readBoardSource(() => listPipeline({ ...base, store: ctx.stores.pipeline() })),
+    readBoardSource(() => listPipeline({ ...base, store: ctx.stores.pipeline() }, { includeClosed: true })),
     readBoardSource(() => listProposals({ ...base, store: getCopilotStore() }, { status: "proposed" })),
     readBoardSource(() => listPlans({ ...base, store: getStrategyStore() })),
     readBoardSource(() => listCampaigns({ ...base, store: getStrategyStore() })),
@@ -308,7 +307,14 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     readBoardSource(() => listLeads({ ...base, store: ctx.stores.signal() })),
     readBoardSource(() => listProjects({ ...base, store: getDeliveryStore() })),
     readBoardSource(() => listOpportunityLines({ ...base, store: getCatalogStore() })),
-    readBoardSource(() => listCatalogProducts({ ...base, store: getCatalogStore() })),
+    readBoardSource(async () => {
+      const catalog = { ...base, store: getCatalogStore() };
+      const [products, statuses] = await Promise.all([listCatalogProducts(catalog), listProductStatuses(catalog)]);
+      if (!products.ok) return products;
+      if (!statuses.ok) return statuses;
+      const current = new Set(statuses.value.filter(s=>s.statusCode !== "retired").map(s=>s.id));
+      return ok(products.value.filter(p=>current.has(p.statusId)));
+    }),
     readBoardSource(() => listSegments({ ...base, store: getStrategyStore() })),
     readBoardSource(() => listSolutions({ ...base, store: getCatalogStore() })),
     readBoardSource(() => listPendingReviews({ ...base, store: ctx.stores.pipeline() })),
@@ -316,12 +322,10 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     readBoardSource(() => previewCategories({ ...base, store: ctx.stores.pipeline() })),
     readBoardSource(() => collectionSummary({ ...base, store: getDeliveryStore() })),
     readBoardSource(async () => {
-      // Keep the exact scope/period projection of the focus roster; skip contacts.
+      // The same global designation and account scope as the focus roster.
       const allowed = can(ctx.holder, ctx.entitlement, "planning.target.view", "data").allowed && can(ctx.holder, ctx.entitlement, "account.view", "data").allowed;
       if (!allowed) return { ok: false as const, violations: [{ code: "permission_denied", message: "focus denied" }] };
-      const focusContext = { ...base, scope: ctx.scope, store: getSalesPlanStore(), accounts: ctx.stores.account() };
-      const year = preferredPlanningYear(await listFocusPlanningYears(focusContext));
-      return ok(await readFocusWorkspace(focusContext, { year }, { includeContactDetails: false }));
+      return readGlobalFocusAccounts({ ...base, store: ctx.stores.account() });
     }),
   ]);
 
@@ -337,21 +341,13 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
   // Gate-aware now that these go through the service. A refused read degrades
   // to an empty card, which is what every other card on this board already
   // does - the board reports what you may see, and says nothing about the rest.
-  const quoteResult = !lineResult.ok ? lineResult : !deals.ok ? deals : ok(pendingQuoteOpportunities(lineResult.value, deals.value));
+  const quoteResult = !lineResult.ok ? lineResult : !deals.ok ? deals : ok(pendingQuoteOpportunities(lineResult.value, deals.value.filter(d=>d.status === "open" && d.closedAt === null)));
   const pendingApproval = quoteResult.ok ? quoteResult.value : [];
   // Open deals only, and their value. "How many deals exist" is a database
   // fact; "what is still in play and what is it worth" is the question someone
   // opens this product with.
-  const open = deals.ok ? deals.value.filter((d) => d.closedAt === null) : [];
+  const open = deals.ok ? deals.value.filter((d) => d.status === "open" && d.closedAt === null) : [];
   const worth = open.reduce((sum, d) => sum + (d.amount?.amount ?? 0), 0);
-  // Reuse a single domain measurement read when both badges select this period.
-  const wsTarget = targets.ok ? (summaryTarget(targets.value) ?? undefined) : undefined;
-  const rows = wsTarget
-    ? await readBoardSource(() => attainment({ ...base, store: getPlanningStore() }, wsTarget.period))
-    : null;
-  // Narrowed once here rather than at the use site: proposals is a RuleResult,
-  // and a member who cannot read them gets no figure rather than a zero - "0
-  // proposals" and "you cannot see proposals" are different statements.
   const proposalCount = proposals.ok ? proposals.value.length : 0;
 
   const sections: BoardSection[] = [
@@ -426,7 +422,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     // launcher.
     ...archiveByDomain(
       {
-        strategy: { title: BOARD_TEXT.strategy, href: "/strategy", metrics: count(plans.ok ? {...plans,value:currentStrategyPlans(plans.value)} : plans, BOARD_TEXT.plans) },
+        strategy: { title: BOARD_TEXT.strategy, href: "/strategy", metrics: count(plans.ok ? {...plans,value:liveStrategyPlans(plans.value)} : plans, BOARD_TEXT.plans) },
         campaign: { title: BOARD_TEXT.campaign, href: "/campaign", metrics: count(campaigns, BOARD_TEXT.campaigns) },
         planning: {
           title: BOARD_TEXT.planning,
@@ -473,24 +469,25 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     : [];
   const dueRenewals = renewals.ok ? renewals.value.filter((r) => r.verdict.kind === "due") : [];
   const inDelivery = projects.ok
-    ? projects.value.filter((p) => p.status === "active" || p.status === "on_hold")
+    ? projects.value.filter((p) => !["delivered", "closed", "cancelled"].includes(p.status))
     : [];
   const revenueTargets = targets.ok ? launcherRevenueTargets(targets.value, ctx.scope) : [];
-  const scopedRows = !targets.ok ? targets : !revenueTargets.length ? ok([]) : revenueTargets[0].period === wsTarget?.period ? rows : await readBoardSource(() => attainment({ ...base, store: getPlanningStore() }, revenueTargets[0].period));
-  const attained = scopedRows?.ok ? launcherAttainment(scopedRows.value, ctx.scope) : [];
+  const attainmentAllowed = can(ctx.holder,ctx.entitlement,"planning.attainment.view","data").allowed;
+  const attained = targets.ok && deals.ok && attainmentAllowed ? launcherAttainment(targets.value, deals.value, ctx.scope) : [];
+
 
   const modules: Record<string, BoardModuleCard> = {
     // 战略武备域
-    strategy: { metrics: count(plans.ok ? {...plans,value:currentStrategyPlans(plans.value)} : plans, BOARD_TEXT.plans) },
-    segment: { metrics: count(segments, BOARD_TEXT.segments) },
+    strategy: { metrics: count(plans.ok ? {...plans,value:liveStrategyPlans(plans.value)} : plans, BOARD_TEXT.plans) },
+    segment: { metrics: count(segments.ok ? { ...segments, value: segments.value.filter(s=>s.status === "active") } : segments, BOARD_TEXT.segments) },
     catalog: { metrics: count(catalogueResult, BOARD_TEXT.catalogProducts) },
-    solution: { metrics: count(solutions, BOARD_TEXT.solutions) },
+    solution: { metrics: count(solutions.ok ? { ...solutions, value: solutions.value.filter(s=>s.solution.status === "active") } : solutions, BOARD_TEXT.solutions) },
 
     // 作战部署域
     territory: { metrics: count(territories, BOARD_TEXT.territories) },
-    namedAccount: { metrics: focus.ok ? [{ label: `${focus.value.year} ${BOARD_TEXT.focusAccounts}`, value: String(focus.value.rows.length) }] : [] },
+    namedAccount: { metrics: focus.ok ? [launcherCount(focus.value.length, BOARD_TEXT.focusAccounts)] : [] },
     planning: { hint: targets.ok && !revenueTargets.length ? BOARD_TEXT.noRevenueTarget : undefined, metrics: targets.ok ? revenueTargets.map(t => ({
-      label: `${t.period} ${BOARD_TEXT.revenueTarget} (${t.currency})`,
+      tone: "info", label: `${t.period} ${BOARD_TEXT.revenueTarget} (${t.currency})`,
       value: t.currency === "CNY" ? BOARD_TEXT.wan(t.amount) : `${t.amount.toLocaleString()} ${t.currency}`,
     })) : [] },
     forecastRule: {
@@ -509,10 +506,10 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     },
 
     // 战场侦察域
-    campaign: { metrics: count(campaigns, BOARD_TEXT.campaigns) },
-    signal: { metrics: signals.ok ? count({ ok: true, value: signals.value.filter(s => s.status === "new" || s.status === "scored") }, BOARD_TEXT.pendingSignals) : [] },
-    lead: { metrics: leads.ok ? [{ label: BOARD_TEXT.openLeads, value: String(openLeads.length) }, { label: BOARD_TEXT.unrouted, value: String(openLeads.filter(l => !l.ownerSub).length) }] : [] },
-    funnel: { metrics: leads.ok && leads.value.length ? [{ label: BOARD_TEXT.leadConversion, value: `${Math.round(leads.value.filter(l => l.status === "converted").length / leads.value.length * 100)}%` }] : [], hint: leads.ok && !leads.value.length ? BOARD_TEXT.noLeadSample : undefined },
+    campaign: { metrics: campaigns.ok ? [launcherCount(campaigns.value.filter(c=>c.status === "running").length, BOARD_TEXT.runningCampaigns, { total: campaigns.value.length, kind: "active" })] : [] },
+    signal: { metrics: signals.ok ? [launcherCount(signals.value.filter(s => s.status === "new" || s.status === "scored").length, BOARD_TEXT.pendingSignals, {kind:"pending"})] : [] },
+    lead: { metrics: leads.ok ? [launcherCount(openLeads.length, BOARD_TEXT.openLeadsRatio, {total:leads.value.length,kind:"active"}), { label: BOARD_TEXT.unrouted, value: String(openLeads.filter(l => !l.ownerSub).length) }] : [] },
+    funnel: { metrics: leads.ok && leads.value.length ? [{ tone: "info", label: BOARD_TEXT.leadConversion, value: `${Math.round(leads.value.filter(l => l.status === "converted").length / leads.value.length * 100)}%` }] : [], hint: leads.ok && !leads.value.length ? BOARD_TEXT.noLeadSample : undefined },
     routing: {
       metrics: leads.ok
         ? [{ label: BOARD_TEXT.unrouted, value: String(openLeads.filter(l => !l.ownerSub).length) }]
@@ -522,7 +519,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     // 阵地经营域
     attainment: {
       metrics: attained.map(t => ({
-        label: `${t.period} ${BOARD_TEXT.quotaOf} (${t.currency})`,
+        tone: t.ratio >= 1 ? "good" : "info", label: `${t.period} ${BOARD_TEXT.quotaOf} (${t.currency})`,
         value: `${Math.max(0, Math.round(t.ratio * 100))}%`,
       })),
     },
@@ -534,7 +531,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
       // them.
       metrics: accounts.ok
         ? [
-            { label: BOARD_TEXT.accounts, value: String(accounts.value.length) },
+            launcherCount(accounts.value.length, BOARD_TEXT.accounts),
             ...(feed.ok
               ? [
                   {
@@ -551,7 +548,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
       chart: "lede",
       metrics: deals.ok
         ? [
-            { label: BOARD_TEXT.openDeals, value: String(open.length) },
+            launcherCount(open.length, BOARD_TEXT.openDealsRatio, {total:deals.value.length,kind:"active"}),
             { label: BOARD_TEXT.deals, value: BOARD_TEXT.wan(worth) },
           ]
         : [],
@@ -561,49 +558,35 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
       // what is waiting on a person is the reason to open it.
       metrics: quoteResult.ok
         ? [
-            {
-              label: BOARD_TEXT.quoteApprovals,
-              value: String(pendingApproval.length),
-              ...(pendingApproval.length > 0 ? { tone: "warn" as const } : {}),
-            },
+            launcherCount(pendingApproval.length, BOARD_TEXT.quoteApprovals, {kind:"pending"}),
           ]
         : [],
     },
     winLossReview: {
-      metrics: unreviewed.ok
-        ? [
-            {
-              label: BOARD_TEXT.unreviewed,
-              value: String(unreviewed.value.length),
-              ...(unreviewed.value.length > 0 ? { tone: "warn" as const } : {}),
-            },
-          ]
+      metrics: unreviewed.ok && deals.ok
+        ? [launcherCount(unreviewed.value.length, BOARD_TEXT.unreviewedRatio, { total: deals.value.filter(d=>d.status !== "open").length, kind:"pending" })]
         : [],
     },
 
     // 战果沉淀域
-    delivery: { metrics: projects.ok ? count({ ok: true, value: inDelivery }, BOARD_TEXT.activeProjects) : [] },
+    delivery: { metrics: projects.ok ? [launcherCount(inDelivery.length, BOARD_TEXT.activeProjectsRatio, {total:projects.value.length,kind:"active"})] : [] },
     collection: {
       metrics: collections.ok ? [
-        { label: BOARD_TEXT.openCollections, value: String(collections.value.open) },
+        launcherCount(collections.value.open, BOARD_TEXT.openCollectionsRatio, {total:collections.value.total,kind:"pending",overdue:collections.value.overdue > 0}),
         { label: BOARD_TEXT.overdueCollections, value: String(collections.value.overdue), ...(collections.value.overdue ? { tone: "warn" as const } : {}) },
       ] : [],
     },
     renewal: {
       metrics: renewals.ok
         ? [
-            {
-              label: BOARD_TEXT.renewalsDue,
-              value: String(dueRenewals.length),
-              ...(dueRenewals.length > 0 ? { tone: "warn" as const } : {}),
-            },
+            launcherCount(dueRenewals.length, BOARD_TEXT.renewalsDue, {kind:"pending"}),
           ]
         : [],
     },
   };
 
   const sources = { strategy: plans, segment: segments, catalog: catalogueResult, solution: solutions,
-    namedAccount: focus, planning: targets, attainment: scopedRows, winLossReview: unreviewed,
+    namedAccount: focus, planning: targets, attainment: !targets.ok ? targets : deals, winLossReview: !unreviewed.ok ? unreviewed : deals,
     campaign: campaigns, signal: signals, lead: leads, funnel: leads,
     account: accounts, pipeline: deals, quote: quoteResult, delivery: projects, collection: collections, renewal: renewals };
   for (const [key, result] of Object.entries(sources)) if (result && boardSourceFailed(result)) {

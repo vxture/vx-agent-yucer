@@ -422,6 +422,7 @@ function seedPlanning(workspaceId: string, stores: DemoStores): void {
 
 function seedAccounts(workspaceId: string, stores: DemoStores): void {
   stores.account.seed({
+    focusAccountIds: ["acc_demo_1", "acc_demo_3", "acc_demo_4"],
     // One plan, on the strategic account. Its executive cadence is 60 days and
     // nobody has ever met the decision maker, so the cadence rule fires at the
     // most serious tier - which is the demo's whole job here: to show that an

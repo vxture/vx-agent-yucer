@@ -10,3 +10,13 @@ export function currentStrategyPlans<T extends Pick<PlanRecord,"id"|"lineageId"|
   });
 }
 
+export function liveStrategyPlans<T extends Pick<PlanRecord,"id"|"lineageId"|"versionNo"|"status">>(plans: readonly T[]): T[] {
+  return currentStrategyPlans(plans).filter(p => p.status !== "closed" && p.status !== "archived");
+}
+
+/** Historical publications are readable in-page, never added to launcher totals. */
+export function historicalStrategyPlans<T extends Pick<PlanRecord,"id"|"lineageId"|"versionNo"|"status">>(plans: readonly T[]): T[] {
+  const live = new Set(liveStrategyPlans(plans).map(p => p.id));
+  return plans.filter(p => p.versionNo != null && !live.has(p.id));
+}
+
