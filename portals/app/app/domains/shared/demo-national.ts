@@ -128,7 +128,7 @@ export interface NationalProject {
   readonly accountId: string;
   readonly opportunityId: string;
   readonly contract: number;
-  readonly status: string;
+  readonly status: "active" | "delivered" | "closed";
   readonly health: "green" | "amber" | "red";
 }
 
@@ -337,7 +337,7 @@ export function buildNationalCohort(
               accountId: id,
               opportunityId: `opp_nat_${o}`,
               contract: amount,
-              status: live ? "delivering" : hr < 0.86 ? "delivered" : "closed",
+              status: live ? "active" : hr < 0.86 ? "delivered" : "closed",
               health: live ? "green" : hr < 0.86 ? "amber" : "red",
             });
 

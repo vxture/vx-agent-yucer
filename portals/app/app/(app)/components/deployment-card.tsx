@@ -1,6 +1,7 @@
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Card, CardContent, Icon, Tooltip, TooltipContent, TooltipTrigger, type IconName } from "@vxture/design-ui";
+import { Card, CardContent, Icon, Tooltip, TooltipTrigger, type IconName } from "@vxture/design-ui";
 import styles from "./deployment-card.module.css";
 import links from "./business-reference.module.css";
 

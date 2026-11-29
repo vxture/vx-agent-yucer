@@ -293,6 +293,8 @@ export interface AccountStore {
     row: CooperationAssertion,
   ): Promise<CooperationAssertion>;
   listAccounts(workspaceId: string, filter?: AccountFilter): Promise<AccountRecord[]>;
+  listFocusAccountIds(workspaceId: string): Promise<string[]>;
+  setFocusAccounts(workspaceId: string, ids: readonly string[], active: boolean): Promise<void>;
   /** 重要度档位, both axes (incr/0090). */
   listImportanceLevels(workspaceId: string): Promise<ImportanceLevel[]>;
   createImportanceLevel(workspaceId: string, row: Omit<ImportanceLevel, "id">): Promise<ImportanceLevel>;
@@ -583,6 +585,15 @@ export interface AccountStore {
 }
 
 export class InMemoryAccountStore implements AccountStore {
+  private readonly focusAccounts = new Set<string>();
+  async listFocusAccountIds(ws: string) {
+    return (await this.listAccounts(ws)).filter(a=>this.focusAccounts.has(a.id)).map(a=>a.id);
+  }
+  async setFocusAccounts(ws: string, ids: readonly string[], active: boolean) {
+    const available = new Set((await this.listAccounts(ws)).map(a => a.id));
+    if (ids.some(id => !available.has(id))) throw new Error("account_unknown");
+    for (const id of ids) { if (active) this.focusAccounts.add(id); else this.focusAccounts.delete(id); }
+  }
   private cooperation = new Map<string, CooperationAssertion[]>();
   async listCooperationHistory(ws: string): Promise<CooperationAssertion[]> {
     return [
@@ -825,6 +836,7 @@ export class InMemoryAccountStore implements AccountStore {
 
   seed(input: {
     accounts?: AccountRecord[];
+    focusAccountIds?: readonly string[];
     industries?: IndustryRecord[];
     plans?: AccountPlanRecord[];
     contacts?: ContactRecord[];
@@ -833,6 +845,7 @@ export class InMemoryAccountStore implements AccountStore {
     opportunityContacts?: OpportunityContactRecord[];
     healthSnapshots?: Array<HealthSnapshot & { workspaceId: string; accountId: string }>;
   }): void {
+    for (const id of input.focusAccountIds ?? []) this.focusAccounts.add(id);
     this.snapshots.push(...(input.healthSnapshots ?? []));
     for (const pl of input.plans ?? []) this.plans.set(`${pl.workspaceId}|${pl.accountId}`, pl);
     this.industries.push(...(input.industries ?? []));

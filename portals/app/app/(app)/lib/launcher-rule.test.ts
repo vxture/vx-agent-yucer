@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SHELL_PANEL_HAIRLINE } from "@vxture/design-system";
-import { COLUMN_RULE } from "../components/domain-launcher";
+import { COLUMN_RULE } from "../components/launcher-layout";
 
 // The launcher's vertical column rule has to be the DS's hairline, turned.
 //

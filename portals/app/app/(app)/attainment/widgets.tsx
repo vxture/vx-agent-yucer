@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "../components/business-tooltip";
+
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -7,7 +10,6 @@ import {
   Icon,
   Progress,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   UserAvatar,
 } from "@vxture/design-system";

@@ -105,7 +105,7 @@ export default async function DomainHomePage({
   const moduleHref = (m: Exclude<ResolvedModule, { kind: "planned" }>) => {
     if (deployment && m.key === "planning") return `/planning?year=${year}`;
     if (deployment && m.key === "attainment") return `/attainment?period=Y${year}`;
-    if (deployment && m.key === "namedAccount") return `/named?year=${year}&period=Y${year}`;
+    if (deployment && m.key === "namedAccount") return "/named";
     if (deployment && m.key === "winLossReview") return `/winloss?period=Y${year}`;
     return m.href;
   };

@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import { DataTable, FilterBar, ActionMenu } from "./business-controls";
@@ -17,7 +20,6 @@ import {
   StatusBadge,
   TableTitleCell,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   useListPagination,
   type DataTableColumn,

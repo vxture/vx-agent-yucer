@@ -96,6 +96,18 @@ function membersOf(row: {
 }
 
 export class PrismaAccountStore implements AccountStore {
+  async listFocusAccountIds(workspaceId: string) {
+    const p = await this.client();
+    return (await p.account.findMany({ where: { workspaceId, isFocus: true, deletedAt: null }, select: { id: true } })).map(row=>row.id);
+  }
+  async setFocusAccounts(workspaceId: string, ids: readonly string[], active: boolean) {
+    assertWritable(ACCOUNT_TABLE, {is_focus:active,updated_at:new Date()});
+    const p = await this.client();
+    await p.$transaction(async tx=>{
+      const changed = await tx.account.updateMany({ where: { workspaceId, id: { in: [...new Set(ids)] }, deletedAt: null }, data: { isFocus: active, updatedAt: new Date() } });
+      if (changed.count !== new Set(ids).size) throw new Error("account_unknown");
+    });
+  }
   /**
    * How this adapter reaches the database, injectable for tests.
    *

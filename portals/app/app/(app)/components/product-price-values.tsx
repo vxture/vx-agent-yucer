@@ -1,6 +1,8 @@
 "use client";
 
-import { Icon, Tooltip, TooltipContent, TooltipTrigger, type IconName } from "@vxture/design-ui";
+import { BusinessTooltipContent as TooltipContent, BusinessTooltipDetails } from "./business-tooltip";
+
+import { Icon, Tooltip, TooltipTrigger, type IconName } from "@vxture/design-ui";
 import { availablePrices, type PriceValues } from "../lib/product-prices";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { LibraryCardFact } from "./market-offering-card";
@@ -20,6 +22,7 @@ export function ProductCardPrices({ price, currency, unit }: {
 }) {
   const { CATALOG_TEXT: T } = useMessages();
   const locale = useLocale();
+  const labels = { listPrice: T.productListPrice, floorPrice: T.colFloor, minPrice: T.colMin };
   const amount = (value: number | null | undefined) => value == null ? "\u2014" : value.toLocaleString(locale);
   return <div className={cardStyles.productPrices} data-product-card-prices>
     <LibraryCardFact icon="coins" label={T.productListPrice}>
@@ -32,7 +35,11 @@ export function ProductCardPrices({ price, currency, unit }: {
           <span className="text-muted-foreground">{key === "floorPrice" ? T.colFloor : T.colMin}</span>
           <span className="tabular-nums text-foreground">{amount(price[key])}</span>
         </span></TooltipTrigger>
-        <TooltipContent>{key === "floorPrice" ? T.floorHint : T.minHint}</TooltipContent>
+        <TooltipContent><BusinessTooltipDetails data={{description: key === "floorPrice" ? T.floorHint : T.minHint,
+          rows: PRICE_KEYS.map(k => ({label: labels[k],
+            value: `${amount(price[k])} ${currency}`, emphasis: k === key,
+          })),
+        }}/></TooltipContent>
       </Tooltip>) : null}
     </div>
   </div>;
@@ -59,7 +66,12 @@ export function SolutionCardPrices({ price, missing, currency }: {
               {absent > 0 ? <Icon name="warning" size="xs" className="shrink-0 text-warning-text" aria-label={T.listTotalPartial(absent)}/> : null}
               <span>{value == null ? T.unpricedShort : value.toLocaleString(locale)}</span>
             </span></TooltipTrigger>
-            <TooltipContent className="max-w-(--container-overlay-xl)">{absent > 0 ? T.listTotalPartial(absent) : T.solutionUnitHint}</TooltipContent>
+            <TooltipContent><BusinessTooltipDetails data={{description: T.solutionUnitHint,
+              rows: PRICE_KEYS.map(k => ({label: labels[k],value: `${price[k] == null ? T.unpricedShort : price[k].toLocaleString(locale)} ${currency}`,emphasis:k === key,
+                ...((missing[k] ?? 0) > 0 ? {tone:"warn" as const} : {}),
+              })),
+              ...(absent > 0 ? {note:T.listTotalPartial(absent),noteTone:"warn" as const} : {}),
+            }}/></TooltipContent>
           </Tooltip>
           <span className="text-body-small text-muted-foreground">{currency} / {T.solutionUnit}</span>
         </dd>
@@ -108,17 +120,10 @@ export function ProductPriceValues({ price, missing, currency, calculated = fals
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        <dl className="flex flex-col gap-xs">
-          {keys.map((key) => (
-            <div key={key} className="flex items-baseline justify-between gap-md">
-              <dt>{labels[key]}</dt>
-              <dd className="flex flex-col items-end tabular-nums">
-                <span>{amount(key)}{currency ? ` ${currency}` : ""}</span>
-                {(missing?.[key] ?? 0) > 0 ? <span>{T.listTotalPartial(missing![key]!)}</span> : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <BusinessTooltipDetails data={{rows: keys.map(key => ({
+          label: labels[key], value: [amount(key), currency].filter(Boolean).join(" "), emphasis: key === "listPrice",
+          ...((missing?.[key] ?? 0) > 0 ? {tone: "warn" as const} : {}),
+        })), note: keys.filter(key => (missing?.[key] ?? 0) > 0).map(key => `${labels[key]}: ${T.listTotalPartial(missing![key]!)}`).join(" \u00b7 "), noteTone: "warn"}} />
       </TooltipContent>
     </Tooltip>
   );

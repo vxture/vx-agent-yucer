@@ -2,7 +2,7 @@ import { cache } from "react";
 import { can } from "../../authz/decide";
 import { attainment, listTargets } from "../../domains/planning/service";
 import { listPipeline } from "../../domains/pipeline/service";
-import { readFocusWorkspace } from "../../domains/planning/focus-read";
+import { readFocusPortfolio } from "../../domains/planning/focus-portfolio";
 import { openOpportunityOverview, overviewPeriod, publishedOverviewMetric, overviewMarginRate } from "../../domains/judgement/lib/home-overview";
 import { judgementRecordHref } from "../../domains/judgement/lib/record-link";
 import { getPlanningStore } from "../../domains/shared/registry";
@@ -13,13 +13,13 @@ import { cachedFeed } from "./board";
 export const loadHomeOverview = cache(async () => {
   const session = await resolveAppSession();
   if (!session) return null;
-  const now = new Date(), year = now.getUTCFullYear();
+  const now = new Date();
   const ctx = { workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement };
   const canAsk = can(ctx.holder, ctx.entitlement, "copilot.ask", "ui").allowed;
   const [targets, deals, focus, changes] = await Promise.allSettled([
     listTargets({ ...ctx, store: getPlanningStore() }),
     listPipeline({ ...ctx, store: session.stores.pipeline() }),
-    readFocusWorkspace(focusContext(session), { year }),
+    readFocusPortfolio(focusContext(session)),
     cachedFeed({ ...ctx, stores: session.stores }),
   ]);
   const selected = overviewPeriod(targets.status === "fulfilled" && targets.value.ok ? targets.value.value : [], session.scope, session.user.sub, now);
@@ -44,8 +44,8 @@ export const loadHomeOverview = cache(async () => {
     pipelineTarget: { ...pipelineTarget, state: targetState ?? pipelineTarget.state },
     margin: { ...margin, state: targetState ?? margin.state, rate: targetAllowed ? overviewMarginRate(selected.targets) : null },
     pipeline: { state: !pipelineAllowed ? "denied" : pipeline ? "ready" : "unavailable", count: pipeline?.count ?? null, missingAmounts: pipeline?.missingAmounts ?? null, amounts: pipeline?.amounts ?? [] },
-    named: { state: !namedAllowed ? "denied" : !named ? "unavailable" : named.revision ? "ready" : "missing", count: named?.revision ? named.rows.length : null,
-      covered: named?.revision ? named.rows.filter(r => r.coverage.state === "ready" && r.coverage.coveredRoles > 0).length : null,
+    named: { state: !namedAllowed ? "denied" : !named ? "unavailable" : "ready", count: named ? named.rows.length : null,
+      covered: named ? named.rows.filter(r => r.coverage.state === "ready" && r.coverage.coveredRoles > 0).length : null,
       coverageUnavailable: named?.rows.some(r => r.coverage.state !== "ready") ?? true },
   };
 });

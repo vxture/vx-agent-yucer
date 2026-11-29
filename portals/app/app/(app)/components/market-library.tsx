@@ -32,7 +32,7 @@ function StrategyReferences({ market }: { readonly market: MarketView }) {
   ))}</div>;
 }
 
-export function MarketLibrary({ markets, canWrite }: { readonly markets: readonly MarketView[]; readonly canWrite: boolean }) {
+export function MarketLibrary({ markets, canWrite, summaryFilter = "all" }: { readonly markets: readonly MarketView[]; readonly canWrite: boolean; readonly summaryFilter?: string }) {
   const { MARKET_STRATEGY_TEXT: T, STRATEGY_TEXT, DATA_TABLE_LABELS, SEGMENT_ERROR, ROW_OPS, TABLE_TOOLBAR_TEXT, SEGMENT_DETAIL_TEXT: D, SEGMENT_FORM_TEXT: F } = useMessages();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -48,7 +48,14 @@ export function MarketLibrary({ markets, canWrite }: { readonly markets: readonl
     try {const r=await action();if(!r.ok)toast({tone:"danger",title:SEGMENT_ERROR[r.error ?? "denied"] ?? SEGMENT_ERROR.denied});}
     catch {toast({tone:"danger",title:SEGMENT_ERROR.denied});}
   });
-  const filtered = markets.filter(m => (!status || m.status === status) && (!query.trim() || `${m.name} ${m.segmentCode} ${m.plans?.map(p => p.name).join(" ") ?? ""} ${m.criteria.needSummary ?? ""} ${m.criteria.customerNeed ?? ""} ${m.criteria.buyingScenario ?? ""} ${m.criteria.expectedOutcome ?? ""} ${m.criteria.entryBarrier ?? ""} ${[...m.criteria.industries,...m.criteria.regions,...(m.criteria.sizes ?? [])].join(" ")}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const inStatusScope = (m: MarketView) => {
+    if (status) return true;
+    return summaryFilter === "history" ? m.status !== "active" : m.status === "active";
+  };
+  const filtered = markets.filter(m => inStatusScope(m) &&
+    (summaryFilter !== "matched" || m.customers?.some(a=>a.match === "match")) &&
+    (summaryFilter !== "unready" || !(m.solutionIds?.length || m.productIds?.length)) &&
+    (summaryFilter !== "equipped" || !!(m.solutionIds?.length || m.productIds?.length)) && (!status || m.status === status) && (!query.trim() || `${m.name} ${m.segmentCode} ${m.plans?.map(p => p.name).join(" ") ?? ""} ${m.criteria.needSummary ?? ""} ${m.criteria.customerNeed ?? ""} ${m.criteria.buyingScenario ?? ""} ${m.criteria.expectedOutcome ?? ""} ${m.criteria.entryBarrier ?? ""} ${[...m.criteria.industries,...m.criteria.regions,...(m.criteria.sizes ?? [])].join(" ")}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const live = filtered.filter(m=>m.status === "active"), shelved = filtered.filter(m=>m.status !== "active");
   const mode = comparing ? "list" : view;
   const chosen = markets.filter(m => selected.includes(m.id));
@@ -139,7 +146,7 @@ export function MarketLibrary({ markets, canWrite }: { readonly markets: readonl
     </CollectionToolbar>
     {live.length || !shelved.length ? render(live) : null}
     <CollectionHistory title={T.shelvedMarkets} count={shelved.length} mode={mode}
-      revealMatches={!live.length && Boolean(query.trim() || status)}>{table(shelved)}</CollectionHistory>
+      revealMatches={!live.length && Boolean(query.trim() || status || summaryFilter === "history")}>{table(shelved)}</CollectionHistory>
     <Drawer open={compare} onClose={()=>setCompare(false)} title={T.compare} description={T.compareWhy} width={collectionDrawerWidth.wide} closeLabel={T.closed}>
       <div className="min-w-0" data-market-comparison>
         <DataTable labels={DATA_TABLE_LABELS} rows={comparisonRows} rowKey={r=>r.id}

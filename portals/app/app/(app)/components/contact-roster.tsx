@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { MemberName } from "../lib/member-names";
 
 import { useState, type ReactNode } from "react";
@@ -7,7 +10,6 @@ import {
   EmptyState,
   Icon,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
 } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";

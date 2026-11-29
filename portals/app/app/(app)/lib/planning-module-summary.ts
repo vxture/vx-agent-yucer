@@ -1,5 +1,5 @@
 import type { StrategyView, MarketView } from "./market-strategy";
-import { currentStrategyPlans } from "../../domains/strategy/lib/current-plans";
+import { liveStrategyPlans, historicalStrategyPlans } from "../../domains/strategy/lib/current-plans";
 import { strategyAdoptionStatus } from "../../domains/planning/strategy-adoption";
 import type { ProductRecord, ProductStatusRecord } from "../../domains/catalog/store";
 import type { SolutionFacts } from "./solution-prices";
@@ -12,13 +12,13 @@ type SummaryProduct = Pick<ProductRecord, "id" | "statusId">;
 
 export function strategyModuleSummary(plans: readonly SummaryStrategy[] | null, period: string, adoption: StrategyAdoptionRead) {
   if (plans === null) return null;
-  const current = currentStrategyPlans(plans).filter(p => (!period || p.period === period) && !["closed", "archived"].includes(p.status));
+  const current = liveStrategyPlans(plans).filter(p => !period || p.period === period);
   const published = current.filter(p => p.versionNo != null);
   const active = current.filter(p => p.status === "active").length;
   const draft = pendingStrategyPlans(plans).filter(p => !period || p.period === period).length;
   const year = /^Y?\d{4}$/.test(period) ? Number(period.replace(/^Y/, "")) : undefined;
   const accepted = adoption.state === "ready" ? published.filter(p => strategyAdoptionStatus(p, adoption.rows, year) === "accepted").length : null;
-  return { active, published: published.length, accepted, draft };
+  return { total: current.length, history: historicalStrategyPlans(plans).filter(p => !period || p.period === period).length, active, published: published.length, accepted, draft };
 }
 
 export function marketModuleSummary(markets: readonly SummaryMarket[] | null) {
@@ -27,7 +27,7 @@ export function marketModuleSummary(markets: readonly SummaryMarket[] | null) {
   const matched = active.every(m => m.customers !== null)
     ? new Set(active.flatMap(m => (m.customers ?? []).filter(a => a.match === "match").map(a => a.id))).size : null;
   const withoutOfferings = active.filter(m => !(m.solutionIds?.length || m.productIds?.length)).length;
-  return { active: active.length, matched, withoutOfferings };
+  return { active: active.length, history: markets.length - active.length, matched, withoutOfferings };
 }
 
 export function solutionModuleSummary(solutions: readonly { solution: { id: string; status: string }; items: readonly { productId: string; optional: boolean }[] }[], products: readonly Pick<ProductRecord, "id">[], facts: Readonly<Record<string, SolutionFacts>>, pricingReady: boolean, solutionsReady: boolean) {
@@ -39,13 +39,13 @@ export function solutionModuleSummary(solutions: readonly { solution: { id: stri
     const standard = s.items.filter(i => !i.optional);
     return !standard.length || standard.some(i => !productIds.has(i.productId)) || !facts[s.solution.id] || facts[s.solution.id].missing.listPrice > 0;
   }).length : null;
-  return { active: active.length, covered, unready };
+  return { active: active.length, history: solutions.length - active.length, covered, unready };
 }
 
 export function productModuleSummary(products: readonly SummaryProduct[], statuses: readonly Pick<ProductStatusRecord, "id" | "statusCode">[], currentPrices: ReadonlyMap<string, unknown>, statusReady: boolean, pricingReady: boolean) {
   const codes = new Map(statuses.map(s => [s.id, s.statusCode]));
   if (!statusReady || products.some(p => !codes.has(p.statusId))) return null;
   const active = products.filter(p => codes.get(p.statusId) === "active");
-  return { total: products.length, active: active.length, development: products.filter(p => codes.get(p.statusId) === "in_development").length,
+  return { total: products.filter(p => codes.get(p.statusId) !== "retired").length, history: products.filter(p => codes.get(p.statusId) === "retired").length, active: active.length, development: products.filter(p => codes.get(p.statusId) === "in_development").length,
     priced: pricingReady ? active.filter(p => currentPrices.has(p.id)).length : null };
 }

@@ -1,8 +1,9 @@
+import { BusinessTooltipContent as TooltipContent } from "../../components/business-tooltip";
 import { PageActionButton } from "../../components/page-header-actions";
 import { NewEntryLink } from "../../components/form-page";
 import Link from "next/link";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, Tooltip, TooltipContent, TooltipTrigger, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, Tooltip, TooltipTrigger, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";

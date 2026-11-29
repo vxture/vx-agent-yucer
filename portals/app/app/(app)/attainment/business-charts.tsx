@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "../components/business-tooltip";
+
 import {
   useEffect,
   useRef,
@@ -11,7 +14,6 @@ import {
   Card,
   Tooltip,
   TooltipTrigger,
-  TooltipContent,
   type CategorySeries,
 } from "@vxture/design-system";
 import { useLocale } from "../lib/i18n/provider";

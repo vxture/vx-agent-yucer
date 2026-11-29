@@ -1,5 +1,6 @@
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 import type { ReactNode } from "react";
-import { StatusBadge, Tooltip, TooltipContent, TooltipTrigger, type IconName, type StatusBadgeTone } from "@vxture/design-ui";
+import { StatusBadge, Tooltip, TooltipTrigger, type IconName, type StatusBadgeTone } from "@vxture/design-ui";
 import type { AccountTier } from "../../domains/account/store";
 
 // 标签 - a badge that may be neutral, which is every badge in this product

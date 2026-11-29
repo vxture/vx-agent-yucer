@@ -3,6 +3,7 @@
 import { Section } from "./help-section";
 import { DataTable } from "./business-controls";
 import { ModuleHeadline } from "./module-headline";
+import { useSummaryFilter } from "./use-summary-filter";
 import { ProductModuleSummary } from "./planning-module-summary";
 import { CollectionHistory, CollectionToolbar } from "./collection-layout";
 import { CollectionTable, CollectionTitleCell } from "./collection-table";
@@ -150,7 +151,14 @@ export function ProductRoster({
   const [view, setView] = useCollectionView("list");
   const [typeFilter, setTypeFilter] = useState("");
   const family = typeFilter === "" ? null : typeFamily(types, typeFilter);
+  const summary = useSummaryFilter();
+  const selectSummary = (value: string) => { setQuery(""); setTypeFilter(""); setSelected([]); summary.select(value); };
   const match = (p: ProductRecord) => {
+    const code = codeOf(p);
+    if (summary.value === "history" ? code !== "retired" : code === "retired") return false;
+    if (summary.value === "active" && code !== "active" || summary.value === "development" && code !== "in_development") return false;
+    if (summary.value === "priced" && (code !== "active" || !priceByProduct.has(p.id))) return false;
+    if (summary.value === "other" && code === "active") return false;
     const q = query.trim().toLowerCase();
     return (
       (q === "" ||
@@ -159,7 +167,7 @@ export function ProductRoster({
       (family === null || (p.typeId !== null && family.has(p.typeId)))
     );
   };
-  const narrowed = query.trim() !== "" || typeFilter !== "";
+  const narrowed = query.trim() !== "" || typeFilter !== "" || summary.value !== "all";
 
   const isRetired = (p: ProductRecord) => codeOf(p) === "retired";
 
@@ -406,7 +414,7 @@ export function ProductRoster({
   return (
     <>
       <ModuleHeadline moduleKey="catalog" help={CATALOG_TEXT.rosterLiveWhy}
-        description={<ProductModuleSummary input={[products,statuses,priceByProduct,!!summaryReads?.statuses,!!summaryReads?.prices && !!summaryReads?.policy]}/>}
+        description={<ProductModuleSummary input={[products,statuses,priceByProduct,!!summaryReads?.statuses,!!summaryReads?.prices && !!summaryReads?.policy]} filter={summary.value} onFilter={selectSummary}/>}
         pageActions={{more:canWrite||canViewSolutions?<RowActions label={W.pageActions(DOMAIN_LABEL.catalog)} items={[
           ...(canViewSolutions?[{id:"solutions",label:DOMAIN_LABEL.solution,icon:"puzzle" as const,onSelect:()=>router.push("/solution")}]:[]),
           ...(canWrite?[{id:"settings",label:W.systemSettings,icon:"settings" as const,separatorBefore:canViewSolutions,onSelect:()=>router.push("/admin/product")}]:[]),
@@ -440,7 +448,7 @@ export function ProductRoster({
           narrowed
             ? () => {
                 setQuery("");
-                setTypeFilter("");
+                setTypeFilter(""); summary.select("all");
               }
             : undefined
         }

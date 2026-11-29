@@ -52,6 +52,8 @@ export interface CollectionRow {
   readonly projectName: string;
   readonly sequence: number;
   readonly status: RevenueStatus;
+  /** Date-derived display status must never grant a persisted state transition. */
+  readonly recordedStatus?: RevenueStatus;
   readonly plannedAmount: number;
   readonly actualAmount: number | null;
   readonly currency: string;
@@ -243,7 +245,8 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
      dots keep the FULL set beside it, so nothing is reachable only through the
      shortcut. */
   const rowActions = (row: CollectionRow) => {
-    const canSettle = canWrite && allowedRevenueMoves(row.status).includes("settled");
+    const recordedStatus = row.recordedStatus ?? row.status;
+    const canSettle = canWrite && allowedRevenueMoves(recordedStatus).includes("settled");
     return (
       <span className="flex items-center justify-end gap-2xs">
         {canSettle ? (
@@ -265,7 +268,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
         !canWrite
           ? []
           : [
-              ...allowedRevenueMoves(row.status).map((to) => ({
+              ...allowedRevenueMoves(recordedStatus).map((to) => ({
                 id: to,
                 label: `${DELIVERY_TEXT.moveTo} ${REVENUE_STATUS_LABEL[to] ?? to}`,
                 onSelect: () => {
@@ -278,7 +281,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
                 },
               })),
               // A mistaken row that was only ever a plan can be taken off it.
-              ...(onDelete && row.status === "planned"
+              ...(onDelete && recordedStatus === "planned"
                 ? [
                     {
                       id: "delete",

@@ -47,6 +47,7 @@ export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
 
   // --- yucer_core ---
   "yucer_core.account": [
+    "is_focus",
     "name",
     // incr/0040 - the industry is a row in the workspace's own vocabulary now,
     // so what an account carries is the join, not the characters.

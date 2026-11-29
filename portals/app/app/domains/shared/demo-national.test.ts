@@ -119,7 +119,7 @@ test("a finished project has been paid for", () => {
   // work that is over.
   const c = buildNationalCohort(OWNERS, 60);
   const done = new Set(
-    c.projects.filter((p) => p.status !== "delivering").map((p) => p.id),
+    c.projects.filter((p) => p.status !== "active").map((p) => p.id),
   );
   for (const i of c.instalments) {
     if (!done.has(i.projectId)) continue;

@@ -339,3 +339,78 @@ touching domain code. The three that most often surprise:
 - `docs/60-operations/00-index.md` - tech-debt register (TD-001 is open: the
   business rules exist as documented canon and DB constraints, but have no
   application-layer implementation yet).
+
+
+Launcher/focus correction (2026-11-28, workplan154): the owner confirmed an
+independent global focus-customer roster. Add/remove applies everywhere;
+annual goals, actions and historical commitments stay in their plans.
+Current implementation is isolated in /private/tmp/yucer-launcher-metrics,
+feat/launcher-business-metrics, baseline6545195f. Owner subsequently directed
+"proceed with release" on2026-11-29 for the complete reviewed workplan154
+bundle, including delivery/collections and reusable business tooltips. Continue
+PR, consolidated CI, merge, production0143 and application release without
+re-asking for bundle permission. Production approvals remain owner-only.
+Launcher rules: inventory total, execution active-or-pending/total, urgent
+pending-only without a meaningless total; semantic DS tones; historical strategy
+versions excluded. Reviews use pending/ended, including0/10. Summary figures
+are clickable filters with repeat-to-clear and total-to-reset behavior.
+Increment0143 is authorized for production via db-init after checks and owner approval.
+Local typecheck/build and targeted browser checks are complete; see154 for
+honest first-run failures and corrected targeted reruns. Fresh database534/534
+passed; upgraded database533/534 first run had one invalid test fixture,
+corrected and verified with both new database cases. Upgrade/fresh schema and
+grants match; repeated migration applies0. Only the task-created local DBs
+were removed after recording evidence. Runtime preview4060 stays running.
+Global membership browser edits were restored to the original3 customers;
+old-year URLs show the same roster, annual detail/adjustment remains available.
+Narrow drawer overflow was fixed and verified at390px; DS512px desktop width
+is preserved. Launcher opens re-read the current route once, then reopen
+within30seconds adds0 reads. No PR, tag, production write or model call.
+
+Launcher delivery/collection follow-up (2026-11-29): owner approved these
+statistics with indispensable tooltips, without authorizing release. Delivery
+shows unfinished/valid projects, excludes cancelled, and explains stages plus
+live delay/risk counts (overlap allowed). Collections shows outstanding/valid
+instalments, excludes write-offs, includes settled in the denominator; date or
+explicit status determines overdue without writes. Tooltip amounts are summed
+in minor units and separated by currency; missing due dates stay explicit.
+The collection page displays date-derived overdue while action availability
+still follows persisted status. DS Tooltip uses the actual module link as its
+single focus target, so keyboard focus reads the explanation and Enter still
+navigates. Batched domain reads retain the existing capability/permission
+gates. Fixed the local national sample's invalid delivering status to active;
+no production data was touched. Targeted domain/card42, sample/project15 and
+final UI guards8 passed, with original fixture and browser-precondition
+failures retained in154. Typecheck/build and desktop/narrow/dark/keyboard
+browser checks passed. Preview4060 remains in-memory only. No new DDL,
+configuration, production operation, PR or tag; wait for an explicit later
+release instruction. See workplan154 and /private/tmp/yucer-launcher-* evidence.
+
+Business tooltip direction approved (2026-11-29): owner wants the delivery and
+collection style reused throughout yucer: short rules plus useful related facts,
+friendly DS surface, aligned labels/readings, 12px text and 14px key numbers
+under the default font preference, semantic warning text. Reusable product
+BusinessTooltipContent/Details bind existing body-small/body and semantic
+color tokens; no global DS override or missing token. Existing27 business
+tooltip consumers migrated, Launcher18 modules have structured hints using
+already-authorized facts. Price tips compare the three prices; health changes
+list factor deltas. Matrix/chart composition stays intact. Large preference
+correctly yields14/16px. Do not invent zeros, combine currencies, add tooltip
+queries or put business actions in a passive data hint. Design250 is the
+product reference; evidence and implementation status in workplan154. Current
+work was local on feat/launcher-business-metrics at preview; the later explicit
+release instruction authorizes this bundle (see workplan154 release section).
+Business-tooltip final verification: targeted14/14, typecheck and production
+build (86 reviewed pages) passed. Browser checked all18 Launcher entries,
+product price comparison, five-region matrix,390px dark and large14/16px;
+preferences restored. Existing27 consumers share the surface, but not every
+business branch was manually checked. No production/model/DB writes.
+
+Workplan154 release stage (2026-11-29): owner explicitly said proceed with release.
+PR#839 includes the complete reviewed launcher/global-roster/tooltip bundle.
+Fixed-baseline upgraded and fresh PG18 databases each passed534/534; only0143
+applied on upgrade, repeat0, schema and grants identical; task databases dropped.
+First PR six required checks/CodeQL passed, app3677/db534 passed. Sonar gate
+passed (new coverage95.7%, duplication0%), but27 maintainability findings were
+reviewed and cleaned together before merge. No DDL or visual changes in cleanup;
+final PR/main checks and production0143 owner approval are still required.

@@ -78,7 +78,7 @@ export function FocusEditor({ workspace: w, row, actionKey, contributionKey, mod
       changed.current = false; onClose(); router.push(focusHref({ ...w, revisionId: result.revisionId, accountId: mode === "remove" ? undefined : row?.id })); router.refresh();
     } catch { setError(T.error); } finally { running.current = false; setBusy(false); }
   }
-  return <Drawer width="md" open onClose={close} title={title} closeLabel={T.cancel} description={mode === "remove" ? T.removeHint : undefined}>
+  return <Drawer className="max-w-[100vw]" width="md" open onClose={close} title={title} closeLabel={T.cancel} description={mode === "remove" ? T.removeHint : undefined}>
     <fieldset disabled={busy || assistantBusy || !w.canEdit} className="flex min-w-0 flex-col gap-lg" onChange={() => { changed.current = true; }}>
       {mode === "add" ? <FocusCustomerSelection candidates={candidates} query={query} onQuery={setQuery} picked={picked} onToggle={(id, checked) => { changed.current = true; setPicked(ids => checked ? [...ids, id] : ids.filter(value => value !== id)); }} canCreateAccount={canCreateAccount} refreshing={refreshing} onRefresh={refreshCandidates}/> : null}
       {mode !== "add" && row ? <p className="text-body font-semibold">{row.name}</p> : null}
@@ -97,7 +97,7 @@ export function FocusEditor({ workspace: w, row, actionKey, contributionKey, mod
 function focusEditorTitle(mode: NonNullable<FocusEditorProps["mode"]>, contributionKey: string | undefined, actionKey: string | undefined, text: ReturnType<typeof useMessages>["FOCUS_TEXT"]) {
   if (mode === "contribution") return contributionKey ? text.editContribution : text.addContribution;
   if (mode === "action") return actionKey ? text.editAction : text.addAction;
-  return mode === "remove" ? text.remove : text.add;
+  return mode === "remove" ? text.removeFromPlan : text.add;
 }
 
 function focusAssistantContext(workspace: FocusWorkspace, row: FocusRow | undefined, mode: FocusEditorProps["mode"], regionId: string, targetKey: string) {

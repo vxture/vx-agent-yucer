@@ -1,7 +1,9 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "../components/business-tooltip";
+
 import Link from "next/link";
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Button, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { commitmentRevenue, commitmentSupport } from "../../domains/planning/commitment-summary";
 import type { PlanContent } from "../../domains/planning/plan-model";

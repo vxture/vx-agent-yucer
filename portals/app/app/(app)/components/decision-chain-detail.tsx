@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { MemberName } from "../lib/member-names";
 
 import { useEffect, useState } from "react";
@@ -15,7 +18,6 @@ import {
   TableHeader,
   TableRow,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   type IconName,
 } from "@vxture/design-ui";

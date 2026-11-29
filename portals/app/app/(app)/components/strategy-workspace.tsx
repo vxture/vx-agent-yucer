@@ -14,7 +14,10 @@ import { TitleHelp } from "./title-help";
 import { FilterSlot, RowActions, SearchSlot, useTableSort } from "./table-fittings";
 import { ModuleHeadline } from "./module-headline";
 import { StrategyModuleSummary } from "./planning-module-summary";
-import { CollectionHistory, CollectionToolbar, collectionDrawerWidth } from "./collection-layout";
+import { useSummaryFilter } from "./use-summary-filter";
+import { liveStrategyPlans, historicalStrategyPlans } from "../../domains/strategy/lib/current-plans";
+import { strategyAdoptionStatus } from "../../domains/planning/strategy-adoption";
+import { CollectionToolbar, collectionDrawerWidth } from "./collection-layout";
 import { CollectionTable, CollectionTitleCell } from "./collection-table";
 import { useCollectionView } from "./collection-view-provider";
 import { PageActionButton } from "./page-header-actions";
@@ -27,7 +30,6 @@ import { PlanAdvicePanel } from "./plan-advice-panel";
 import { SegmentAdvicePanel } from "./segment-advice-panel";
 import { DialogForm } from "./dialog-form";
 import { strategyPeriodLabel } from "../../domains/strategy/lib/plan-period";
-import { currentStrategyPlans } from "../../domains/strategy/lib/current-plans";
 import { StrategyCharterCard } from "./strategy-charter-card";
 import { Tag } from "./tag";
 import type { StrategyWorkspaceData } from "../strategy/workspace-data";
@@ -44,13 +46,13 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
   const [query,setQuery]=useState("");
   const sorted=useTableSort<StrategyView>([],strategySortAccessors);
   const period=params.get("period") ?? "";
-  const draftOnly=view==="overview" && params.get("status")==="draft";
+  const summary = useSummaryFilter();
+  const requestedSummary = params.get("status") === "draft" ? "draft" : summary.value;
+  const summaryFilter = view === "overview" ? requestedSummary : "all";
+  const draftOnly = summaryFilter === "draft";
+  const selectSummary = (value: string) => { setQuery(""); summary.select(value); };
   const pendingDrafts=pendingStrategyPlans(data.plans ?? []);
-  const showDrafts=(value:boolean)=>{
-    const q=new URLSearchParams(params);q.delete("plan");q.delete("view");
-    if(value)q.set("status","draft");else q.delete("status");
-    setQuery("");router.replace(`/strategy?${q}`,{scroll:false});
-  };
+  const showDrafts=(value:boolean)=>selectSummary(value?"draft":"all");
   const setPeriod=(value:string)=>{
     const q=new URLSearchParams(params);q.delete("plan");
     if(value)q.set("period",value);else q.delete("period");
@@ -66,13 +68,24 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
   const {toast}=useToast();
   const detail=data.plans?.find(p=>p.id===detailId);
   const planFilter=view==="validation" ? params.get("plan") ?? "" : "";
-  const scopedPlans=view==="overview"?(draftOnly?pendingDrafts:currentStrategyPlans(data.plans ?? [])):data.plans?.filter(p=>p.versionNo != null) ?? [];
+  const basePlans = data.plans ?? [];
+  const acceptedYear = /^Y?\d{4}$/.test(period) ? Number(period.replace(/^Y/, "")) : undefined;
+  const scopedPlans = (() => {
+    if (view !== "overview") return basePlans.filter(p=>p.versionNo != null);
+    if (draftOnly) return pendingDrafts;
+    if (summaryFilter === "history") return historicalStrategyPlans(basePlans);
+    return liveStrategyPlans(basePlans).filter(p => {
+      if (summaryFilter === "active") return p.status === "active";
+      if (summaryFilter === "accepted") return data.adoptions.state === "ready" && p.versionNo != null && strategyAdoptionStatus(p, data.adoptions.rows, acceptedYear) === "accepted";
+      return true;
+    });
+  })();
   const plans=scopedPlans.filter(p=>(!planFilter || p.id===planFilter) && (!period || p.period===period) && (!query.trim() || `${p.name} ${p.planNo} ${(p.previousNumbers ?? []).join(" ")} ${p.objective ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const allowedView = data.canPlan;
-  useXiaoyuPageState({query:query.slice(0,160),period,plan:planFilter,view:layout,status:draftOnly?"draft":""});
+  useXiaoyuPageState({query:query.slice(0,160),period,plan:planFilter,view:layout,status:summaryFilter});
   const switchView=(next:StrategyTab)=>{
     if(next === view)return;
-    const q=new URLSearchParams(params);q.set("view",next);q.delete("market");q.delete("plan");q.delete("status");
+    const q=new URLSearchParams(params);q.set("view",next);q.delete("market");q.delete("plan");q.delete("status");q.delete("summary");
     start(()=>router.push(`/strategy?${q}`,{scroll:false}));
   };
   const run=async(p:StrategyView,to:string)=>{
@@ -150,8 +163,7 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
     ]} rowActions={p=><RowActions label={T.planActions} items={items(p)} disabled={pending}/>}
     empty={<EmptyState title={T.noMatches}/>}/>
   ;
-  const current = plans.filter(p=>!["closed","archived"].includes(p.status));
-  const history = plans.filter(p=>["closed","archived"].includes(p.status));
+  const current = plans;
   const cards = (rows:StrategyView[]) => <div className="grid min-w-0 grid-cols-1 gap-xl">{sorted.sortRows(rows).map(card)}</div>;
   const views = [
     { id: "overview", label: T.overview, icon: "flag", allowed: data.canPlan },
@@ -191,13 +203,12 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
       count={plans.length}
       notice={draftOnly?<Tag tone="warning">{W.pendingOnly}</Tag>:undefined}
       search={<SearchSlot><Input type="search" aria-label={T.searchPlans} placeholder={T.searchPlans} value={query} onChange={e=>setQuery(e.target.value)}/></SearchSlot>}
-      onReset={query||period||draftOnly?()=>{setQuery("");router.replace("/strategy",{scroll:false});}:undefined}>
+      onReset={query||period||summaryFilter!=="all"?()=>{setQuery("");router.replace("/strategy",{scroll:false});}:undefined}>
       {periodFilter}
     </CollectionToolbar>
     {!plans.length ? <EmptyState title={data.plans?.length?T.noMatches:T.noPlans} description={T.noPlansWhy}/> : <>
       {current.length ? <div aria-label={T.live}>{layout==="cards" ? cards(current):table(current)}</div> : null}
-      <CollectionHistory title={T.history} count={history.length} mode={layout}
-        revealMatches={!current.length && Boolean(query.trim() || period)}>{table(history)}</CollectionHistory>
+
     </>}
   </>;
   const results=(selected:readonly StrategyView[])=>{
@@ -254,7 +265,7 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
       {detailOperations?.staleDraft?<output className="block text-body-small text-warning-text">{T.staleDraftHint}</output>:null}
       <StrategyDetailBasic plan={detail}/>
       </div></> : <ModuleHeadline moduleKey="strategy" help={T.brief} create={createAction}
-        description={<StrategyModuleSummary plans={data.plans} period={period} adoption={data.adoptions} onShowDrafts={()=>showDrafts(true)}/>}
+        description={<StrategyModuleSummary plans={data.plans} period={period} adoption={data.adoptions} filter={summaryFilter} onFilter={selectSummary}/>}
         pageActions={{
           more: workspaceItems.length ? <RowActions label={T.workspaceActions} items={workspaceItems} disabled={pending}/> : undefined,
         }} />}

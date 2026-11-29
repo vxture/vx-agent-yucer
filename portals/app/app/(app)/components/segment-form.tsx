@@ -1,10 +1,12 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { useTaskFormReview } from "./xiaoyu-form-review";
 import { useXiaoyuForm, XiaoyuFormNotice } from "./use-xiaoyu-form";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Banner, Button, Card, Field, FieldError, FieldLabel, Icon, Input, NativeSelect, Section, SectionHeader, Textarea, Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Banner, Button, Card, Field, FieldError, FieldLabel, Icon, Input, NativeSelect, Section, SectionHeader, Textarea, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { SegmentOfferings } from "./segment-offerings";
 import { FormFields, FormPage, useFormSubmit } from "./form-page";
 import { SegmentChoices } from "./segment-choices";
