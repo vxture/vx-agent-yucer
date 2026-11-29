@@ -382,3 +382,22 @@ failures retained in154. Typecheck/build and desktop/narrow/dark/keyboard
 browser checks passed. Preview4060 remains in-memory only. No new DDL,
 configuration, production operation, PR or tag; wait for an explicit later
 release instruction. See workplan154 and /private/tmp/yucer-launcher-* evidence.
+
+Business tooltip direction approved (2026-11-29): owner wants the delivery and
+collection style reused throughout yucer: short rules plus useful related facts,
+friendly DS surface, aligned labels/readings, 12px text and 14px key numbers
+under the default font preference, semantic warning text. Reusable product
+BusinessTooltipContent/Details bind existing body-small/body and semantic
+color tokens; no global DS override or missing token. Existing27 business
+tooltip consumers migrated, Launcher18 modules have structured hints using
+already-authorized facts. Price tips compare the three prices; health changes
+list factor deltas. Matrix/chart composition stays intact. Large preference
+correctly yields14/16px. Do not invent zeros, combine currencies, add tooltip
+queries or put business actions in a passive data hint. Design250 is the
+product reference; evidence and implementation status in workplan154. Current
+work remains local on feat/launcher-business-metrics; no release authorized.
+Business-tooltip final verification: targeted14/14, typecheck and production
+build (86 reviewed pages) passed. Browser checked all18 Launcher entries,
+product price comparison, five-region matrix,390px dark and large14/16px;
+preferences restored. Existing27 consumers share the surface, but not every
+business branch was manually checked. No production/model/DB writes.

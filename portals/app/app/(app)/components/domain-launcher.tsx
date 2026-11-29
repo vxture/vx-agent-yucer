@@ -7,7 +7,8 @@ import metricStyles from "./launcher-metric.module.css";
 import Link from "next/link";
 import { createContext, useContext, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
-import { Icon, StatusBadge, Popover, PopoverTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Icon, StatusBadge, Popover, PopoverTrigger, Tooltip, TooltipTrigger } from "@vxture/design-ui";
+import { BusinessTooltipContent, BusinessTooltipDetails } from "./business-tooltip";
 import {
   ShellIconButton,
   ShellPanelContent,
@@ -101,7 +102,6 @@ const FEATURED_MODULE_KEYS = new Set(["signal", "pipeline"]);
  * by whitespace, which is what a wrapped layout can honestly say.
  */
 
-
 /**
  * The same rule, on the crosscutting row, at EVERY width.
  *
@@ -130,11 +130,9 @@ function LauncherMetricLink(props: ComponentProps<typeof Link>) {
   const {hint, moduleKey} = entry;
   return <Tooltip>
     <TooltipTrigger asChild><Link {...props} data-launcher-tooltip-trigger={moduleKey} /></TooltipTrigger>
-    <TooltipContent variant="surface" side="bottom" align="end" className={metricStyles.tooltip} data-launcher-tooltip={moduleKey}>
-      <p className={metricStyles.tooltipDescription}>{hint.description}</p>
-      <dl className={metricStyles.tooltipRows}>{hint.rows.map((r, i) => <div key={`${r.label}:${i}`}><dt>{r.label}</dt><dd data-tone={r.tone}>{r.value}</dd></div>)}</dl>
-      <p className={metricStyles.tooltipNote}>{hint.note}</p>
-    </TooltipContent>
+    <BusinessTooltipContent side="bottom" align="end" data-launcher-tooltip={moduleKey}>
+      <BusinessTooltipDetails data={hint} />
+    </BusinessTooltipContent>
   </Tooltip>;
 }
 

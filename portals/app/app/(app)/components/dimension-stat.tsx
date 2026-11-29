@@ -1,5 +1,6 @@
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 import type { ReactNode } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 
 // 三个动态维度 - GRAPHIC ONLY, label/value 挪进 tooltip (owner, 2026-09-21:
 // 考虑三个板块，商机数量，客户级别，健康评估，都只提供一个图形化，文字作为
@@ -24,8 +25,8 @@ export function DimensionStat({
         <div className="inline-flex">{figure}</div>
       </TooltipTrigger>
       <TooltipContent>
-        <div className="text-[0.65rem] font-bold tracking-wide uppercase opacity-70">{label}</div>
-        <div className="text-body-small">{value}</div>
+        <div className="text-body-small text-muted-foreground">{label}</div>
+        <div className="text-body font-medium tabular-nums">{value}</div>
       </TooltipContent>
     </Tooltip>
   );
@@ -148,12 +149,12 @@ export function DealsSummaryBadge({
         </div>
       </TooltipTrigger>
       <TooltipContent>
-        <div className="text-[0.65rem] font-bold tracking-wide uppercase opacity-70">{countLabel}</div>
-        <div className="text-body-small">{count}</div>
+        <div className="text-body-small text-muted-foreground">{countLabel}</div>
+        <div className="text-body font-medium tabular-nums">{count}</div>
         {amountFullText ? (
           <>
-            <div className="text-[0.65rem] font-bold tracking-wide uppercase opacity-70 mt-2xs">{amountLabel}</div>
-            <div className="text-body-small">{amountFullText}</div>
+            <div className="text-body-small text-muted-foreground mt-sm">{amountLabel}</div>
+            <div className="text-body font-medium tabular-nums">{amountFullText}</div>
             {amountUnitText ? <div className="text-body-small opacity-80">{amountUnitText}</div> : null}
           </>
         ) : null}

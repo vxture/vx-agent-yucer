@@ -1,5 +1,7 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { DataTable, FilterBar } from "./business-controls";
 
 import { useMemo, useState } from "react";
@@ -15,7 +17,6 @@ import {
   StatusBadge,
   TableTitleCell,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   useListPagination,
   type DataTableColumn,
@@ -384,7 +385,7 @@ function ListCell({ row, text }: { readonly row: QuoteRow; readonly text: string
       <TooltipTrigger asChild>
         <span className="underline decoration-dotted underline-offset-4">{text}</span>
       </TooltipTrigger>
-      <TooltipContent>{QUOTE_TEXT.unpricedHint(row.unpriced)}</TooltipContent>
+      <TooltipContent tone="warn">{QUOTE_TEXT.unpricedHint(row.unpriced)}</TooltipContent>
     </Tooltip>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import type { ReactNode } from "react";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { marketModuleSummary, productModuleSummary, solutionModuleSummary, strategyModuleSummary } from "../lib/planning-module-summary";

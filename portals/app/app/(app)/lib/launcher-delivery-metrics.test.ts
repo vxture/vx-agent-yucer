@@ -6,7 +6,7 @@ import {LAUNCHER_DELIVERY_TEXT as text} from "./messages";
 test("delivery entry uses valid projects and explains units, stages and overlapping risks", () => {
   const card=deliveryLauncherCard({total:5,open:3,planning:1,active:1,onHold:1,delayed:1,atRisk:2},text,"zh-CN");
   assert.deepEqual(card.metrics,[{value:"3",total:5,label:text.deliveryRatio,tone:"info"}]);
-  assert.ok(card.tooltip?.description.includes(text.deliveryRule));
+  assert.ok(card.tooltip?.description?.includes(text.deliveryRule));
   assert.equal(card.tooltip?.rows.find(r=>r.label===text.atRisk)?.value,"2");
   assert.equal(card.tooltip?.rows.find(r=>r.label===text.delayed)?.tone,"warn");
 });

@@ -1,7 +1,9 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import Link from "next/link";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { Tag } from "./tag";
 import { useMessages } from "../lib/i18n/provider";
 import type { StrategyAdoptionRead } from "../lib/strategy-adoption-read";

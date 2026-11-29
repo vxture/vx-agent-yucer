@@ -1,5 +1,7 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent, BusinessTooltipDetails } from "./business-tooltip";
+
 import { FactorCards } from "./factor-cards";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +9,6 @@ import {
   Button,
   StatusBadge,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
 } from "@vxture/design-ui";
 import { Tag } from "./tag";
@@ -172,12 +173,13 @@ export function HealthPanel({
                 </span>
               </TooltipTrigger>
               <TooltipContent>
-                <span className="flex flex-col gap-3xs">
-                  <span>{CHAIN_TEXT.changeSince(change.fromScore, change.toScore, change.since.toISOString().slice(0, 10))}</span>
-                  {change.moved.map((m) => (
-                    <span key={m.factor}>{CHAIN_TEXT.changeFactor(FACTOR_LABEL[m.factor] ?? m.factor, m.delta)}</span>
-                  ))}
-                </span>
+                <BusinessTooltipDetails data={{
+                  description: CHAIN_TEXT.changeSince(change.fromScore, change.toScore, change.since.toISOString().slice(0, 10)),
+                  rows: change.moved.map(m => ({label: FACTOR_LABEL[m.factor] ?? m.factor,
+                    value: `${m.delta > 0 ? "+" : ""}${m.delta}`, emphasis: true,
+                    ...(m.delta < 0 ? {tone: "warn" as const} : {}),
+                  })),
+                }}/>
               </TooltipContent>
             </Tooltip>
           ) : null}

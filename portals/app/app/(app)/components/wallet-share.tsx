@@ -1,7 +1,10 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { MemberName } from "../lib/member-names";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { formatMoneyCompact, formatPercent } from "../lib/view-model";
 import { Tag } from "./tag";

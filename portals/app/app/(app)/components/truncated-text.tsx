@@ -1,7 +1,9 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { useRef, useState } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 
 // Text that may be cut (truncate / line-clamp), with the whole of it in a DS
 // tooltip - but ONLY when it actually is cut (owner, 2026-09-24: 信息存在

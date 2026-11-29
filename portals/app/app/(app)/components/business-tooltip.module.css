@@ -1,0 +1,24 @@
+.surface {
+  width: max-content;
+  max-width: min(var(--container-overlay-xl), calc(100dvw - 2 * var(--space-md)));
+  padding: var(--space-md);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--body-small-font-size);
+  line-height: var(--body-small-line-height);
+  font-weight: var(--body-small-font-weight);
+}
+.surface[data-business-tone="warn"] { color: var(--warning-text); }
+.surface[data-business-tone="bad"] { color: var(--destructive); }
+.details { display: grid; gap: var(--space-sm); }
+.description, .note { max-width: 34ch; }
+.note { color: var(--muted-foreground); }
+.rows { display: grid; gap: var(--space-xs); }
+.rows > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-lg); }
+.rows dt { color: var(--muted-foreground); }
+.rows dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rows dd[data-emphasis] { font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
+.rows > [data-tone="warn"] > dt, .rows > [data-tone="warn"] > dd, .note[data-tone="warn"] { color: var(--warning-text); }
+.rows > [data-tone="bad"] > dt, .rows > [data-tone="bad"] > dd, .note[data-tone="bad"] { color: var(--destructive); }
+.rows > [data-tone="good"] > dt, .rows > [data-tone="good"] > dd, .note[data-tone="good"] { color: var(--success-text); }
+.rows > [data-tone="info"] > dd { color: var(--primary-text); }

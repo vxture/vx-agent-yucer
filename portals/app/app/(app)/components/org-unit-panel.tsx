@@ -1,5 +1,7 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import type { IcpFit } from "../../domains/strategy/lib/icp";
 import type { WalletRollup } from "../../domains/pipeline/lib/wallet-share";
 import { WalletOrgValue } from "./wallet-share";
@@ -16,7 +18,6 @@ import {
   useToast,
   Icon,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
 } from "@vxture/design-ui";
 import { AccountDeleteDialog } from "./account-delete-dialog";

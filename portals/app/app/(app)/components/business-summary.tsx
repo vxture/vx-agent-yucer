@@ -1,7 +1,9 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import Link from "next/link";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
+import { Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import type { ReactNode } from "react";
 import styles from "./planning-module-summary.module.css";
 

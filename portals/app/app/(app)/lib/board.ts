@@ -40,6 +40,9 @@ import { listSignals, listLeads } from "../../domains/signal/service";
 import { deliveryNavigation, listRenewals, collectionSummary } from "../../domains/delivery/service";
 import { collectionLauncherCard, deliveryLauncherCard } from "./launcher-delivery-metrics";
 import { resolveLocale } from "./i18n/locale";
+import type { BusinessTooltipData } from "./business-tooltip";
+import { opportunityAmountMetrics, withLauncherTooltips } from "./launcher-tooltips";
+import { pendingStrategyPlans } from "./strategy-operations";
 import { listProposals } from "../../domains/copilot/service";
 import {
   listOpportunityLines,
@@ -94,11 +97,7 @@ export interface BoardModuleCard {
   readonly metrics: readonly BoardMetric[];
   readonly unavailable?: boolean;
   readonly hint?: string;
-  readonly tooltip?: {
-    readonly description: string;
-    readonly rows: readonly { readonly label: string; readonly value: string; readonly tone?: BoardMetric["tone"] }[];
-    readonly note: string;
-  };
+  readonly tooltip?: BusinessTooltipData;
   /** Same meaning as on a section - see the note there. */
   readonly chart?: "lede" | "bars";
 }
@@ -290,7 +289,7 @@ export interface Board {
 }
 
 export async function boardSections(ctx: BoardContext & { scope: DataScope }): Promise<Board> {
-  const { BOARD_TEXT, FORECAST_LABEL, DOMAIN_GROUP_LABEL, LAUNCHER_DELIVERY_TEXT } = await getMessages();
+  const { BOARD_TEXT, FORECAST_LABEL, DOMAIN_GROUP_LABEL, LAUNCHER_DELIVERY_TEXT, LAUNCHER_TOOLTIP_TEXT: tooltipText } = await getMessages();
   const locale = await resolveLocale();
   const base = {
     workspaceId: ctx.workspaceId,
@@ -555,7 +554,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
       metrics: deals.ok
         ? [
             launcherCount(open.length, BOARD_TEXT.openDealsRatio, {total:deals.value.length,kind:"active"}),
-            { label: BOARD_TEXT.deals, value: BOARD_TEXT.wan(worth) },
+            ...opportunityAmountMetrics(open, tooltipText.pipelineAmount, locale),
           ]
         : [],
     },
@@ -593,7 +592,23 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
   for (const [key, result] of Object.entries(sources)) if (result && boardSourceFailed(result)) {
     modules[key] = { ...modules[key], metrics: [], unavailable: true };
   }
-  return { sections, modules };
+  const figure = (label: string, value: number, warning = false) => ({
+    label, value: value.toLocaleString(locale), ...(warning && value > 0 ? {tone: "warn" as const, emphasis: true} : {}),
+  });
+  const unreadyMarkets = segments.ok ? segments.value.filter(s => s.status === "active" && !s.solutionIds?.length && !s.productIds?.length).length : 0;
+  return { sections, modules: withLauncherTooltips(modules, tooltipText, {
+    strategy: plans.ok ? [
+      figure(tooltipText.activeStrategies, liveStrategyPlans(plans.value).filter(p => p.status === "active").length),
+      figure(tooltipText.pendingStrategies, pendingStrategyPlans(plans.value).length, true),
+    ] : [],
+    segment: segments.ok ? [figure(tooltipText.unreadyMarkets, unreadyMarkets, true)] : [],
+    solution: solutions.ok ? [figure(tooltipText.linkedProducts, new Set(solutions.value.filter(s => s.solution.status === "active").flatMap(s => s.items.map(i => i.productId))).size)] : [],
+    signal: signals.ok ? [
+      figure(tooltipText.newSignals, signals.value.filter(s => s.status === "new").length),
+      figure(tooltipText.scoredSignals, signals.value.filter(s => s.status === "scored").length),
+    ] : [],
+    pipeline: deals.ok && open.some(d => d.amount === null) ? [figure(tooltipText.missingAmount, open.filter(d => d.amount === null).length, true)] : [],
+  }) };
 }
 
 // ---------------------------------------------------------------------------

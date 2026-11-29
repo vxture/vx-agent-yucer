@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { MemberName } from "../lib/member-names";
 
 import { DataTable, FilterBar } from "./business-controls";
@@ -19,7 +22,6 @@ import {
   StatusBadge,
   TableTitleCell,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   useListPagination,
   useToast,

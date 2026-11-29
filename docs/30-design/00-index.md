@@ -25,6 +25,7 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 | `design_yucer_225_strategy-card-layout.md` | 战略、市场、方案、产品的三类卡片布局：行距、内边距、分隔线、关联摘要与抽屉 |
 | `design_yucer_230_deployment-workspace.md` | 作战部署四板块布局交互、现状差额、客户部署视图与集中复盘；设计规划，待实施 |
 | `design_yucer_240_xiaoyu-collaboration.md` | 小聿协作设计：持续任务、统一面板、页面理解、批量登记、记忆边界及 Atlas/Runos 调度；基础已实施，共用面板为 HTML 预览 |
+| `design_yucer_250_business-tooltips.md` | 业务数据提示：短口径、关联事实、12/14 字号层级、DS 表面及异常语气色 |
 
 ## Subdirectories
 

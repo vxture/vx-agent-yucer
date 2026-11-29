@@ -293,6 +293,8 @@
 .tip dd {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
 }
 .comparisonTip {
   width: 100%;
@@ -309,6 +311,7 @@
   padding-left: 0;
   text-align: left;
 }
+.comparisonTip td { font-size: var(--body-font-size); line-height: var(--body-line-height); }
 .comparisonTip th:last-child,
 .comparisonTip td:last-child {
   padding-right: 0;

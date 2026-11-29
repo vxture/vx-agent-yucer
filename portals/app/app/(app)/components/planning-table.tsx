@@ -1,5 +1,7 @@
 "use client";
 
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { DataTable, FilterBar, ActionMenu } from "./business-controls";
 
 import { MemberName, useMemberName } from "../lib/member-names";
@@ -14,7 +16,6 @@ import {
   ListCardGrid,
   TableTitleCell,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   useToast,
   type DataTableColumn,
@@ -389,7 +390,6 @@ export function PlanningTable({
     </>
   );
 }
-
 
 /**
  * A target's number, in the unit its metric actually uses.

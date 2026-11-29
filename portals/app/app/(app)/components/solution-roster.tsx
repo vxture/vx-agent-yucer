@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import { ModuleHeadline } from "./module-headline";
@@ -17,7 +20,6 @@ import {
   Input,
   StatusBadge,
   Tooltip,
-  TooltipContent,
   TooltipTrigger,
   useToast,
 } from "@vxture/design-ui";
@@ -160,7 +162,6 @@ export function SolutionRoster({
       (v) => v.toLowerCase().includes(q),
     );
   };
-
 
   const shown = solutions.filter(match);
   useXiaoyuPageState({query:query.slice(0,160),type:typeFilter,view});

@@ -1,4 +1,7 @@
 "use client";
+
+import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
+
 import { DeploymentCard, DeploymentMetrics } from "./deployment-card";
 import links from "./business-reference.module.css";
 
@@ -19,7 +22,6 @@ import {
   TableRow,
   Tooltip,
   TooltipTrigger,
-  TooltipContent,
 } from "@vxture/design-ui";
 import type { AttainmentPlan } from "../../domains/planning/attainment-plan";
 import { attainmentBalance, type ExecutionRow, type SupportDeal } from "../lib/attainment-progress";
