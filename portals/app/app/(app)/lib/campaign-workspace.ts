@@ -1,3 +1,5 @@
+import { sumMoney, totalsByCurrency, type Money } from "../../domains/shared/money";
+
 export interface CampaignExecutionRow {
   readonly id: string;
   readonly campaignId: string;
@@ -17,9 +19,26 @@ export interface CampaignWorkspaceRow {
   budget: number | null; currency: string;
   done: number | null; total: number | null; skipped: number | null; detailError?: string;
   wonAmounts: { amount: number; currency: string }[]; returnOnBudget: number | null;
+  missingWonAmounts?: number;
   executions: CampaignExecutionRow[];
   leads: { id: string; no: string; name: string; status: string }[] | null;
   opportunities: { id: string; no: string; name: string; status: string; ownerSub: string | null }[] | null;
+}
+
+/** Outcomes must use the same authorized rows as the visible deal list. */
+export function campaignWonOutcome(
+  campaignId: string, budget: Money | null, currency: string,
+  visible: readonly { campaignId: string | null; status: string; amount: Money | null }[] | null,
+) {
+  const won = visible?.filter(o => o.campaignId === campaignId && o.status === "won") ?? [];
+  const amounts = won.flatMap(o => o.amount ? [o.amount] : []);
+  const missingWonAmounts = won.filter(o => !o.amount).length;
+  const total = sumMoney(amounts, currency);
+  return {
+    wonAmounts: totalsByCurrency(amounts), missingWonAmounts,
+    returnOnBudget: visible && !missingWonAmounts && budget && budget.amount > 0 && total.ok
+      ? total.value.amount / budget.amount : null,
+  };
 }
 
 export function campaignBacklog(row: CampaignWorkspaceRow): number | null {

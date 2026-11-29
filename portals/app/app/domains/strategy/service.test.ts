@@ -318,17 +318,19 @@ test("finishing the outstanding execution is what lets a campaign complete", asy
   assert.equal((await transitionCampaign(c, "camp_1", "completed")).ok, true);
 });
 
-test("an execution can be deleted - not from another campaign, not from a completed one", async () => {
+test("execution deletion refuses another campaign and retains ended activity history", async () => {
   const store = new InMemoryStrategyStore();
   store.seed({
     campaigns: [
       campaign({ id: "camp_1", status: "running" }),
       campaign({ id: "camp_2", status: "running" }),
       campaign({ id: "camp_3", status: "completed" }),
+      campaign({ id: "camp_4", status: "cancelled" }),
     ],
     executions: [
       { id: "e1", workspaceId: WS, campaignId: "camp_1", title: "a", actionType: "outreach", assigneeSub: null, dueAt: null, status: "pending" },
       { id: "e3", workspaceId: WS, campaignId: "camp_3", title: "c", actionType: "outreach", assigneeSub: null, dueAt: null, status: "done" },
+      { id: "e4", workspaceId: WS, campaignId: "camp_4", title: "d", actionType: "outreach", assigneeSub: null, dueAt: null, status: "pending" },
     ],
   });
   const c = ctx("marketing_manager", "business", store);
@@ -337,6 +339,9 @@ test("an execution can be deleted - not from another campaign, not from a comple
   assert.equal((await store.listExecutions(WS, "camp_1")).length, 1);
   const frozen = await removeExecution(c, "camp_3", "e3");
   assert.equal(frozen.ok === false && frozen.violations[0]!.code, "campaign_completed");
+  const cancelled = await removeExecution(c, "camp_4", "e4");
+  assert.equal(cancelled.ok === false && cancelled.violations[0]!.code, "campaign_completed");
+  assert.equal((await store.listExecutions(WS, "camp_4")).length, 1);
   unwrap(await removeExecution(c, "camp_1", "e1"));
   assert.equal((await store.listExecutions(WS, "camp_1")).length, 0);
 });

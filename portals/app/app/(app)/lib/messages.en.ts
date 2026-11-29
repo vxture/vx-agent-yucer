@@ -245,6 +245,7 @@ export const en: Dictionary = {
     "noLeads": "No campaign leads yet",
     "noDeals": "No attributed opportunities yet",
     "readUnavailable": "Related data unavailable",
+  "outcomeMissing": "Some won amounts are unspecified",
     "viewActivity": "View campaign",
     "details": "Execution and outcomes",
     "start": "Start campaign",

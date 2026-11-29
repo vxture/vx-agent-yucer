@@ -10,23 +10,26 @@ import { leadContacts } from "../lead/workspace-actions";
 /** Compact controls bind to the same private native form contract and validator.
  * Saving here retains a draft; execution is still the original receipt flow. */
 export function XiaoyuFormSupplement({taskId,formKey,form,catalog,disabled}:{taskId:string;formKey:string;form:BusinessForm;catalog:FormReviewCatalog;disabled:boolean}){
-  const {XIAOYU_FORMS:T}=useMessages();
+  const {XIAOYU_FORMS:T,LEAD_WORKSPACE_TEXT:W}=useMessages();
   const {client,busy}=useXiaoyu();
   const [values,setValues]=useState<FormFields>(()=>mergeFormFields(structuredClone(form.baseline??{}),form.fields));
   const [saving,setSaving]=useState(false);
   const [contacts,setContacts]=useState<{value:string;label:string}[]>([]);
   const [contactsReady,setContactsReady]=useState(false);
+  const [contactsError,setContactsError]=useState(false);
+  const [contactsRetry,setContactsRetry]=useState(0);
   const accountId=values.accountId;
   useEffect(()=>{
     if(form.module!=="lead")return;
-    let stale=false;setContacts([]);setContactsReady(false);
+    let stale=false;setContacts([]);setContactsReady(false);setContactsError(false);
     if(!accountId){setContactsReady(true);return;}
     void leadContacts(String(accountId)).then(result=>{
       if(stale)return;
       if(result.ok){setContacts((result.contacts??[]).map(c=>({value:c.id,label:c.name})));setContactsReady(true);}
-    }).catch(()=>{});
+      else setContactsError(true);
+    }).catch(()=>{if(!stale)setContactsError(true);});
     return()=>{stale=true;};
-  },[form.module,accountId]);
+  },[form.module,accountId,contactsRetry]);
   const id=useId();
   const binding=useXiaoyuForm(form.module,form.targetId,values,fields=>setValues(previous=>mergeFormFields(previous,fields)),{taskId,key:formKey,publishContext:false});
   const unavailable=binding.state==="error";
@@ -58,6 +61,7 @@ export function XiaoyuFormSupplement({taskId,formKey,form,catalog,disabled}:{tas
           </NativeSelect>:field.kind==="long"?<Textarea className="min-h-0 resize-y" id={controlId} rows={2} value={display} maxLength={maximum} onChange={e=>set(e.target.value)} disabled={fieldLocked} />:
           <Input id={controlId} type={isNumber?"number":field.kind==="date"?"date":"text"} min={isNumber?field.min:undefined} max={isNumber?field.max:undefined} maxLength={maximum} value={display} required={field.required} onChange={e=>set(e.target.value)} disabled={fieldLocked}/>}
           {source?<p className="text-body-small text-muted-foreground">{T.extracted}: {source.sourceId}</p>:null}
+          {field.path==="contactId"&&contactsError?<p role="status" className="text-body-small text-warning-text">{W.loadContactsFailed}<Button size="sm" variant="ghost" disabled={locked} onClick={()=>setContactsRetry(n=>n+1)}>{W.retry}</Button></p>:null}
         </Field>;
       })}
     </div>

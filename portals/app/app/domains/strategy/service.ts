@@ -685,11 +685,11 @@ export async function removeExecution(
   if (!campaign) {
     return fail(violation("not_found", `campaign ${campaignId} was not found`, "campaignId"));
   }
-  if (campaign.status === "completed") {
+  if (campaign.status === "completed" || campaign.status === "cancelled") {
     return fail(
       violation(
         "campaign_completed",
-        "this campaign is complete; its executions are the record it was completed on",
+        "this campaign has ended; its execution history is retained",
         "status",
       ),
     );

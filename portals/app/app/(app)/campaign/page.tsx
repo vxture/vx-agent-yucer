@@ -6,7 +6,7 @@ import { listLeads } from "../../domains/signal/service";
 import { listPipeline } from "../../domains/pipeline/service";
 import { can } from "../../authz/decide";
 import { CampaignWorkspace } from "../components/campaign-workspace";
-import type { CampaignWorkspaceRow } from "../lib/campaign-workspace";
+import { campaignWonOutcome, type CampaignWorkspaceRow } from "../lib/campaign-workspace";
 import { moveCampaign } from "./actions";
 import { getMessages } from "../lib/i18n/server";
 import { loadFailureText } from "../lib/load-failure";
@@ -39,13 +39,14 @@ export default async function CampaignPage({ searchParams }: { readonly searchPa
       planId: c.planId, planName: c.planId ? planNames.get(c.planId) ?? null : null, segmentId: c.segmentId, segmentName: c.segmentId ? marketNames.get(c.segmentId) ?? null : null,
       budget: c.budgetAmount?.amount ?? null, currency: c.currency, done: value?.progress.done ?? null, total: value?.progress.total ?? null,
       skipped: value?.progress.skipped ?? null, detailError: detail?.ok ? undefined : detail?.violations[0]?.code ?? "save_failed",
-      wonAmounts: value?.wonAmounts ?? [], returnOnBudget: value?.returnOnBudget ?? null,
+      ...campaignWonOutcome(c.id, c.budgetAmount, c.currency, dealRows),
       executions: (value?.executions ?? []).map(e => ({ id: e.id, campaignId: c.id, campaignName: c.name, campaignStatus: c.status, title: e.title, actionType: e.actionType, assigneeSub: e.assigneeSub, dueAt: e.dueAt?.toISOString().slice(0, 10) ?? null, status: e.status })),
       leads: leadRows?.filter(l => l.campaignId === c.id).map(l => ({ id: l.id, no: l.leadNo, name: l.companyName, status: l.status })) ?? null,
       opportunities: dealRows?.filter(o => o.campaignId === c.id).map(o => ({ id: o.id, no: o.opportunityNo, name: o.requirement, status: o.status, ownerSub: o.ownerSub })) ?? null,
     };
   }));
-  return <ViewLayout><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} today={new Date().toISOString().slice(0, 10)}
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return <ViewLayout><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} today={today}
     canEdit={can(session.authz, session.entitlement, "campaign.upsert", "ui").allowed}
     canExecute={can(session.authz, session.entitlement, "campaign.execution.upsert", "ui").allowed}
     canRegister={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed} onMove={moveCampaign}/></ViewLayout>;
