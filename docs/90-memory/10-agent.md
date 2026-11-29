@@ -526,3 +526,37 @@ local. Preview4060 on feat/recon-rc-a stays available; production remains
 v0.1.151/a5722366. Enterprise/admin browser only; ordinary-member/multi-space
 browser and invisible-link visual branches remain unverified. RC-E awaits its
 own approval. Stop at the completed local preview for owner review.
+
+RC-E recon checkpoint (2026-11-29): owner approved planning and execution,
+not release. Workplan159/design290 cover gated signal/execution reads, current
+four-page context, campaign/execution/lead native drafts and compact supplements,
+human-field protection, dependent contacts and original-service confirmed writes.
+Incomplete drafts remain valid; proposal/write requires mandatory fields.
+Original attribution and terminal states stay protected; business and immutable
+receipts share a transaction, replay recovers the same receipt. No agent DB tools.
+0145 extends private task references only; legacy agent_action stays unchanged.
+Source metadata separates disabled/unknown/unavailable/failed/incomplete/empty/
+updated, workspace-isolated with seven-day retention. Cache absence is not proof
+a source never ran. Malformed/cursor/full/unmapped batches refuse atomically;
+ON CONFLICT duplicates preserve PG transaction health and retry watermarks.
+Real Arda contract/endpoint/trusted tenant directory remain absent: no actual
+upstream integration, background schedule, model call or distributed Redis proof.
+Full local suite3726 passed/547 skipped/0 failed (4273 total); fresh and0144-upgraded
+PG18 suites each544/544. Upgrade applied0145 only, repeat0, schema and ACLs match.
+Small final fixes received targeted21/9/12 checks (overlap, not additive), then
+final build/typecheck passed86 pages. Dependency symlinks trigger27 standalone
+tracing exclusions; no standalone image or remote CI verified.
+Browser covered seven desktop pages, three native draft prefills/manual patches,
+source drawer and four390px dark/large/compact pages. Private task GET/PATCH were
+intercepted for deterministic UI fixtures; no browser domain save or real model
+execution. PG tests separately prove actual native writes/receipt rollback/replay.
+Enterprise/sales_leader browser only; member/tier/workspace gates have service
+tests but no exhaustive role browser acceptance. Initial suite3 failures, dictionary
+and fixture errors, invalid sessionHash fixture, short-form browser preconditions
+and preview resource restart are retained in159 and temp logs.
+Preferences/private drafts restored; acceptance tab at/funnel,1440x1000,light/
+default/default; production/user tabs preserved. Two task-created RC-E databases
+removed after recording checks; other databases untouched. Single4060 preview
+retained in memory-only mode on feat/recon-rc-a. RC-A throughE remain local:
+no push/PR/remote CI/merge/tag/production write/deploy. Production unchanged at
+v0.1.151/a5722366. Stop at reviewable preview; external integration remains pending.

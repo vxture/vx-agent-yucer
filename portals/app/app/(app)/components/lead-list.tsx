@@ -1,4 +1,5 @@
 "use client";
+import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
@@ -37,6 +38,7 @@ export function LeadList({ rows, accounts, initialQuery = "", focusId, canTriage
   const current = rows.find(r => r.id === panel?.id);
   useEffect(() => { setPanel(focusId ? { id: focusId, mode: "detail" } : null); }, [focusId]);
   useEffect(() => { setQuery(initialQuery); }, [initialQuery]);
+  useXiaoyuPageState({status:scope,query,view},panel?[{kind:"lead",id:panel.id}]:[]);
   const reset = () => { setScope("all"); setQuery(""); pagination.resetPage(); };
   const choose = (s: string) => { setScope(s); setQuery(""); pagination.resetPage(); };
   const count = (s: string) => filterLeads(rows, s, "", today).length;

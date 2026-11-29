@@ -27,6 +27,6 @@ test("compact fields preserve the native nested aggregate and manual-edit protec
   assert.equal(pathValue(human.fields,"criteria.customerNeed"),"Keep");
   assert.equal(pathValue(mergeForm(human,"segment",null,{criteria:{needSummary:"Model"}}).fields,"criteria.needSummary"),"Human");
   for(const [module,fields] of Object.entries(REVIEW_FIELDS))for(const field of fields){
-    assert.doesNotThrow(()=>fieldsFor(module as keyof typeof REVIEW_FIELDS,fieldPatch(field.path,field.kind==="number"?2026:field.kind==="select"?(({tier:"standard",status:"active",novelty:"existing"} as Record<string,string>)[field.path]??null):"")));
+    assert.doesNotThrow(()=>fieldsFor(module as keyof typeof REVIEW_FIELDS,fieldPatch(field.path,field.kind==="number"?2026:field.kind==="select"?(({tier:"standard",status:module==="execution"?"pending":"active",actionType:"outreach",novelty:"existing"} as Record<string,string>)[field.path]??null):"")));
   }
 });

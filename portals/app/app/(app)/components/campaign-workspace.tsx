@@ -1,4 +1,5 @@
 "use client";
+import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,13 +9,12 @@ import { DataTable, FilterBar } from "./business-controls";
 import { ModuleHeadline } from "./module-headline";
 import { LifecycleControl } from "./lifecycle-control";
 import { nextCampaignStatuses, type CampaignStatus } from "../../domains/strategy/lib/lifecycle";
-import { ReconMember as MemberName } from "./recon-workspace";
 import { formatMoney } from "../lib/view-model";
 import { useMessages } from "../lib/i18n/provider";
 import { totalsByCurrency } from "../../domains/shared/money";
 import { campaignBacklog, filterCampaigns, type CampaignWorkspaceRow as Row } from "../lib/campaign-workspace";
 import { PaginationFooter, SearchSlot, FilterSlot, useTableSort } from "./table-fittings";
-import { ReconField, ReconFilter, ReconHint, ReconDiscuss } from "./recon-workspace";
+import { ReconMember as MemberName, ReconField, ReconFilter, ReconHint, ReconDiscuss } from "./recon-workspace";
 import { Tag } from "./tag";
 import styles from "./recon-workspace.module.css";
 
@@ -34,6 +34,7 @@ export function CampaignWorkspace({ rows, canEdit, canExecute, canRegister, focu
   const filtered = filterCampaigns(rows, scope, query);
   const sorted = useTableSort(filtered, SORT_ON);
   const pagination = useListPagination(sorted.rows, 10);
+  useXiaoyuPageState({status:scope,query,view},selected?[{kind:"campaign",id:selected}]:[]);
   const current = rows.find(r => r.id === selected);
   const reset = () => { setScope("all"); setQuery(""); pagination.resetPage(); };
   const selectScope = (next: string) => { setScope(next); pagination.resetPage(); };

@@ -1,3 +1,4 @@
+import { validateReconFields } from "./recon-form";
 import { validFieldEvidence, type FormFieldEvidence } from "./form-evidence";
 import { SEGMENT_TEXT_LIMITS } from "../../strategy/lib/segment-text-limits";
 import { CATALOG_TEXT_LIMITS } from "../../catalog/lib/text-limits";
@@ -6,6 +7,9 @@ import { UUID, type TaskSource } from "./task-contract";
 export const BUSINESS_FORM_CONTRACT = "business-form/1";
 export const FORM_MODULES = [
   "account",
+  "campaign",
+  "execution",
+  "lead",
   "segment",
   "solution",
   "strategy",
@@ -13,6 +17,9 @@ export const FORM_MODULES = [
 ] as const;
 export type FormModule = (typeof FORM_MODULES)[number];
 export const FORM_FIELDS: Record<FormModule, readonly string[]> = {
+  campaign: ["campaignNo", "name", "planId", "segmentId", "channel", "budgetAmount", "currency", "ownerSub", "startsAt", "endsAt"],
+  execution: ["campaignId", "title", "actionType", "assigneeSub", "dueAt", "status"],
+  lead: ["companyName", "contactName", "subject", "summary", "accountId", "contactId", "ownerSub", "nextFollowUpOn", "campaignId"],
   account: ["name","region","province","industryId","segmentId","customerTypeId","customerSizeId","customerNatureId","creditCode","website","employeeCount","tier","parentId","childLinks","plan"],
   segment: [
     "name",
@@ -68,7 +75,7 @@ export function fieldsFor(module: FormModule, value: unknown): FormFields {
       fields.name.length >
         (module === "segment"
           ? SEGMENT_TEXT_LIMITS.name
-          : module === "solution"
+          : module === "campaign" ? 255 : module === "solution"
             ? CATALOG_TEXT_LIMITS.name
             : 200))
   )
@@ -202,6 +209,7 @@ export function fieldsFor(module: FormModule, value: unknown): FormFields {
     )
       invalid();
   }
+  validateReconFields(module, fields);
   return fields;
 }
 export function mergeForm(
@@ -286,6 +294,9 @@ export function readBusinessForm(text: string): BusinessForm {
 }
 export function formHref(form: BusinessForm, taskId: string, key: string) {
   const route = {
+    campaign: "/campaign/create",
+    execution: "/campaign/new",
+    lead: "/lead/new",
     account: "/account/new",
     segment: "/segment/new",
     solution: "/solution/new",
@@ -294,7 +305,8 @@ export function formHref(form: BusinessForm, taskId: string, key: string) {
   }[form.module];
   const query = new URLSearchParams({ xyTask: taskId, xyForm: key });
   if (form.targetId)
-    query.set("id", form.targetId);
+    query.set(form.module === "execution" ? "execution" : "id", form.targetId);
+  if (["lead", "execution"].includes(form.module) && typeof form.fields.campaignId === "string" && form.fields.campaignId) query.set("campaign", form.fields.campaignId);
   if (form.module === "sales_plan" && Number.isInteger(form.fields.year))
     query.set("year", String(form.fields.year));
   return `${route}?${query}`;

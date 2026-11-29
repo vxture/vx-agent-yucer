@@ -12,6 +12,7 @@ import { enrichSignals, relateSignalFocus } from "../lib/signal-inbox";
 import { actOnSignal, confirmSignalPromotion, dismissSignal, fetchSignalUpdates, matchSignal, saveSignalRegistration } from "./actions";
 import { loadFailureText } from "../lib/load-failure";
 import { lockedPage } from "../components/locked-page";
+import { readArdaRun } from "../../platform/arda/run-status";
 import { getArdaConfig } from "../../platform/arda/source";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +70,7 @@ export default async function SignalPage({ searchParams }: {
       syncDenial={SIGNAL_ACTION_ERROR[can(session.authz, session.entitlement, "signal.feed.ingest", "ui").reason ?? ""]}
       canSync={can(session.authz, session.entitlement, "signal.feed.ingest", "ui").allowed}
       feedConfigured={getArdaConfig().enabled}
+      sourceStatus={can(session.authz,session.entitlement,"signal.feed.ingest","ui").allowed ? await readArdaRun(session.workspaceId,getArdaConfig().enabled) : undefined}
       onAct={actOnSignal} onPromote={confirmSignalPromotion} onDismiss={dismissSignal}
       onRegister={saveSignalRegistration} onMatch={matchSignal} onSync={fetchSignalUpdates} />
   </ViewLayout>;

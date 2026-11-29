@@ -1,5 +1,7 @@
 "use client";
-import { ReconMemberPicker as MemberPicker } from "./recon-workspace";
+import { useXiaoyuForm, XiaoyuFormNotice } from "./use-xiaoyu-form";
+import { useTaskFormReview } from "./xiaoyu-form-review";
+import { ReconMemberPicker as MemberPicker, ReconHint } from "./recon-workspace";
 
 import { useMemo, useState } from "react";
 import {
@@ -24,7 +26,6 @@ import {
 import { campaignsWithoutExecutions } from "../../domains/campaign/lib/suggest";
 import { knownValues } from "../../domains/shared/suggest";
 import { useMemberName } from "../lib/member-names";
-import { ReconHint } from "./recon-workspace";
 
 // 新建/编辑执行项 - a page since 2026-09-05 (owner ruling; one form per file,
 // see plan-form.tsx for why the reachable-codes guard demands it).
@@ -90,6 +91,7 @@ export function ExecutionForm({
 }) {
   const { CAMPAIGN_TEXT, EXECUTION_ERROR, ASSIST_TEXT } = useMessages();
   const nameOf = useMemberName();
+  const review = useTaskFormReview();
   const [form, setForm] = useState(() => {
     // The row the list linked from, if it is still editable; else a new one.
     const e = initialId ? rows.find((r) => r.id === initialId && r.campaignStatus !== "completed") : undefined;
@@ -105,6 +107,11 @@ export function ExecutionForm({
         }
       : { ...BLANK, campaignId: initialCampaignId ?? "" };
   });
+  const binding = useXiaoyuForm("execution", form.id || null, {campaignId:form.campaignId,title:form.title,actionType:form.actionType,assigneeSub:form.assigneeSub||null,dueAt:form.dueAt||null,status:form.status}, fields => setForm(previous => {
+    const next={...previous};
+    for (const key of ["campaignId","title","actionType","assigneeSub","dueAt","status"] as const) if (key in fields) next[key]=String(fields[key]??"");
+    return next;
+  }));
   const submit = useFormSubmit(form.campaignId ? `/campaign?focus=${encodeURIComponent(form.campaignId)}` : "/campaign");
   const [confirming, setConfirming] = useState(false);
 
@@ -146,6 +153,7 @@ export function ExecutionForm({
         // The page ViewHeader owns the title - see plan-form.tsx.
         <Section icon="list-checks">
           <div className="gap-xl flex flex-col">
+            <XiaoyuFormNotice binding={binding}/>
             <FormFields>
             <Field>
               <FieldLabel>{CAMPAIGN_TEXT.executionCampaign}</FieldLabel>
@@ -225,7 +233,7 @@ export function ExecutionForm({
               >
                 {CAMPAIGN_TEXT.executionSave}
               </Button>
-              {form.id !== "" ? (
+              {form.id !== "" && !review ? (
                 <Button variant="ghost" disabled={submit.pending} onClick={() => setConfirming(true)}>
                   {CAMPAIGN_TEXT.executionDelete}
                 </Button>

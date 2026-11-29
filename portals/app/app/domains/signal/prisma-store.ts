@@ -13,7 +13,7 @@ import type {
   SignalStore,
   FunnelExitRecord,
 } from "./store";
-import { isUniqueViolation, lockKey } from "../shared/allocate";
+import { lockKey } from "../shared/allocate";
 import type { Prisma } from "@prisma/client";
 
 // Prisma-backed SignalStore over yucer_pipeline.
@@ -64,30 +64,18 @@ export class PrismaSignalStore implements SignalStore {
 
   async recordSignal(workspaceId: string, signal: NewSignal): Promise<SignalRecord | null> {
     const p = await getPrismaClient();
-    try {
-      const row = await p.signal.create({
-        data: {
-          workspaceId,
-          source: signal.source,
-          sourceRef: signal.sourceRef,
-          signalType: signal.signalType,
-          subject: signal.subject,
-          payload: (signal.payload ?? {}) as Record<string, never>,
-          detectedAt: signal.detectedAt ?? new Date(),
-          accountId: signal.accountId ?? null,
-          // status defaults to `new` in the DDL and is not set here.
-        },
-      });
-      return toSignal(row as Record<string, unknown>);
-    } catch (e) {
-      // ONLY the duplicate. A bare catch here reported every failure as "already
-      // known" - a foreign key to a missing account, a CHECK on an unknown
-      // signal type, a dropped connection - so a signal that was never stored
-      // came back as one that already existed, and the ingest path had no way to
-      // tell "seen before" from "broken".
-      if (isUniqueViolation(e)) return null; // uidx_signal_ws_source_ref
-      throw e;
-    }
+    // ON CONFLICT keeps a normal replay from aborting the enclosing sync
+    // transaction. Other constraints still fail the whole batch.
+    const rows = await p.signal.createManyAndReturn({
+      data: [{
+        workspaceId, source: signal.source, sourceRef: signal.sourceRef,
+        signalType: signal.signalType, subject: signal.subject,
+        payload: (signal.payload ?? {}) as Record<string, never>,
+        detectedAt: signal.detectedAt ?? new Date(), accountId: signal.accountId ?? null,
+      }],
+      skipDuplicates: true,
+    });
+    return rows[0] ? toSignal(rows[0] as Record<string, unknown>) : null;
   }
 
   async listSignals(workspaceId: string, filter: SignalFilter = {}): Promise<SignalRecord[]> {

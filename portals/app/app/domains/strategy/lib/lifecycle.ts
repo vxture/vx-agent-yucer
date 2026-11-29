@@ -372,11 +372,11 @@ export function planExecution(
   input: ExecutionDraft,
   campaign: { status: CampaignStatus },
 ): RuleResult<ExecutionDraft> {
-  if (campaign.status === "completed") {
+  if (campaign.status === "completed" || campaign.status === "cancelled") {
     return fail(
       violation(
         "campaign_completed",
-        "this campaign is complete; its executions are the record it was completed on",
+        "this campaign is completed or cancelled; its executions cannot change",
         "status",
       ),
     );

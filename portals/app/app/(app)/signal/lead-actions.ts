@@ -10,7 +10,6 @@ import {
   assignLead,
   closeLead,
   deleteLead,
-  matchLeadAccount,
   updateLeadDetails,
 } from "../../domains/signal/service";
 import type { ExitReason } from "../../domains/shared/funnel-exit";
@@ -135,32 +134,6 @@ export async function claimLead(leadId: string): Promise<{ ok: boolean; error?: 
     },
     leadId,
     session.user.sub,
-  );
-  if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
-  revalidatePath("/lead");
-  return { ok: true };
-}
-
-/** 匹配客户 - the unblocker for both assignment and conversion. */
-export async function matchLead(
-  leadId: string,
-  accountId: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await resolveAppSession();
-  if (!session) return { ok: false, error: "not_authenticated" };
-
-  const r = await matchLeadAccount(
-    {
-      workspaceId: session.workspaceId,
-      sub: session.user.sub,
-      holder: session.authz,
-      entitlement: session.entitlement,
-      store: session.stores.signal(),
-      members: getAuthzStore(),
-      accounts: session.stores.account(),
-    },
-    leadId,
-    accountId,
   );
   if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
   revalidatePath("/lead");

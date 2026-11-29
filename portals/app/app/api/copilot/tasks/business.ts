@@ -1,4 +1,5 @@
-import { listLeads } from "../../../domains/signal/service";
+import { isReconForm, reconFormFields, validateReconFields, RECON_FORM_ACTIONS } from "../../../domains/copilot/lib/recon-form";
+import { listLeads, listSignals } from "../../../domains/signal/service";
 import { listProjects } from "../../../domains/delivery/service";
 import { readTargetAnalysis } from "../../../domains/pipeline/target-analysis";
 import { featureKeysFor } from "../../../entitlement/capability";
@@ -19,9 +20,9 @@ import {
   getCatalogStore,
   getSalesPlanStore,
 } from "../../../domains/shared/registry";
-import { listAccounts, listIndustries, listCustomerTypes, listCustomerSizes, listCustomerNatures, listMarketDivisions } from "../../../domains/account/service";
+import { getAccountDetail, listAccounts, listIndustries, listCustomerTypes, listCustomerSizes, listCustomerNatures, listMarketDivisions } from "../../../domains/account/service";
 import { listPipeline } from "../../../domains/pipeline/service";
-import { listSegments, listPlans, listCampaigns } from "../../../domains/strategy/service";
+import { listSegments, listPlans, listCampaigns, campaignReturn } from "../../../domains/strategy/service";
 import { currentStrategyPlans } from "../../../domains/strategy/lib/current-plans";
 import { listProducts, listSolutions } from "../../../domains/catalog/service";
 import { readSalesPlan } from "../../../domains/planning/plan-service";
@@ -42,6 +43,7 @@ import {
   type TaskObject,
   type TaskSource,
 } from "../../../domains/copilot/lib/task-contract";
+const baseContext = (session: AppSession) => ({ workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement });
 export const digest = (v: unknown) =>
   createHash("sha256")
     .update(
@@ -76,6 +78,22 @@ export async function businessRecords(
   const strategy = { ...base, store: getStrategyStore() },
     catalog = { ...base, store: getCatalogStore() };
   switch (kind) {
+    case "signal": {
+      const result = await listSignals({...base, store: session.stores.signal()});
+      if (!result.ok) throw Error("permission_denied");
+      return result.value.map(data => ({object:{kind,id:data.id},data}));
+    }
+    case "execution": {
+      const campaigns = await listCampaigns(strategy);
+      if (!campaigns.ok) throw Error("permission_denied");
+      const rows = [];
+      for (const campaign of campaigns.value) {
+        const detail = await campaignReturn(strategy, campaign.id);
+        if (!detail.ok) throw Error(detail.violations[0]?.code ?? "permission_denied");
+        rows.push(...detail.value.executions.map(data => ({object:{kind:"execution" as const,id:data.id},data})));
+      }
+      return rows;
+    }
     case "lead": {
       const result=await listLeads({...base,store:session.stores.signal()});
       if(!result.ok)throw Error("permission_denied");return result.value.map(data=>({object:{kind,id:data.id},data}));
@@ -195,6 +213,16 @@ export function businessBindings(
         currency: (await catalog.getPricingPolicy(session.workspaceId))
           .defaultCurrency,
       };
+      if (isReconForm(module)) {
+        if (!can(session.authz,session.entitlement,RECON_FORM_ACTIONS[module as keyof typeof RECON_FORM_ACTIONS],"data").allowed) throw Error("permission_denied");
+        const members = await getAuthzStore().listMembers(session.workspaceId);
+        configuration.members = members.filter(m => m.status === "active").map(m => ({sub:m.sub,name:m.displayName}));
+        const vocabulary: Record<string,unknown> = {};
+        for (const [key,kind] of (module === "campaign" ? [["strategies","strategy"],["segments","segment"]] : module === "execution" ? [["campaigns","campaign"]] : [["accounts","account"],["campaigns","campaign"]])) {
+          try { vocabulary[key!] = (await businessRecords(session,kind!)).map(r => {const row = r.data as Record<string,unknown>;return {id:r.object.id,name:row.name};}); } catch { vocabulary[key!] = []; }
+        }
+        configuration.vocabulary = vocabulary;
+      }
       if (module === "account") {
         const ctx={...base,store:session.stores.account()};
         const rows=await Promise.all([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx),listMarketDivisions(ctx),listSegments({...base,store:strategy})]);
@@ -272,6 +300,9 @@ export function businessBindings(
     async prepare(form: BusinessForm) {
       fieldsFor(form.module, form.fields);
       const permissions = {
+        campaign: "campaign.upsert",
+        execution: "campaign.execution.upsert",
+        lead: "signal.lead.upsert",
         account: "account.upsert",
         segment: "strategy.segment.upsert",
         solution: "catalog.solution.upsert",
@@ -303,7 +334,7 @@ export function businessBindings(
         const keys=["industryId","customerTypeId","customerSizeId","customerNatureId"];
         for(let i=0;i<keys.length;i++){const group=groups[i];if(form.fields[keys[i]!] && (!group?.ok || !group.value.some(row=>row.id===form.fields[keys[i]!])))throw Error("invalid_form_configuration");}
       }
-      let baseline = {};
+      let baseline: Record<string,unknown> = {};
       const sources: TaskSource[] = [accessSource(session)];
       if (form.module === "strategy") {
         const store = getStrategyStore();
@@ -368,7 +399,12 @@ export function businessBindings(
         sources.push(own);
         const row = (await businessRecords(session, form.module, form.fields.year as number | undefined)).find(r => r.object.id === form.targetId)?.data;
         if (!row || typeof row !== "object") throw new Error("source_unavailable");
-        let record = row as Record<string, unknown>;
+        let record = reconFormFields(form.module, row as Record<string, unknown>);
+        const raw = row as Record<string,unknown>;
+        if (form.module === "lead" && ["converted","disqualified"].includes(String(raw.status))) throw Error("lead_final");
+        if (form.module === "campaign" && ["completed","cancelled"].includes(String(raw.status))) throw Error("campaign_settled");
+        if (form.module === "campaign" && form.fields.campaignNo !== undefined && form.fields.campaignNo !== record.campaignNo) throw Error("invalid_form_relation");
+        if (["execution","lead"].includes(form.module) && form.fields.campaignId !== undefined && (form.fields.campaignId || null) !== (record.campaignId || null)) throw Error("invalid_form_relation");
         if (form.module === "solution") record = {...record, ...record.solution as Record<string, unknown>};
         if (form.module === "sales_plan") {
           const versions = planVersions(row as Parameters<typeof planVersions>[0], new Date().toISOString());
@@ -378,6 +414,21 @@ export function businessBindings(
       }
       const fields = form.fields,
         links: TaskObject[] = [];
+      if (isReconForm(form.module)) {
+        const known = {...baseline,...fields};
+        validateReconFields(form.module,known);
+        for (const key of ["ownerSub","assigneeSub"]) if (fields[key] && fields[key] !== baseline[key] && !(await getAuthzStore().listMembers(session.workspaceId)).some(m => m.status === "active" && m.sub === fields[key])) throw Error("invalid_form_owner");
+        if (known.contactId && (known.contactId !== baseline.contactId || known.accountId !== baseline.accountId)) {
+          if (!known.accountId) throw Error("invalid_form_relation");
+          const customer = await getAccountDetail({...baseContext(session),store:session.stores.account()},String(known.accountId));
+          if (!customer.ok || !customer.value.contacts.some(c => c.id === known.contactId && c.status === "active")) throw Error("invalid_form_relation");
+        }
+        for (const [key,kind] of [["accountId","account"],["planId","strategy"],["segmentId","segment"],["campaignId","campaign"]] as const) if (known[key]) links.push({kind,id:String(known[key])});
+        if (known.campaignId && (form.module === "execution" || form.module === "lead" && !form.targetId)) {
+          const campaign = (await businessRecords(session,"campaign")).find(c => c.object.id === known.campaignId)?.data as Record<string,unknown> | undefined;
+          if (!campaign || ["cancelled",...(form.module === "execution" ? ["completed"] : ["draft"])].includes(String(campaign.status))) throw Error("invalid_form_relation");
+        }
+      }
       if(form.module==="account") {
         if(fields.segmentId) links.push({kind:"segment",id:String(fields.segmentId)});
         if(fields.parentId) links.push({kind:"account",id:String(fields.parentId)});

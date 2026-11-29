@@ -5,6 +5,8 @@ import { getSignalStore } from "../../domains/shared/registry";
 import { ingestSignals } from "../../domains/signal/service";
 import { ARDA_SOURCE, type ArdaContext, type ArdaFactSource } from "./port";
 import { getArdaConfig, getArdaFactSource } from "./source";
+import { prismaEnabled, withDomainTransaction } from "../../lib/db";
+import { recordArdaRun, type ArdaRunStatus } from "./run-status";
 
 // The arda sync job's body (ADR-011 + ADR-010).
 //
@@ -51,6 +53,7 @@ export interface ArdaSyncLedger {
   /** Workspaces the entitlement gate refused. Not an error, not a success. */
   skipped: number;
   failed: number;
+  incomplete: number;
   asOf: string | null;
 }
 
@@ -61,6 +64,7 @@ export interface ArdaSyncOptions {
   source?: ArdaFactSource;
   now?: Date;
   requestId?: string;
+  recordRun?: typeof recordArdaRun;
 }
 
 const HOUR_MS = 3_600_000;
@@ -75,6 +79,7 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
     unmapped: 0,
     skipped: 0,
     failed: 0,
+    incomplete: 0,
     asOf: null,
   };
 
@@ -98,6 +103,8 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
       requestId: options.requestId,
     };
 
+    let entitled = false;
+    const run: ArdaRunStatus = { state: "failed", finishedAt: now.toISOString(), recorded: 0, duplicates: 0, unmapped: 0 };
     try {
       const entitlement = await resolver.resolve(ws.workspaceId);
 
@@ -119,6 +126,7 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
         ledger.skipped += 1;
         continue;
       }
+      entitled = true;
 
       // The watermark, derived rather than stored. Re-polled with a deliberate
       // overlap: a duplicate is caught by uidx_signal_ws_source_ref and
@@ -128,13 +136,21 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
       const fetched = await source.fetchSignals(ctx, since, config.pageLimit);
       ledger.attempted += fetched.signals.length + fetched.unmapped;
       ledger.unmapped += fetched.unmapped;
+      run.unmapped = fetched.unmapped;
       if (fetched.asOf && (ledger.asOf === null || fetched.asOf.toISOString() > ledger.asOf)) {
         ledger.asOf = fetched.asOf.toISOString();
       }
 
-      if (fetched.signals.length === 0) continue;
+      // The provisional contract cannot page or acknowledge rejected facts.
+      // Refuse the entire page, preserving the derived watermark for retry.
+      if (fetched.cursor || fetched.unmapped || fetched.signals.length >= config.pageLimit) {
+        ledger.incomplete += 1;
+        run.state = "incomplete";
+        continue;
+      }
+      if (fetched.signals.length === 0) { run.state = "empty"; continue; }
 
-      const result = await ingestSignals(
+      const ingest = () => ingestSignals(
         {
           workspaceId: ws.workspaceId,
           sub: ARDA_SYNC_SUBJECT,
@@ -144,6 +160,8 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
         },
         fetched.signals,
       );
+      // A failed page must not leave a partial watermark ahead of missed rows.
+      const result = await (prismaEnabled() ? withDomainTransaction(ingest) : ingest());
 
       if (!result.ok) {
         // Refused by a gate is not a failure of the job. Counted separately so
@@ -153,12 +171,21 @@ export async function runArdaSync(options: ArdaSyncOptions): Promise<ArdaSyncLed
       }
       ledger.recorded += result.value.recorded.length;
       ledger.duplicates += result.value.duplicates;
+      run.recorded = result.value.recorded.length;
+      run.duplicates = result.value.duplicates;
+      run.state = run.recorded ? "updated" : "empty";
     } catch {
       ledger.failed += 1;
+    } finally {
+      if (entitled) {
+        run.finishedAt = new Date().toISOString();
+        try { await (options.recordRun ?? recordArdaRun)(ws.workspaceId, run); }
+        catch { ledger.failed += 1; }
+      }
     }
   }
 
-  if (ledger.failed > 0) ledger.status = "failed";
+  if (ledger.failed > 0 || ledger.incomplete > 0) ledger.status = "failed";
   return ledger;
 }
 

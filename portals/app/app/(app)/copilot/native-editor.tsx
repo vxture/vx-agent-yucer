@@ -17,6 +17,18 @@ export async function nativeTaskEditor(taskId?: string, key?: string) {
   // business page and its client form into the initial collaboration graph.
   const editor = await (async () => {
     switch (form.module) {
+      case "campaign": {
+        const { default: Page } = await import("../campaign/create/page");
+        return <Page searchParams={Promise.resolve(query)}/>;
+      }
+      case "execution": {
+        const { default: Page } = await import("../campaign/new/page");
+        return <Page searchParams={Promise.resolve({...(form.targetId?{execution:form.targetId}:{}),...(typeof form.fields.campaignId==="string"?{campaign:form.fields.campaignId}:{})})}/>;
+      }
+      case "lead": {
+        const { default: Page } = await import("../lead/new/page");
+        return <Page searchParams={Promise.resolve({...query,...(typeof form.fields.campaignId==="string"?{campaign:form.fields.campaignId}:{})})}/>;
+      }
       case "account": {
         const { default: Page } = await import("../account/new/page");
         return <Page searchParams={Promise.resolve({})} />;

@@ -44,8 +44,8 @@ export function XiaoyuFormLinks(){
     {drafts.length && !available?<div className="flex items-center gap-sm text-body-small text-muted-foreground" role="status">{T.choicesUnavailable}<Button size="md" variant="ghost" onClick={retry}>{T.retry}</Button></div>:null}
     {drafts.map(d=>{
       try{
-        const form=readBusinessForm(d.text),base=catalogs[d.key]??emptyCatalog,catalog={labels:{...T.values,...base.labels},options:{...base.options,...Object.fromEntries(Object.entries({tier:["standard","key","strategic"],status:["active","paused","retired"],novelty:["existing","new"]}).map(([key,values])=>[key,values.map(value=>({value,label:T.values[value as keyof typeof T.values]}))]))}},receipt=saved.get(d.id),changes=formChanges(form);
-        const title=readableText(String(form.fields.name??T[form.module]),catalog.labels,T.referenceUnavailable);
+        const form=readBusinessForm(d.text),base=catalogs[d.key]??emptyCatalog,catalog={labels:{...T.values,...base.labels},options:{...base.options,...Object.fromEntries(Object.entries({tier:["standard","key","strategic"],status:["active","paused","retired"],novelty:["existing","new"],actionTypes:["outreach","content","event","nurture","handoff"],executionStatus:["pending","in_progress","done","skipped"]}).map(([key,values])=>[key,values.map(value=>({value,label:T.values[value as keyof typeof T.values]}))]))}},receipt=saved.get(d.id),changes=formChanges(form);
+        const title=readableText(String(form.fields.name??form.fields.subject??form.fields.title??T[form.module]),catalog.labels,T.referenceUnavailable);
         const copy={empty:T.empty,unavailable:T.referenceUnavailable,yes:T.yes,no:T.no,entries:T.structured};
         const common=changes.filter(c=>c.after!==null && c.after!==undefined && c.after!=="" && !Array.isArray(c.after)).slice(0,4);
         return <Card key={`${bundle!.task.id}:${d.key}`} className="@container gap-md p-md" data-form-review-card>

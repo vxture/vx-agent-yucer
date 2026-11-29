@@ -5,7 +5,7 @@ import { permissionsForRoles } from "../../authz/catalog";
 import type { AccountStore } from "../account/store";
 import { unwrap } from "../shared/result";
 import { normalizeLeadDetails } from "./lib/lead-workspace";
-import { createLead, updateLeadDetails, matchLeadAccount, type SignalContext } from "./service";
+import { createLead, updateLeadDetails, type SignalContext } from "./service";
 import { InMemorySignalStore, type LeadRecord } from "./store";
 
 function context(): SignalContext {
@@ -43,10 +43,10 @@ test("a hidden customer, foreign contact or inactive assignee refuses the entire
 
 test("choosing a different customer clears the old contact and never changes lineage", async () => {
   const ctx = context(), lead = unwrap(await createLead(ctx, draft));
-  const out = await matchLeadAccount(ctx, lead.id, "b"); assert.equal(out.ok, true);
+  const out = await updateLeadDetails(ctx, lead.id, {companyName:lead.companyName,contactName:null,accountId:"b"}); assert.equal(out.ok, true);
   const stored = await ctx.store.getLead(ctx.workspaceId, lead.id);
   assert.equal(stored?.contactId, null); assert.equal(stored?.contactName, null); assert.equal(stored?.accountId, "b"); assert.equal(stored?.campaignId, null);
-  assert.equal((await matchLeadAccount(ctx, lead.id, "hidden")).ok, false);
+  assert.equal((await updateLeadDetails(ctx, lead.id, {companyName:lead.companyName,contactName:null,accountId:"hidden"})).ok, false);
 });
 
 test("a later ordinary correction does not invalidate an old contact who has left", async () => {

@@ -1,3 +1,4 @@
+import { isFormModule } from "./business-form";
 import { PAGE_SURFACES } from "./page-surfaces";
 import { isTaskObject, UUID, type TaskObject } from "./task-contract";
 
@@ -17,12 +18,12 @@ export interface TaskPageContext {
 }
 export type TaskFocus = { mode: "auto" } | { mode: "none" } | { mode: "manual"; object: TaskObject };
 const kinds: Partial<Record<PageModule, TaskObject["kind"]>> = {
-  account: "account", named: "account", pipeline: "opportunity", lead: "lead", strategy: "strategy",
+  account: "account", named: "account", pipeline: "opportunity", signal: "signal", lead: "lead", strategy: "strategy",
   segment: "segment", catalog: "product", solution: "solution", campaign: "campaign", delivery: "project", planning: "sales_plan",
 };
 
 export const PAGE_FILTERS = [
-  "screen",
+  "screen", "queue", "source", "campaign",
   "metric",
   "filter",
   "status","year","period","scope","region","owner","sort","dir","revision","query","level","health","stage","forecast","priority","type","plan","view","planRevision","perspective","evidence","outcome","reason","dates","q",
@@ -30,6 +31,8 @@ export const PAGE_FILTERS = [
 export const validPageFilter = (key: string, value: unknown): value is string => {
   if (!(PAGE_FILTERS as readonly string[]).includes(key) || typeof value !== "string") return false;
   if (key === "query" || key === "q") return value.length <= 160 && !/[\x00-\x1f]/.test(value);
+  if (key === "source") return /^(?:all|manual|signal|campaign|signal_campaign|campaign:[a-zA-Z0-9_-]{1,80})$/.test(value);
+  if (key === "region") return value.length <= 80 && !/[\x00-\x1f]/.test(value);
   if (key === "planRevision") return UUID.test(value);
   // A display focus only: reporting services still resolve and authorize scope.
   if (key === "scope") return /^(workspace|team|personal|(?:owner|territory):[a-zA-Z0-9_-]{1,80})$/.test(value);
@@ -43,8 +46,9 @@ export function routePageContext(path: string, search = ""): TaskPageContext | n
   const module = (surface?.module ?? head ?? "home") as PageModule;
   if (!PAGE_MODULES.includes(module)) return null;
   const params = new URLSearchParams(search);
-  const candidate = [id, params.get("id"), params.get("edit")].find(value => value && UUID.test(value));
-  const object = candidate && kinds[module] ? { kind: kinds[module]!, id: candidate } : null;
+  const candidate = [id, params.get("id"), params.get("edit"), params.get("focus"), params.get("execution")].find(value => value && UUID.test(value));
+  const kind = module === "campaign" && (path === "/campaign/new" || params.has("execution")) ? "execution" : kinds[module];
+  const object = candidate && kind ? { kind, id: candidate } : null;
   const tail = path.split("/").filter(Boolean).at(-1);
   const create = tail === "new" || tail === "create" || tail === "complete";
   const filters=Object.fromEntries(PAGE_FILTERS.flatMap(key=>{const value=params.get(key);return value && validPageFilter(key,value)?[[key,value]]:[];}));
@@ -60,7 +64,7 @@ export function isTaskPageContext(value: unknown): value is TaskPageContext {
     v.contractVersion !== PAGE_CONTEXT_VERSION || !PAGE_MODULES.includes(v.module as PageModule) ||
     !["overview", "list", "detail", "create", "edit"].includes(String(v.view)) ||
     (v.object !== null && !isTaskObject(v.object))) return false;
-  if (v.object && (v.object as TaskObject).kind !== kinds[v.module as PageModule]) return false;
+  if (v.object && (v.object as TaskObject).kind !== kinds[v.module as PageModule] && !(v.module === "campaign" && (v.object as TaskObject).kind === "execution")) return false;
   if(v.surface!==undefined && !PAGE_SURFACES.some(s=>s.route===v.surface && s.module===v.module))return false;
   if(v.filters!==undefined){
     if(!v.filters || typeof v.filters!=="object" || Array.isArray(v.filters) || Object.entries(v.filters).some(([key,value])=>!validPageFilter(key,value)))return false;
@@ -70,8 +74,8 @@ export function isTaskPageContext(value: unknown): value is TaskPageContext {
     if (!v.form || typeof v.form !== "object" || Array.isArray(v.form)) return false;
     const f = v.form as Record<string, unknown>;
     if (Object.keys(f).some(k => !["module", "fields", "dirty", "revision"].includes(k)) ||
-      !["account", "segment", "strategy", "solution", "sales_plan"].includes(String(f.module)) ||
-      ((f.module === "sales_plan" ? "planning" : f.module) !== v.module && v.module !== "copilot") ||
+      !isFormModule(f.module) ||
+      ((f.module === "sales_plan" ? "planning" : f.module === "execution" ? "campaign" : f.module) !== v.module && v.module !== "copilot") ||
       typeof f.dirty !== "boolean" || !Array.isArray(f.fields) || f.fields.length > 100 ||
       !f.fields.every(k => typeof k === "string" && /^[a-zA-Z][a-zA-Z0-9_.]{0,63}$/.test(k)) ||
       (f.revision !== undefined && (!Number.isSafeInteger(f.revision) || Number(f.revision) < 1))) return false;

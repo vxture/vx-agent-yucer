@@ -583,7 +583,7 @@ test(
         assert.equal(await store.mutate(scope,t.id,1,{ruleVersion:'xiaoyu/1',draft:{key:'note',text:'private'}}),true);
         const turn = await store.beginTurn(scope,t.id,2,randomUUID(),'question','hash','xiaoyu/1');
         assert.ok(turn);
-        const kinds = ['access','account','opportunity','lead','strategy','segment','product','solution','campaign','project','plan','sales_target','sales_plan'];
+        const kinds = ['access','account','opportunity','lead','signal','execution','strategy','segment','product','solution','campaign','project','plan','sales_target','sales_plan'];
         const refs = Array.from({length:100},(_,i)=>({kind:kinds[i%kinds.length],id:randomUUID(),version:'v1',role:'context'}));
         assert.equal(await store.finishTurn(scope,t.id,turn.id,{answer:'answer',tokens:2,references:[...refs,refs[0]]}),true);
         const loaded = await store.load(scope,t.id,true);

@@ -30,6 +30,8 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 | `design_yucer_260_recon-workspaces.md` | RC-B营销活动与商机智探：活动执行成果归集、信号证据阅读、当前关注与精准动作；本地预览 |
 | `design_yucer_280_recon-funnel.md` | RC-D漏斗批次与独立存量、关联去向／金额去重、问题与原因钻取、侦察域总览；本地预览 |
 
+| `design_yucer_290_recon-collaboration.md` | RC-E页面理解、原生表单／集中补填、确认回执与真实来源状态；本地预览 |
+
 ## Subdirectories
 
 - `decisions/` - architecture decision records (`ADR-NNN`, append-only, stable IDs)

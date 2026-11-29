@@ -16,6 +16,8 @@ export const TASK_OBJECT_KINDS = [
   "account",
   "opportunity",
   "lead",
+  "signal",
+  "execution",
   "strategy",
   "segment",
   "product",

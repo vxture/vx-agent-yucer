@@ -14,7 +14,6 @@ import { listCampaigns } from "../strategy/service";
 import type { StrategyStore } from "../strategy/store";
 import type { AuthzStore } from "../../authz/store";
 import { normalizeLeadDetails, type LeadDetails } from "./lib/lead-workspace";
-import { signalText } from "./lib/intelligence";
 import { getAccountDetail, listAccounts } from "../account/service";
 import type { AccountStore } from "../account/store";
 import type { Entitlement } from "../../entitlement/types";
@@ -31,7 +30,7 @@ import {
   type SignalStatus,
 } from "./lib/scoring";
 import { planLeadAdvance, planLeadDeletion } from "./lib/lead";
-import { planSignalRegistration, type SignalRegistration } from "./lib/intelligence";
+import { signalText, planSignalRegistration, type SignalRegistration } from "./lib/intelligence";
 import { planFunnelExit, type ExitReason } from "../shared/funnel-exit";
 import {
   routeLead,
@@ -597,39 +596,6 @@ export async function createLead(
       ownerSub: input.ownerSub ?? null,
     }),
   );
-}
-
-/**
- * Match a lead to a customer record.
- *
- * THE UNBLOCKER FOR TWO OTHER THINGS. An unmatched lead has no region, so
- * 智能分配 cannot place it; and it has no account, so it cannot convert - an
- * opportunity must belong to a customer. Both refusals point here.
- *
- * The account is writable rather than frozen: matching is a CORRECTION of an
- * unknown, not a restatement of a decision. The frozen keys are `signal_id`
- * and `campaign_id`, which say where the lead CAME FROM - and this does not
- * touch them.
- */
-export async function matchLeadAccount(
-  ctx: SignalContext,
-  leadId: string,
-  accountId: string,
-): Promise<RuleResult<{ accountId: string }>> {
-  const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
-  if (!gate.allowed) return denied(gate);
-
-  const lead = await ctx.store.getLead(ctx.workspaceId, leadId);
-  if (!lead) return fail(violation("not_found", `lead ${leadId} was not found`, "leadId"));
-  if (lead.status === "converted") {
-    // The conversion already copied this lead's account onto a deal and froze
-    // the attribution beside it. Re-pointing it now would leave the two
-    // disagreeing with no way to tell which is right.
-    return fail(violation("lead_converted", "a converted lead is final", "status"));
-  }
-
-  const result = await persistLeadDetails(ctx, lead, { companyName: lead.companyName, contactName: lead.contactName, accountId });
-  return result.ok ? ok({ accountId }) : result;
 }
 
 /**

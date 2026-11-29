@@ -155,6 +155,7 @@ export async function proposeExecution(
   );
   const prepared = await live.business?.prepare(form);
   demand(prepared, "business_adapter_unavailable");
+  if (prepared && isReconForm(prepared.module)) validateReconReady(prepared.module,{...prepared.baseline,...prepared.fields});
   const db = await getPrismaClient(),
     owned = scope(ctx, taskId);
   return db.agentExecutionStep.upsert({
@@ -475,6 +476,10 @@ export async function executeStep(
       const source = await live.source(object);
       demand(source, "receipt_source_unavailable");
       const href =
+        object.kind === "lead" ? `/lead?focus=${object.id}`
+        : object.kind === "campaign" ? `/campaign?focus=${object.id}`
+        : object.kind === "execution" ? `/campaign/new?execution=${object.id}`
+        :
         object.kind === "sales_plan"
           ? `/planning?year=${form.fields.year}`
           : object.kind === "solution"
@@ -601,3 +606,4 @@ export async function continueExecution(
     grantsCopied: false,
   };
 }
+import { isReconForm, validateReconReady } from "./lib/recon-form";

@@ -197,6 +197,18 @@ export const en: Dictionary = {
   "terminalHint": "Ended leads allow copy corrections only; handoff identities remain fixed."
 },
   RECON_TEXT: {
+  runStatus: "Recent sync",
+  lastRun: "Sync time",
+  runUpdated: "Updates received",
+  runEmpty: "No new facts",
+  runFailed: "Sync failed; retry available",
+  runIncomplete: "Incomplete; this batch was not saved",
+  runUnknown: "No recent sync record",
+  runUnavailable: "Sync status unavailable",
+  runCounts: "New / duplicate",
+  runUnmapped: "Unmapped facts",
+  runNote: "Recent runs retained for 7 days; evidence dates remain separate.",
+
     "saved": "Change saved",
     "activityList": "Campaign list",
     "confirmPromote": "Confirm transfer",
@@ -451,12 +463,45 @@ export const en: Dictionary = {
 
   todayShort: "Today", weekShort: "Week", watchShort: "Watch",
   "moreActions": "More actions",title:"Today's judgement",scopeHint:"Rule calculated; visible data only",scope:"Scope",defaultScope:"Default scope",mine:"My accounts",all:"Visible scope",refresh:"Refresh",unavailable:"Evidence changed or could not be verified. Refresh before checking the result.",none:"No findings in the current scope.",insufficient:"Insufficient data to make a judgement.",today:"Today",week:"This week",watch:"Monitor",open:"Open",processing:"In progress",evidence:"View evidence",source:"View business record",discuss:"Discuss with Xiaoyu",process:"Start handling",verify:"Verify result",snooze:"Snooze seven days",less:"Show fewer",more:"Show other findings",verified:"Verified",pendingVerification:"Awaiting verification",noLongerTriggered:"The rule no longer fires. Verify the business result."},
-  XIAOYU_EXECUTION:{failureReasons:{"duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Authorization covers only the selected form versions for 15 minutes; business permissions still apply.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
+  XIAOYU_EXECUTION:{failureReasons:{"invalid_form_relation":"A related record is unavailable or out of scope. Choose again.","invalid_form_owner":"Choose an active workspace member.","lead_final":"This lead has ended and cannot be changed.","campaign_settled":"This campaign has ended and cannot be changed.","campaign_completed":"This campaign is completed or cancelled; its actions cannot be changed.","duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Authorization covers only the selected form versions for 15 minutes; business permissions still apply.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
   "proposal_unavailable": "Step no longer current",
   "denied": "Execution details are no longer accessible."
 },
   XIAOYU_RESEARCH: {"incomplete": "This turn did not finish. Only usage is retained; unreviewed content is withheld.", "limit_tokens": "Model token limit reached.", "deadline": "Time limit reached.", "tool_calls": "Tool call limit reached.", "modelRequests": "Model requests", "toolCalls": "Tool calls", "title": "Research sources and usage", "duration": "Analysis duration", "tokens": "Model tokens", "calls": "Capability calls", "source": "Source", "noExternal": "No external source was retrieved in this turn. It is not a verified web search.", "scope": "Private to you and this workspace. Tool calls do not establish business saves."},
-  XIAOYU_FORMS:{supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retain this draft",retainAll:"Retain all edits",expandAll:"Expand all forms",draftOnly:"Private task draft only; no business record saved",partialSync:"Some drafts could not sync. Your inputs are retained; check the affected items and retry.",choose:"Choose an option",empty:"To supplement",referenceUnavailable:"Reference needs review",choicesUnavailable:"Checking available choices. Retry if they remain unavailable.",editingOriginal:"Review this item in the original form shown above.",extracted:"Extracted from source; review required",yes:"Yes",no:"No",structured:"Structured details; open the original form",values:{"standard": "Standard customer", "key": "Key account", "strategic": "Strategic account", "active": "Active", "paused": "Paused", "retired": "Retired", "existing": "Existing product", "new": "New product", "focus": "Focus", "validate": "Validate", "company": "Company plan", "regions": "Regional plan", "revenue": "Revenue", "new_logo": "New customers", "gross_margin": "Gross margin", "pipeline": "Pipeline", "true": "Yes", "false": "No"},reviewDone:"Finish review",openOriginal:"Open original editor",account:"Customer registration",before:"Before",after:"Proposed",unchanged:"Unchanged",labels:{"region": "Sales region", "province": "Province", "industryId": "Industry", "segmentId": "Market segment", "customerTypeId": "Customer type", "customerSizeId": "Customer size", "customerNatureId": "Customer ownership", "creditCode": "Business registration code", "website": "Website", "employeeCount": "Employee count", "tier": "Customer tier", "parentId": "Parent customer", "childLinks": "Child customers", "plan": "Operating plan","industries": "Industries", "regions": "Regions", "sizes": "Customer sizes", "needSummary": "Need summary", "customerNeed": "Shared needs", "buyingScenario": "Buying scenario", "expectedOutcome": "Expected outcomes", "entryBarrier": "Entry requirements", "valuePropositionId": "Value proposition", "goals": "Strategic goals", "pathIds": "Growth paths", "people": "People", "peopleNote": "People notes", "funds": "Funding", "fundsNote": "Funding notes", "technology": "Technology", "technologyNote": "Technology notes", "milestones": "Milestones", "risks": "Risks and assumptions", "markets": "Market attributes", "offerings": "Offering attributes", "extensions": "Additional information", "dependencies": "Dependencies", "additionalValueIds": "Additional propositions", "channels": "Channels", "businessModel": "Business model", "strategyAcceptances": "Strategy commitments", "releaseScope": "Release scope", "companyRevisionId": "Company plan version", "periods": "Periods", "targets": "Operating targets", "budgets": "Customer budgets", "contributions": "Customer contributions", "team": "Team allocation", "actions": "Execution actions", "assumptions": "Assumptions", "allocationNote": "Allocation notes", "capacityNote": "Capacity notes", "schemaVersion": "Data format", "name": "name", "priority": "priority", "status": "status", "criteria": "criteria", "solutionIds": "solution links", "productIds": "product links", "summary": "summary", "scenario": "scenario", "novelty": "novelty", "items": "items", "period": "period", "ownerSub": "owner", "objective": "objective", "strategyTypeId": "strategyType", "result": "result", "changeReason": "changeReason", "targetMarkets": "targetMarkets", "year": "year", "content": "content"},fields:"Form fields",sources:"Business sources",entries:"items","draftSnapshot": "Private form draft", "savedSnapshot": "Saved \u00b7 draft snapshot",notSaved:"Private form draft; business record not saved",open:"Review in business form",protected:"Human edited fields preserved",unavailable:"Draft sync is unavailable. Your current form content is retained.",syncing:"Retaining your edits...",retry:"Retry sync",segment:"Market segment",solution:"Solution",strategy:"Strategy",sales_plan:"Sales plan"},
+  XIAOYU_FORMS:{
+  campaign: "Campaign",
+  execution: "Campaign action",
+  lead: "Demand lead",
+supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retain this draft",retainAll:"Retain all edits",expandAll:"Expand all forms",draftOnly:"Private task draft only; no business record saved",partialSync:"Some drafts could not sync. Your inputs are retained; check the affected items and retry.",choose:"Choose an option",empty:"To supplement",referenceUnavailable:"Reference needs review",choicesUnavailable:"Checking available choices. Retry if they remain unavailable.",editingOriginal:"Review this item in the original form shown above.",extracted:"Extracted from source; review required",yes:"Yes",no:"No",structured:"Structured details; open the original form",values:{
+    outreach: "Outreach",
+    content: "Content",
+    event: "Event",
+    nurture: "Nurture",
+    handoff: "Handoff",
+    pending: "Pending",
+    in_progress: "In progress",
+    done: "Done",
+    skipped: "Skipped",
+"standard": "Standard customer", "key": "Key account", "strategic": "Strategic account", "active": "Active", "paused": "Paused", "retired": "Retired", "existing": "Existing product", "new": "New product", "focus": "Focus", "validate": "Validate", "company": "Company plan", "regions": "Regional plan", "revenue": "Revenue", "new_logo": "New customers", "gross_margin": "Gross margin", "pipeline": "Pipeline", "true": "Yes", "false": "No"},reviewDone:"Finish review",openOriginal:"Open original editor",account:"Customer registration",before:"Before",after:"Proposed",unchanged:"Unchanged",labels:{
+    campaignNo: "Campaign number",
+    planId: "Strategy",
+    channel: "Channel",
+    budgetAmount: "Budget",
+    currency: "Currency",
+    startsAt: "Start date",
+    endsAt: "End date",
+    campaignId: "Source campaign",
+    title: "Action title",
+    actionType: "Action type",
+    assigneeSub: "Assignee",
+    dueAt: "Due date",
+    companyName: "Company",
+    contactName: "Customer contact",
+    subject: "Demand subject",
+    accountId: "Customer",
+    contactId: "Customer contact",
+    nextFollowUpOn: "Next follow-up",
+"region": "Sales region", "province": "Province", "industryId": "Industry", "segmentId": "Market segment", "customerTypeId": "Customer type", "customerSizeId": "Customer size", "customerNatureId": "Customer ownership", "creditCode": "Business registration code", "website": "Website", "employeeCount": "Employee count", "tier": "Customer tier", "parentId": "Parent customer", "childLinks": "Child customers", "plan": "Operating plan","industries": "Industries", "regions": "Regions", "sizes": "Customer sizes", "needSummary": "Need summary", "customerNeed": "Shared needs", "buyingScenario": "Buying scenario", "expectedOutcome": "Expected outcomes", "entryBarrier": "Entry requirements", "valuePropositionId": "Value proposition", "goals": "Strategic goals", "pathIds": "Growth paths", "people": "People", "peopleNote": "People notes", "funds": "Funding", "fundsNote": "Funding notes", "technology": "Technology", "technologyNote": "Technology notes", "milestones": "Milestones", "risks": "Risks and assumptions", "markets": "Market attributes", "offerings": "Offering attributes", "extensions": "Additional information", "dependencies": "Dependencies", "additionalValueIds": "Additional propositions", "channels": "Channels", "businessModel": "Business model", "strategyAcceptances": "Strategy commitments", "releaseScope": "Release scope", "companyRevisionId": "Company plan version", "periods": "Periods", "targets": "Operating targets", "budgets": "Customer budgets", "contributions": "Customer contributions", "team": "Team allocation", "actions": "Execution actions", "assumptions": "Assumptions", "allocationNote": "Allocation notes", "capacityNote": "Capacity notes", "schemaVersion": "Data format", "name": "name", "priority": "priority", "status": "status", "criteria": "criteria", "solutionIds": "solution links", "productIds": "product links", "summary": "summary", "scenario": "scenario", "novelty": "novelty", "items": "items", "period": "period", "ownerSub": "owner", "objective": "objective", "strategyTypeId": "strategyType", "result": "result", "changeReason": "changeReason", "targetMarkets": "targetMarkets", "year": "year", "content": "content"},fields:"Form fields",sources:"Business sources",entries:"items","draftSnapshot": "Private form draft", "savedSnapshot": "Saved \u00b7 draft snapshot",notSaved:"Private form draft; business record not saved",open:"Review in business form",protected:"Human edited fields preserved",unavailable:"Draft sync is unavailable. Your current form content is retained.",syncing:"Retaining your edits...",retry:"Retry sync",segment:"Market segment",solution:"Solution",strategy:"Strategy",sales_plan:"Sales plan"},
   XIAOYU_MEMORY: {
 
     older:"Older memories",newer:"Newer memories",refresh:"Reload",
@@ -4097,7 +4142,7 @@ export const en: Dictionary = {
     unknown_action_type: "Unknown action type",
     unknown_status: "Unknown execution status",
     campaign_completed:
-      "This campaign is complete; its executions are the record it was completed on",
+      "This campaign is completed or cancelled; its actions cannot be changed",
     not_found: "No such campaign, or that item is not on it",
   },
 
@@ -4113,6 +4158,10 @@ export const en: Dictionary = {
     }
   },
   SIGNAL_ACTION_ERROR: {
+  account_unavailable: "Customer is unavailable; choose again.",
+  contact_unavailable: "Contact is unavailable; review the selection.",
+  lead_final: "This lead has ended and cannot be changed.",
+
   conversion_transaction_unavailable: "Cannot commit safely right now. Please retry later.",
   requirement_required: "Enter the customer requirement.",
   member_unavailable: "This member cannot be assigned. Choose another member.",

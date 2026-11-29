@@ -1,6 +1,8 @@
 "use client";
+import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
+import type { ArdaSourceStatus } from "../../platform/arda/run-status";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button, Combobox, Drawer, EmptyState, Field, FieldLabel, Icon, Input, NativeSelect,
   Section, Textarea, useListPagination } from "@vxture/design-ui";
@@ -40,6 +42,7 @@ export interface SignalQueueProps {
   readonly syncDenial?: string;
   readonly canSync: boolean;
   readonly feedConfigured: boolean;
+  readonly sourceStatus?: ArdaSourceStatus;
   readonly focusId?: string;
   readonly onAct: (id: string, action: SignalAction) => Promise<SignalActionResult>;
   readonly onPromote: (id: string, companyName: string) => Promise<SignalActionResult>;
@@ -67,6 +70,7 @@ export function SignalQueue(props: SignalQueueProps) {
   const shown = new Set(pagination.pageRows.map(s => s.record.id));
   const [openId, setOpenId] = useState(props.focusId ?? "");
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  useXiaoyuPageState({status:scope,query,type,filter:match,level:focusScope},openId?[{kind:"signal",id:openId}]:[]);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SignalActionResult | null>(null);
@@ -149,10 +153,14 @@ export function SignalQueue(props: SignalQueueProps) {
     <Drawer className="max-w-[100vw]" open={sourceOpen} width="md" title={R.sourceScope} onClose={() => setSourceOpen(false)}>
       <div className={styles.reading}><section className={styles.section}><h3>{R.sourcePanel}</h3><dl className={styles.fields}>
         <ReconField label={R.feedStatus}>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconField>
+        {props.sourceStatus ? <>
+          <ReconField label={R.runStatus}><span className={props.sourceStatus.state === "failed" || props.sourceStatus.state === "incomplete" ? "text-warning-text" : undefined}>{({disabled:R.feedOff,unknown:R.runUnknown,unavailable:R.runUnavailable,updated:R.runUpdated,empty:R.runEmpty,failed:R.runFailed,incomplete:R.runIncomplete})[props.sourceStatus.state]}</span></ReconField>
+          {"finishedAt" in props.sourceStatus ? <><ReconField label={R.lastRun}>{new Date(props.sourceStatus.finishedAt).toLocaleString()}</ReconField><ReconField label={R.runCounts}>{props.sourceStatus.recorded} / {props.sourceStatus.duplicates}</ReconField>{props.sourceStatus.unmapped ? <ReconField label={R.runUnmapped}>{props.sourceStatus.unmapped}</ReconField> : null}</> : null}
+        </> : null}
         <ReconField label={R.manualCount}>{all.filter(s => s.record.source === "manual").length}</ReconField>
         <ReconField label={R.ingestCount}>{all.filter(s => s.record.source === "arda").length}</ReconField>
         <ReconField label={R.latestEvidence}>{all.filter(s => s.record.source === "arda").map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
-      </dl><p className={styles.muted}>{R.notSyncTime}</p><p className={styles.muted}>{R.sourceHint}</p>
+      </dl><p className={styles.muted}>{R.runNote}</p><p className={styles.muted}>{R.sourceHint}</p>
       {!props.canSync ? <p className={styles.muted}>{props.syncDenial}</p> : null}</section>
       <section className={styles.section}><h3>{R.focusScope}</h3><p>{R.focusBasis}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button asChild size="md" variant="secondary"><Link href="/named">{R.namedLink}</Link></Button><Button asChild size="md" variant="secondary"><Link href="/segment">{R.marketLink}</Link></Button></div></section></div>
     </Drawer>

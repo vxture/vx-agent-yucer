@@ -1,10 +1,11 @@
 "use client";
+import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, Drawer, EmptyState, Icon, Input, NativeSelect, Tabs, TabsTrigger, useListPagination, type DataTableColumn } from "@vxture/design-ui";
-import { ActionMenu, DataTable, TabsList } from "./business-controls";
+import { ActionMenu, DataTable, FilterBar, TabsList } from "./business-controls";
 import { ModuleHeadline } from "./module-headline";
 import { Section } from "./help-section";
 import { Tag } from "./tag";
@@ -13,7 +14,6 @@ import { useMemberDirectory, useMemberName } from "../lib/member-names";
 import { useMessages } from "../lib/i18n/provider";
 import { formatMoney } from "../lib/view-model";
 import { PaginationFooter, SearchSlot, FilterSlot } from "./table-fittings";
-import { FilterBar } from "./business-controls";
 import { ALL_COHORT, cohortAnalysis, cohortPeriod, demandPaths, inventoryAnalysis, leadSource, type AttentionKind, type DemandPath, type FunnelSnapshot, type ReadFailure } from "../../domains/shared/funnel-analysis";
 import { FUNNEL_STAGES, type FunnelStage } from "../../domains/shared/funnel-exit";
 import { currentExitRecords, type StageInput } from "../../domains/shared/funnel";
@@ -40,6 +40,7 @@ export function FunnelOverview({ data }: { readonly data: FunnelSnapshot }) {
   };
   const [pathId, setPathId] = useState<string | null>(null), [stage, setStage] = useState<{ stage: FunnelStage; part?: keyof StageInput; reason?: string } | null>(null);
   const batch = useMemo(() => cohortAnalysis(data, filter), [data, filter.period, filter.source, filter.owner, filter.region]);
+  useXiaoyuPageState({...filter,view:mode,queue:attention,query},pathId?[{kind:"lead",id:pathId}]:[]);
   const inventory = useMemo(() => inventoryAnalysis(data), [data]);
   const currentYear = Number(data.today.slice(0, 4));
   const years = [...new Set([currentYear, ...data.leads.map(l => Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Shanghai", year: "numeric" }).format(new Date(l.createdAt))))])].filter(Number.isFinite).sort((a, b) => b - a);
