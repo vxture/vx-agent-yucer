@@ -7,7 +7,9 @@ import type { TargetRecord } from "../../domains/planning/store";
 export type LauncherMetricTone = "info" | "warn" | "bad" | "good";
 /** A slash denotes a subset, never two unrelated quantities. Zero is measured. */
 export function launcherCount(value: number, label: string, options: { total?: number; kind?: "total" | "active" | "pending"; overdue?: boolean } = {}) {
-  const tone: LauncherMetricTone = options.overdue ? "bad" : options.kind === "pending" ? value > 0 ? "warn" : "good" : "info";
+  let tone: LauncherMetricTone = "info";
+  if (options.kind === "pending") tone = value > 0 ? "warn" : "good";
+  if (options.overdue) tone = "bad";
   return { value: String(value), label, tone, ...(options.total === undefined ? {} : { total: options.total }) };
 }
 
@@ -50,6 +52,12 @@ export function launcherRevenueTargets(rows: readonly TargetRecord[], scope: Dat
   return [...sums].map(([currency, amount]) => ({ period: selected[0].period, currency, amount }));
 }
 
+function targetScopeKey(target: TargetRecord) {
+  if (target.scopeType === "workspace") return "workspace";
+  if (target.scopeType === "territory") return `territory:${target.territoryId}`;
+  return `owner:${target.ownerSub}`;
+}
+
 /** Same live won-deal facts, date windows and unknown handling as attainment pages. */
 export function launcherAttainment(targetRows: readonly TargetRecord[], deals: readonly OpportunityRecord[], scope: DataScope, now = new Date()) {
   const targets = revenueTargetRows(targetRows, scope, now);
@@ -59,7 +67,7 @@ export function launcherAttainment(targetRows: readonly TargetRecord[], deals: r
     const selected = targets.filter(t => t.targetValue.unit === "money" && t.targetValue.currency === group.currency);
     let achieved = 0;
     for (const target of selected) {
-      const scopeKey = target.scopeType === "workspace" ? "workspace" : target.scopeType === "territory" ? `territory:${target.territoryId}` : `owner:${target.ownerSub}`;
+      const scopeKey = targetScopeKey(target);
       const fact = analysisRow({ scope: scopeKey, name: "", period: group.period, currency: group.currency, targets: [], deals: facts, observedAt: now.toISOString() }).closed;
       if (fact.state !== "ready" || fact.value === null) return [];
       achieved += fact.value;

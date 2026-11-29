@@ -405,3 +405,12 @@ build (86 reviewed pages) passed. Browser checked all18 Launcher entries,
 product price comparison, five-region matrix,390px dark and large14/16px;
 preferences restored. Existing27 consumers share the surface, but not every
 business branch was manually checked. No production/model/DB writes.
+
+Workplan154 release stage (2026-11-29): owner explicitly said proceed with release.
+PR#839 includes the complete reviewed launcher/global-roster/tooltip bundle.
+Fixed-baseline upgraded and fresh PG18 databases each passed534/534; only0143
+applied on upgrade, repeat0, schema and grants identical; task databases dropped.
+First PR six required checks/CodeQL passed, app3677/db534 passed. Sonar gate
+passed (new coverage95.7%, duplication0%), but27 maintainability findings were
+reviewed and cleaned together before merge. No DDL or visual changes in cleanup;
+final PR/main checks and production0143 owner approval are still required.

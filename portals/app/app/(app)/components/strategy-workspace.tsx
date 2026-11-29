@@ -15,9 +15,9 @@ import { FilterSlot, RowActions, SearchSlot, useTableSort } from "./table-fittin
 import { ModuleHeadline } from "./module-headline";
 import { StrategyModuleSummary } from "./planning-module-summary";
 import { useSummaryFilter } from "./use-summary-filter";
-import { currentStrategyPlans, liveStrategyPlans, historicalStrategyPlans } from "../../domains/strategy/lib/current-plans";
+import { liveStrategyPlans, historicalStrategyPlans } from "../../domains/strategy/lib/current-plans";
 import { strategyAdoptionStatus } from "../../domains/planning/strategy-adoption";
-import { CollectionHistory, CollectionToolbar, collectionDrawerWidth } from "./collection-layout";
+import { CollectionToolbar, collectionDrawerWidth } from "./collection-layout";
 import { CollectionTable, CollectionTitleCell } from "./collection-table";
 import { useCollectionView } from "./collection-view-provider";
 import { PageActionButton } from "./page-header-actions";
@@ -47,7 +47,8 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
   const sorted=useTableSort<StrategyView>([],strategySortAccessors);
   const period=params.get("period") ?? "";
   const summary = useSummaryFilter();
-  const summaryFilter = view === "overview" ? (params.get("status") === "draft" ? "draft" : summary.value) : "all";
+  const requestedSummary = params.get("status") === "draft" ? "draft" : summary.value;
+  const summaryFilter = view === "overview" ? requestedSummary : "all";
   const draftOnly = summaryFilter === "draft";
   const selectSummary = (value: string) => { setQuery(""); summary.select(value); };
   const pendingDrafts=pendingStrategyPlans(data.plans ?? []);
@@ -69,11 +70,16 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
   const planFilter=view==="validation" ? params.get("plan") ?? "" : "";
   const basePlans = data.plans ?? [];
   const acceptedYear = /^Y?\d{4}$/.test(period) ? Number(period.replace(/^Y/, "")) : undefined;
-  const scopedPlans = view !== "overview" ? basePlans.filter(p=>p.versionNo != null)
-    : draftOnly ? pendingDrafts
-    : summaryFilter === "history" ? historicalStrategyPlans(basePlans)
-    : liveStrategyPlans(basePlans).filter(p => summaryFilter === "active" ? p.status === "active"
-      : summaryFilter === "accepted" ? data.adoptions.state === "ready" && p.versionNo != null && strategyAdoptionStatus(p, data.adoptions.rows, acceptedYear) === "accepted" : true);
+  const scopedPlans = (() => {
+    if (view !== "overview") return basePlans.filter(p=>p.versionNo != null);
+    if (draftOnly) return pendingDrafts;
+    if (summaryFilter === "history") return historicalStrategyPlans(basePlans);
+    return liveStrategyPlans(basePlans).filter(p => {
+      if (summaryFilter === "active") return p.status === "active";
+      if (summaryFilter === "accepted") return data.adoptions.state === "ready" && p.versionNo != null && strategyAdoptionStatus(p, data.adoptions.rows, acceptedYear) === "accepted";
+      return true;
+    });
+  })();
   const plans=scopedPlans.filter(p=>(!planFilter || p.id===planFilter) && (!period || p.period===period) && (!query.trim() || `${p.name} ${p.planNo} ${(p.previousNumbers ?? []).join(" ")} ${p.objective ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const allowedView = data.canPlan;
   useXiaoyuPageState({query:query.slice(0,160),period,plan:planFilter,view:layout,status:summaryFilter});

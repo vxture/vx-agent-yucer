@@ -22,7 +22,6 @@ import {
   getPlanningStore,
   getSignalStore,
   getStrategyStore,
-  getSalesPlanStore,
 } from "../../domains/shared/registry";
 import { listAccounts } from "../../domains/account/service";
 import {
@@ -289,7 +288,7 @@ export interface Board {
 }
 
 export async function boardSections(ctx: BoardContext & { scope: DataScope }): Promise<Board> {
-  const { BOARD_TEXT, FORECAST_LABEL, DOMAIN_GROUP_LABEL, LAUNCHER_DELIVERY_TEXT, LAUNCHER_TOOLTIP_TEXT: tooltipText } = await getMessages();
+  const { BOARD_TEXT, DOMAIN_GROUP_LABEL, LAUNCHER_DELIVERY_TEXT, LAUNCHER_TOOLTIP_TEXT: tooltipText } = await getMessages();
   const locale = await resolveLocale();
   const base = {
     workspaceId: ctx.workspaceId,
@@ -349,13 +348,16 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
   // Gate-aware now that these go through the service. A refused read degrades
   // to an empty card, which is what every other card on this board already
   // does - the board reports what you may see, and says nothing about the rest.
-  const quoteResult = !lineResult.ok ? lineResult : !deals.ok ? deals : ok(pendingQuoteOpportunities(lineResult.value, deals.value.filter(d=>d.status === "open" && d.closedAt === null)));
+  const quoteResult = (() => {
+    if (!lineResult.ok) return lineResult;
+    if (!deals.ok) return deals;
+    return ok(pendingQuoteOpportunities(lineResult.value, deals.value.filter(d=>d.status === "open" && d.closedAt === null)));
+  })();
   const pendingApproval = quoteResult.ok ? quoteResult.value : [];
   // Open deals only, and their value. "How many deals exist" is a database
   // fact; "what is still in play and what is it worth" is the question someone
   // opens this product with.
   const open = deals.ok ? deals.value.filter((d) => d.status === "open" && d.closedAt === null) : [];
-  const worth = open.reduce((sum, d) => sum + (d.amount?.amount ?? 0), 0);
   const proposalCount = proposals.ok ? proposals.value.length : 0;
 
   const sections: BoardSection[] = [

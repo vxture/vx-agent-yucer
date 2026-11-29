@@ -5,7 +5,7 @@ import { COLUMN_RULE } from "./launcher-layout";
 import metricStyles from "./launcher-metric.module.css";
 
 import Link from "next/link";
-import { createContext, useContext, useRef, useState, type ComponentProps } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, StatusBadge, Popover, PopoverTrigger, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { BusinessTooltipContent, BusinessTooltipDetails } from "./business-tooltip";
@@ -160,16 +160,19 @@ export function DomainLauncher({
     TIER_LABEL,
   } = useMessages();
 
-  const domains = resolveFunctionalDomains(nav);
+  const domains = useMemo(() => resolveFunctionalDomains(nav), [nav]);
   const crosscutting = resolveCrosscutting(nav);
   const here = activeDomainKey(activeKey);
-  const metricHints: Record<string, LauncherMetricHint> = {};
-  for (const module of domains.flatMap(d => d.modules)) {
-    const hint = modules[module.key]?.tooltip;
-    if (hint && module.kind === "built" && module.state !== "locked") {
-      metricHints[module.href] = {hint, moduleKey: module.key};
+  const metricHints = useMemo(() => {
+    const hints: Record<string, LauncherMetricHint> = {};
+    for (const module of domains.flatMap(d => d.modules)) {
+      const hint = modules[module.key]?.tooltip;
+      if (hint && module.kind === "built" && module.state !== "locked") {
+        hints[module.href] = {hint, moduleKey: module.key};
+      }
     }
-  }
+    return hints;
+  }, [domains, modules]);
 
   // One primary reading beside the title; secondary metrics stay in the hint.
   // An empty gated result stays absent. A measured zero remains visible.
@@ -180,7 +183,10 @@ export function DomainLauncher({
     const unavailable = showMetric && modules[key]?.unavailable;
     const tooltip = showMetric ? modules[key]?.tooltip : undefined;
     const summary = metrics
-      ?.map((metric) => `${metric.value}${metric.total === undefined ? "" : `/${metric.total}`} ${metric.label}`)
+      ?.map((metric) => {
+        const reading = metric.total === undefined ? metric.value : metric.value + "/" + metric.total;
+        return `${reading} ${metric.label}`;
+      })
       .join(" \u00b7 ");
     const content = (
       <span className="inline-flex min-w-0 max-w-full items-center gap-xs align-middle" title={tooltip ? undefined : modules[key]?.hint}>

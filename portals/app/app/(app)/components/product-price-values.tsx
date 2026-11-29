@@ -22,6 +22,7 @@ export function ProductCardPrices({ price, currency, unit }: {
 }) {
   const { CATALOG_TEXT: T } = useMessages();
   const locale = useLocale();
+  const labels = { listPrice: T.productListPrice, floorPrice: T.colFloor, minPrice: T.colMin };
   const amount = (value: number | null | undefined) => value == null ? "\u2014" : value.toLocaleString(locale);
   return <div className={cardStyles.productPrices} data-product-card-prices>
     <LibraryCardFact icon="coins" label={T.productListPrice}>
@@ -35,7 +36,7 @@ export function ProductCardPrices({ price, currency, unit }: {
           <span className="tabular-nums text-foreground">{amount(price[key])}</span>
         </span></TooltipTrigger>
         <TooltipContent><BusinessTooltipDetails data={{description: key === "floorPrice" ? T.floorHint : T.minHint,
-          rows: PRICE_KEYS.map(k => ({label: k === "listPrice" ? T.productListPrice : k === "floorPrice" ? T.colFloor : T.colMin,
+          rows: PRICE_KEYS.map(k => ({label: labels[k],
             value: `${amount(price[k])} ${currency}`, emphasis: k === key,
           })),
         }}/></TooltipContent>
@@ -120,7 +121,7 @@ export function ProductPriceValues({ price, missing, currency, calculated = fals
       </TooltipTrigger>
       <TooltipContent>
         <BusinessTooltipDetails data={{rows: keys.map(key => ({
-          label: labels[key], value: `${amount(key)}${currency ? ` ${currency}` : ""}`, emphasis: key === "listPrice",
+          label: labels[key], value: [amount(key), currency].filter(Boolean).join(" "), emphasis: key === "listPrice",
           ...((missing?.[key] ?? 0) > 0 ? {tone: "warn" as const} : {}),
         })), note: keys.filter(key => (missing?.[key] ?? 0) > 0).map(key => `${labels[key]}: ${T.listTotalPartial(missing![key]!)}`).join(" \u00b7 "), noteTone: "warn"}} />
       </TooltipContent>

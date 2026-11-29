@@ -32,8 +32,7 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
   opportunities: { id: string; name: string; status: string; amount: number | null; currency: string; date: string }[];
   pipelineState: "ready" | "failed" | "denied"; canOpenPlanning: boolean;
 }>) {
-  const { FOCUS_TEXT: T, PLAN_VERSION_TEXT: P, POSITION_TEXT: C, ACCOUNT_TEXT: A, DS_LABELS } = useMessages(), locale = useLocale(), router = useRouter();
-  const AT = attainmentCopy(locale);
+  const { FOCUS_TEXT: T, PLAN_VERSION_TEXT: P, ACCOUNT_TEXT: A, DS_LABELS } = useMessages(), locale = useLocale(), router = useRouter();
   const [editor, setEditor] = useState<{ mode: "action" | "contribution" | "remove"; actionKey?: string; contributionKey?: string } | null>(null);
   const [starting, setStarting] = useState(false), [startError, setStartError] = useState(false);
   const startLock = useRef(false);
@@ -55,23 +54,8 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
   const edit = w.canEdit && w.revision?.draft;
   return (
     <>
-    <ViewHeader title={row.name} icon="star" divider secondary={<Tag>{tierLabel(row.tier, C)}</Tag>}
-      description={<span className="flex flex-wrap items-center gap-x-md gap-y-xs text-body-small text-muted-foreground"><span>{row.accountNo}</span><span>{w.period}</span><span>{w.revision?.draft ? T.draft : `V${w.revision?.version}`}</span></span>}
-      pageActions={{ secondary: (
-            <PageActionButton asChild><Link href={focusHref({ ...w, revisionId: w.revision?.id })}>{T.back}</Link></PageActionButton>
-          ),
-        primary: edit && canOpenPlanning ? (
-              <PageActionButton intent="primary" asChild><Link href={planningHref({ year: w.year, revision: w.revision?.id, region: w.regionId ?? (row.regions.length === 1 ? row.regions[0].id : null) })}>{T.inspect}</Link></PageActionButton>
-            ) : w.draftId && w.canTeam && !w.closed ? <PageActionButton asChild><Link href={w.companyDraft ? planningHref({year:w.year,revision:w.draftId}) : focusHref({...w,revisionId:w.draftId,accountId:row.id})}>{T.continueDraft}</Link></PageActionButton>
-              : w.canEdit && w.revision?.current ? <PageActionButton disabled={starting} onClick={()=>void adjustPlan()}>{T.startDraft}</PageActionButton> : undefined,
-        more: (
-            <RowActions label={DS_LABELS.actionMenu} items={[
-          { id: "account", label: T.openAccount, icon: "building", onSelect: () => router.push(`/account/${encodeURIComponent(row.id)}`) },
-          ...(canOpenPlanning && !edit ? [{ id: "planning", label: T.planning, icon: "target" as const, onSelect: () => router.push(planningHref({ year: w.year, revision: w.revision?.id, region: w.regionId })) }] : []),
-          ...(edit ? [{ id: "remove", label: T.removeFromPlan, icon: "trash" as const, onSelect: () => setEditor({ mode: "remove" }) }] : []),
-        ]}/>
-          ),
-        }}/>
+    <FocusDetailHeader workspace={w} row={row} edit={edit} canOpenPlanning={canOpenPlanning}
+      starting={starting} onAdjust={adjustPlan} onRemove={()=>setEditor({mode:"remove"})}/>
     {startError ? <p role="alert" className="text-body text-destructive">{T.error}</p> : null}
     <Section title={T.detail} icon="star" help={`${T.help} ${T.coverageHelp}`}>
       <dl className="grid grid-cols-1 gap-md @3xl:grid-cols-2 text-body">
@@ -110,28 +94,8 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
           <div className="flex flex-col gap-md">{row.actions.map((a) => (
               <div key={a.key} className="flex min-w-0 items-start justify-between gap-md border-b border-border pb-md last:border-0 last:pb-0 text-body"><div className="flex min-w-0 flex-col gap-sm"><p className="break-words">{a.objective}</p><div className="flex flex-wrap items-center gap-md text-muted-foreground"><span>{row.regions.find(r => r.id === a.regionId)?.name}</span><MemberName sub={a.ownerSub}/><span>{a.due}</span></div></div>
                 <div className="flex items-center gap-sm">
-                  <span className="text-body-small text-muted-foreground">
-                    {actionResults?.find((r) => r.actionKey === a.key)
-                      ? actionResults.find((r) => r.actionKey === a.key)!.met
-                        ? AT.achieved
-                        : AT.unachieved
-                      : AT.unverified}
-                  </span>
-                  {canVerifyAction && !w.closed &&
-                  w.revision?.current &&
-                  !w.revision.draft ? (
-                    <ActionResultEditor
-                      year={w.year}
-                      period={w.period}
-                      revisionId={w.revision.id}
-                      accountId={row.id}
-                      action={a}
-                      result={
-                        actionResults?.find((r) => r.actionKey === a.key) ??
-                        null
-                      }
-                    />
-                  ) : null}
+                  <FocusActionVerification workspace={w} accountId={row.id} action={a}
+                    result={actionResults?.find(result=>result.actionKey === a.key) ?? null} canVerify={canVerifyAction}/>
                   {edit ? (
                     <RowActions label={DS_LABELS.actionMenu} items={[{ id: "edit", icon: "edit", label: T.editAction, onSelect: () => setEditor({ mode: "action", actionKey: a.key }) }]}/>
                   ) : null}</div>
@@ -180,4 +144,40 @@ function RelatedOpportunities({ opportunities, state }: Readonly<{ opportunities
                 <span className="ml-xs text-body-small text-muted-foreground">{d.currency}</span>
               ) : null}</span></div></div>))}</div>
   );
+}
+
+function FocusDetailHeader({workspace:w,row,edit,canOpenPlanning,starting,onAdjust,onRemove}: Readonly<{
+  workspace:FocusWorkspace;row:FocusRow;edit?:boolean;canOpenPlanning:boolean;starting:boolean;
+  onAdjust:()=>Promise<void>;onRemove:()=>void;
+}>) {
+  const {FOCUS_TEXT:T,POSITION_TEXT:C,DS_LABELS}=useMessages();
+  const router=useRouter();
+  const primaryAction=()=>{
+    if(edit && canOpenPlanning) return <PageActionButton intent="primary" asChild><Link href={planningHref({year:w.year,revision:w.revision?.id,region:w.regionId ?? (row.regions.length === 1 ? row.regions[0].id : null)})}>{T.inspect}</Link></PageActionButton>;
+    if(w.draftId && w.canTeam && !w.closed) {
+      const href=w.companyDraft ? planningHref({year:w.year,revision:w.draftId}) : focusHref({...w,revisionId:w.draftId,accountId:row.id});
+      return <PageActionButton asChild><Link href={href}>{T.continueDraft}</Link></PageActionButton>;
+    }
+    if(w.canEdit && w.revision?.current) return <PageActionButton disabled={starting} onClick={()=>void onAdjust()}>{T.startDraft}</PageActionButton>;
+    return undefined;
+  };
+  return <ViewHeader title={row.name} icon="star" divider secondary={<Tag>{tierLabel(row.tier,C)}</Tag>}
+    description={<span className="flex flex-wrap items-center gap-x-md gap-y-xs text-body-small text-muted-foreground"><span>{row.accountNo}</span><span>{w.period}</span><span>{w.revision?.draft ? T.draft : `V${w.revision?.version}`}</span></span>}
+    pageActions={{secondary:<PageActionButton asChild><Link href={focusHref({...w,revisionId:w.revision?.id})}>{T.back}</Link></PageActionButton>,primary:primaryAction(),more:<RowActions label={DS_LABELS.actionMenu} items={[
+      {id:"account",label:T.openAccount,icon:"building",onSelect:()=>router.push(`/account/${encodeURIComponent(row.id)}`)},
+      ...(canOpenPlanning && !edit ? [{id:"planning",label:T.planning,icon:"target" as const,onSelect:()=>router.push(planningHref({year:w.year,revision:w.revision?.id,region:w.regionId}))}] : []),
+      ...(edit ? [{id:"remove",label:T.removeFromPlan,icon:"trash" as const,onSelect:onRemove}] : []),
+    ]}/>}}/>;
+}
+
+function FocusActionVerification({workspace:w,accountId,action,result,canVerify}: Readonly<{
+  workspace:FocusWorkspace;accountId:string;action:FocusRow["actions"][number];result:PlanActionResult|null;canVerify:boolean;
+}>) {
+  const AT=attainmentCopy(useLocale());
+  let label=AT.unverified;
+  if(result) label=result.met ? AT.achieved : AT.unachieved;
+  const verifiedRevision=canVerify && !w.closed && w.revision?.current && !w.revision.draft ? w.revision : null;
+  return <><span className="text-body-small text-muted-foreground">{label}</span>
+    {verifiedRevision ? <ActionResultEditor year={w.year} period={w.period} revisionId={verifiedRevision.id} accountId={accountId} action={action} result={result}/> : null}
+  </>;
 }

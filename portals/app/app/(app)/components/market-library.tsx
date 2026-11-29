@@ -48,7 +48,11 @@ export function MarketLibrary({ markets, canWrite, summaryFilter = "all" }: { re
     try {const r=await action();if(!r.ok)toast({tone:"danger",title:SEGMENT_ERROR[r.error ?? "denied"] ?? SEGMENT_ERROR.denied});}
     catch {toast({tone:"danger",title:SEGMENT_ERROR.denied});}
   });
-  const filtered = markets.filter(m => (status ? true : summaryFilter === "history" ? m.status !== "active" : m.status === "active") &&
+  const inStatusScope = (m: MarketView) => {
+    if (status) return true;
+    return summaryFilter === "history" ? m.status !== "active" : m.status === "active";
+  };
+  const filtered = markets.filter(m => inStatusScope(m) &&
     (summaryFilter !== "matched" || m.customers?.some(a=>a.match === "match")) &&
     (summaryFilter !== "unready" || !(m.solutionIds?.length || m.productIds?.length)) &&
     (summaryFilter !== "equipped" || !!(m.solutionIds?.length || m.productIds?.length)) && (!status || m.status === status) && (!query.trim() || `${m.name} ${m.segmentCode} ${m.plans?.map(p => p.name).join(" ") ?? ""} ${m.criteria.needSummary ?? ""} ${m.criteria.customerNeed ?? ""} ${m.criteria.buyingScenario ?? ""} ${m.criteria.expectedOutcome ?? ""} ${m.criteria.entryBarrier ?? ""} ${[...m.criteria.industries,...m.criteria.regions,...(m.criteria.sizes ?? [])].join(" ")}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));

@@ -5,7 +5,7 @@ import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger, Icon, SectionHeader, StatusBadge, Tooltip, TooltipTrigger, type IconName } from "@vxture/design-ui";
+import { Button, Icon, SectionHeader, StatusBadge, Tooltip, TooltipTrigger, type IconName } from "@vxture/design-ui";
 import { ActionMenu } from "./business-controls";
 import { useMessages } from "../lib/i18n/provider";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";

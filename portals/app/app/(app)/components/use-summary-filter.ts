@@ -14,7 +14,8 @@ export function useSummaryFilter() {
     query.delete("sel");
     query.delete("product");
     const search = query.toString();
-    window.history.replaceState(null, "", `${pathname}${search ? `?${search}` : ""}`);
+    const destination = search ? pathname + "?" + search : pathname;
+    window.history.replaceState(null, "", destination);
   };
   return { value, select };
 }

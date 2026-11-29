@@ -43,7 +43,7 @@ export function FocusPortfolioView({data,candidates}: {readonly data:Awaited<Ret
       onReset={query?()=>setQuery(""):undefined}/>
     <div className={styles.list} data-global-focus-roster>
     {rows.map(r=><DeploymentCard key={r.id} title={r.name} icon="building" href={`/account/${r.id}`} meta={r.accountNo}
-      tags={<Tag>{r.tier==="strategic"?P.tierStrategic:r.tier==="key"?P.tierKey:P.tierStandard}</Tag>}
+      tags={<Tag>{({strategic:P.tierStrategic,key:P.tierKey} as Record<string,string>)[r.tier] ?? P.tierStandard}</Tag>}
       actions={data.canManage?<RowActions label={T.globalActions} items={[{id:"remove",label:T.removeGlobal,danger:true,confirm:{verb:T.removeGlobal,target:r.name,consequence:T.removeGlobalHint,titleTemplate:DS_LABELS.confirmTitleTemplate,cancelLabel:DS_LABELS.confirmCancel,pendingLabel:DS_LABELS.confirmPending,onConfirm:async()=>{if(!await save([r.id],false))throw new Error("focus_save_failed");}}}]}/>:undefined}>
       <div className={styles.columns}>
         <dl className={styles.fields}>
