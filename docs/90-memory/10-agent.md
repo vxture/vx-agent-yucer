@@ -414,3 +414,34 @@ First PR six required checks/CodeQL passed, app3677/db534 passed. Sonar gate
 passed (new coverage95.7%, duplication0%), but27 maintainability findings were
 reviewed and cleaned together before merge. No DDL or visual changes in cleanup;
 final PR/main checks and production0143 owner approval are still required.
+
+Workplan154 production checkpoint (2026-11-29): PR#839 merged as a5722366.
+Main six required checks and CodeQL passed; PR Sonar passed,0 unresolved new
+issues,95.7% new coverage. Main Sonar still ERROR with inherited E/C ratings;
+created-after-merge query has0 new issues; retain#684, no threshold changes.
+Owner approved db-init46264610579;0143 succeeded at13:36:23UTC with1 applied,
+143 recorded (ledger144),24 account membership flags initialized; plans intact.
+After DB success, v0.1.151 was tagged at a5722366304aba2024c22ee0a0e3e174f2362867.
+Application run46270394035 is building. Independently verify image digest and
+runtime identity before asking owner application approval; do not approve it.
+No configuration change. Evidence /private/tmp/yucer-launcher-prod0143.log.
+
+V151 image proof: release/sha tags share c4d1066fe8713c2e1a87ca20e73c28ecedd0096f1f98c39d0c88c18f4210db59.
+Verified manifest/config SHA256 and unique baked APP_VERSION=v0.1.151,
+GIT_SHA=a5722366,DEPLOY_STAGE=production,linux/amd64. Evidence
+/private/tmp/yucer-v151-image-proof.json. Production deployment approval pending.
+
+V151 live (2026-11-29): owner approved run46270394035; deploy succeeded at
+15:09:29UTC. ACR pull digest matches GHCR proof, health v0.1.151/a5722366/
+production. Existing SSO restored via Continue login. Real admin acceptance
+passed18 launcher tips, four library summary filters and reset/history;
+global24 customers identical across year2025/2027. UI maintenance24->25,
+old-year25, remove->24 persisted; roster/commitment display hashes restored.
+Two membership writes with normal updatedAt changes, no plan rewrite or
+customer deletion. Collection10/15,2 overdue and amounts match page; keyboard
+Enter navigates with one focus. Dark390px and large14/16 tips fit viewport,
+preferences restored. Script navigation/escaping/compact-label and activity
+execution-count mistakes retained; only interrupted checks resumed, no product
+changes. Admin/Chrome158 only; ordinary-member/multi-space and all27 component
+branches not manually exhausted. No model calls. Final docs through one PR,
+no new application tag. Evidence /private/tmp/yucer-v151-live-*.
