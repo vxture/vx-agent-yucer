@@ -560,3 +560,25 @@ removed after recording checks; other databases untouched. Single4060 preview
 retained in memory-only mode on feat/recon-rc-a. RC-A throughE remain local:
 no push/PR/remote CI/merge/tag/production write/deploy. Production unchanged at
 v0.1.151/a5722366. Stop at reviewable preview; external integration remains pending.
+
+
+Recon integrated acceptance checkpoint (2026-11-29): owner requested global
+acceptance, fixes and release preparation, not a release tag or production run.
+Workplan160 and PR #841 combine RC-A through E on feat/recon-rc-a. Scoped campaign
+revenue, cancelled-execution deletion, contact retry, unlinked-strategy copy and
+Beijing overdue dates fixed. Regular suite3,727 pass/547skip/0fail; production0143
+upgrade and fresh PG18 each544pass, only0144/0145 applied, repeat0, schema/grants
+match. Final-source isolated86-page build and standalone health/seven signed-out
+routes/26assets pass; production dev-session guard retained. Eight entrances
+checked1440 and dark/large/compact390, with overlay-covered screenshots repeated
+uncovered. Starter/sales_rep browser checked, not all role/tier combinations.
+Actual memory-only UI activity/execution/lead/opportunity/funnel flow and0POST
+non-model discussion passed. Ordinary4061 and standalone4071 are task-only;
+stop them after checks, retain4060. Two task databases removed, production and
+original user tabs untouched. Six required checks andCodeQL passed on0cff1710;
+Sonar was pending; final PR head checks remain authoritative. Source scan clean;
+17 broad-directory findings were ignored Next-generated runtime keys, not source.
+Automation/hydration/installation failures and corrections retained in160.
+Arda actual contract/endpoint/trusted tenant mapping and real model E2E remain
+unverified; no background source sync enabled. Do not infer release permission
+from passing checks or merge/deploy without the owner's explicit reviewed request.

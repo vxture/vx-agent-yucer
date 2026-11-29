@@ -1,6 +1,6 @@
 # 战场侦察域统一验收与上线准备
 
-状态：2026-11-29 owner要求“全局检查验收，修正问题，准备上线”；RC-A至E统一验收及本地修正完成，远程PR检查准备中。尚未发布。
+状态：2026-11-29 owner要求“全局检查验收，修正问题，准备上线”；RC-A至E统一验收及本地修正完成，[PR #841](https://github.com/vxture/vx-agent-yucer/pull/841)远程检查中。尚未发布。
 
 | 阶段 | 工作 | 验收要求 |
 |---|---|---|
@@ -25,8 +25,8 @@
 
 - 完整常规套件：4,274项，3,727通过、547跳过、0失败。日志`/private/tmp/rc-global-suite.log`。数据库用例另行实跑；Redis本地不可用等跳过项不冒充通过。
 - 从真实生产0143基线升级至0145，与全新库分别544/544通过。日志`rc-global-db-upgrade-suite.log`、`rc-global-db-fresh-suite.log`。旧线索原字段值保留，4个新增可空字段保持NULL；仅应用0144／0145两项、重复升级0项，结构与授权一致。设置日志`rc-global-db-setup-retry.log`及`rc-global-db-upgrade.log`、`rc-global-db-repeat.log`。
-- 冻结锁文件、离线独立安装389个包，源码副本不带环境文件／原node_modules软链接。独立生产构建与内置TypeScript通过，86页存在；全工作空间`type-check:all`也通过。日志`rc-global-package-install.log`、`rc-global-isolated-build.log`、`rc-global-typecheck-installed.log`。
-- 独立standalone运行：真实`NODE_ENV=production`，本地身份如实为dev；健康检查、7条未登录业务／表单路由、26个引用静态资源和显式STATUS_PAGE=off通过。即使设开发会话开关，生产运行仍拒绝开发身份。结果`rc-global-standalone-smoke.json`。未运行Docker镜像，不把本地包运行称为生产镜像验收。
+- 冻结锁文件、离线独立安装389个包，源码副本不带环境文件／原node_modules软链接。独立生产构建与内置TypeScript通过，86页存在；全工作空间`type-check:all`也通过。日志`rc-global-package-install.log`、`rc-global-isolated-build.log`、`rc-global-typecheck-installed.log`。最后两项日期／文案修正后独立构建再次通过，日志`rc-global-build-final.log`；定向字典／聚合16项通过，日志`rc-global-final-targeted.log`，与全套不相加。
+- 独立standalone运行：真实`NODE_ENV=production`，本地身份如实为dev；健康检查、7条未登录业务／表单路由、26个引用静态资源和显式STATUS_PAGE=off通过。即使设开发会话开关，生产运行仍拒绝开发身份。最终源码`0cff1710`重新构建并运行通过，结果`rc-global-standalone-final-smoke.json`，日志`rc-global-standalone-final-smoke.log`。未运行Docker镜像，不把本地包运行称为生产镜像验收。
 - 页面清单守卫86页面／77插槽、1,149源、1,278控件0错误；文档编号、增量不可变／授权、138表DDL与Prisma、端口、STACK_ROOT、错误信封和SCA一致性通过。日志`rc-global-static.log`及工具输出。
 - 已提交RC-A至E的5次提交扫描无泄露；含未提交修正的2,113个受控源文件独立扫描无泄露，未修改规则。日志`rc-global-gitleaks.log`、`rc-global-gitleaks-source.log`。
 
@@ -53,16 +53,16 @@
 | 新增执行 `/campaign/new` | 通过 | 通过 | 父活动预填／实际保存 |
 | 添加线索 `/lead/new` | 通过 | 通过 | 来源预填／实际保存 |
 
-16个页面／显示组合均无文档横向溢出、可见UUID或应用错误。结果`rc-global-pages.json`与`rc-global-*-1440.png`／`*-390.png`。
+16个页面／显示组合均无文档横向溢出、可见UUID或应用错误。结果`rc-global-pages.json`与`rc-global-*-1440.png`／`*-390.png`。首组窄屏截图被前序主动打开的AI面板覆盖，不能据此判定业务视觉；关闭面板后八入口重新逐页核对、截图通过，补证`rc-global-pages-uncovered.json`与`rc-global-uncovered-*-390.png`。
 
-漏斗关联抽屉390px、深色大字号、5阶段存量及域总览通过；讨论入口实际复验保留原草稿、正常换行、打开面板、0 POST，不调用模型。日志`rc-global-final-browser.log`、`rc-global-discussion-check.log`。显示偏好和原草稿已恢复，原生产工作标签保留。
+漏斗关联抽屉390px、深色大字号、5阶段存量及域总览通过；讨论入口实际复验保留原草稿、正常换行、打开面板、0 POST，不调用模型。日志`rc-global-final-browser.log`、`rc-global-discussion-check.log`。显示偏好和原草稿已恢复，原生产工作标签保留。三业务页数字筛选及总数复位通过；操作菜单Enter打开、焦点进入菜单项、Escape关闭、键盘业务tooltip宽272px且未溢出，日志`rc-global-controls.log`、`rc-global-keyboard.log`。
 
-普通成员／Starter浏览器证据及远程PR门待补，不能以服务测试替代逐角色页面结论。RC-E私人任务预填仍采用受控GET／PATCH夹具，不是实际模型端到端验收。
+普通销售成员／Starter八入口浏览器复验通过，活动创建／执行创建直接访问均返回活动列表，活动执行显示档位限制且不提供越权创建操作，线索入口正常。结果`rc-global-member-browser.json`；这不是九种角色和所有档位的穷举验收。RC-E私人任务预填仍采用受控GET／PATCH夹具，不是实际模型端到端验收。
 
 ## 原始失败与限制
 
 - 首次建库辅助脚本使用本机Python不支持的tarfile参数，在建库前失败；改为git archive与本地tar后演练通过，原日志`rc-global-db-setup.log`保留。
-- 初次全空间类型检查在原软链接工作树找不到shared包的tsc；独立完整安装后原命令通过。保留`rc-global-typecheck.log`。
+- 键盘脚本首次没有等待水合且未携带Enter文本，未打开菜单；补齐真实按键前置后通过。初次全空间类型检查在原软链接工作树找不到shared包的tsc；独立完整安装后原命令通过。保留`rc-global-typecheck.log`。
 - 浏览器脚本曾选未指定负责人、使用旧确认文案、对抽屉链接误按表格链接断言；新路由首次编译超过CDP超时。修正前置条件后仅续接未完成步骤，不重复已成功写入。原日志保留。
 - 首次讨论复验失败后曾误判为换行缺陷；源码字节与实际输入复验确认正常，不改产品。修正脚本后草稿／上下文／0 POST通过。
 - standalone初次脚本错误假设STATUS_PAGE默认off；现有默认为public。显式off后验证404通过，未改变产品默认。
@@ -79,3 +79,9 @@
 5. 回滚采用上一应用镜像；0144／0145为向后兼容增加，不执行破坏式降库或删除真实业务。任务专属本地数据库验收后删除，4060预览保留。
 
 没有创建发布标签、生产数据库运行或应用部署。历史各阶段证据详见155至159，不累计重复用例数。
+
+## 远程检查与清理
+
+候选源码`0cff1710`的六项必需检查（quality-gate／build／test-coverage／audit／gitleaks／db-contract）及CodeQL分析已通过；Sonar当时仍在运行，不能标为通过。最终PR头的状态以[检查页](https://github.com/vxture/vx-agent-yucer/pull/841/checks)实时结果为准，本记录不替代合并／发布门。没有变更Sonar阈值、规则或扫描范围。
+
+两座本轮专属数据库已删除，其余数据库不动。普通成员4061进程已停止；本地独立包4071验收后停止，只保留4060预览。没有改生产数据／配置，没有合并main、创建标签或触发生产运行。
