@@ -4,3 +4,11 @@
 .metric[data-tone="bad"] { color: var(--destructive); }
 .metric[data-tone="good"] { color: var(--success-muted-foreground); }
 .total { color: var(--muted-foreground); font-weight: var(--body-small-font-weight); }
+.tooltip { width: max-content; max-width: min(var(--container-overlay-xl), calc(100vw - 2 * var(--space-md))); white-space: normal; padding: var(--space-md); }
+.tooltipDescription, .tooltipNote { max-width: 34ch; white-space: normal; overflow-wrap: anywhere; }
+.tooltipRows { display: grid; gap: var(--space-xs); margin-block: var(--space-sm); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
+.tooltipRows > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-lg); }
+.tooltipRows dt, .tooltipNote { color: var(--muted-foreground); }
+.tooltipRows dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tooltipRows dd[data-tone="warn"] { color: var(--warning-muted-foreground); }
+.tooltipRows dd[data-tone="bad"] { color: var(--destructive); }

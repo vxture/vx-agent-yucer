@@ -7,6 +7,7 @@
 // returns the DERIVED health, and says when it downgraded a report and why.
 
 import { changeMilestone, planMilestone, type MilestoneDraft } from "./lib/milestone";
+import { collectionNavigationStats, deliveryNavigationStats } from "./lib/navigation-summary";
 import { planMilestoneRemoval } from "./lib/milestone-removal";
 import { planInstalmentRemoval, planNewInstalment, type NewInstalmentDraft } from "./lib/instalment";
 import {
@@ -965,8 +966,18 @@ export async function recordRenewalOutcome(
   );
 }
 
+/** Batched facts avoid a project-by-project read for the navigation. */
+export async function deliveryNavigation(ctx: DeliveryContext, now = new Date()) {
+  const projects = await listProjects(ctx);
+  if (!projects.ok) return projects;
+  const [milestones, instalments] = await Promise.all([
+    ctx.store.listMilestones(ctx.workspaceId), ctx.store.listInstalments(ctx.workspaceId),
+  ]);
+  return ok({projects: projects.value, summary: deliveryNavigationStats(projects.value, milestones, instalments, now)});
+}
+
 /** One workspace read, rather than a project-by-project query in the shell. */
-export async function collectionSummary(ctx: DeliveryContext): Promise<RuleResult<{ open: number; overdue: number; total: number }>> {
+export async function collectionSummary(ctx: DeliveryContext, now = new Date()): Promise<RuleResult<ReturnType<typeof collectionNavigationStats>>> {
   for (const action of ["delivery.project.view", "delivery.revenue.view"] as const) {
     const gate = can(ctx.holder, ctx.entitlement, action, "data");
     if (!gate.allowed) return denied(gate);
@@ -975,7 +986,5 @@ export async function collectionSummary(ctx: DeliveryContext): Promise<RuleResul
     ctx.store.listProjects(ctx.workspaceId), ctx.store.listInstalments(ctx.workspaceId),
   ]);
   const ids = new Set(projects.map(p => p.id));
-  const visible = instalments.filter(i => ids.has(i.projectId) && i.status !== "written_off");
-  const open = visible.filter(i => i.status !== "settled");
-  return ok({ open: open.length, overdue: open.filter(i => i.status === "overdue").length, total: visible.length });
+  return ok(collectionNavigationStats(instalments.filter(i => ids.has(i.projectId)), now));
 }

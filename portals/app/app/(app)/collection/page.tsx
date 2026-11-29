@@ -11,6 +11,7 @@ import {
 import { ModuleHeadline } from "../components/module-headline";
 import { CollectionOverview } from "../components/collection-overview";
 import { collectionStats } from "../../domains/delivery/lib/collection-stats";
+import { isOverdue } from "../../domains/delivery/lib/revenue";
 import { deleteInstalment, moveInstalment } from "../delivery/actions";
 import { loadFailureText } from "../lib/load-failure";
 import Link from "next/link";
@@ -79,6 +80,7 @@ export default async function CollectionPage({
   }
 
   const rows: CollectionRow[] = [];
+  const now = new Date();
   for (const p of projects.value) {
     const view = await projectView(ctx, p.id);
     if (!view.ok) continue;
@@ -88,7 +90,8 @@ export default async function CollectionPage({
         projectId: p.id,
         projectName: p.name,
         sequence: inst.sequence,
-        status: inst.status,
+        status: isOverdue(inst, now) ? "overdue" : inst.status,
+        recordedStatus: inst.status,
         plannedAmount: inst.plannedAmount.amount,
         actualAmount: inst.actualAmount?.amount ?? null,
         currency: inst.plannedAmount.currency,
@@ -147,7 +150,7 @@ export default async function CollectionPage({
       ) : null}
       <CollectionOverview
         byStatus={byStatus}
-        stats={collectionStats(rows, new Date(), cutoffs.ok ? cutoffs.value : undefined)}
+        stats={collectionStats(rows, now, cutoffs.ok ? cutoffs.value : undefined)}
       />
       <CollectionRoster
         rows={rows}

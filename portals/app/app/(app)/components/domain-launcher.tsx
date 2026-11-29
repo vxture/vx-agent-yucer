@@ -5,9 +5,9 @@ import { COLUMN_RULE } from "./launcher-layout";
 import metricStyles from "./launcher-metric.module.css";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
-import { Icon, StatusBadge, Popover, PopoverTrigger } from "@vxture/design-ui";
+import { Icon, StatusBadge, Popover, PopoverTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@vxture/design-ui";
 import {
   ShellIconButton,
   ShellPanelContent,
@@ -114,8 +114,28 @@ const FEATURED_MODULE_KEYS = new Set(["signal", "pipeline"]);
 export const CROSSCUTTING_RULE =
   "border-l border-dashed border-primary/10 dark:border-primary/20 pl-md";
 
-function moduleName(label: string) {
-  return <span className="truncate text-(length:--label-font-size) leading-(--label-line-height)" title={label}>{label}</span>;
+function moduleName(label: string, nativeTitle = true) {
+  return <span className="truncate text-(length:--label-font-size) leading-(--label-line-height)" title={nativeTitle ? label : undefined}>{label}</span>;
+}
+
+type LauncherMetricHint = {readonly hint: NonNullable<BoardModuleCard["tooltip"]>; readonly moduleKey: string};
+const LauncherMetricHints = createContext<Readonly<Record<string, LauncherMetricHint>>>({});
+
+// ShellPanelRow keeps its DS layout; the actual link is also the tooltip trigger.
+// This gives keyboard users one focus stop with both a description and navigation.
+function LauncherMetricLink(props: ComponentProps<typeof Link>) {
+  const hints = useContext(LauncherMetricHints);
+  const entry = typeof props.href === "string" ? hints[props.href] : undefined;
+  if (!entry) return <Link {...props} />;
+  const {hint, moduleKey} = entry;
+  return <Tooltip>
+    <TooltipTrigger asChild><Link {...props} data-launcher-tooltip-trigger={moduleKey} /></TooltipTrigger>
+    <TooltipContent variant="surface" side="bottom" align="end" className={metricStyles.tooltip} data-launcher-tooltip={moduleKey}>
+      <p className={metricStyles.tooltipDescription}>{hint.description}</p>
+      <dl className={metricStyles.tooltipRows}>{hint.rows.map((r, i) => <div key={`${r.label}:${i}`}><dt>{r.label}</dt><dd data-tone={r.tone}>{r.value}</dd></div>)}</dl>
+      <p className={metricStyles.tooltipNote}>{hint.note}</p>
+    </TooltipContent>
+  </Tooltip>;
 }
 
 export function DomainLauncher({
@@ -145,6 +165,13 @@ export function DomainLauncher({
   const domains = resolveFunctionalDomains(nav);
   const crosscutting = resolveCrosscutting(nav);
   const here = activeDomainKey(activeKey);
+  const metricHints: Record<string, LauncherMetricHint> = {};
+  for (const module of domains.flatMap(d => d.modules)) {
+    const hint = modules[module.key]?.tooltip;
+    if (hint && module.kind === "built" && module.state !== "locked") {
+      metricHints[module.href] = {hint, moduleKey: module.key};
+    }
+  }
 
   // One primary reading beside the title; secondary metrics stay in the hint.
   // An empty gated result stays absent. A measured zero remains visible.
@@ -153,18 +180,19 @@ export function DomainLauncher({
     const metrics = showMetric ? modules[key]?.metrics : undefined;
     const primary = metrics?.[0];
     const unavailable = showMetric && modules[key]?.unavailable;
+    const tooltip = showMetric ? modules[key]?.tooltip : undefined;
     const summary = metrics
       ?.map((metric) => `${metric.value}${metric.total === undefined ? "" : `/${metric.total}`} ${metric.label}`)
       .join(" \u00b7 ");
-    return (
-      <span className="inline-flex min-w-0 max-w-full items-center gap-xs align-middle" title={modules[key]?.hint}>
-        {moduleName(label)}
+    const content = (
+      <span className="inline-flex min-w-0 max-w-full items-center gap-xs align-middle" title={tooltip ? undefined : modules[key]?.hint}>
+        {moduleName(label, !tooltip)}
         {primary?.value ? (
           <span
             className={metricStyles.metric}
             data-tone={primary.tone ?? "info"}
             aria-label={summary}
-            title={summary}
+            title={tooltip ? undefined : summary}
           >
             {primary.value}
             {primary.total !== undefined ? <span className={metricStyles.total}>/{primary.total}</span> : null}
@@ -184,6 +212,7 @@ export function DomainLauncher({
         ) : null}
       </span>
     );
+    return content;
   };
 
   const row = (m: ResolvedModule) =>
@@ -282,7 +311,7 @@ export function DomainLauncher({
         icon={m.icon}
         label={moduleLabel(m.key, true)}
         href={m.href}
-        linkComponent={Link}
+        linkComponent={LauncherMetricLink}
         onClick={closePanel}
         active={m.key === activeKey}
         chevron={false}
@@ -309,6 +338,7 @@ export function DomainLauncher({
   };
 
   return (
+    <LauncherMetricHints.Provider value={metricHints}>
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <ShellIconButton
@@ -400,5 +430,6 @@ export function DomainLauncher({
         </div>
       </ShellPanelContent>
     </Popover>
+    </LauncherMetricHints.Provider>
   );
 }

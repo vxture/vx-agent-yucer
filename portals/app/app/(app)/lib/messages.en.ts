@@ -7777,6 +7777,27 @@ export const en: Dictionary = {
 
   // The left board and the right deck - the two flanks, on every page.
   // Replaces the partial override that pulled `wan` forward for /pipeline.
+  LAUNCHER_DELIVERY_TEXT: {
+    deliveryRatio: "unfinished / valid projects",
+    collectionRatio: "outstanding / valid instalments",
+    deliveryRule: "Unfinished includes planning, active and on-hold projects. The total excludes cancelled projects.",
+    unfinished: "Unfinished projects",
+    validProjects: "Valid projects",
+    planning: "Planning",
+    active: "Active",
+    onHold: "On hold",
+    delayed: "Delayed projects",
+    atRisk: "At-risk projects",
+    deliveryNote: "All-time workspace access scope. Delay uses unfinished milestone due dates; risk uses live health. These counts may overlap.",
+    collectionRule: "Counts instalments. The total includes settled instalments and excludes write-offs.",
+    outstanding: "Outstanding instalments",
+    validInstalments: "Valid instalments",
+    overdue: "Overdue instalments",
+    outstandingAmount: "Outstanding amount",
+    overdueAmount: "Overdue amount",
+    undated: "Missing due date",
+    collectionNote: "All-time workspace access scope. A project can have multiple instalments. Overdue uses status or due date; missing dates do not imply overdue. Currencies remain separate.",
+  },
   BOARD_TEXT: {
     runningCampaigns: "running / all campaigns",
     openLeadsRatio: "open / all leads",

@@ -37,7 +37,9 @@ import {
   listTerritories,
 } from "../../domains/planning/service";
 import { listSignals, listLeads } from "../../domains/signal/service";
-import { listProjects, listRenewals, collectionSummary } from "../../domains/delivery/service";
+import { deliveryNavigation, listRenewals, collectionSummary } from "../../domains/delivery/service";
+import { collectionLauncherCard, deliveryLauncherCard } from "./launcher-delivery-metrics";
+import { resolveLocale } from "./i18n/locale";
 import { listProposals } from "../../domains/copilot/service";
 import {
   listOpportunityLines,
@@ -92,6 +94,11 @@ export interface BoardModuleCard {
   readonly metrics: readonly BoardMetric[];
   readonly unavailable?: boolean;
   readonly hint?: string;
+  readonly tooltip?: {
+    readonly description: string;
+    readonly rows: readonly { readonly label: string; readonly value: string; readonly tone?: BoardMetric["tone"] }[];
+    readonly note: string;
+  };
   /** Same meaning as on a section - see the note there. */
   readonly chart?: "lede" | "bars";
 }
@@ -283,7 +290,8 @@ export interface Board {
 }
 
 export async function boardSections(ctx: BoardContext & { scope: DataScope }): Promise<Board> {
-  const { BOARD_TEXT, FORECAST_LABEL, DOMAIN_GROUP_LABEL } = await getMessages();
+  const { BOARD_TEXT, FORECAST_LABEL, DOMAIN_GROUP_LABEL, LAUNCHER_DELIVERY_TEXT } = await getMessages();
+  const locale = await resolveLocale();
   const base = {
     workspaceId: ctx.workspaceId,
     sub: ctx.sub,
@@ -293,7 +301,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
   };
 
   const [feed, deals, proposals, plans, campaigns, targets, territories, accounts,
-    signals, leads, projects, lineResult, catalogueResult, segments, solutions,
+    signals, leads, delivery, lineResult, catalogueResult, segments, solutions,
     unreviewed, renewedIds, categories, collections, focus] = await Promise.all([
     readBoardSource(() => cachedFeed(base)),
     readBoardSource(() => listPipeline({ ...base, store: ctx.stores.pipeline() }, { includeClosed: true })),
@@ -305,7 +313,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     readBoardSource(() => listAccounts({ ...base, store: ctx.stores.account() })),
     readBoardSource(() => listSignals({ ...base, store: ctx.stores.signal() })),
     readBoardSource(() => listLeads({ ...base, store: ctx.stores.signal() })),
-    readBoardSource(() => listProjects({ ...base, store: getDeliveryStore() })),
+    readBoardSource(() => deliveryNavigation({ ...base, store: getDeliveryStore() })),
     readBoardSource(() => listOpportunityLines({ ...base, store: getCatalogStore() })),
     readBoardSource(async () => {
       const catalog = { ...base, store: getCatalogStore() };
@@ -328,6 +336,7 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
       return readGlobalFocusAccounts({ ...base, store: ctx.stores.account() });
     }),
   ]);
+  const projects = delivery.ok ? ok(delivery.value.projects) : delivery;
 
   // Renewals need D6's answer first, so this one cannot join the round above.
   // It is the only sequential read on the board and it is one hop, not a
@@ -468,9 +477,6 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     ? categories.value.filter((c) => c.verdict.kind === "suggested" && !c.verdict.agrees)
     : [];
   const dueRenewals = renewals.ok ? renewals.value.filter((r) => r.verdict.kind === "due") : [];
-  const inDelivery = projects.ok
-    ? projects.value.filter((p) => !["delivered", "closed", "cancelled"].includes(p.status))
-    : [];
   const revenueTargets = targets.ok ? launcherRevenueTargets(targets.value, ctx.scope) : [];
   const attainmentAllowed = can(ctx.holder,ctx.entitlement,"planning.attainment.view","data").allowed;
   const attained = targets.ok && deals.ok && attainmentAllowed ? launcherAttainment(targets.value, deals.value, ctx.scope) : [];
@@ -569,13 +575,8 @@ export async function boardSections(ctx: BoardContext & { scope: DataScope }): P
     },
 
     // 战果沉淀域
-    delivery: { metrics: projects.ok ? [launcherCount(inDelivery.length, BOARD_TEXT.activeProjectsRatio, {total:projects.value.length,kind:"active"})] : [] },
-    collection: {
-      metrics: collections.ok ? [
-        launcherCount(collections.value.open, BOARD_TEXT.openCollectionsRatio, {total:collections.value.total,kind:"pending",overdue:collections.value.overdue > 0}),
-        { label: BOARD_TEXT.overdueCollections, value: String(collections.value.overdue), ...(collections.value.overdue ? { tone: "warn" as const } : {}) },
-      ] : [],
-    },
+    delivery: delivery.ok ? deliveryLauncherCard(delivery.value.summary, LAUNCHER_DELIVERY_TEXT, locale) : {metrics: []},
+    collection: collections.ok ? collectionLauncherCard(collections.value, LAUNCHER_DELIVERY_TEXT, locale) : {metrics: []},
     renewal: {
       metrics: renewals.ok
         ? [

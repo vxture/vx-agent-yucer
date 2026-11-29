@@ -7,6 +7,7 @@ import { unwrap } from "../shared/result";
 import { InMemoryDeliveryStore, type InstalmentRecord, type MilestoneRecord, type ProjectRecord } from "./store";
 import {
   listProjects,
+  deliveryNavigation,
   collectionSummary,
   listRenewals,
   renewalDraft,
@@ -593,6 +594,43 @@ test("collection navigation counts outstanding instalments, with both gates and 
     instalment({ id: "done", status: "settled" }), instalment({ id: "off", status: "written_off" }),
     { ...instalment({ id: "other" }), workspaceId: "another" },
   ] });
-  assert.deepEqual(unwrap(await collectionSummary(ctx("delivery_manager", "business", store))), { total: 3, open: 2, overdue: 1 });
+  assert.deepEqual(unwrap(await collectionSummary(ctx("delivery_manager", "business", store), NOW)), {
+    total: 3, open: 2, overdue: 1, undated: 0, amounts:[{currency:"CNY",outstanding:1_000_000,overdue:500_000}],
+  });
   assert.equal((await collectionSummary(ctx("delivery_manager", "starter", store))).ok, false);
+});
+
+test("delivery navigation includes planning and paused work, excludes cancelled totals and derives live risks", async () => {
+  const store = new InMemoryDeliveryStore();
+  store.seed({projects:[project({status:"planning"}), project({id:"paused",status:"on_hold"}), project({id:"active",status:"active"}),
+    project({id:"done",status:"delivered"}), project({id:"closed",status:"closed"}), project({id:"cancelled",status:"cancelled",health:"red"}),
+    project({id:"foreign",workspaceId:"another",health:"red"})],
+    milestones:[milestone({status:"in_progress",dueAt:daysAgo(1)}), milestone({id:"late-done",projectId:"done",status:"missed"}),
+      {...milestone({id:"other",projectId:"foreign",status:"missed"}),workspaceId:"another"}],
+    instalments:[instalment({projectId:"active",status:"invoiced",dueAt:daysAgo(1)})]});
+  const result = unwrap(await deliveryNavigation(ctx("delivery_manager","business",store), NOW));
+  assert.equal(result.projects.length,6);
+  assert.deepEqual(result.summary,{total:5,open:3,planning:1,active:1,onHold:1,delayed:1,atRisk:1});
+  assert.equal((await store.listMilestones(WS)).length,2);
+  assert.equal((await store.listMilestones(WS,"prj_1")).length,1);
+  assert.equal((await deliveryNavigation({...ctx("sales_rep","business",store),holder:{permissions:new Set()}},NOW)).ok,false);
+});
+
+test("collection navigation derives overdue dates, separates currency and ignores settled, written-off or foreign money", async () => {
+  const store = new InMemoryDeliveryStore();
+  store.seed({projects:[project()],instalments:[
+    instalment({id:"cny",plannedAmount:money(.1),dueAt:daysAgo(1)}),
+    instalment({id:"cny2",plannedAmount:money(.2),dueAt:NOW}),
+    instalment({id:"usd",plannedAmount:money(40,"USD"),status:"invoiced",dueAt:null}),
+    instalment({id:"explicit",plannedAmount:money(20,"USD"),status:"overdue",dueAt:daysAhead(1)}),
+    instalment({id:"settled",status:"settled",dueAt:daysAgo(10),plannedAmount:money(100)}),
+    instalment({id:"off",status:"written_off",dueAt:daysAgo(10),plannedAmount:money(100)}),
+    instalment({id:"missing-project",projectId:"invisible",dueAt:daysAgo(10)}),
+    {...instalment({id:"foreign",dueAt:daysAgo(10)}),workspaceId:"another"},
+  ]});
+  const before = await store.listInstalments(WS);
+  assert.deepEqual(unwrap(await collectionSummary(ctx("delivery_manager","business",store),NOW)),{
+    total:5,open:4,overdue:2,undated:1,amounts:[{currency:"CNY",outstanding:.3,overdue:.1},{currency:"USD",outstanding:60,overdue:20}],
+  });
+  assert.deepEqual(await store.listInstalments(WS),before,"reading overdue facts must not write business statuses");
 });

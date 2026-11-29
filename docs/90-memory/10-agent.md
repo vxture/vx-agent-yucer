@@ -363,3 +363,22 @@ old-year URLs show the same roster, annual detail/adjustment remains available.
 Narrow drawer overflow was fixed and verified at390px; DS512px desktop width
 is preserved. Launcher opens re-read the current route once, then reopen
 within30seconds adds0 reads. No PR, tag, production write or model call.
+
+Launcher delivery/collection follow-up (2026-11-29): owner approved these
+statistics with indispensable tooltips, without authorizing release. Delivery
+shows unfinished/valid projects, excludes cancelled, and explains stages plus
+live delay/risk counts (overlap allowed). Collections shows outstanding/valid
+instalments, excludes write-offs, includes settled in the denominator; date or
+explicit status determines overdue without writes. Tooltip amounts are summed
+in minor units and separated by currency; missing due dates stay explicit.
+The collection page displays date-derived overdue while action availability
+still follows persisted status. DS Tooltip uses the actual module link as its
+single focus target, so keyboard focus reads the explanation and Enter still
+navigates. Batched domain reads retain the existing capability/permission
+gates. Fixed the local national sample's invalid delivering status to active;
+no production data was touched. Targeted domain/card42, sample/project15 and
+final UI guards8 passed, with original fixture and browser-precondition
+failures retained in154. Typecheck/build and desktop/narrow/dark/keyboard
+browser checks passed. Preview4060 remains in-memory only. No new DDL,
+configuration, production operation, PR or tag; wait for an explicit later
+release instruction. See workplan154 and /private/tmp/yucer-launcher-* evidence.

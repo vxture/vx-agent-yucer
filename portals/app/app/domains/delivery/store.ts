@@ -161,7 +161,7 @@ export interface DeliveryStore {
     patch: Partial<Pick<ProjectRecord, "name" | "managerSub" | "contractAmount" | "health" | "status" | "endsAt" | "engagementType">>,
   ): Promise<boolean>;
 
-  listMilestones(workspaceId: string, projectId: string): Promise<MilestoneRecord[]>;
+  listMilestones(workspaceId: string, projectId?: string): Promise<MilestoneRecord[]>;
   /**
    * Create a milestone, or edit the one at that sequence.
    *
@@ -411,9 +411,9 @@ export class InMemoryDeliveryStore implements DeliveryStore {
       .sort((a, b) => b.changedAt.getTime() - a.changedAt.getTime());
   }
 
-  async listMilestones(workspaceId: string, projectId: string): Promise<MilestoneRecord[]> {
+  async listMilestones(workspaceId: string, projectId?: string): Promise<MilestoneRecord[]> {
     return this.milestones
-      .filter((m) => m.workspaceId === workspaceId && m.projectId === projectId)
+      .filter((m) => m.workspaceId === workspaceId && (projectId === undefined || m.projectId === projectId))
       .sort((a, b) => a.sequence - b.sequence);
   }
 

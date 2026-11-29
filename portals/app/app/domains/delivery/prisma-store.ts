@@ -125,7 +125,7 @@ export class PrismaDeliveryStore implements DeliveryStore {
     return res.count > 0;
   }
 
-  async listMilestones(workspaceId: string, projectId: string): Promise<MilestoneRecord[]> {
+  async listMilestones(workspaceId: string, projectId?: string): Promise<MilestoneRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.projectMilestone.findMany({
       where: { workspaceId, projectId },
