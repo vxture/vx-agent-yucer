@@ -501,3 +501,28 @@ evidence) and manual-class theme checks were corrected, not hidden. Local
 4060 preview remains; only in-memory samples changed. No production writes,
 model/external calls, PR, remote CI, full RC-C build/suite, release tag or deploy.
 0144 is local only; future release needs explicit owner direction.
+
+RC-D recon checkpoint (2026-11-29): owner approved planning and execution,
+not release. Workplan158/design280 now cover registration cohorts versus five
+independent inventories, explicit lead/deal/project/instalment links, deduplicated
+objects and currency-separated amounts, real attention queues and a business
+recon overview. Current outcomes are not historical period-end snapshots;
+prepayments and delivery stay independent. Unknown links retain conversion and
+show confirmed minima. Latest exit metadata is narrowed server-side to visible
+current endings before serialization; scoped stores and business gates remain.
+DS controls/tokens and reusable recon components compose the product view.
+Final typecheck and73 targeted checks passed; the12 dictionary closeout checks
+overlap and are not additive. Page guard86/77/1146/1276 passed. Browser21 distinct
+checks cover filtering/reset without page requests, linked deal readback,
+inventory/reason drilldown, domain queues,390px and real dark/large/compact
+preferences. Discussion appends readable lines, preserves/restores the draft,
+opens the panel and makes0 POST requests. Preferences and panel restored.
+Read-only table selection exception, test-fixture/type failures and browser
+sample/regex mistakes are retained in158, not hidden. A hung local preview
+process was identified and restarted alone; RC-C in-memory edits reset.
+No new DDL/config/dependencies/capability key, production writes, model/external
+calls, PR, remote CI, full RC-D suite/build, tag or deployment. RC-C0144 remains
+local. Preview4060 on feat/recon-rc-a stays available; production remains
+v0.1.151/a5722366. Enterprise/admin browser only; ordinary-member/multi-space
+browser and invisible-link visual branches remain unverified. RC-E awaits its
+own approval. Stop at the completed local preview for owner review.

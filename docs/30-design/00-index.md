@@ -28,6 +28,7 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 | `design_yucer_250_business-tooltips.md` | 业务数据提示：短口径、关联事实、12/14 字号层级、DS 表面及异常语气色 |
 | `design_yucer_270_lead-workspace.md` | RC-C需求线索：集中补填、联系人复用、直接分派、预填转化与成果回查；本地预览 |
 | `design_yucer_260_recon-workspaces.md` | RC-B营销活动与商机智探：活动执行成果归集、信号证据阅读、当前关注与精准动作；本地预览 |
+| `design_yucer_280_recon-funnel.md` | RC-D漏斗批次与独立存量、关联去向／金额去重、问题与原因钻取、侦察域总览；本地预览 |
 
 ## Subdirectories
 

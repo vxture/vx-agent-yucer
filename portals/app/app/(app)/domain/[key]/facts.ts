@@ -121,7 +121,7 @@ async function reconFacts(ctx: FactsContext): Promise<DomainFact[]> {
   return visibleFacts([
     fact("runningCampaigns", campaigns.ok ? campaigns.value.filter((c) => c.status === "running").length : null, "/campaign"),
     fact("untriagedSignals", untriaged, "/signal", true),
-    fact("stalledLeads", stalledLeads, "/signal#leads", true),
+    fact("stalledLeads", stalledLeads, "/funnel?queue=qualified", true),
   ]);
 }
 

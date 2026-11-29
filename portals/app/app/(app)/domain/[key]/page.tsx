@@ -20,6 +20,8 @@ import {
 import { factsFor } from "./facts";
 import { readDeploymentOverview } from "./deployment-data";
 import { DeploymentOverviewPanel, DeploymentYearControl } from "./deployment-overview";
+import { readFunnelWorkspace } from "../../lib/funnel-data";
+import { ReconOverview } from "../../components/recon-overview";
 import { salesPlanContext } from "../../planning/plan-data";
 
 // A domain home.
@@ -65,6 +67,7 @@ export default async function DomainHomePage({
     LAUNCHER_TEXT,
     TIER_LABEL,
     DEPLOYMENT_HOME_TEXT,
+    FUNNEL_WORKSPACE_TEXT,
   } = await getMessages();
 
   const session = await resolveAppSession();
@@ -95,7 +98,8 @@ export default async function DomainHomePage({
   const deployment = key === "deployment"
     ? await readDeploymentOverview(salesPlanContext(session), year, new Date().toISOString())
     : null;
-  const facts = deployment ? [] : await factsFor(key, context);
+  const recon = key === "recon" ? await readFunnelWorkspace(session) : null;
+  const facts = deployment || recon ? [] : await factsFor(key, context);
 
   const moduleLabel = (m: ResolvedModule) =>
     m.kind === "built"
@@ -131,11 +135,12 @@ export default async function DomainHomePage({
         icon={domain.icon}
         title={DOMAIN_GROUP_LABEL[key] ?? key}
         help={DOMAIN_GROUP_QUESTION[key] ?? ""}
+        description={recon ? FUNNEL_WORKSPACE_TEXT.overviewBrief : undefined}
         divider
         pageActions={deployment ? { context: <DeploymentYearControl year={year} label={DEPLOYMENT_HOME_TEXT.year} submit={DEPLOYMENT_HOME_TEXT.applyYear} /> } : undefined}
       />
 
-      {deployment ? <DeploymentOverviewPanel summary={deployment} year={year} canViewAttainment={domain.modules.some(m => m.kind === "built" && m.key === "attainment" && m.state === "visible")} /> : <Section
+      {recon ? <ReconOverview data={recon} modules={domain.modules.flatMap(m => m.kind === "built" ? [{ key: m.key, label: moduleLabel(m), href: m.href, icon: m.icon, locked: m.state === "locked" }] : [])}/> : deployment ? <DeploymentOverviewPanel summary={deployment} year={year} canViewAttainment={domain.modules.some(m => m.kind === "built" && m.key === "attainment" && m.state === "visible")} /> : <Section
         icon="chart-bar"
         title={DOMAIN_HOME_TEXT.factsTitle}
         help={DOMAIN_HOME_TEXT.factsWhy}
@@ -177,7 +182,7 @@ export default async function DomainHomePage({
         )}
       </Section>}
 
-      <Section
+      {!recon ? <Section
         icon="squares-four"
         title={deployment ? DEPLOYMENT_HOME_TEXT.modulesTitle : DOMAIN_HOME_TEXT.modulesTitle}
         help={DOMAIN_HOME_TEXT.modulesWhy}
@@ -206,7 +211,7 @@ export default async function DomainHomePage({
             ),
           )}
         </div>
-      </Section>
+      </Section> : null}
     </ViewLayout>
   );
 }

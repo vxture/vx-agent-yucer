@@ -18,8 +18,8 @@ export function ReconFilter({ children, active, tone, onClick }: {
   return <Button size="md" variant="ghost" className={styles.filter} aria-pressed={active} data-tone={tone} onClick={onClick}>{children}</Button>;
 }
 
-export function ReconHint({ children, data }: { readonly children: ReactNode; readonly data: BusinessTooltipData }) {
-  return <Tooltip><TooltipTrigger asChild><span tabIndex={0} className="inline-flex items-center gap-xs">{children}</span></TooltipTrigger>
+export function ReconHint({ children, data, asChild = false }: { readonly children: ReactNode; readonly data: BusinessTooltipData; readonly asChild?: boolean }) {
+  return <Tooltip><TooltipTrigger asChild>{asChild ? children : <span tabIndex={0} className="inline-flex items-center gap-xs">{children}</span>}</TooltipTrigger>
     <BusinessTooltipContent><BusinessTooltipDetails data={data}/></BusinessTooltipContent></Tooltip>;
 }
 

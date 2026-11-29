@@ -74,6 +74,7 @@ const ACTIONS_REPLACED: Record<string, string> = {
  * one but relying on the OTHER also being absent stays a bug, not a pass.
  */
 const FITTING_EXEMPTIONS: Record<string, { skip: readonly ("选择" | "序号")[]; reason: string }> = {
+  "funnel-overview.tsx": { skip: ["\u9009\u62e9"], reason: "Read-only cohort diagnosis has per-record drilldown, with no bulk mutation or comparison selection." },
   "lead-list.tsx": { skip: ["\u9009\u62e9"], reason: "Demand leads have individual lifecycle actions; no batch mutation is offered." },
   "strategy-workspace.tsx": {
     skip: ["\u9009\u62e9"],

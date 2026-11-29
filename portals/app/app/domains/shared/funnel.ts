@@ -105,12 +105,19 @@ export function currentExitReasons(
   exits: readonly (ExitInput & { subjectId: string; decidedAt: Date })[],
   ended: ReadonlyMap<FunnelStage, ReadonlySet<string>>,
 ): ExitInput[] {
-  const latest = new Map<string, (typeof exits)[number]>();
+  return currentExitRecords(exits, ended).map(e => ({ stage: e.stage, reasonCode: e.reasonCode }));
+}
+
+/** Preserve subject identities for a drilldown over the same reason counts. */
+export function currentExitRecords<T extends ExitInput & { subjectId: string; decidedAt: Date }>(
+  exits: readonly T[], ended: ReadonlyMap<FunnelStage, ReadonlySet<string>>,
+): T[] {
+  const latest = new Map<string, T>();
   for (const exit of exits) {
     if (!ended.get(exit.stage)?.has(exit.subjectId)) continue;
     const key = `${exit.stage}:${exit.subjectId}`;
     const held = latest.get(key);
     if (!held || exit.decidedAt > held.decidedAt) latest.set(key, exit);
   }
-  return [...latest.values()].map(e => ({ stage: e.stage, reasonCode: e.reasonCode }));
+  return [...latest.values()];
 }
