@@ -345,13 +345,16 @@ Launcher/focus correction (2026-11-28, workplan154): the owner confirmed an
 independent global focus-customer roster. Add/remove applies everywhere;
 annual goals, actions and historical commitments stay in their plans.
 Current implementation is isolated in /private/tmp/yucer-launcher-metrics,
-feat/launcher-business-metrics, baseline6545195f. No release authorization for
-this bundle: finish implementation and reviewable preview, do not tag/deploy.
+feat/launcher-business-metrics, baseline6545195f. Owner subsequently directed
+"proceed with release" on2026-11-29 for the complete reviewed workplan154
+bundle, including delivery/collections and reusable business tooltips. Continue
+PR, consolidated CI, merge, production0143 and application release without
+re-asking for bundle permission. Production approvals remain owner-only.
 Launcher rules: inventory total, execution active-or-pending/total, urgent
 pending-only without a meaningless total; semantic DS tones; historical strategy
 versions excluded. Reviews use pending/ended, including0/10. Summary figures
 are clickable filters with repeat-to-clear and total-to-reset behavior.
-Increment0143 is local only until owner authorizes a later release.
+Increment0143 is authorized for production via db-init after checks and owner approval.
 Local typecheck/build and targeted browser checks are complete; see154 for
 honest first-run failures and corrected targeted reruns. Fresh database534/534
 passed; upgraded database533/534 first run had one invalid test fixture,
@@ -395,7 +398,8 @@ list factor deltas. Matrix/chart composition stays intact. Large preference
 correctly yields14/16px. Do not invent zeros, combine currencies, add tooltip
 queries or put business actions in a passive data hint. Design250 is the
 product reference; evidence and implementation status in workplan154. Current
-work remains local on feat/launcher-business-metrics; no release authorized.
+work was local on feat/launcher-business-metrics at preview; the later explicit
+release instruction authorizes this bundle (see workplan154 release section).
 Business-tooltip final verification: targeted14/14, typecheck and production
 build (86 reviewed pages) passed. Browser checked all18 Launcher entries,
 product price comparison, five-region matrix,390px dark and large14/16px;
