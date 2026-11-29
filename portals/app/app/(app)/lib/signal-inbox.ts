@@ -23,6 +23,19 @@ export function enrichSignals(signals: readonly SignalRecord[], now = new Date()
 }
 
 export type SignalScope = "pending" | "processed" | "all";
+
+/** Current relationships do not rewrite original targeting or evidence. */
+export function relateSignalFocus(signals: readonly SignalRecord[], accounts: readonly { id: string; name: string; segmentId: string | null }[],
+  focusIds: ReadonlySet<string>, markets: ReadonlyMap<string, string>) {
+  const byId = new Map(accounts.map(a => [a.id, a]));
+  return Object.fromEntries(signals.map(r => {
+    const account = r.accountId ? byId.get(r.accountId) : undefined;
+    return [r.id, account && focusIds.has(account.id) ? { kind: "named" as const, name: account.name }
+      : account?.segmentId && markets.has(account.segmentId) ? { kind: "domain" as const, name: markets.get(account.segmentId)! }
+      : { kind: "none" as const, name: null }];
+  }));
+}
+
 export function filterSignalInbox(signals: readonly QueueSignal[], filter: {
   scope: SignalScope; query: string; type: string; match: string;
 }, accountNames: Readonly<Record<string, string>>): QueueSignal[] {

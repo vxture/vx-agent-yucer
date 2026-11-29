@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -23,10 +23,10 @@ export const dynamic = "force-dynamic";
 export default async function NewExecutionPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ execution?: string }>;
+  readonly searchParams: Promise<{ execution?: string; campaign?: string }>;
 }) {
-  const { execution } = await searchParams;
-  const { CAMPAIGN_TEXT, DOMAIN_LABEL } = await getMessages();
+  const { execution, campaign } = await searchParams;
+  const { CAMPAIGN_TEXT, DOMAIN_LABEL, RECON_TEXT: T } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Unreachable: (app)/layout.tsx already renders the shared SignIn
@@ -45,6 +45,8 @@ export default async function NewExecutionPage({
   };
   const campaigns = await listCampaigns(ctx);
   const rows = campaigns.ok ? campaigns.value : [];
+  const editable = rows.filter(r => r.status !== "completed" && r.status !== "cancelled");
+  if (!campaigns.ok || campaign && !editable.some(r => r.id === campaign)) return <EmptyState title={T.activityUnavailable}/>;
 
   const executions: ExecutionFormRow[] = [];
   for (const c of rows) {
@@ -64,18 +66,20 @@ export default async function NewExecutionPage({
     }
   }
 
+  if (execution && !executions.some(e => e.id === execution && editable.some(c => c.id === e.campaignId))) return <EmptyState title={T.executionUnavailable}/>;
   return (
     <ViewLayout>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.campaign, href: "/campaign" }]}
-        current={CAMPAIGN_TEXT.executionsTitle}
+        current={execution ? T.editExecutionTitle : T.newExecution}
       />
-      <ViewHeader title={CAMPAIGN_TEXT.executionsTitle} help={CAMPAIGN_TEXT.executionsWhy} />
+      <ViewHeader title={execution ? T.editExecutionTitle : T.newExecution} help={T.executionBasis} />
       <ExecutionForm
+        key={execution ?? campaign ?? "new"}
         initialId={execution}
+        initialCampaignId={campaign}
         rows={executions}
-        campaigns={rows
-          .filter((r) => r.status !== "completed")
+        campaigns={editable
           .map((r) => ({ id: r.id, name: r.name, status: r.status }))}
         onSave={saveExecution}
         onDelete={deleteExecution}

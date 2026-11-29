@@ -498,7 +498,7 @@
       "file": "(app)/campaign/create/page.tsx",
       "kind": "context",
       "entry": {
-        "file": "(app)/campaign/page.tsx",
+        "file": "(app)/components/campaign-workspace.tsx",
         "needle": "/campaign/create"
       },
       "reason": "Creation/editing entry on parent page or business panel.",
@@ -514,7 +514,7 @@
       "file": "(app)/campaign/new/page.tsx",
       "kind": "context",
       "entry": {
-        "file": "(app)/components/execution-panel.tsx",
+        "file": "(app)/components/campaign-workspace.tsx",
         "needle": "/campaign/new"
       },
       "reason": "Creation/editing entry on parent page or business panel.",

@@ -1,7 +1,7 @@
 "use client";
 
 import { DateRangeField } from "./date-range-field";
-import { MemberPicker } from "./member-picker";
+import { ReconMemberPicker as MemberPicker } from "./recon-workspace";
 
 import { useMemo, useState } from "react";
 import { Button, Field, FieldDescription, FieldLabel, Input, NativeSelect, Section, StatusBadge } from "@vxture/design-ui";

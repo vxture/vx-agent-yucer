@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -29,7 +29,7 @@ export default async function CreateCampaignPage({
 }: {
   readonly searchParams: Promise<{ no?: string; plan?: string; market?: string }>;
 }) {
-  const { DOMAIN_LABEL, CAMPAIGN_TEXT } = await getMessages();
+  const { DOMAIN_LABEL, CAMPAIGN_TEXT, RECON_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   if (!can(session.authz, session.entitlement, "campaign.upsert", "ui").allowed) redirect("/campaign");
@@ -51,6 +51,7 @@ export default async function CreateCampaignPage({
   const { no, plan, market } = await searchParams;
   const found = no ? rows.find((c) => c.campaignNo === no) : undefined;
   const editable = found && found.status !== "completed" && found.status !== "cancelled" ? found : undefined;
+  if (no && !editable) return <EmptyState title={RECON_TEXT.activityUnavailable}/>;
 
   // A plan the campaign already hangs under stays selectable even after it moved on;
   // otherwise only a plan that takes new work is offered.

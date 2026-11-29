@@ -463,3 +463,19 @@ Backend boundaries were tested; browser covered Enterprise/sales_leader only.
 Existing optional pg-native and one child-key dev warning remain documented in155.
 Dedicated local test database yucer_recon_rca_1129 was dropped after validation;
 other databases untouched. Local feature branch only, no PR/remote CI/merge yet.
+
+RC-B recon checkpoint (2026-11-29): owner approved implementation, not release.
+Workplan156 and design260 cover campaign and signal workspaces. The same isolated
+feat/recon-rc-a worktree now includes RC-B: activity cards/table, scoped related
+outcomes, contextual execution forms, subject-first signals, honest source status,
+current global-focus/market relationships separate from immutable original targeting,
+structured score/evidence hints and readable discussion drafts. No DDL, capability,
+configuration or external integration was added. Typecheck, targeted23, page surfaces
+86 pages/77 slots and26 unique browser checks passed. No full RC-B build/suite or
+remote CI yet; RC-A build does not prove RC-B. Real390px drawer clipping was fixed
+and verified; initial wrong browser selectors and intermediate type/registry failures
+are recorded in156. Local in-memory samples alone received one new/edited execution,
+one signal promotion and one dismissal; no production writes, external feed/model
+calls, tag or deployment. Production remains v0.1.151/a5722366. Preview4060 and original
+work tabs are retained. Stop at concrete visual review; RC-C/D/E and ordinary-member/
+multi-space browser coverage remain pending, not implicit in this batch.
