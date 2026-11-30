@@ -17,4 +17,7 @@
 .groupHeader > button:last-child { margin-inline-start: auto; }
 .empty { color: var(--muted-foreground); padding: var(--space-lg); background: var(--muted); border-radius: var(--radius-md); font-size: var(--body-small-font-size); }
 .relation { display: inline-flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.acquisitionStatus { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); white-space: nowrap; }
+.acquisitionStatus[data-tone="info"] { color: var(--primary-text); }
+.acquisitionStatus[data-tone="warning"] { color: var(--warning-text); }
 @media (max-width: 40rem) { .fields { grid-template-columns: minmax(0, 1fr); } }

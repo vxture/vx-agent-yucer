@@ -24,9 +24,9 @@ export function OfficialSourceStatus({ sources }: { readonly sources: readonly S
   </section>;
 }
 
-export function useOfficialFeedRefresh(sources: readonly SourceSummary[], observe: boolean) {
+export function useOfficialFeedRefresh(sources: readonly SourceSummary[], observe: boolean, awaitingRequest = false) {
   const router = useRouter();
-  const active = sources.some(s => s.state === "queued" || s.state === "running");
+  const active = awaitingRequest || sources.some(s => s.state === "queued" || s.state === "running");
   useEffect(() => {
     if (!observe || !active) return;
     const timer = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 15_000);
