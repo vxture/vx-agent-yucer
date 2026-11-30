@@ -1,10 +1,11 @@
 import type { SignalRecord } from "../store";
 import { accountLevelOf, type ImportanceLevel } from "../../account/lib/importance";
 import { nameKey } from "./scout";
-import { officialPromotionBlock } from "./official-notice";
+import { DEFAULT_NOTICE_KINDS, DISCOVERY_NOTICE_KINDS, noticeInScope, type DiscoveryNoticeKind, officialPromotionBlock } from "./official-notice";
 import { signalText } from "./intelligence";
 
 export interface DiscoveryProfile {
+  noticeKinds?: DiscoveryNoticeKind[];
   customers: { enabled: boolean; preset: "priority" | "health" | "all"; minHealth: number };
   markets: { enabled: boolean; selections: { id: string; keywords: string[] }[] };
   expansion: { enabled: boolean; limit: number };
@@ -23,6 +24,7 @@ export interface DiscoveryRelation {
 }
 export interface DiscoveryEvent { record: SignalRecord; copies: SignalRecord[]; relation: DiscoveryRelation }
 export const DEFAULT_DISCOVERY_PROFILE: DiscoveryProfile = {
+  noticeKinds: [...DEFAULT_NOTICE_KINDS],
   customers: { enabled: true, preset: "priority", minHealth: 70 },
   markets: { enabled: true, selections: [] }, expansion: { enabled: true, limit: 3 },
 };
@@ -35,6 +37,8 @@ export function parseDiscoveryProfile(raw: unknown): DiscoveryProfile | null {
   if (!c || !m || !e || [c.enabled, m.enabled, e.enabled].some(v => typeof v !== "boolean") ||
       !["priority", "health", "all"].includes(c.preset) || !Number.isInteger(c.minHealth) || c.minHealth < 0 || c.minHealth > 100 ||
       !Number.isInteger(e.limit) || e.limit < 1 || e.limit > 10 || !Array.isArray(m.selections) || m.selections.length > 10) return null;
+  const { noticeKinds: kinds = [...DEFAULT_NOTICE_KINDS] } = p;
+  if (!Array.isArray(kinds) || kinds.some(k => !DISCOVERY_NOTICE_KINDS.includes(k)) || new Set(kinds).size !== kinds.length) return null;
   const selections: DiscoveryProfile["markets"]["selections"] = [];
   for (const s of m.selections) {
     if (!s || typeof s.id !== "string" || !s.id || !Array.isArray(s.keywords) || s.keywords.length > 5 ||
@@ -42,7 +46,7 @@ export function parseDiscoveryProfile(raw: unknown): DiscoveryProfile | null {
     selections.push({ id: s.id, keywords: [...new Set(s.keywords.map(k => k.trim()))] });
   }
   if (new Set(selections.flatMap(s => s.keywords)).size > 10) return null;
-  return { customers: { enabled: c.enabled, preset: c.preset, minHealth: c.minHealth }, markets: { enabled: m.enabled, selections }, expansion: { enabled: e.enabled, limit: e.limit } };
+  return { noticeKinds: [...kinds], customers: { enabled: c.enabled, preset: c.preset, minHealth: c.minHealth }, markets: { enabled: m.enabled, selections }, expansion: { enabled: e.enabled, limit: e.limit } };
 }
 export function selectedDiscoveryAccounts(profile: DiscoveryProfile, ctx: DiscoveryContext) {
   if (!profile.customers.enabled || !ctx.accountsAvailable) return [];
@@ -100,6 +104,7 @@ export function groupDiscoveryEvents(signals: readonly SignalRecord[]) {
 export function discoverSignals(signals: readonly SignalRecord[], profile: DiscoveryProfile, ctx: DiscoveryContext) {
   const events = groupDiscoveryEvents(signals), related: DiscoveryEvent[] = [], index = discoveryIndex(profile, ctx);
   for (const e of events) {
+    if (["ccgp", "ggzy"].includes(e.record.source) && !noticeInScope(e.record.payload.notice_kind, e.record.payload.deadline, profile.noticeKinds)) continue;
     const relation = relateDiscoverySignal(e.record, profile, ctx, index);
     if (relation) related.push({ ...e, relation });
   }
