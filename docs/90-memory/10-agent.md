@@ -901,3 +901,10 @@ Local explicit demonstrations change focus (all/goals/talk/materials); arbitrary
 input is retained only. Production intent/schema/model adapters remain future
 PO-02/04/06 work. Specs38/design300/workplan165 section6 record the update.
 Visual review continues locally; no release or production writes authorized.
+
+Latest PO-00 visual correction (2026-11-30): owner moved ALL visit identity,
+status and five phases out of the generic workspace header. Generic header only
+shows Collaboration space at the existing56px. Business identity/phases now use
+one compact32px first row INSIDE scrolling content, not sticky. Desktop and390px
+iframe visually verified; narrow uses current-phase select and identity ellipsis.
+This supersedes the earlier persistent business title placement. See165 section8.

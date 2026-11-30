@@ -51,7 +51,7 @@
 .deviceReview iframe { max-width:100%; flex:none; border:1px solid var(--border); background:var(--background); }
 @media(max-width:400px) { .entryBar > span { display:none; } }
 
-/* Business identity and phases fit the existing collaboration header height. */
+/* Visit-specific context stays in the compact first row of the workboard. */
 .visitBoard { container-type:inline-size; }
 .prepSection { display:flex; flex-direction:column; gap:var(--space-lg); min-width:0; }
 .sectionHeading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); flex-wrap:wrap; padding-bottom:var(--space-md); border-bottom:1px dashed var(--border); }
@@ -130,18 +130,15 @@
 .content > [data-workboard-block="goal-comparison"] { display:flex; flex-direction:column; gap:var(--space-xl); }
 .content > [data-workboard-block="background"] { display:flex; flex-direction:column; gap:var(--space-xl); }
 
-.phaseHeader { height:var(--spacing-header-lg); min-height:var(--spacing-header-lg); max-height:var(--spacing-header-lg); align-items:stretch; flex-wrap:nowrap; gap:var(--space-md); }
-.workspaceIdentity { display:flex; align-items:center; gap:var(--space-sm); min-width:0; flex:1; height:100%; }
-.workspaceName { display:flex; align-items:center; gap:var(--space-sm); height:100%; padding-right:var(--space-md); border-inline-end:1px dashed var(--border); flex-shrink:0; }
 .visitContext { display:flex; align-items:center; justify-content:flex-start; min-width:0; max-width:100%; height:100%; flex:1; padding-inline:var(--space-sm); gap:var(--space-sm); border-radius:0; text-align:left; }
-.visitContext > span:first-child { display:flex; flex-direction:column; gap:var(--space-2xs); min-width:0; }
+.visitContext > span:first-child { display:flex; flex-direction:row; align-items:center; gap:var(--space-sm); min-width:0; }
 .visitContext strong, .visitContext small { display:block; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.visitContext strong { font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--label-font-weight); }
+.visitContext strong { font-size:var(--body-small-font-size); line-height:var(--body-small-line-height); font-weight:var(--label-font-weight); flex-shrink:0; }
 .visitContext small { font-size:var(--body-small-font-size); line-height:var(--body-small-line-height); color:var(--muted-foreground); }
 .identityStatus { flex-shrink:0; }
 .phaseNav { min-width:0; margin-left:auto; display:flex; align-self:stretch; flex-shrink:0; }
 .phaseNav .phaseList { display:flex; align-items:stretch; justify-content:flex-start; width:max-content; height:100%; min-height:0; padding:0; background:transparent; border-radius:0; gap:0; color:var(--muted-foreground); }
-.phaseList > .phase { position:relative; display:flex; align-items:center; justify-content:center; flex-shrink:0; height:100%; min-height:0; padding:0 var(--space-lg); border:0; border-radius:0; box-shadow:none; font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--label-font-weight); color:var(--muted-foreground); background:transparent; }
+.phaseList > .phase { position:relative; display:flex; align-items:center; justify-content:center; flex-shrink:0; height:100%; min-height:0; padding:0 var(--space-md); border:0; border-radius:0; box-shadow:none; font-size:var(--body-small-font-size); line-height:var(--body-small-line-height); font-weight:var(--label-font-weight); color:var(--muted-foreground); background:transparent; }
 .phaseList > .phase + .phase { border-inline-start:1px dashed var(--border); }
 .phaseList > .phase[data-state="active"] { background:var(--primary-muted); color:var(--primary-text); box-shadow:none; border-radius:0; }
 .phaseList > .phase:hover { color:var(--primary-text); background:var(--muted); }
@@ -160,5 +157,11 @@
 .readingGuide { border-inline-start:2px solid var(--primary); background:var(--primary-muted); padding:var(--space-md) var(--space-lg); min-width:0; }
 .talkColumns .readingGuide h4 { color:var(--primary-text); margin-bottom:var(--space-md); }
 @container (max-width:66rem) { .visitMeta { grid-template-columns:minmax(0,1fr) max-content; } .visitMeta > :nth-child(3) { min-width:0; } .identityStatus { display:none; } }
-@container (max-width:49rem) { .phaseNav { display:none; } .mobilePhase { display:block; } .workspaceName h1 { display:none; } .workspaceName { padding-right:var(--space-sm); } .goalColumns { display:none; } .goalColumns, .goalRow { grid-template-columns:var(--space-lg) minmax(0,1fr) minmax(6rem,0.4fr) var(--space-control-md); } .materialGrid { grid-template-columns:minmax(0,1fr); } }
-@container (max-width:26rem) { .visitMeta { grid-template-columns:minmax(0,1fr); } .visitMode { justify-content:flex-start; } .timeZone { text-align:left; } .partnerFields, .talkColumns { grid-template-columns:minmax(0,1fr); } .opening { grid-template-columns:minmax(0,1fr); gap:var(--space-xs); } .goalIntention { padding-left:0; } .sectionHeading > button { margin-left:auto; } .materialCard { padding:var(--space-md); } .phaseHeader { gap:var(--space-xs); } .visitContext { padding-inline:var(--space-2xs); } }
+@container (max-width:49rem) { .phaseNav { display:none; } .mobilePhase { display:block; } .goalColumns { display:none; } .goalColumns, .goalRow { grid-template-columns:var(--space-lg) minmax(0,1fr) minmax(6rem,0.4fr) var(--space-control-md); } .materialGrid { grid-template-columns:minmax(0,1fr); } }
+@container (max-width:26rem) { .visitMeta { grid-template-columns:minmax(0,1fr); } .visitMode { justify-content:flex-start; } .timeZone { text-align:left; } .partnerFields, .talkColumns { grid-template-columns:minmax(0,1fr); } .opening { grid-template-columns:minmax(0,1fr); gap:var(--space-xs); } .goalIntention { padding-left:0; } .sectionHeading > button { margin-left:auto; } .materialCard { padding:var(--space-md); } .visitTaskRow { gap:var(--space-xs); } .visitContext { padding-inline:var(--space-2xs); } }
+
+.visitTaskRow { display:flex; align-items:stretch; gap:var(--space-md); height:var(--space-control-xl); min-height:var(--space-control-xl); max-height:var(--space-control-xl); border-bottom:1px dashed var(--border); min-width:0; }
+.visitTaskRow .visitContext { height:100%; padding-block:0; flex-shrink:1; }
+.visitTaskRow .phaseNav { border-inline-start:1px dashed var(--border); }
+.visitTaskRow .mobilePhase { height:100%; align-self:center; }
+@container (max-width:49rem) { .visitContext strong { flex-shrink:1; } .visitContext small { flex:1; } }
