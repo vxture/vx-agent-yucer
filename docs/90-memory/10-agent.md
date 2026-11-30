@@ -582,3 +582,39 @@ Automation/hydration/installation failures and corrections retained in160.
 Arda actual contract/endpoint/trusted tenant mapping and real model E2E remain
 unverified; no background source sync enabled. Do not infer release permission
 from passing checks or merge/deploy without the owner's explicit reviewed request.
+
+Recon release closeout (2026-11-29 owner timezone): owner subsequently said
+"continue release" and personally approved both production runs. This supersedes
+the earlier preparation-only checkpoint for the reviewed RC-A through E bundle.
+PR#841 merged at9ce93e860b8f186b90468e6a3f6d3443b2bb29fc, same tree as final
+PR747f267b. Final PR/main six mandatory checks andCodeQL passed. PR Sonar gate
+passed with86.7% coverage andA ratings;232 unresolved maintainability items remain.
+Main external gate remainsERROR reliabilityE/securityC, tracked#684; created-after-
+merge issue query0. Never describe scanner job success as external gate success.
+Owner-approved db-init46336248794 applied0144/0145,2applied/144already recorded,
+DDL high water0145. Tagv0.1.152 at9ce93e86 built with independent baked identity
+v0.1.152/9ce93e86/production; release/sha digests and actual ACR pull all match
+c47c8d823e1608744da2ed37fc63469ed5260f05bf17185be9d881783206520b.
+Owner-approved application46337012971 succeeded at2026-11-30T01:55:27Z health200;
+production identity matches. No configuration/dependency changes.
+Eight authenticated desktop entrances passed UUID/overflow/error checks. Numeric
+filters/total reset, keyboard menu,272px business tooltip, execution/association
+and unconfigured source drawers passed. Discussion preserves/restores draft,
+readable context,0POST/no model. A real normal-worded business sampleLEAD-00012
+was saved through native UI with existing customer/campaign and follow-up date,
+fresh native edit readback and frozen source verified, progressed to qualified,
+converted with native receipt, same summary read in opportunity and same link
+in funnel drawer. Keep these authorized sample records; do not repeat creation.
+Workplan160 and/private/tmp/yucer-v152-live-* retain evidence and script errors.
+Arda integration/background sync and actual model E2E remain unverified; source
+correctly shows unconfigured. Original user tabs and4060 preview are preserved.
+Later product fixes still need their own reviewed release direction and owner
+production approval; do not create another application tag for docs closeout.
+
+V152 final live follow-up: all eight entrances also passed actual dark/large/
+compact390px without visibleUUID, document overflow or app error, AI overlay
+closed. Source drawer fits0..390 by0..844 and remains unconfigured. Campaign
+fresh readback shows1attributed lead and1opportunity from the same retained
+sample. Preferences restored, device override cleared, acceptance at/domain/recon.
+No new product issue found requiring another patch release. Docs-only closeout
+uses PR flow and relevant docs checks; no repeated local full suite or new tag.
