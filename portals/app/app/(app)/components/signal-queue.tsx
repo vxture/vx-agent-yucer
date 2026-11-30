@@ -115,7 +115,15 @@ export function SignalQueue(props: SignalQueueProps) {
       description={<span className={styles.summary}><span>{R.summaryPending} <strong>{pendingCount}</strong> {R.unitSignals}</span><span aria-hidden="true">|</span><span>{R.summaryRecent} <strong>{all.filter(s => s.ageDays <= 7).length}</strong> {R.unitSignals}</span></span>}
       tags={<><ReconFilter active={scope === "all" && !match} onClick={reset}>{R.all} <strong>{all.length}</strong></ReconFilter><ReconFilter active={scope === "pending" && !match} tone="info" onClick={() => { setMatch(""); changeScope("pending"); }}>{R.pending} <strong>{pendingCount}</strong></ReconFilter><ReconFilter active={scope === "processed"} onClick={() => { setMatch(""); changeScope("processed"); }}>{R.processed} <strong>{all.length - pendingCount}</strong></ReconFilter><ReconFilter active={match === "unmatched"} tone="warning" onClick={() => { reset(); setScope("pending"); setMatch("unmatched"); }}>{R.summaryUnmatched} <strong>{all.filter(s => isPendingSignal(s.record) && !s.record.accountId).length}</strong></ReconFilter></>}
       pageActions={{ primary: props.canTriage ? <Button size="xl" disabled={pending} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs"/>{W.register}</Button> : undefined,
-        secondary: props.feedConfigured && props.canSync ? <Button size="xl" variant="outline" disabled={pending} onClick={() => run(props.onSync)}><Icon name="refresh" size="xs"/>{W.sync}</Button> : undefined,
+        secondary: <ReconHint asChild data={{
+          description: !props.feedConfigured ? W.syncDisabled : props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint,
+          rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff, tone: props.feedConfigured ? undefined : "warn" },
+            { label: R.manualCount, value: String(all.filter(s => s.record.source === "manual").length) },
+            { label: R.ingestCount, value: String(all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }],
+          note: !props.canSync ? props.syncDenial : undefined,
+        }}><span className="inline-flex" tabIndex={pending || !props.feedConfigured || !props.canSync ? 0 : undefined}>
+          <Button size="xl" variant="outline" disabled={pending || !props.feedConfigured || !props.canSync} onClick={() => run(props.onSync)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
+        </span></ReconHint>,
         more: <ActionMenu label={R.sourceScope} items={[{ id: "source", icon: "info", label: R.sourceScope, onSelect: () => setSourceOpen(true) }]}/> }} />
     <Section>
     <FilterBar heading={{ title: TABLE_TOOLBAR_TEXT.signals, icon: "newspaper" }} count={filtered.length}
@@ -130,7 +138,7 @@ export function SignalQueue(props: SignalQueueProps) {
       </NativeSelect></FilterSlot>
       <FilterSlot><NativeSelect value={focusScope} aria-label={R.focusScope} disabled={!props.focusAvailable} onChange={e => { setFocusScope(e.target.value); pagination.resetPage(); }}><option value="">{R.focusAll}</option><option value="named">{R.focusNamed}</option><option value="domain">{R.focusMarket}</option><option value="none">{R.focusGeneral}</option></NativeSelect></FilterSlot>
     </FilterBar>
-    <div className={`${styles.notice} ${styles.muted}`}><ReconHint data={{ description: props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint, rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff }, { label: R.manualCount, value: String(all.filter(s => s.record.source === "manual").length) }, { label: R.ingestCount, value: String(all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }], note: !props.canSync ? props.syncDenial : undefined }}><Icon name="info" size="xs"/>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconHint>{!props.focusAvailable ? <span>{R.focusUnavailable}</span> : null}</div>
+    {!props.focusAvailable ? <p className={`${styles.notice} ${styles.muted}`}>{R.focusUnavailable}</p> : null}
     {props.relatedReadFailed ? <p role="status" className="text-body-small text-muted-foreground">{W.dataUnavailable}</p> : null}
     {error && !dialog ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}

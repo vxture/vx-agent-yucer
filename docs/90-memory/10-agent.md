@@ -688,3 +688,9 @@ SF01 cleanup: four task PG databases removed after evidence capture and idle-ses
 check; source bodies/79record JSON and logs retained. Real six-signal390px page
 also has no overflow/UUID/error. Final page guard86/77,0errors. All filter restored,
 light/default/default preferences,device override cleared.4060and4062 stay running.
+SF01 preview adjustment: owner requested removing the inline configured-source
+notice. SignalQueue now always renders the fetch button, disabled when unconfigured
+or unauthorized; its business tooltip carries source status/counts and denial,
+with a focusable wrapper for disabled controls. Detailed source drawer unchanged.
+Typecheck and diff pass; configured native4062 UI/tooltip verified,no separate
+unconfigured browser environment this round. No full tests/build/fetch/release.
