@@ -797,6 +797,13 @@ export async function removeCustomerNature(
   return ok(true);
 }
 
+/** Read existing importance levels without seeding configuration from a signal read. */
+export async function listAccountImportanceLevels(ctx: AccountContext): Promise<RuleResult<ImportanceLevel[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "account.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.listImportanceLevels(ctx.workspaceId));
+}
+
 export async function listAccounts(
   ctx: AccountContext,
   filter: AccountFilter = {},

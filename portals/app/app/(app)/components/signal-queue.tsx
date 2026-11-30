@@ -2,9 +2,16 @@
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
+import { SignalDiscoverySettings, type SignalDiscoveryView } from "./signal-discovery-settings";
+import type { DiscoveryProfile, DiscoveryRelation } from "../../domains/signal/lib/discovery";
+import type { SignalRecord } from "../../domains/signal/store";
+import discoveryStyles from "./signal-discovery.module.css";
+import { OfficialSourceStatus, useOfficialFeedRefresh } from "./official-source-status";
+import { officialPromotionBlock } from "../../domains/signal/lib/official-notice";
+import type { SourceSummary, NoticeKind } from "../../platform/official-feed/types";
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { Button, Combobox, Drawer, EmptyState, Field, FieldLabel, Icon, Input, NativeSelect,
+import { useEffect, type ReactNode, useMemo, useState, useTransition } from "react";
+import { Button, Combobox, Drawer, Field, FieldLabel, Icon, Input, NativeSelect,
   Section, Textarea, useListPagination } from "@vxture/design-ui";
 import { formatNumber } from "@vxture/shared";
 import { ActionMenu, FilterBar } from "./business-controls";
@@ -28,12 +35,17 @@ type LeadLink = { id: string; name: string; no: string };
 type Dialog = { kind: "register" | "promote" | "match" | "dismiss"; signal?: QueueSignal; suggestedId?: string };
 
 export interface SignalQueueProps {
+  readonly rawItems: readonly QueueSignal[];
+  readonly fetchAvailable: boolean;
   readonly groups: readonly { key: string; title: string; why: string; items: readonly QueueSignal[] }[];
   readonly accounts: readonly Account[];
   readonly leadBySignal: Readonly<Record<string, LeadLink>>;
   readonly campaignNames: Readonly<Record<string, string>>;
   readonly relatedReadFailed: boolean;
-  readonly focusBySignal: Readonly<Record<string, { kind: "named" | "domain" | "none"; name: string | null }>>;
+  readonly focusBySignal: Readonly<Record<string, DiscoveryRelation>>;
+  readonly copiesBySignal: Readonly<Record<string, readonly SignalRecord[]>>;
+  readonly discovery: SignalDiscoveryView;
+  readonly onSaveDiscovery: (profile: DiscoveryProfile, revision: number) => Promise<SignalActionResult>;
   readonly focusAvailable: boolean;
   readonly canTriage: boolean;
   readonly canPromote: boolean;
@@ -43,6 +55,7 @@ export interface SignalQueueProps {
   readonly canSync: boolean;
   readonly feedConfigured: boolean;
   readonly sourceStatus?: ArdaSourceStatus;
+  readonly officialSources?: readonly SourceSummary[];
   readonly focusId?: string;
   readonly onAct: (id: string, action: SignalAction) => Promise<SignalActionResult>;
   readonly onPromote: (id: string, companyName: string) => Promise<SignalActionResult>;
@@ -53,41 +66,32 @@ export interface SignalQueueProps {
 }
 
 export function SignalQueue(props: SignalQueueProps) {
-  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_TYPE_LABEL, SIGNAL_ACTION_ERROR: ERR, TABLE_TOOLBAR_TEXT } = useMessages();
+  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_TYPE_LABEL, SIGNAL_ACTION_ERROR: ERR, TABLE_TOOLBAR_TEXT, OFFICIAL_FEED_TEXT: O, SIGNAL_DISCOVERY_TEXT: D } = useMessages();
   const all = useMemo(() => props.groups.flatMap(g => g.items), [props.groups]);
   const names = useMemo(() => Object.fromEntries(props.accounts.map(a => [a.id, a.name])), [props.accounts]);
-  const suggestions = useMemo(() => proposeAccountMatches(all.map(({ record }) => ({ ...record,
-    companyName: signalText(record.payload, "company_name", "companyName") })), props.accounts), [all, props.accounts]);
-  const focus = all.find(s => s.record.id === props.focusId);
+  const suggestions = useMemo(() => proposeAccountMatches(props.rawItems.map(({ record }) => ({ ...record,
+    companyName: signalText(record.payload, "company_name", "companyName") })), props.accounts), [props.rawItems, props.accounts]);
+  const focus = props.rawItems.find(s => s.record.id === props.focusId);
   const [scope, setScope] = useState<SignalScope>(focus && !isPendingSignal(focus.record) ? "all" : "pending");
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [match, setMatch] = useState("");
   const [focusScope, setFocusScope] = useState("");
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [rawOpen, setRawOpen] = useState(!!focus && !all.some(s => s.record.id === focus.record.id));
   const filtered = useMemo(() => filterSignalInbox(all, { scope, query, type, match }, names).filter(s => !focusScope || props.focusBySignal[s.record.id]?.kind === focusScope), [all, scope, query, type, match, names, focusScope, props.focusBySignal]);
-  const pagination = useListPagination(filtered, 20);
-  const shown = new Set(pagination.pageRows.map(s => s.record.id));
+  const shown = new Set(filtered.map(s => s.record.id));
   const [openId, setOpenId] = useState(props.focusId ?? "");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   useXiaoyuPageState({status:scope,query,type,filter:match,level:focusScope},openId?[{kind:"signal",id:openId}]:[]);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SignalActionResult | null>(null);
-  useEffect(() => {
-    if (!props.focusId) return;
-    const index = filtered.findIndex(s => s.record.id === props.focusId);
-    if (index >= 0) pagination.onPageChange(Math.floor(index / pagination.pageSize) + 1);
-    // Only an incoming focus changes the reader's page, never a later filter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.focusId]);
-  useEffect(() => {
-    if (props.focusId) document.getElementById(`signal-${props.focusId}`)?.scrollIntoView({ block: "center" });
-  }, [props.focusId, pagination.page]);
-
+  useOfficialFeedRefresh(props.officialSources ?? [], sourceOpen || !!receipt?.queued);
   function errorText(code?: string) {
     const special: Record<string, string> = { signal_input_invalid: W.inputInvalid, company_required: W.companyRequired,
-      signal_changed: W.signalChanged, signal_feed_disabled: W.syncDisabled, signal_sync_failed: W.syncFailed };
+      signal_changed: W.signalChanged, signal_feed_disabled: W.syncDisabled, signal_sync_failed: W.syncFailed, official_notice_not_actionable: O.nonActionable, official_notice_expired: O.expired, official_event_already_promoted: D.alreadyPromoted };
     return special[code ?? ""] ?? ERR[code ?? "save_failed"] ?? W.saveFailed;
   }
   function run(work: () => Promise<SignalActionResult>, done?: () => void) {
@@ -101,48 +105,71 @@ export function SignalQueue(props: SignalQueueProps) {
       } catch { setError(W.saveFailed); }
     });
   }
+  const fetchUpdates = async () => {
+    const result = await props.onSync();
+    setReceipt(result);
+    if (!result.ok) setError(errorText(result.error));
+    return result;
+  };
+  const renderRow = (s: QueueSignal) => <SignalRow key={s.record.id} signal={s} props={props} names={names}
+    suggestion={suggestions.find(m => m.signalId === s.record.id)} open={openId === s.record.id} pending={pending}
+    onToggle={() => setOpenId(openId === s.record.id ? "" : s.record.id)}
+    onDialog={kind => openDialog({ kind, signal: s, suggestedId: suggestions.find(m => m.signalId === s.record.id)?.accountId })}
+    onAct={action => run(() => props.onAct(s.record.id, action))}/>;
   const pendingCount = all.filter(s => isPendingSignal(s.record)).length;
-  const openDialog = (next: Dialog) => { setError(null); setDialog(next); };
-  const reset = () => { setScope("all"); setQuery(""); setType(""); setMatch(""); setFocusScope(""); pagination.resetPage(); };
+  const openDialog = (next: Dialog) => { setRawOpen(false); setError(null); setDialog(next); };
+  const reset = () => { setScope("all"); setQuery(""); setType(""); setMatch(""); setFocusScope(""); };
   const changeScope = (value: SignalScope) => { reset(); setScope(value); };
   return <>
     <ModuleHeadline moduleKey="signal"
       description={<span className={styles.summary}><span>{R.summaryPending} <strong>{pendingCount}</strong> {R.unitSignals}</span><span aria-hidden="true">|</span><span>{R.summaryRecent} <strong>{all.filter(s => s.ageDays <= 7).length}</strong> {R.unitSignals}</span></span>}
       tags={<><ReconFilter active={scope === "all" && !match} onClick={reset}>{R.all} <strong>{all.length}</strong></ReconFilter><ReconFilter active={scope === "pending" && !match} tone="info" onClick={() => { setMatch(""); changeScope("pending"); }}>{R.pending} <strong>{pendingCount}</strong></ReconFilter><ReconFilter active={scope === "processed"} onClick={() => { setMatch(""); changeScope("processed"); }}>{R.processed} <strong>{all.length - pendingCount}</strong></ReconFilter><ReconFilter active={match === "unmatched"} tone="warning" onClick={() => { reset(); setScope("pending"); setMatch("unmatched"); }}>{R.summaryUnmatched} <strong>{all.filter(s => isPendingSignal(s.record) && !s.record.accountId).length}</strong></ReconFilter></>}
       pageActions={{ primary: props.canTriage ? <Button size="xl" disabled={pending} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs"/>{W.register}</Button> : undefined,
-        secondary: props.feedConfigured && props.canSync ? <Button size="xl" variant="outline" disabled={pending} onClick={() => run(props.onSync)}><Icon name="refresh" size="xs"/>{W.sync}</Button> : undefined,
-        more: <ActionMenu label={R.sourceScope} items={[{ id: "source", icon: "info", label: R.sourceScope, onSelect: () => setSourceOpen(true) }]}/> }} />
+        secondary: <ReconHint asChild data={{
+          description: !props.feedConfigured ? W.syncDisabled : props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint,
+          rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff, tone: props.feedConfigured ? undefined : "warn" },
+            { label: R.manualCount, value: String(props.rawItems.filter(s => s.record.source === "manual").length) },
+            { label: R.ingestCount, value: String(props.rawItems.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }],
+          note: !props.canSync ? props.syncDenial : undefined,
+        }}><span className="inline-flex" tabIndex={pending || !props.feedConfigured || !props.canSync ? 0 : undefined}>
+          <Button size="xl" variant="outline" disabled={pending || !props.feedConfigured || !props.canSync} onClick={() => props.discovery.revision ? run(fetchUpdates) : setScopeOpen(true)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
+        </span></ReconHint>,
+        more: <ActionMenu label={R.sourceScope} items={[{ id: "scope", icon: "target", label: D.title, onSelect: () => setScopeOpen(true) }, { id: "source", icon: "info", label: R.sourceScope, onSelect: () => setSourceOpen(true) }]}/> }} />
     <Section>
     <FilterBar heading={{ title: TABLE_TOOLBAR_TEXT.signals, icon: "newspaper" }} count={filtered.length}
       search={<SearchSlot><Input type="search" value={query} placeholder={W.search} aria-label={W.search}
-        onChange={e => { setQuery(e.target.value); pagination.resetPage(); }} /></SearchSlot>}
+        onChange={e => { setQuery(e.target.value); }} /></SearchSlot>}
       onReset={query || type || match || focusScope || scope !== "all" ? reset : undefined}>
-      <FilterSlot><NativeSelect value={type} aria-label={W.allTypes} onChange={e => { setType(e.target.value); pagination.resetPage(); }}>
+      <FilterSlot><NativeSelect value={type} aria-label={W.allTypes} onChange={e => { setType(e.target.value); }}>
         <option value="">{W.allTypes}</option>{SIGNAL_TYPES.map(t => <option key={t} value={t}>{SIGNAL_TYPE_LABEL[t]}</option>)}
       </NativeSelect></FilterSlot>
-      <FilterSlot><NativeSelect value={match} aria-label={W.allAccounts} onChange={e => { setMatch(e.target.value); pagination.resetPage(); }}>
+      <FilterSlot><NativeSelect value={match} aria-label={W.allAccounts} onChange={e => { setMatch(e.target.value); }}>
         <option value="">{W.allAccounts}</option><option value="unmatched">{W.unmatched}</option><option value="matched">{W.matched}</option>
       </NativeSelect></FilterSlot>
-      <FilterSlot><NativeSelect value={focusScope} aria-label={R.focusScope} disabled={!props.focusAvailable} onChange={e => { setFocusScope(e.target.value); pagination.resetPage(); }}><option value="">{R.focusAll}</option><option value="named">{R.focusNamed}</option><option value="domain">{R.focusMarket}</option><option value="none">{R.focusGeneral}</option></NativeSelect></FilterSlot>
+      <FilterSlot><NativeSelect value={focusScope} aria-label={R.focusScope} disabled={!props.focusAvailable} onChange={e => { setFocusScope(e.target.value); }}><option value="">{R.focusAll}</option><option value="account">{D.groups.account}</option><option value="market">{D.groups.market}</option><option value="expansion">{D.groups.expansion}</option></NativeSelect></FilterSlot>
     </FilterBar>
-    <div className={`${styles.notice} ${styles.muted}`}><ReconHint data={{ description: R.sourceHint, rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff }, { label: R.manualCount, value: String(all.filter(s => s.record.source === "manual").length) }, { label: R.ingestCount, value: String(all.filter(s => s.record.source === "arda").length) }], note: !props.canSync ? props.syncDenial : undefined }}><Icon name="info" size="xs"/>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconHint>{!props.focusAvailable ? <span>{R.focusUnavailable}</span> : null}</div>
+    {!props.focusAvailable ? <p className={`${styles.notice} ${styles.muted}`}>{R.focusUnavailable}</p> : null}
     {props.relatedReadFailed ? <p role="status" className="text-body-small text-muted-foreground">{W.dataUnavailable}</p> : null}
     {error && !dialog ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}
       <Button asChild size="xl" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
     {receipt?.recorded !== undefined ? <p role="status" className="text-body-small text-muted-foreground">{W.sync} +{receipt.recorded} / {T.markDuplicate} {receipt.duplicates ?? 0}</p> : null}
-    {receipt?.ok && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
-    {filtered.length === 0 ? <EmptyState title={all.length ? W.filteredEmpty : W.empty} description={all.length ? W.filteredEmptyHint : W.emptyHint} /> : null}
-    <div className={styles.stack}>{props.groups.map(g => ({ ...g, items: g.items.filter(s => shown.has(s.record.id)) })).filter(g => g.items.length).map(g => (
-      <div key={g.key} className={styles.stack}>
-        {props.focusAvailable && props.groups.filter(g => g.items.length).length > 1 ? <div className={styles.muted}>{g.title}{" \u00b7 "}{g.items.length}</div> : null}
-        {g.items.map(s => <SignalRow key={s.record.id} signal={s} props={props} names={names}
-          suggestion={suggestions.find(match => match.signalId === s.record.id)}
-          open={openId === s.record.id} pending={pending} onToggle={() => setOpenId(openId === s.record.id ? "" : s.record.id)}
-          onDialog={kind => openDialog({ kind, signal: s, suggestedId: suggestions.find(match => match.signalId === s.record.id)?.accountId })} onAct={action => run(() => props.onAct(s.record.id, action))} />)}
-      </div>
+    {receipt?.deferred ? <p role="status" className="text-body-small text-muted-foreground">{O.deferred}</p> : null}
+    {receipt?.queued ? <p role="status" className="text-body-small text-info-text">{O.queued}</p> : null}
+    {receipt?.ok && !receipt.queued && !receipt.deferred && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
+    <div className={styles.stack}>{props.groups.filter(g => !focusScope || g.key === focusScope).map(g => (
+      <SignalResultGroup key={JSON.stringify([g.key, scope, query, type, match, focusScope])} group={{ ...g, items: g.items.filter(s => shown.has(s.record.id)) }} focusId={props.focusId}
+        onEdit={() => setScopeOpen(true)} render={renderRow}/>
     ))}</div>
-    {filtered.length ? <PaginationFooter pagination={pagination} total={all.length} filteredTotal={filtered.length} /> : null}
+    {props.discovery.rawCount ? <div className={styles.notice}><ReconHint data={{ rows: [
+      { label: D.raw, value: String(props.discovery.rawCount) }, { label: D.dedup, value: String(props.discovery.merged) },
+      { label: D.outside, value: String(props.discovery.outside) }, { label: D.more, value: String(props.discovery.expansionMore) },
+    ], note: D.scopeNote }}><Button size="md" variant="ghost" onClick={() => setRawOpen(true)}><Icon name="info" size="xs"/>{D.viewRaw}</Button></ReconHint></div> : null}
+    {scopeOpen ? <SignalDiscoverySettings view={props.discovery} canFetch={props.fetchAvailable && props.canSync}
+      onClose={() => setScopeOpen(false)} onSave={props.onSaveDiscovery} onFetch={fetchUpdates}/> : null}
+    <Drawer className="max-w-[100vw]" open={rawOpen} width="xl" title={D.viewRaw} onClose={() => setRawOpen(false)}>
+      <SignalResultGroup group={{ key: "raw", title: D.raw, why: D.scopeNote, items: props.rawItems }} render={renderRow} focusId={props.focusId}/>
+    </Drawer>
     {dialog ? <SignalDialog key={`${dialog.kind}-${dialog.signal?.record.id ?? "new"}`} dialog={dialog} accounts={props.accounts}
       pending={pending} error={error} onClose={() => { if (!pending) { setDialog(null); setError(null); } }}
       onSubmit={input => run(() => dialog.kind === "register" ? props.onRegister(input)
@@ -151,18 +178,20 @@ export function SignalQueue(props: SignalQueueProps) {
         : props.onDismiss(dialog.signal!.record.id, input.reason as ExitReason, input.note || null), () => setDialog(null))} /> : null}
     </Section>
     <Drawer className="max-w-[100vw]" open={sourceOpen} width="md" title={R.sourceScope} onClose={() => setSourceOpen(false)}>
-      <div className={styles.reading}><section className={styles.section}><h3>{R.sourcePanel}</h3><dl className={styles.fields}>
+      <div className={styles.reading}>
+        {props.officialSources?.length ? <OfficialSourceStatus sources={props.officialSources}/> : null}
+        <section className={styles.section}><h3>{R.sourcePanel}</h3><dl className={styles.fields}>
         <ReconField label={R.feedStatus}>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconField>
         {props.sourceStatus ? <>
           <ReconField label={R.runStatus}><span className={props.sourceStatus.state === "failed" || props.sourceStatus.state === "incomplete" ? "text-warning-text" : undefined}>{({disabled:R.feedOff,unknown:R.runUnknown,unavailable:R.runUnavailable,updated:R.runUpdated,empty:R.runEmpty,failed:R.runFailed,incomplete:R.runIncomplete})[props.sourceStatus.state]}</span></ReconField>
           {"finishedAt" in props.sourceStatus ? <><ReconField label={R.lastRun}>{new Date(props.sourceStatus.finishedAt).toLocaleString()}</ReconField><ReconField label={R.runCounts}>{props.sourceStatus.recorded} / {props.sourceStatus.duplicates}</ReconField>{props.sourceStatus.unmapped ? <ReconField label={R.runUnmapped}>{props.sourceStatus.unmapped}</ReconField> : null}</> : null}
         </> : null}
         <ReconField label={R.manualCount}>{all.filter(s => s.record.source === "manual").length}</ReconField>
-        <ReconField label={R.ingestCount}>{all.filter(s => s.record.source === "arda").length}</ReconField>
-        <ReconField label={R.latestEvidence}>{all.filter(s => s.record.source === "arda").map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
-      </dl><p className={styles.muted}>{R.runNote}</p><p className={styles.muted}>{R.sourceHint}</p>
+        <ReconField label={R.ingestCount}>{all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length}</ReconField>
+        <ReconField label={R.latestEvidence}>{all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
+      </dl>{props.sourceStatus ? <p className={styles.muted}>{R.runNote}</p> : null}<p className={styles.muted}>{props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint}</p>
       {!props.canSync ? <p className={styles.muted}>{props.syncDenial}</p> : null}</section>
-      <section className={styles.section}><h3>{R.focusScope}</h3><p>{R.focusBasis}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button asChild size="md" variant="secondary"><Link href="/named">{R.namedLink}</Link></Button><Button asChild size="md" variant="secondary"><Link href="/segment">{R.marketLink}</Link></Button></div></section></div>
+      <section className={styles.section}><h3>{R.focusScope}</h3><p>{D.scopeNote}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button asChild size="md" variant="secondary"><Link href="/named">{R.namedLink}</Link></Button><Button asChild size="md" variant="secondary"><Link href="/segment">{R.marketLink}</Link></Button></div></section></div>
     </Drawer>
   </>;
 }
@@ -172,39 +201,48 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
   open: boolean; pending: boolean; onToggle: () => void;
   onDialog: (kind: "match" | "promote" | "dismiss") => void; onAct: (action: SignalAction) => void;
 }) {
-  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_STATUS_LABEL, SIGNAL_TYPE_LABEL, SIGNAL_PANEL_TEXT } = useMessages();
+  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_STATUS_LABEL, SIGNAL_TYPE_LABEL, SIGNAL_PANEL_TEXT, OFFICIAL_FEED_TEXT: O, SIGNAL_DISCOVERY_TEXT: D } = useMessages();
   const locale = useLocale();
   const r = s.record, active = isPendingSignal(r);
   const score = r.score === null ? null : s.recomputed;
+  const publishedDay = signalText(r.payload, "published_at")?.slice(0, 10) ?? r.detectedAt.toISOString().slice(0, 10);
   const brief = signalText(r.payload, "summary", "abstract", "description", "brief");
   const company = (r.accountId ? names[r.accountId] : null) ?? signalText(r.payload, "company_name", "companyName");
   const sourceUrl = signalSourceUrl(r);
-  const sourceName = r.source === "manual" ? W.manual : r.source === "campaign" ? props.campaignNames[r.sourceRef ?? ""] ?? SIGNAL_PANEL_TEXT.sourceLabel.campaign
+  const blocked = officialPromotionBlock(r);
+  const kind = typeof r.payload.notice_kind === "string" && r.payload.notice_kind in O.kinds ? r.payload.notice_kind as NoticeKind : null;
+  const sourceName = r.source === "ccgp" ? O.ccgp : r.source === "ggzy" ? O.ggzy : r.source === "manual" ? W.manual : r.source === "campaign" ? props.campaignNames[r.sourceRef ?? ""] ?? SIGNAL_PANEL_TEXT.sourceLabel.campaign
     : sourceUrl ? new URL(sourceUrl).host : SIGNAL_PANEL_TEXT.sourceLabel[r.source] ?? W.evidence;
   const amount = r.payload.amount ?? r.payload.budget;
   const deadline = signalText(r.payload, "deadline", "bid_deadline");
+  const deadlineText = deadline && ["ccgp", "ggzy"].includes(r.source) && Number.isFinite(Date.parse(deadline))
+    ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(deadline)) : deadline;
   const lead = props.leadBySignal[r.id], focus = props.focusBySignal[r.id];
   const needsScore = r.status !== "scored" || r.score === null;
   return <article id={`signal-${r.id}`} data-signal={r.id} className={styles.card}>
     <div className={styles.identity}>
       <div className="min-w-0"><div className={styles.titleRow}><Icon name="newspaper" size="lg" className={styles.emblem}/><div className={styles.title}>
-        <h3>{r.subject}</h3><Tag>{SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
       </div></div><div className={`${styles.meta} ${styles.indented}`}>
         {company ? r.accountId && names[r.accountId] ? <Link className={styles.inlineLink} href={`/account/${encodeURIComponent(r.accountId)}`}>{company}</Link> : <span>{company}</span> : r.accountId ? <span>{W.accountUnavailable}</span> : null}
-        {focus?.kind !== "none" && focus?.name ? <ReconHint data={{ description: focus.kind === "named" ? R.focusNamedBasis : R.focusMarketBasis, rows: [{ label: R.focusScope, value: focus.name }], note: R.sourceHistory }}><Tag tone="info">{focus.kind === "named" ? R.focusNamed : R.focusMarket}</Tag></ReconHint> : null}
+        {focus ? <ReconHint data={{ description: focus.kind === "account" ? focus.confirmed ? D.confirmed : D.exactBuyer : D.basis[focus.kind], rows: [
+          ...focus.marketNames.map(name => ({ label: D.groups.market, value: name })),
+          ...(focus.terms.length ? [{ label: D.matchBasis, value: focus.terms.join(" / ") }] : []),
+        ] }}><Tag tone="info">{focus.kind === "market" ? D.newCustomer : D.groups[focus.kind]}</Tag></ReconHint> : null}
         {!r.accountId && active ? <span className="text-warning-text">{W.unmatched}</span> : null}
       </div></div>
       <ReconHint data={{ description: R.scoreHint, rows: [{ label: R.currentScore, value: String(score ?? "-") }, { label: R.savedScore, value: String(r.score ?? "-") }, { label: R.evidenceAge, value: String(Math.floor(s.ageDays)) }], note: score === null ? R.unscored : T.scoreExplain(s.baseWeight, s.decay, s.bonus) }}><span className={styles.score}>{R.referenceOnly}<strong>{score ?? "-"}</strong></span></ReconHint>
     </div>
     <div className={styles.signalBody}>
       {brief ? <p className={styles.brief}>{brief}</p> : null}
-      <div className={styles.signalMeta}><span>{r.detectedAt.toISOString().slice(0, 10)}<span aria-hidden="true">{" \u00b7 "}</span>{sourceName}</span>{deadline ? <span>{T.fieldDeadline(deadline)}</span> : null}{typeof amount === "number" && Number.isFinite(amount) ? <span>{T.fieldAmount(formatNumber(amount, locale))} {signalText(r.payload, "currency") ?? ""}</span> : null}</div>
+      {blocked ? <p className="text-body-small text-warning-text">{blocked === "official_notice_expired" ? O.expired : O.nonActionable}</p> : null}
+      <div className={styles.signalMeta}><span>{publishedDay}<span aria-hidden="true">{" \u00b7 "}</span>{sourceName}</span>{deadlineText ? <span title={deadline ?? undefined}>{T.fieldDeadline(deadlineText)}</span> : null}{typeof amount === "number" && Number.isFinite(amount) ? <span>{T.fieldAmount(formatNumber(amount, locale))} {signalText(r.payload, "currency") ?? ""}</span> : null}</div>
       {suggestion && active ? <div className={styles.signalMeta}><span>{T.scoutMatch(suggestion.accountName)}</span><Button size="md" variant="secondary" disabled={pending || !props.canTriage} onClick={() => onDialog("match")}>{T.scoutMatchAccept}</Button></div> : null}
     </div>
-    <div className={styles.footer}><Button size="md" variant="ghost" aria-expanded={open} onClick={onToggle}>{R.evidenceTitle}<Icon name={open ? "chevron-up" : "chevron-down"} size="xs"/></Button><div className={styles.actions}><ReconDiscuss prompt={`${R.discussSignal} ${r.subject}\n${company ?? ""}\n${brief ?? ""}\n${sourceUrl ?? sourceName}`}/>
+    <div className={styles.footer}><Button size="md" variant="ghost" aria-expanded={open} onClick={onToggle}>{R.evidenceTitle}{(props.copiesBySignal[r.id]?.length ?? 0) > 1 ? ` +${props.copiesBySignal[r.id].length - 1}` : ""}<Icon name={open ? "chevron-up" : "chevron-down"} size="xs"/></Button><div className={styles.actions}><ReconDiscuss prompt={`${R.discussSignal} ${r.subject}\n${company ?? ""}\n${brief ?? ""}\n${sourceUrl ?? sourceName}`}/>
       {active ? <>
         <Button size="md" variant="ghost" disabled={pending || !props.canTriage} onClick={() => onDialog("dismiss")}>{T.dismiss}</Button>
-        <Button size="md" variant="secondary" disabled={pending || !props.canPromote} title={!props.canPromote ? W.promoteNoPermission : needsScore ? W.manualPromotionHint : undefined} onClick={() => onDialog("promote")}>{R.decide}</Button>
+        <Button size="md" variant="secondary" disabled={pending || !props.canPromote || !!blocked} title={blocked ? blocked === "official_notice_expired" ? O.expired : O.nonActionable : !props.canPromote ? W.promoteNoPermission : needsScore ? W.manualPromotionHint : undefined} onClick={() => onDialog("promote")}>{R.decide}</Button>
         <ActionMenu label={T.rowMenu} align="end" items={[
           { id: "match", label: W.match, icon: "users", disabled: pending || !props.canTriage || !props.accounts.length, onSelect: () => onDialog("match") },
           { id: "duplicate", label: T.markDuplicate, icon: "copy", hint: R.duplicateHint, disabled: pending || !props.canTriage, onSelect: () => onAct("duplicate") },
@@ -213,8 +251,14 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
       </> : lead ? <Button asChild size="md" variant="secondary"><Link href={`/lead?search=${encodeURIComponent(lead.no)}`}>{W.openLead}</Link></Button> : <span className={styles.muted}>{W.completed}</span>}
     </div></div>
     {open ? <div className={styles.evidence}>
-      <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{r.detectedAt.toISOString().slice(0, 10)}</ReconField>
+      <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{publishedDay}</ReconField>
         <ReconField label={R.sourceRecord}>{sourceUrl ? <a className={styles.inlineLink} href={sourceUrl} target="_blank" rel="noopener noreferrer">{W.source}<Icon name="external-link" size="xs" className="ml-xs inline"/></a> : R.noSourceLink}</ReconField>
+        {signalText(r.payload, "publisher") && signalText(r.payload, "publisher") !== r.source ? <ReconField label={O.publisher}>{signalText(r.payload, "publisher")}</ReconField> : null}
+        {signalText(r.payload, "project_number") ? <ReconField label={O.project}>{signalText(r.payload, "project_number")}</ReconField> : null}
+        {(props.copiesBySignal[r.id]?.length ?? 0) > 1 ? <ReconField label={D.sourceEvidence}><div className="flex flex-wrap gap-sm">{props.copiesBySignal[r.id].map(copy => {
+          const url = signalSourceUrl(copy), label = copy.source === "ccgp" ? O.ccgp : copy.source === "ggzy" ? O.ggzy : copy.source;
+          return url ? <a key={copy.id} className={styles.inlineLink} href={url} target="_blank" rel="noopener noreferrer">{label}<Icon name="external-link" size="xs"/></a> : <span key={copy.id}>{label}</span>;
+        })}</div></ReconField> : null}
         <ReconField label={R.focusScope}>{focus?.name ?? (props.focusAvailable ? R.focusNoRelation : R.focusUnavailable)}</ReconField>
         {r.targeting && r.targeting !== "none" ? <ReconField label={R.focusOriginal}>{r.targeting === "named_account" ? T.groupNamed : T.groupDomain}</ReconField> : null}
       </dl>
@@ -281,4 +325,28 @@ function SignalDialog({ dialog, accounts, pending, error, onClose, onSubmit }: {
     </> : null}
     </form>
   </Drawer>;
+}
+
+function SignalResultGroup({ group, render, onEdit, focusId }: {
+  group: { key: string; title: string; why: string; items: readonly QueueSignal[] };
+  render: (s: QueueSignal) => ReactNode; onEdit?: () => void; focusId?: string;
+}) {
+  const { SIGNAL_DISCOVERY_TEXT: D } = useMessages();
+  const pagination = useListPagination(group.items, 20);
+  const focusIndex = group.items.findIndex(s => s.record.id === focusId);
+  useEffect(() => {
+    if (focusIndex >= 0) pagination.onPageChange(Math.floor(focusIndex / pagination.pageSize) + 1);
+  }, [focusIndex, pagination.pageSize]);
+  useEffect(() => {
+    if (focusIndex < 0 || !pagination.pageRows.some(s => s.record.id === focusId)) return;
+    const timer = window.setTimeout(() => document.querySelector(`[data-signal="${CSS.escape(focusId!)}"]`)?.scrollIntoView({ block: "nearest" }), 100);
+    return () => window.clearTimeout(timer);
+  }, [focusId, focusIndex, pagination.page]);
+  return <section className={discoveryStyles.group} aria-label={group.title}>
+    <header className={discoveryStyles.groupHeader}><Icon name={group.key === "account" ? "users" : group.key === "market" ? "target" : "globe"} size="sm"/><h2>{group.title}</h2><span>{group.items.length}</span>
+      <ReconHint data={{ description: group.why, rows: [] }}><Icon name="info" size="xs"/></ReconHint>{onEdit ? <Button size="md" variant="ghost" onClick={onEdit}>{D.edit}</Button> : null}
+    </header>
+    {group.items.length ? pagination.pageRows.map(render) : <p className={discoveryStyles.empty}>{D.empty}</p>}
+    {group.items.length > pagination.pageSize ? <PaginationFooter pagination={pagination} total={group.items.length} filteredTotal={group.items.length}/> : null}
+  </section>;
 }

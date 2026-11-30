@@ -231,3 +231,11 @@ DDL、Prisma、列锁及服务角色授权同步，升级／新库／重复应�
 
 `yucer_pipeline.lead`新增可空subject（160字）、summary（500字）、contact_id（person引用，删除置空）、next_follow_up_on（DATE）。无历史回填。
 联系人选择触发器校验同工作区、当前有效任职与所属客户；仅新选联系人或换客户时检查，后续普通流转不受离职影响。跟进中线索按工作区／跟进日期建部分索引。新增字段授予服务角色UPDATE；来源信号、活动归因等冻结列保持不可写。
+
+## SF-01 官方来源运行状态（0146）
+
+新增`yucer_pipeline.official_feed_state`，按工作区、固定来源和查询SHA256唯一。只保存分页／页内偏移／待处理公共公告、完成水位、最近尝试／成功、计数、退避与租约；不持有客户归属或可改事实。运行态白名单更新，workspace／source／query_key／id／created_at锚点不可改。业务证据仍归signal，提交证据与提交进度共享事务。原库无需事实回填，旧应用忽略此表。
+
+## SF-01 获取范围预置（0147）
+
+`yucer_pipeline.signal_discovery_profile`以workspace_id为不可变主键，保存三维筛选JSON与CAS修订号。配置经共用应用服务验证，只有工作区范围且具备signal.triage者可修改；客户与细分市场仍通过所属域服务读取。profile／revision／updated_at可更新，created_at及workspace_id不可改。旧应用忽略新表，存量信号与原始证据无需回填。

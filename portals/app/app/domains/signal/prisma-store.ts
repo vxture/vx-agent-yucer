@@ -1,3 +1,4 @@
+import { discoveryEventKey } from "./lib/discovery";
 import type { FunnelExitDraft } from "../shared/funnel-exit";
 import { withDomainTransaction, getPrismaClient } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
@@ -178,6 +179,15 @@ export class PrismaSignalStore implements SignalStore {
     const p = await getPrismaClient();
     return p.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey("lead_no")}::int, hashtext(${workspaceId})::int)`;
+      // The existing workspace allocation lock also serializes cross-source
+      // copies. Re-read after taking it; a pre-lock snapshot is insufficient.
+      const target = await tx.signal.findFirst({ where: { workspaceId, id: signalId } });
+      if (!target) return null;
+      const eventKey = discoveryEventKey(toSignal(target as Record<string, unknown>));
+      if (!eventKey.startsWith("record:")) {
+        const peers = await tx.signal.findMany({ where: { workspaceId, source: { in: ["ccgp", "ggzy"] }, status: "promoted", id: { not: signalId } } });
+        if (peers.some(peer => discoveryEventKey(toSignal(peer as Record<string, unknown>)) === eventKey)) return null;
+      }
       if (expected.score === null && expected.status !== "new") return null;
       const moved = await tx.signal.updateMany({
         where: { id: signalId, workspaceId, status: expected.status ?? "scored", score: expected.score, accountId: expected.accountId },

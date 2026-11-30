@@ -618,3 +618,125 @@ fresh readback shows1attributed lead and1opportunity from the same retained
 sample. Preferences restored, device override cleared, acceptance at/domain/recon.
 No new product issue found requiring another patch release. Docs-only closeout
 uses PR flow and relevant docs checks; no repeated local full suite or new tag.
+
+Signal source feasibility (2026-11-29 America/Los_Angeles): owner requested
+analysis/verification before implementing free official channels, paid API TBD.
+Worktree /private/tmp/yucer-signal-source-analysis on docs/signal-source-feasibility
+starts at current origin/main0e807a9d. Original dirty checkout untouched.
+Workplan161 records live low-volume probes: CCGP bxsearch software+Shaanxi date
+range returned22 results (first page20), static page2 and detail readable; budget,
+buyer,projectNo,deadline/timezone extracted locally. GGZY real page search POST
+returnedcode200/20Shaanxi records; detail body distinct from outer shell. Internal
+web endpoints are not a supported open API. CEB robots disallowsall; no content
+probe after reading it. GGZY data-service doc is for local platforms on gov
+extranet, not a free commercial SaaS feed. SX exchange TLS chain fails under
+Python/curl/Node without bypass; Xi'an host timesout/502, not declared offline.
+CCGP-linked Shaanxi finance procurement site homepage200, detail adapter unproven.
+Jianyu public terms6/9 restrict commercial use/copy; licensed API candidate, no
+confirmed recurring free quota. Radar/Baobiao/APISpace tender offer unverified.
+Current Arda adapter maps6 types, lacks tender/compliance; rejects entire batches
+with unmapped/cursor/full page, and uses one derived watermark. Need per-source
+cursors/status/dedup, notice-vs-project grouping and immutable corrections. Existing
+manual/score/promote flow is complete; actual official collectors are absent.
+Arda#212 remainsopen/0comments from real read; no invented contract or messages.
+SF-01..03 are proposals only, no implementation/release authorization. No production
+writes, model calls, subscriptions, schedules, config, DB or app code changes.
+Probe/evidence files retained at/private/tmp/yucer-signal-source-feasibility;
+only docs checks, no full test/CI/PR/release initiated for this analysis.
+
+SF-01 official-source checkpoint (2026-11-29 America/Los_Angeles): owner authorized
+implementation and corrected the batches: first CCGP + national GGZY only; second
+Shaanxi local sources + Jianyu. No release direction for this bundle. Worktree
+/private/tmp/yucer-signal-source-analysis, feat/signal-official-sf01, based on
+origin/main0e807a9d; original dirty checkout and4060 preview are preserved.
+ADR045 explicitly adds controlled deterministic public ingress to ADR011; it does
+not invent an Arda contract or change Atlas/Runos agent-tool boundaries. Fixed
+hosts/robots/5sec shared Redis pacing, bounded chunks, per-workspace/source/query
+PG state, tokenized leases, atomic signal+cursor saves, overlap/dedup/backoff and
+status drawer are implemented. Only public configured keywords leave the product.
+No agent database tool or automatic lead/account creation. Official result/change/
+termination/unknown and known-expired notices cannot become new leads.
+New0146 is local only, Prisma/writable mirror included. Final fresh and0145-upgrade
+PG18.6 suites each548/548;1increment applied,repeat0,schema/ACL match,legacy value
+retained. Regular full suite3741pass/551skip/0fail(4292total); then final parsing
+variants received15targeted passes,not additive. Final typecheck and isolated
+86page build pass; runtime/deploy snapshot hashes match. Existing dependency
+symlinks produce tracing/optional pg-native warnings,no independently packaged
+image/remote CI verified. Initial two guard failures,ProcessEnv build failure and
+local browser/menu/script mistakes are retained in workplan162.
+Real application-service acquisition in a task-only PG DB retained79notices:
+CCGP46/3pages andGGZY33/2pages. CCGP initial network timeout waited its actual15min
+backoff then completed;GGZY completed independently. At least20source notices each
+reviewed from saved raw text,final extract_version2 re-extracted offline; frozen
+initial version1 evidence was not rewritten.40sample manifest and old/new fields
+remain in/private/tmp/yucer-sf01-*. Same project/package may have multiple notices;
+this is not79unique projects. Corrections do not infer a current deadline.
+Native4062 sync also acquired3real records/source,showed queued progress/counts,
+readable sources/stages/amounts and preserved existing results. Desktop and actual
+dark/large/compact390px source drawer fit without UUID/overflow; preferences
+restored.4062 remains the independent review preview; page rendering never fetches
+externally, and scheduler is off locally. Three-day equivalent-network observation,
+real distributed Redis proof, workspace subscription UI and cross-source project
+merging are still pending. Production remainsv0.1.152/9ce93e86,DDL0145. No push,
+PR,merge,tag,production writes/config or deployment for SF01. Wait for owner review.
+SF01 native follow-up: in4062 only, one valid tender was human-confirmed into
+LEAD-00001; native fresh lead-page readback retained buyer/title/summary and source.
+Three result notices are UI-disabled with reasons, server rule separately tested.
+Return/reload retained6signals(5pending/1processed),no new scrape. This is local
+memory only; no production data or model call. Do not recreate this sample.
+SF01 cleanup: four task PG databases removed after evidence capture and idle-session
+check; source bodies/79record JSON and logs retained. Real six-signal390px page
+also has no overflow/UUID/error. Final page guard86/77,0errors. All filter restored,
+light/default/default preferences,device override cleared.4060and4062 stay running.
+SF01 preview adjustment: owner requested removing the inline configured-source
+notice. SignalQueue now always renders the fetch button, disabled when unconfigured
+or unauthorized; its business tooltip carries source status/counts and denial,
+with a focusable wrapper for disabled controls. Detailed source drawer unchanged.
+Typecheck and diff pass; configured native4062 UI/tooltip verified,no separate
+unconfigured browser environment this round. No full tests/build/fetch/release.
+
+Signal discovery presets checkpoint (2026-11-29 America/Los_Angeles): owner requested
+three preset dimensions and deduplication, not release. Workplan163 extends local
+feat/signal-official-sf01 in/private/tmp/yucer-signal-source-analysis: configured
+customer top ranks/global focus or health threshold/all; explicit public segment
+terms for buyers outside a complete visible inventory; small weak discovery.
+One event appears once, original copies remain, conservative cross-source event
+key and native workspace promotion lock prevent duplicate leads. No full-project
+stage/package grouping or claim of per-customer external query coverage. Partial
+customer scope cannot assert new buyers. Public market terms augment collection;
+customer names/health remain local. Two chunks/job rotate by persisted attempt.
+0147 profile/CAS/column grants is local only;0146 also remains unshipped.
+Regular4315 total:3761pass/554skip/0fail; initial2guard failures fixed and retained.
+Fresh PG552pass; upgraded551pass then4overlapping final concurrency checks pass.
+Final typecheck and isolated86page build pass. Targeted rules/guards overlap,
+not additive. Existing symlink/tracing/pg-native limitations remain; no remote CI
+or independent image verified. Native4062 created one normal-worded key customer
+and one segment, saved/reloaded scope, human-confirmed exact customer match and
+showed1customer/1market/3pending exploration plus prior processed history. Raw6
+remain accessible. Local duplicate fixture7rows->6events with+1source evidence
+was removed. No new external scrape, model call or production write. 390px drawer
+initially clipped(-122),fixed and rechecked0..390;desktop/mobile noUUID/overflow.
+Local dev compilation stalled; saved/restored6signals and originalLEAD-00001,
+restarted only4062. Preview remains there; original4060/user tabs untouched.
+Keep/private/tmp/yucer-discovery-review-memory.json and logs/screenshots. Production
+unchangedv0.1.152/9ce93e86,DDL0145. No push/PR/merge/tag/deploy. Wait for visual review.
+Discovery cleanup: both task-only PG databases dropped after evidence capture;
+final app/deploy source matches the isolated build manifest;140table schema mirror,
+86page/77slot surface and docs/diff guards pass.4060and4062 remain listening.
+
+SF01 release direction (2026-11-29): owner reviewed the bundle and explicitly
+said proceed with release; no repeat release confirmation is needed for this
+bundle. Owner also chose workspace-managed public market keywords, no shared
+industry defaults. PR843 initially708779c6. Real production0145->0147 rehearsal
+applied2,repeat0,legacy preserved,schema/ACL match;fresh/upgrade each552pass.
+Task release DBs removed after sessions ended. InitialPR six required checks
+pass,CodeQL analyze job pass but separate2newhigh parsing alerts97/98 block
+merge until fixed. htmlparser2 pinned12.0.0 replaces regex HTML stripping;
+17targeted parser/source checks pass after correcting one new malformed-tag
+test expectation. No DDL change. InitialPR actualSonargateOK84.8% but84open
+maintenanceetc issues,not zero. Finalhead/main results still required. Planned
+v0.1.153,production unchangedv0.1.152/9ce93e86,DDL0145. Production external feed
+activation remains a separate config task: preserve unreadable existing
+ENV_PATCH_BASE64; do not overwrite with only new keys, change defaults to bypass
+configuration, or claim active while off. Owner-only gate for every production
+run. 4060/4062 and original dirty checkout remain preserved.

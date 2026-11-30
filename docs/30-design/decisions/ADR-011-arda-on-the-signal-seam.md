@@ -159,3 +159,7 @@ Runos 网关」，而 yucer 是 L3。若成立，本 ADR 的传输前提整个�
 `arda` 这个名字在本仓源码里已经指向一个**兄弟产品**（`auth/lib/claims.ts:3`、
 `entitlement/resolver.ts:5`、`check-docs-numbering.mjs:14` 明确拒绝「arda 连字符变体」、
 `CLAUDE.md:210`）。这是平台侧的命名决定，**在回答之前本仓不改任何名字**（第 4 问）。
+
+## SF-01官方来源的加性例外（2026-11-29）
+
+owner另行批准两个国家级公开采购来源。见[ADR-045](ADR-045-controlled-official-signal-acquisition.md)：产品固定用途入站作业，不伪装为Arda或通用智能体工具；新增0146持久运行状态。原Arda合同等待、不得外发、不可改证据及人工确认边界保持。本文早期“零DDL／只有一个来源”结论只描述原Arda适配，不覆盖新增官方源。

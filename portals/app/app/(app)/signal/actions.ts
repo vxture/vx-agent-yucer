@@ -1,5 +1,12 @@
 "use server";
 
+import { after } from "next/server";
+import { getDiscoveryStore } from "../../domains/signal/discovery-store";
+import { saveDiscoveryProfile } from "../../domains/signal/discovery-service";
+import { getStrategyStore } from "../../domains/shared/registry";
+import { getOfficialFeedConfig, discoveryFeedConfig } from "../../platform/official-feed/config";
+import { prepareOfficialFeed } from "../../platform/official-feed/service";
+import { runOfficialFeedJob } from "../../platform/official-feed/job";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession, tenantIdOf } from "../lib/session";
 import { can } from "../../authz/decide";
@@ -19,6 +26,8 @@ export interface SignalActionResult {
   leadNo?: string;
   recorded?: number;
   duplicates?: number;
+  queued?: boolean;
+  deferred?: boolean;
 }
 
 type Session = NonNullable<Awaited<ReturnType<typeof resolveAppSession>>>;
@@ -99,6 +108,15 @@ export async function fetchSignalUpdates(): Promise<SignalActionResult> {
   return mutate(async session => {
     const gate = can(session.authz, session.entitlement, "signal.feed.ingest", "data");
     if (!gate.allowed) return { ok: false, error: "permission_denied" };
+    const config = process.env.SIGNAL_OFFICIAL_FEED === "on"
+      ? discoveryFeedConfig(getOfficialFeedConfig(), (await getDiscoveryStore().read(session.workspaceId))?.profile ?? null)
+      : getOfficialFeedConfig();
+    if (config.enabled) {
+      const prepared = await prepareOfficialFeed(ctxOf(session), config);
+      if (!prepared.ok) return prepared;
+      if (prepared.queued) after(async () => { await runOfficialFeedJob([session.workspaceId]); });
+      return { ok: true, queued: prepared.queued, deferred: !prepared.queued };
+    }
     if (!getArdaConfig().enabled) return { ok: false, error: "signal_feed_disabled" };
     const tenantId = tenantIdOf(session);
     if (!tenantId) return { ok: false, error: "not_authenticated" };
@@ -108,4 +126,9 @@ export async function fetchSignalUpdates(): Promise<SignalActionResult> {
     if (result.skipped) return { ok: false, error: "feature_not_in_tier" };
     return { ok: true, recorded: result.recorded, duplicates: result.duplicates };
   });
+}
+
+/** Shared workspace preset; validated through account/market services, never arbitrary source URLs. */
+export async function saveSignalDiscovery(raw: unknown, revision: number): Promise<SignalActionResult> {
+  return mutate(session => saveDiscoveryProfile({ ...ctxOf(session), accounts: session.stores.account(), strategy: getStrategyStore(), scope: session.scope }, raw, revision));
 }

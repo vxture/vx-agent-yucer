@@ -41,3 +41,5 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 设计文档回答「怎么做」，产品边界与业务口径的权威在 `docs/20-specs/`：
 `20-capability-domains.md`（域边界）、`30-business-rules.md`（业务规则）。
 两者冲突时以 `20-specs/` 为准。
+
+- [ADR-045 受控官方采购来源](decisions/ADR-045-controlled-official-signal-acquisition.md)：两个国家级来源、业务入站边界、限频与持久进度；不冒充Arda契约。
