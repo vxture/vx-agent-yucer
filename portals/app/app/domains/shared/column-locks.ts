@@ -20,6 +20,7 @@ import { fail, ok, violation, type RuleResult } from "./result";
 
 /** schema.table -> columns the service role may UPDATE. */
 export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
+  "yucer_pipeline.official_feed_state": ["state", "checkpoint_at", "cursor", "attempted_at", "succeeded_at", "next_attempt_at", "recorded", "duplicates", "failures", "error", "lease_token", "lease_until", "updated_at"],
   "yucer_agent.agent_execution_grant": ["revoked_at"],
   "yucer_agent.agent_execution_step": ["last_error","attempted_at"],
   // --- contract schemas (inherited from the template) ---

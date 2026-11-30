@@ -1,5 +1,9 @@
 "use server";
 
+import { after } from "next/server";
+import { getOfficialFeedConfig } from "../../platform/official-feed/config";
+import { prepareOfficialFeed } from "../../platform/official-feed/service";
+import { runOfficialFeedJob } from "../../platform/official-feed/job";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession, tenantIdOf } from "../lib/session";
 import { can } from "../../authz/decide";
@@ -19,6 +23,8 @@ export interface SignalActionResult {
   leadNo?: string;
   recorded?: number;
   duplicates?: number;
+  queued?: boolean;
+  deferred?: boolean;
 }
 
 type Session = NonNullable<Awaited<ReturnType<typeof resolveAppSession>>>;
@@ -99,6 +105,12 @@ export async function fetchSignalUpdates(): Promise<SignalActionResult> {
   return mutate(async session => {
     const gate = can(session.authz, session.entitlement, "signal.feed.ingest", "data");
     if (!gate.allowed) return { ok: false, error: "permission_denied" };
+    if (getOfficialFeedConfig().enabled) {
+      const prepared = await prepareOfficialFeed(ctxOf(session));
+      if (!prepared.ok) return prepared;
+      if (prepared.queued) after(async () => { await runOfficialFeedJob([session.workspaceId]); });
+      return { ok: true, queued: prepared.queued, deferred: !prepared.queued };
+    }
     if (!getArdaConfig().enabled) return { ok: false, error: "signal_feed_disabled" };
     const tenantId = tenantIdOf(session);
     if (!tenantId) return { ok: false, error: "not_authenticated" };

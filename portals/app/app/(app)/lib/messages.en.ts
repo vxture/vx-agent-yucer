@@ -99,6 +99,22 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  OFFICIAL_FEED_TEXT: {
+    deferred: "Existing results retained. A cooldown or backoff is active; see sources for the next check.",
+    publisher: "Original publisher",
+    nextAttempt: "Next check",
+    hint: "Scheduled or manual checks; opening the page does not collect again.",
+    title: "National official sources", ccgp: "China Government Procurement", ggzy: "National Public Resource Trading",
+    scope: "Nationwide procurement notices by configured keywords", keyword: "Keyword", original: "Original notice", budget: "Project budget", project: "Project number",
+    states: { disabled: "Disabled", unknown: "Awaiting first collection", unavailable: "Status unavailable", queued: "Awaiting continuation", running: "Collecting", updated: "Updated", empty: "No new notices", failed: "Update failed", blocked: "Collection paused" },
+    kinds: { tender: "Procurement", intention: "Intention", correction: "Amendment", award: "Award", termination: "Termination", other: "Other notice" },
+    errors: { internal_error: "Collection processing failed; retry pending", robots_denied: "Automated access disallowed", policy_unavailable: "Access policy unavailable", captcha: "CAPTCHA required; paused", rate_limited: "Rate limited; retry deferred", forbidden: "Access denied; paused", network: "Connection failed; retry pending", http_error: "Unexpected source response", structure_changed: "Source structure changed", page_limit: "Page budget reached; position retained", lease_lost: "Another worker resumed the task" },
+    counts: (n: number, d: number) => `${n} new / ${d} duplicate`, progress: (p: number, n: number | null) => n === null ? `Page ${p}` : `Page ${p} / ${n}`,
+    lastSuccess: "Last complete collection", never: "Not yet completed", queued: "Update scheduled. Existing results remain available.",
+    note: "Sources resume independently. Manual checks have a 30-minute cooldown; automatic updates run 8 hours after completion. Opening the page does not collect.",
+    disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
+    nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
+  },
   LEAD_WORKSPACE_TEXT: {
     demandMissing: "Demand missing",
     customerMissing: "Customer not linked",

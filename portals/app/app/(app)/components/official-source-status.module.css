@@ -1,0 +1,8 @@
+.section { display: grid; gap: var(--space-md); font-size: var(--body-small-font-size); }
+.section header, .row { display: flex; align-items: center; gap: var(--space-sm); justify-content: space-between; flex-wrap: wrap; }
+.section header { justify-content: flex-start; }
+.section h3 { font-size: var(--body-font-size); font-weight: var(--label-font-weight); }
+.section p, .section h3 { margin: 0; }
+.source { display: grid; gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--info) 6%, var(--card)); }
+.muted { color: var(--muted-foreground); }
+.warning { color: var(--warning-text); }

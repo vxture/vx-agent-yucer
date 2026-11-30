@@ -2794,3 +2794,29 @@ model PlanActionResult {
   @@map("plan_action_result")
   @@schema("yucer_gtm")
 }
+
+/// SF-01 operational cursor. Evidence is held in Signal, never rewritten here.
+model OfficialFeedState {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  source        String    @db.VarChar(16)
+  queryKey      String    @map("query_key") @db.VarChar(64)
+  state         String    @default("queued") @db.VarChar(16)
+  checkpointAt  DateTime? @map("checkpoint_at") @db.Timestamptz()
+  cursor        Json?
+  attemptedAt   DateTime? @map("attempted_at") @db.Timestamptz()
+  succeededAt   DateTime? @map("succeeded_at") @db.Timestamptz()
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz()
+  recorded      Int       @default(0)
+  duplicates    Int       @default(0)
+  failures      Int       @default(0)
+  error         String?   @db.VarChar(32)
+  leaseToken    String?   @map("lease_token") @db.Uuid
+  leaseUntil    DateTime? @map("lease_until") @db.Timestamptz()
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz()
+
+  @@unique([workspaceId, source, queryKey], map: "uidx_official_feed_query")
+  @@map("official_feed_state")
+  @@schema("yucer_pipeline")
+}

@@ -1,3 +1,4 @@
+import { runOfficialFeedJob } from "../platform/official-feed/job";
 import { runDailyJudgements } from "../domains/judgement/daily-job";
 import { nextJudgementAt } from "../domains/judgement/scheduled-feed";
 import { deployStage, isDeployedStage } from "../lib/deploy-stage";
@@ -140,6 +141,7 @@ export function defaultJobs(env: Record<string, string | undefined> = process.en
       everyMs: intervalFrom(env, "JOBS_INTERVAL_PROVISIONING_MS", 5 * 60_000),
       run: () => pollProvisioning(),
     },
+    { name: "official-signal-feed", everyMs: 60_000, run: () => runOfficialFeedJob() },
   ];
 }
 

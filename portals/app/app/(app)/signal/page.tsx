@@ -13,6 +13,8 @@ import { actOnSignal, confirmSignalPromotion, dismissSignal, fetchSignalUpdates,
 import { loadFailureText } from "../lib/load-failure";
 import { lockedPage } from "../components/locked-page";
 import { readArdaRun } from "../../platform/arda/run-status";
+import { readOfficialFeed } from "../../platform/official-feed/service";
+import { getOfficialFeedConfig } from "../../platform/official-feed/config";
 import { getArdaConfig } from "../../platform/arda/source";
 
 export const dynamic = "force-dynamic";
@@ -69,8 +71,9 @@ export default async function SignalPage({ searchParams }: {
       rescoreDenial={SIGNAL_ACTION_ERROR[can(session.authz, session.entitlement, "signal.rescore", "ui").reason ?? ""]}
       syncDenial={SIGNAL_ACTION_ERROR[can(session.authz, session.entitlement, "signal.feed.ingest", "ui").reason ?? ""]}
       canSync={can(session.authz, session.entitlement, "signal.feed.ingest", "ui").allowed}
-      feedConfigured={getArdaConfig().enabled}
-      sourceStatus={can(session.authz,session.entitlement,"signal.feed.ingest","ui").allowed ? await readArdaRun(session.workspaceId,getArdaConfig().enabled) : undefined}
+      feedConfigured={getArdaConfig().enabled || getOfficialFeedConfig().enabled}
+      officialSources={await readOfficialFeed(ctx)}
+      sourceStatus={getArdaConfig().enabled && can(session.authz,session.entitlement,"signal.feed.ingest","ui").allowed ? await readArdaRun(session.workspaceId,getArdaConfig().enabled) : undefined}
       onAct={actOnSignal} onPromote={confirmSignalPromotion} onDismiss={dismissSignal}
       onRegister={saveSignalRegistration} onMatch={matchSignal} onSync={fetchSignalUpdates} />
   </ViewLayout>;

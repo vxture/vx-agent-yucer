@@ -2,6 +2,9 @@
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
+import { OfficialSourceStatus, useOfficialFeedRefresh } from "./official-source-status";
+import { officialPromotionBlock } from "../../domains/signal/lib/official-notice";
+import type { SourceSummary, NoticeKind } from "../../platform/official-feed/types";
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button, Combobox, Drawer, EmptyState, Field, FieldLabel, Icon, Input, NativeSelect,
@@ -43,6 +46,7 @@ export interface SignalQueueProps {
   readonly canSync: boolean;
   readonly feedConfigured: boolean;
   readonly sourceStatus?: ArdaSourceStatus;
+  readonly officialSources?: readonly SourceSummary[];
   readonly focusId?: string;
   readonly onAct: (id: string, action: SignalAction) => Promise<SignalActionResult>;
   readonly onPromote: (id: string, companyName: string) => Promise<SignalActionResult>;
@@ -53,7 +57,7 @@ export interface SignalQueueProps {
 }
 
 export function SignalQueue(props: SignalQueueProps) {
-  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_TYPE_LABEL, SIGNAL_ACTION_ERROR: ERR, TABLE_TOOLBAR_TEXT } = useMessages();
+  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_TYPE_LABEL, SIGNAL_ACTION_ERROR: ERR, TABLE_TOOLBAR_TEXT, OFFICIAL_FEED_TEXT: O } = useMessages();
   const all = useMemo(() => props.groups.flatMap(g => g.items), [props.groups]);
   const names = useMemo(() => Object.fromEntries(props.accounts.map(a => [a.id, a.name])), [props.accounts]);
   const suggestions = useMemo(() => proposeAccountMatches(all.map(({ record }) => ({ ...record,
@@ -74,6 +78,7 @@ export function SignalQueue(props: SignalQueueProps) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SignalActionResult | null>(null);
+  useOfficialFeedRefresh(props.officialSources ?? [], sourceOpen || !!receipt?.queued);
   useEffect(() => {
     if (!props.focusId) return;
     const index = filtered.findIndex(s => s.record.id === props.focusId);
@@ -87,7 +92,7 @@ export function SignalQueue(props: SignalQueueProps) {
 
   function errorText(code?: string) {
     const special: Record<string, string> = { signal_input_invalid: W.inputInvalid, company_required: W.companyRequired,
-      signal_changed: W.signalChanged, signal_feed_disabled: W.syncDisabled, signal_sync_failed: W.syncFailed };
+      signal_changed: W.signalChanged, signal_feed_disabled: W.syncDisabled, signal_sync_failed: W.syncFailed, official_notice_not_actionable: O.nonActionable, official_notice_expired: O.expired };
     return special[code ?? ""] ?? ERR[code ?? "save_failed"] ?? W.saveFailed;
   }
   function run(work: () => Promise<SignalActionResult>, done?: () => void) {
@@ -125,13 +130,15 @@ export function SignalQueue(props: SignalQueueProps) {
       </NativeSelect></FilterSlot>
       <FilterSlot><NativeSelect value={focusScope} aria-label={R.focusScope} disabled={!props.focusAvailable} onChange={e => { setFocusScope(e.target.value); pagination.resetPage(); }}><option value="">{R.focusAll}</option><option value="named">{R.focusNamed}</option><option value="domain">{R.focusMarket}</option><option value="none">{R.focusGeneral}</option></NativeSelect></FilterSlot>
     </FilterBar>
-    <div className={`${styles.notice} ${styles.muted}`}><ReconHint data={{ description: R.sourceHint, rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff }, { label: R.manualCount, value: String(all.filter(s => s.record.source === "manual").length) }, { label: R.ingestCount, value: String(all.filter(s => s.record.source === "arda").length) }], note: !props.canSync ? props.syncDenial : undefined }}><Icon name="info" size="xs"/>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconHint>{!props.focusAvailable ? <span>{R.focusUnavailable}</span> : null}</div>
+    <div className={`${styles.notice} ${styles.muted}`}><ReconHint data={{ description: props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint, rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff }, { label: R.manualCount, value: String(all.filter(s => s.record.source === "manual").length) }, { label: R.ingestCount, value: String(all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }], note: !props.canSync ? props.syncDenial : undefined }}><Icon name="info" size="xs"/>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconHint>{!props.focusAvailable ? <span>{R.focusUnavailable}</span> : null}</div>
     {props.relatedReadFailed ? <p role="status" className="text-body-small text-muted-foreground">{W.dataUnavailable}</p> : null}
     {error && !dialog ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}
       <Button asChild size="xl" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
     {receipt?.recorded !== undefined ? <p role="status" className="text-body-small text-muted-foreground">{W.sync} +{receipt.recorded} / {T.markDuplicate} {receipt.duplicates ?? 0}</p> : null}
-    {receipt?.ok && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
+    {receipt?.deferred ? <p role="status" className="text-body-small text-muted-foreground">{O.deferred}</p> : null}
+    {receipt?.queued ? <p role="status" className="text-body-small text-info-text">{O.queued}</p> : null}
+    {receipt?.ok && !receipt.queued && !receipt.deferred && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
     {filtered.length === 0 ? <EmptyState title={all.length ? W.filteredEmpty : W.empty} description={all.length ? W.filteredEmptyHint : W.emptyHint} /> : null}
     <div className={styles.stack}>{props.groups.map(g => ({ ...g, items: g.items.filter(s => shown.has(s.record.id)) })).filter(g => g.items.length).map(g => (
       <div key={g.key} className={styles.stack}>
@@ -151,16 +158,18 @@ export function SignalQueue(props: SignalQueueProps) {
         : props.onDismiss(dialog.signal!.record.id, input.reason as ExitReason, input.note || null), () => setDialog(null))} /> : null}
     </Section>
     <Drawer className="max-w-[100vw]" open={sourceOpen} width="md" title={R.sourceScope} onClose={() => setSourceOpen(false)}>
-      <div className={styles.reading}><section className={styles.section}><h3>{R.sourcePanel}</h3><dl className={styles.fields}>
+      <div className={styles.reading}>
+        {props.officialSources?.length ? <OfficialSourceStatus sources={props.officialSources}/> : null}
+        <section className={styles.section}><h3>{R.sourcePanel}</h3><dl className={styles.fields}>
         <ReconField label={R.feedStatus}>{props.feedConfigured ? R.feedConfigured : R.feedOff}</ReconField>
         {props.sourceStatus ? <>
           <ReconField label={R.runStatus}><span className={props.sourceStatus.state === "failed" || props.sourceStatus.state === "incomplete" ? "text-warning-text" : undefined}>{({disabled:R.feedOff,unknown:R.runUnknown,unavailable:R.runUnavailable,updated:R.runUpdated,empty:R.runEmpty,failed:R.runFailed,incomplete:R.runIncomplete})[props.sourceStatus.state]}</span></ReconField>
           {"finishedAt" in props.sourceStatus ? <><ReconField label={R.lastRun}>{new Date(props.sourceStatus.finishedAt).toLocaleString()}</ReconField><ReconField label={R.runCounts}>{props.sourceStatus.recorded} / {props.sourceStatus.duplicates}</ReconField>{props.sourceStatus.unmapped ? <ReconField label={R.runUnmapped}>{props.sourceStatus.unmapped}</ReconField> : null}</> : null}
         </> : null}
         <ReconField label={R.manualCount}>{all.filter(s => s.record.source === "manual").length}</ReconField>
-        <ReconField label={R.ingestCount}>{all.filter(s => s.record.source === "arda").length}</ReconField>
-        <ReconField label={R.latestEvidence}>{all.filter(s => s.record.source === "arda").map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
-      </dl><p className={styles.muted}>{R.runNote}</p><p className={styles.muted}>{R.sourceHint}</p>
+        <ReconField label={R.ingestCount}>{all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length}</ReconField>
+        <ReconField label={R.latestEvidence}>{all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
+      </dl>{props.sourceStatus ? <p className={styles.muted}>{R.runNote}</p> : null}<p className={styles.muted}>{props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint}</p>
       {!props.canSync ? <p className={styles.muted}>{props.syncDenial}</p> : null}</section>
       <section className={styles.section}><h3>{R.focusScope}</h3><p>{R.focusBasis}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button asChild size="md" variant="secondary"><Link href="/named">{R.namedLink}</Link></Button><Button asChild size="md" variant="secondary"><Link href="/segment">{R.marketLink}</Link></Button></div></section></div>
     </Drawer>
@@ -172,23 +181,28 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
   open: boolean; pending: boolean; onToggle: () => void;
   onDialog: (kind: "match" | "promote" | "dismiss") => void; onAct: (action: SignalAction) => void;
 }) {
-  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_STATUS_LABEL, SIGNAL_TYPE_LABEL, SIGNAL_PANEL_TEXT } = useMessages();
+  const { RECON_TEXT: R, SIGNAL_TEXT: T, SIGNAL_WORKSPACE_TEXT: W, SIGNAL_STATUS_LABEL, SIGNAL_TYPE_LABEL, SIGNAL_PANEL_TEXT, OFFICIAL_FEED_TEXT: O } = useMessages();
   const locale = useLocale();
   const r = s.record, active = isPendingSignal(r);
   const score = r.score === null ? null : s.recomputed;
+  const publishedDay = signalText(r.payload, "published_at")?.slice(0, 10) ?? r.detectedAt.toISOString().slice(0, 10);
   const brief = signalText(r.payload, "summary", "abstract", "description", "brief");
   const company = (r.accountId ? names[r.accountId] : null) ?? signalText(r.payload, "company_name", "companyName");
   const sourceUrl = signalSourceUrl(r);
-  const sourceName = r.source === "manual" ? W.manual : r.source === "campaign" ? props.campaignNames[r.sourceRef ?? ""] ?? SIGNAL_PANEL_TEXT.sourceLabel.campaign
+  const blocked = officialPromotionBlock(r);
+  const kind = typeof r.payload.notice_kind === "string" && r.payload.notice_kind in O.kinds ? r.payload.notice_kind as NoticeKind : null;
+  const sourceName = r.source === "ccgp" ? O.ccgp : r.source === "ggzy" ? O.ggzy : r.source === "manual" ? W.manual : r.source === "campaign" ? props.campaignNames[r.sourceRef ?? ""] ?? SIGNAL_PANEL_TEXT.sourceLabel.campaign
     : sourceUrl ? new URL(sourceUrl).host : SIGNAL_PANEL_TEXT.sourceLabel[r.source] ?? W.evidence;
   const amount = r.payload.amount ?? r.payload.budget;
   const deadline = signalText(r.payload, "deadline", "bid_deadline");
+  const deadlineText = deadline && ["ccgp", "ggzy"].includes(r.source) && Number.isFinite(Date.parse(deadline))
+    ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(deadline)) : deadline;
   const lead = props.leadBySignal[r.id], focus = props.focusBySignal[r.id];
   const needsScore = r.status !== "scored" || r.score === null;
   return <article id={`signal-${r.id}`} data-signal={r.id} className={styles.card}>
     <div className={styles.identity}>
       <div className="min-w-0"><div className={styles.titleRow}><Icon name="newspaper" size="lg" className={styles.emblem}/><div className={styles.title}>
-        <h3>{r.subject}</h3><Tag>{SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
       </div></div><div className={`${styles.meta} ${styles.indented}`}>
         {company ? r.accountId && names[r.accountId] ? <Link className={styles.inlineLink} href={`/account/${encodeURIComponent(r.accountId)}`}>{company}</Link> : <span>{company}</span> : r.accountId ? <span>{W.accountUnavailable}</span> : null}
         {focus?.kind !== "none" && focus?.name ? <ReconHint data={{ description: focus.kind === "named" ? R.focusNamedBasis : R.focusMarketBasis, rows: [{ label: R.focusScope, value: focus.name }], note: R.sourceHistory }}><Tag tone="info">{focus.kind === "named" ? R.focusNamed : R.focusMarket}</Tag></ReconHint> : null}
@@ -198,13 +212,14 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
     </div>
     <div className={styles.signalBody}>
       {brief ? <p className={styles.brief}>{brief}</p> : null}
-      <div className={styles.signalMeta}><span>{r.detectedAt.toISOString().slice(0, 10)}<span aria-hidden="true">{" \u00b7 "}</span>{sourceName}</span>{deadline ? <span>{T.fieldDeadline(deadline)}</span> : null}{typeof amount === "number" && Number.isFinite(amount) ? <span>{T.fieldAmount(formatNumber(amount, locale))} {signalText(r.payload, "currency") ?? ""}</span> : null}</div>
+      {blocked ? <p className="text-body-small text-warning-text">{blocked === "official_notice_expired" ? O.expired : O.nonActionable}</p> : null}
+      <div className={styles.signalMeta}><span>{publishedDay}<span aria-hidden="true">{" \u00b7 "}</span>{sourceName}</span>{deadlineText ? <span title={deadline ?? undefined}>{T.fieldDeadline(deadlineText)}</span> : null}{typeof amount === "number" && Number.isFinite(amount) ? <span>{T.fieldAmount(formatNumber(amount, locale))} {signalText(r.payload, "currency") ?? ""}</span> : null}</div>
       {suggestion && active ? <div className={styles.signalMeta}><span>{T.scoutMatch(suggestion.accountName)}</span><Button size="md" variant="secondary" disabled={pending || !props.canTriage} onClick={() => onDialog("match")}>{T.scoutMatchAccept}</Button></div> : null}
     </div>
     <div className={styles.footer}><Button size="md" variant="ghost" aria-expanded={open} onClick={onToggle}>{R.evidenceTitle}<Icon name={open ? "chevron-up" : "chevron-down"} size="xs"/></Button><div className={styles.actions}><ReconDiscuss prompt={`${R.discussSignal} ${r.subject}\n${company ?? ""}\n${brief ?? ""}\n${sourceUrl ?? sourceName}`}/>
       {active ? <>
         <Button size="md" variant="ghost" disabled={pending || !props.canTriage} onClick={() => onDialog("dismiss")}>{T.dismiss}</Button>
-        <Button size="md" variant="secondary" disabled={pending || !props.canPromote} title={!props.canPromote ? W.promoteNoPermission : needsScore ? W.manualPromotionHint : undefined} onClick={() => onDialog("promote")}>{R.decide}</Button>
+        <Button size="md" variant="secondary" disabled={pending || !props.canPromote || !!blocked} title={blocked ? blocked === "official_notice_expired" ? O.expired : O.nonActionable : !props.canPromote ? W.promoteNoPermission : needsScore ? W.manualPromotionHint : undefined} onClick={() => onDialog("promote")}>{R.decide}</Button>
         <ActionMenu label={T.rowMenu} align="end" items={[
           { id: "match", label: W.match, icon: "users", disabled: pending || !props.canTriage || !props.accounts.length, onSelect: () => onDialog("match") },
           { id: "duplicate", label: T.markDuplicate, icon: "copy", hint: R.duplicateHint, disabled: pending || !props.canTriage, onSelect: () => onAct("duplicate") },
@@ -213,8 +228,10 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
       </> : lead ? <Button asChild size="md" variant="secondary"><Link href={`/lead?search=${encodeURIComponent(lead.no)}`}>{W.openLead}</Link></Button> : <span className={styles.muted}>{W.completed}</span>}
     </div></div>
     {open ? <div className={styles.evidence}>
-      <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{r.detectedAt.toISOString().slice(0, 10)}</ReconField>
+      <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{publishedDay}</ReconField>
         <ReconField label={R.sourceRecord}>{sourceUrl ? <a className={styles.inlineLink} href={sourceUrl} target="_blank" rel="noopener noreferrer">{W.source}<Icon name="external-link" size="xs" className="ml-xs inline"/></a> : R.noSourceLink}</ReconField>
+        {signalText(r.payload, "publisher") && signalText(r.payload, "publisher") !== r.source ? <ReconField label={O.publisher}>{signalText(r.payload, "publisher")}</ReconField> : null}
+        {signalText(r.payload, "project_number") ? <ReconField label={O.project}>{signalText(r.payload, "project_number")}</ReconField> : null}
         <ReconField label={R.focusScope}>{focus?.name ?? (props.focusAvailable ? R.focusNoRelation : R.focusUnavailable)}</ReconField>
         {r.targeting && r.targeting !== "none" ? <ReconField label={R.focusOriginal}>{r.targeting === "named_account" ? T.groupNamed : T.groupDomain}</ReconField> : null}
       </dl>
