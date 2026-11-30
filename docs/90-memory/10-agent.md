@@ -723,3 +723,20 @@ unchangedv0.1.152/9ce93e86,DDL0145. No push/PR/merge/tag/deploy. Wait for visual
 Discovery cleanup: both task-only PG databases dropped after evidence capture;
 final app/deploy source matches the isolated build manifest;140table schema mirror,
 86page/77slot surface and docs/diff guards pass.4060and4062 remain listening.
+
+SF01 release direction (2026-11-29): owner reviewed the bundle and explicitly
+said proceed with release; no repeat release confirmation is needed for this
+bundle. Owner also chose workspace-managed public market keywords, no shared
+industry defaults. PR843 initially708779c6. Real production0145->0147 rehearsal
+applied2,repeat0,legacy preserved,schema/ACL match;fresh/upgrade each552pass.
+Task release DBs removed after sessions ended. InitialPR six required checks
+pass,CodeQL analyze job pass but separate2newhigh parsing alerts97/98 block
+merge until fixed. htmlparser2 pinned12.0.0 replaces regex HTML stripping;
+17targeted parser/source checks pass after correcting one new malformed-tag
+test expectation. No DDL change. InitialPR actualSonargateOK84.8% but84open
+maintenanceetc issues,not zero. Finalhead/main results still required. Planned
+v0.1.153,production unchangedv0.1.152/9ce93e86,DDL0145. Production external feed
+activation remains a separate config task: preserve unreadable existing
+ENV_PATCH_BASE64; do not overwrite with only new keys, change defaults to bypass
+configuration, or claim active while off. Owner-only gate for every production
+run. 4060/4062 and original dirty checkout remain preserved.
