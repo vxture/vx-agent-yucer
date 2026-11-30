@@ -1249,6 +1249,22 @@
       }
     },
     {
+      "route": "/position-preview",
+      "file": "(demo)/position-preview/page.tsx",
+      "kind": "development",
+      "entry": {
+        "file": "(app)/admin/diagnostics/page.tsx",
+        "needle": "href=\"/position-preview\""
+      },
+      "reason": "PO-00 isolated customer/visit design fixtures; development only, no business or model services.",
+      "sample": "/position-preview",
+      "workspaceLayout": {
+        "title": "\u9635\u5730\u7ecf\u8425\u62dc\u8bbf\u9884\u89c8",
+        "mode": "standalone",
+        "group": "\u8bca\u65ad\u4e0e\u9884\u89c8"
+      }
+    },
+    {
       "route": "/status",
       "file": "(demo)/status/page.tsx",
       "kind": "diagnostic",

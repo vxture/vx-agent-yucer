@@ -864,3 +864,26 @@ systemDNS changes or TLS bypass. Actual runcompleted/success updated
 2026-11-30T10:50:39Z; downloaded logs contain verifyOK health200 at
 /private/tmp/yucer-v155-deploy.log. Product release/acceptance are complete;
 docs-only PR closeout remains, no additional application tag.
+
+
+## Position visit PO-00 review checkpoint (2026-11-30)
+
+Owner approved PO-00 only, then clarified reuse the existing production /copilot.
+Branch codex/position-visit-design, base a7b8948c; design commit7549bbee.
+PO-00 delivers development-only /position-preview on localhost4060, shared
+CollaborationFrame/actual composer, single/multiple/no-opportunity scenarios,
+local fixture state and boundary examples. No model, upload or business writes.
+Existing /copilot?task uses sustained tasks; account/opportunity queries still
+route legacy, so later integration needs an explicit bridge. /quote has lines
+and discount approvals, no independent quote entity/version. Do not claim otherwise.
+Isolated PG18.6 + all148increments + actual service-role Prisma/services reproduced
+#802: closed annual hides active quarter, reopen targets wrong period, closed edit
+silently reopens, multiple active/future-period lexical selection, memory-store
+parity gap. Documented in workplan165; repair belongs PO-01 and is not implemented.
+Three fixture paths and failure/retry/source/privacy/input persistence were checked
+in browser; 320/390 iframe dark/large text and keyboard verified. Top-level
+viewport override did not take, so do not claim native-phone acceptance.
+Original local full /copilot and /domain/position dock open/close/width verified,
+34 focused regressions passed. Production unchanged; no release authorization
+for this bundle. PO-00 is ready for owner visual review; PO-01 onward not started.
+See specs38/design300/workplans164-165 for current scope and limitations.

@@ -31,7 +31,7 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 | `design_yucer_280_recon-funnel.md` | RC-D漏斗批次与独立存量、关联去向／金额去重、问题与原因钻取、侦察域总览；本地预览 |
 
 | `design_yucer_290_recon-collaboration.md` | RC-E页面理解、原生表单／集中补填、确认回执与真实来源状态；本地预览 |
-| `design_yucer_300_position-visit-workspace.md` | 阵地经营：客户／多商机拜访业务模型、协作工作板、准备与成效复盘、材料／成果确认、布局及权限验收；设计，未实施 |
+| `design_yucer_300_position-visit-workspace.md` | 阵地经营：客户／多商机拜访业务模型、协作工作板、准备与成效复盘、材料／成果确认、布局及权限验收；PO-00原型待审阅，业务未实施 |
 
 ## Subdirectories
 
