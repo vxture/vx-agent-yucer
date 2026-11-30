@@ -29,7 +29,7 @@
 .progressTrack > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
 .footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); border-top: var(--border-width-thin) dashed var(--border); }
 .footer > :first-child { margin-inline-start: calc(var(--spacing-icon-lg) + var(--space-sm)); }
-.footer > button:first-child { padding-inline: 0; }
+.footer > button:first-child { padding-inline: var(--space-sm); margin-inline-start: var(--spacing-icon-lg); }
 .actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--space-xs); }
 .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-sm); color: var(--muted-foreground); }
 .summary strong { color: var(--foreground); font-weight: var(--label-font-weight); font-variant-numeric: tabular-nums; }
@@ -70,6 +70,7 @@
   .body, .signalBody { margin-inline: var(--space-md); }
   .footer { padding-inline: var(--space-md); }
   .footer > :first-child { margin-inline-start: 0; }
+  .footer > button:first-child { margin-inline-start: calc(-1 * var(--space-sm)); }
   .evidence { margin-inline: var(--space-md); }
   .field { grid-template-columns: 5em minmax(0, 1fr); }
 }
