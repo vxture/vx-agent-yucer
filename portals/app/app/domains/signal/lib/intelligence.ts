@@ -13,15 +13,27 @@ export function signalText(payload: Record<string, unknown>, ...keys: string[]):
 }
 
 /** A link is evidence, never an executable URL or an opaque external id. */
-export function signalSourceUrl(signal: Pick<SignalRecord, "payload" | "sourceRef">): string | null {
-  for (const raw of [signalText(signal.payload, "source_url", "url"), signal.sourceRef]) {
-    if (!raw) continue;
+export function signalSourceUrls(signal: Pick<SignalRecord, "payload" | "sourceRef">): string[] {
+  const payload = signal.payload, candidates: unknown[] = [payload.source_url, payload.url, signal.sourceRef];
+  // Only explicit provenance fields. Never turn arbitrary payload text into links.
+  for (const key of ["source_urls", "sources"]) {
+    const values = payload[key];
+    if (Array.isArray(values)) candidates.push(...values.flatMap(value =>
+      typeof value === "string" ? [value] : value && typeof value === "object"
+        ? [(value as Record<string, unknown>).source_url, (value as Record<string, unknown>).url] : []));
+  }
+  const urls = new Set<string>();
+  for (const raw of candidates) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
     try {
-      const url = new URL(raw);
-      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+      const url = new URL(raw.trim());
+      if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) urls.add(url.href);
     } catch { /* An opaque source reference is not a link. */ }
   }
-  return null;
+  return [...urls];
+}
+export function signalSourceUrl(signal: Pick<SignalRecord, "payload" | "sourceRef">): string | null {
+  return signalSourceUrls(signal)[0] ?? null;
 }
 
 export interface SignalRegistration {

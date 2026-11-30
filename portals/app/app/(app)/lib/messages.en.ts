@@ -447,7 +447,20 @@ export const en: Dictionary = {
   "all": "All signals",
   "processed": "Processed",
   "register": "Record signal",
-  "sync": "Fetch new signals",
+  "sync": "Explore new signals",
+  originalLink: "Original links",
+  manualSourcePending: "Manually registered; source evidence needs to be added",
+  sourcePending: "Source link needs verification",
+  acquisition: {
+    updated: "Updated", never: "Not yet updated",
+    timeBasis: "Actual acquisition or completed check time, not notice publication time.",
+    states: {
+      idle: "Updated", requesting: "Scheduling exploration", queued: "Update scheduled",
+      running: "Exploring", partial: "Partially updating", retry: "Some sources awaiting retry",
+      blocked: "Some sources paused", unavailable: "Source status unavailable",
+      requestFailed: "Exploration not started", deferred: "Awaiting next exploration"
+    }
+  },
   "search": "Search subject, company or summary",
   "allTypes": "All types",
   "allAccounts": "All customer matches",

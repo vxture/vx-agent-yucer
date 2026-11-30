@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planSignalRegistration, signalSourceUrl, type SignalRegistration } from "./intelligence";
+import { planSignalRegistration, signalSourceUrl, signalSourceUrls, type SignalRegistration } from "./intelligence";
 import { unwrap } from "../../shared/result";
 const input: SignalRegistration = { requestId: "registration-0001", subject: "Platform subscription renewal", companyName: "Acme",
   summary: "A platform upgrade is budgeted for the next quarter.", signalType: "intent", detectedAt: "2026-11-20",
@@ -27,4 +27,15 @@ for (const patch of [{ subject: " " }, { subject: "x".repeat(256) }, { summary: 
 test("malformed or opaque source references are not executable links", () => {
   for (const sourceRef of ["not-a-url", "https://[broken", "javascript:alert(1)"]) assert.equal(signalSourceUrl({ sourceRef, payload: {} }), null);
   assert.equal(signalSourceUrl({ sourceRef: "opaque-source", payload: { source_url: "https://example.com/evidence" } }), "https://example.com/evidence");
+});
+test("an invalid first provenance field does not hide a valid original URL", () => {
+  assert.equal(signalSourceUrl({ sourceRef: "opaque", payload: { source_url: "javascript:alert(1)", url: "https://example.com/notice" } }), "https://example.com/notice");
+});
+test("all explicit original links survive while duplicates and unsafe links are excluded", () => {
+  assert.deepEqual(signalSourceUrls({ sourceRef: "https://example.com/notice", payload: {
+    url: "https://example.com/notice",
+    source_urls: ["https://official.example/notice", "javascript:alert(1)", "https://user:secret@example.com"],
+    sources: [{ url: "https://another.example/original" }, { source_url: "https://official.example/notice" }],
+    summary: "See https://unrelated.example and a guessed buyer website",
+  } }), ["https://example.com/notice", "https://official.example/notice", "https://another.example/original"]);
 });

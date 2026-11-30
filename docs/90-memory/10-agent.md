@@ -819,3 +819,19 @@ final yucer-v154-live-acceptance.json retained. No scope save, fetch, model or
 promotion writes. Originaltabs/4060/4062 preserved; temporaryviewport cleared.
 Docs/signal-v154-release is documentation-only; do not cut another app tag.
 Historical network/stability/multireplica/allrole limitations remain open.
+
+Signal acquisition/source preview release direction (2026-11-30): owner reviewed
+original URLs inside evidence, title acquisition status/time, renamed acquisition
+button, score/status grouping and evidence-button padding, then explicitly said
+release. Worktree /private/tmp/yucer-signal-source-analysis on
+fix/signal-acquisition-header, base6005943f, original dirty checkout untouched.
+This authorizes one unified v0.1.155 release; do not ask again for release intent.
+Every production gate still needs the owner's personal GitHub click. No DDL,
+config or dependency changes. Local33 targeted tests, typecheck and1440/390px
+preview passed; full required CI and image provenance still pending.44 external
+notices in the audited BFF snapshot all had URLs;5 manual records lack provenance
+and remain honestly labelled, no invented backfill. Local native preview has no
+stored numeric score sample, so numeric-score visual acceptance is still limited.
+Do not trigger model/collection writes for screenshots. Preserve4060/4062 and
+original user tabs. Workplan163 and/private/tmp/yucer-signal-*-preview.json hold
+evidence. Production remainsv0.1.154 until owner-approved deployment succeeds.

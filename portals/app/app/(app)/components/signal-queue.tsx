@@ -7,6 +7,8 @@ import type { DiscoveryProfile, DiscoveryRelation } from "../../domains/signal/l
 import type { SignalRecord } from "../../domains/signal/store";
 import discoveryStyles from "./signal-discovery.module.css";
 import { OfficialSourceStatus, useOfficialFeedRefresh } from "./official-source-status";
+import { SignalAcquisitionStatus } from "./signal-acquisition-status";
+import { acquisitionFingerprint, summarizeAcquisition, type AcquisitionRequest } from "../lib/signal-acquisition";
 import { officialPromotionBlock } from "../../domains/signal/lib/official-notice";
 import type { SourceSummary, NoticeKind } from "../../platform/official-feed/types";
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
@@ -22,7 +24,7 @@ import { PaginationFooter, SearchSlot, FilterSlot } from "./table-fittings";
 import { Tag } from "./tag";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { filterSignalInbox, type QueueSignal, type SignalScope } from "../lib/signal-inbox";
-import { isPendingSignal, SIGNAL_INPUT_LIMITS, signalSourceUrl, signalText, type SignalRegistration } from "../../domains/signal/lib/intelligence";
+import { isPendingSignal, SIGNAL_INPUT_LIMITS, signalSourceUrl, signalSourceUrls, signalText, type SignalRegistration } from "../../domains/signal/lib/intelligence";
 import { SIGNAL_TYPES } from "../../domains/signal/lib/scoring";
 import { SIGNAL_DISMISS_REASONS, type ExitReason } from "../../domains/shared/funnel-exit";
 import type { SignalActionResult } from "../signal/actions";
@@ -86,9 +88,12 @@ export function SignalQueue(props: SignalQueueProps) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   useXiaoyuPageState({status:scope,query,type,filter:match,level:focusScope},openId?[{kind:"signal",id:openId}]:[]);
   const [pending, start] = useTransition();
+  const [fetchPending, startFetch] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SignalActionResult | null>(null);
-  useOfficialFeedRefresh(props.officialSources ?? [], sourceOpen || !!receipt?.queued);
+  const [acquisitionRequest, setAcquisitionRequest] = useState<AcquisitionRequest | null>(null);
+  const acquisition = summarizeAcquisition(props.officialSources ?? [], props.rawItems.map(s => s.record), props.sourceStatus, acquisitionRequest);
+  useOfficialFeedRefresh(props.officialSources ?? [], true, acquisition.waiting);
   function errorText(code?: string) {
     const special: Record<string, string> = { signal_input_invalid: W.inputInvalid, company_required: W.companyRequired,
       signal_changed: W.signalChanged, signal_feed_disabled: W.syncDisabled, signal_sync_failed: W.syncFailed, official_notice_not_actionable: O.nonActionable, official_notice_expired: O.expired, official_event_already_promoted: D.alreadyPromoted };
@@ -105,11 +110,21 @@ export function SignalQueue(props: SignalQueueProps) {
       } catch { setError(W.saveFailed); }
     });
   }
-  const fetchUpdates = async () => {
-    const result = await props.onSync();
-    setReceipt(result);
-    if (!result.ok) setError(errorText(result.error));
-    return result;
+  const fetchUpdates = (): Promise<SignalActionResult> => {
+    const baseline = acquisitionFingerprint(props.officialSources ?? [], props.sourceStatus);
+    setError(null); setReceipt(null);
+    setAcquisitionRequest({ state: "requesting", baseline });
+    return new Promise(resolve => startFetch(async () => {
+      try {
+        const result = await props.onSync();
+        setAcquisitionRequest({ state: !result.ok ? "failed" : result.queued ? "queued" : result.deferred ? "deferred" : "completed",
+          baseline, error: result.ok ? undefined : errorText(result.error) });
+        resolve(result);
+      } catch {
+        setAcquisitionRequest({ state: "failed", baseline, error: W.saveFailed });
+        resolve({ ok: false, error: "save_failed" });
+      }
+    }));
   };
   const renderRow = (s: QueueSignal) => <SignalRow key={s.record.id} signal={s} props={props} names={names}
     suggestion={suggestions.find(m => m.signalId === s.record.id)} open={openId === s.record.id} pending={pending}
@@ -125,14 +140,15 @@ export function SignalQueue(props: SignalQueueProps) {
       description={<span className={styles.summary}><span>{R.summaryPending} <strong>{pendingCount}</strong> {R.unitSignals}</span><span aria-hidden="true">|</span><span>{R.summaryRecent} <strong>{all.filter(s => s.ageDays <= 7).length}</strong> {R.unitSignals}</span></span>}
       tags={<><ReconFilter active={scope === "all" && !match} onClick={reset}>{R.all} <strong>{all.length}</strong></ReconFilter><ReconFilter active={scope === "pending" && !match} tone="info" onClick={() => { setMatch(""); changeScope("pending"); }}>{R.pending} <strong>{pendingCount}</strong></ReconFilter><ReconFilter active={scope === "processed"} onClick={() => { setMatch(""); changeScope("processed"); }}>{R.processed} <strong>{all.length - pendingCount}</strong></ReconFilter><ReconFilter active={match === "unmatched"} tone="warning" onClick={() => { reset(); setScope("pending"); setMatch("unmatched"); }}>{R.summaryUnmatched} <strong>{all.filter(s => isPendingSignal(s.record) && !s.record.accountId).length}</strong></ReconFilter></>}
       pageActions={{ primary: props.canTriage ? <Button size="xl" disabled={pending} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs"/>{W.register}</Button> : undefined,
+        context: <SignalAcquisitionStatus sources={props.officialSources ?? []} signals={props.rawItems.map(s => s.record)} arda={props.sourceStatus} request={acquisitionRequest}/>,
         secondary: <ReconHint asChild data={{
           description: !props.feedConfigured ? W.syncDisabled : props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint,
           rows: [{ label: R.feedStatus, value: props.feedConfigured ? R.feedConfigured : R.feedOff, tone: props.feedConfigured ? undefined : "warn" },
             { label: R.manualCount, value: String(props.rawItems.filter(s => s.record.source === "manual").length) },
             { label: R.ingestCount, value: String(props.rawItems.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }],
           note: !props.canSync ? props.syncDenial : undefined,
-        }}><span className="inline-flex" tabIndex={pending || !props.feedConfigured || !props.canSync ? 0 : undefined}>
-          <Button size="xl" variant="outline" disabled={pending || !props.feedConfigured || !props.canSync} onClick={() => props.discovery.revision ? run(fetchUpdates) : setScopeOpen(true)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
+        }}><span className="inline-flex" tabIndex={pending || fetchPending || !props.feedConfigured || !props.canSync ? 0 : undefined}>
+          <Button size="xl" variant="outline" disabled={pending || fetchPending || !props.feedConfigured || !props.canSync} onClick={() => props.discovery.revision ? void fetchUpdates() : setScopeOpen(true)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
         </span></ReconHint>,
         more: <ActionMenu label={R.sourceScope} items={[{ id: "scope", icon: "target", label: D.title, onSelect: () => setScopeOpen(true) }, { id: "source", icon: "info", label: R.sourceScope, onSelect: () => setSourceOpen(true) }]}/> }} />
     <Section>
@@ -154,8 +170,6 @@ export function SignalQueue(props: SignalQueueProps) {
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}
       <Button asChild size="xl" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
     {receipt?.recorded !== undefined ? <p role="status" className="text-body-small text-muted-foreground">{W.sync} +{receipt.recorded} / {T.markDuplicate} {receipt.duplicates ?? 0}</p> : null}
-    {receipt?.deferred ? <p role="status" className="text-body-small text-muted-foreground">{O.deferred}</p> : null}
-    {receipt?.queued ? <p role="status" className="text-body-small text-info-text">{O.queued}</p> : null}
     {receipt?.ok && !receipt.queued && !receipt.deferred && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
     <div className={styles.stack}>{props.groups.filter(g => !focusScope || g.key === focusScope).map(g => (
       <SignalResultGroup key={JSON.stringify([g.key, scope, query, type, match, focusScope])} group={{ ...g, items: g.items.filter(s => shown.has(s.record.id)) }} focusId={props.focusId}
@@ -209,6 +223,9 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
   const brief = signalText(r.payload, "summary", "abstract", "description", "brief");
   const company = (r.accountId ? names[r.accountId] : null) ?? signalText(r.payload, "company_name", "companyName");
   const sourceUrl = signalSourceUrl(r);
+  const sourceLinks = [...new Map([r, ...(props.copiesBySignal[r.id] ?? [])].flatMap(copy =>
+    signalSourceUrls(copy).map(url => [url, { url, label: copy.source === "ccgp" ? O.ccgp
+      : copy.source === "ggzy" ? O.ggzy : new URL(url).hostname }] as const))).values()];
   const blocked = officialPromotionBlock(r);
   const kind = typeof r.payload.notice_kind === "string" && r.payload.notice_kind in O.kinds ? r.payload.notice_kind as NoticeKind : null;
   const sourceName = r.source === "ccgp" ? O.ccgp : r.source === "ggzy" ? O.ggzy : r.source === "manual" ? W.manual : r.source === "campaign" ? props.campaignNames[r.sourceRef ?? ""] ?? SIGNAL_PANEL_TEXT.sourceLabel.campaign
@@ -220,9 +237,14 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
   const lead = props.leadBySignal[r.id], focus = props.focusBySignal[r.id];
   const needsScore = r.status !== "scored" || r.score === null;
   return <article id={`signal-${r.id}`} data-signal={r.id} className={styles.card}>
-    <div className={styles.identity}>
+    <div className={[styles.identity, styles.signalIdentity].join(" ")}>
       <div className="min-w-0"><div className={styles.titleRow}><Icon name="newspaper" size="lg" className={styles.emblem}/><div className={styles.title}>
-        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag>
+        <ReconHint data={{ description: R.scoreHint, rows: [{ label: R.currentScore, value: String(score ?? "-") }, { label: R.savedScore, value: String(r.score ?? "-") }, { label: R.evidenceAge, value: String(Math.floor(s.ageDays)) }], note: score === null ? R.unscored : T.scoreExplain(s.baseWeight, s.decay, s.bonus) }}>
+          <span className={styles.signalRating}><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+            {score !== null ? <span className={styles.score}>{R.referenceOnly}<strong>{score}</strong></span> : null}
+          </span>
+        </ReconHint>
       </div></div><div className={`${styles.meta} ${styles.indented}`}>
         {company ? r.accountId && names[r.accountId] ? <Link className={styles.inlineLink} href={`/account/${encodeURIComponent(r.accountId)}`}>{company}</Link> : <span>{company}</span> : r.accountId ? <span>{W.accountUnavailable}</span> : null}
         {focus ? <ReconHint data={{ description: focus.kind === "account" ? focus.confirmed ? D.confirmed : D.exactBuyer : D.basis[focus.kind], rows: [
@@ -231,7 +253,6 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
         ] }}><Tag tone="info">{focus.kind === "market" ? D.newCustomer : D.groups[focus.kind]}</Tag></ReconHint> : null}
         {!r.accountId && active ? <span className="text-warning-text">{W.unmatched}</span> : null}
       </div></div>
-      <ReconHint data={{ description: R.scoreHint, rows: [{ label: R.currentScore, value: String(score ?? "-") }, { label: R.savedScore, value: String(r.score ?? "-") }, { label: R.evidenceAge, value: String(Math.floor(s.ageDays)) }], note: score === null ? R.unscored : T.scoreExplain(s.baseWeight, s.decay, s.bonus) }}><span className={styles.score}>{R.referenceOnly}<strong>{score ?? "-"}</strong></span></ReconHint>
     </div>
     <div className={styles.signalBody}>
       {brief ? <p className={styles.brief}>{brief}</p> : null}
@@ -252,13 +273,11 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
     </div></div>
     {open ? <div className={styles.evidence}>
       <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{publishedDay}</ReconField>
-        <ReconField label={R.sourceRecord}>{sourceUrl ? <a className={styles.inlineLink} href={sourceUrl} target="_blank" rel="noopener noreferrer">{W.source}<Icon name="external-link" size="xs" className="ml-xs inline"/></a> : R.noSourceLink}</ReconField>
+        <ReconField label={W.originalLink}>{sourceLinks.length ? <div className="flex flex-wrap gap-sm">{sourceLinks.map(link =>
+          <a key={link.url} className={styles.inlineLink} href={link.url} title={link.url} target="_blank" rel="noopener noreferrer">{sourceLinks.length === 1 ? O.original : link.label}<Icon name="external-link" size="xs" className="ml-xs inline"/></a>
+        )}</div> : <span className="text-warning-text">{r.source === "manual" ? W.manualSourcePending : W.sourcePending}</span>}</ReconField>
         {signalText(r.payload, "publisher") && signalText(r.payload, "publisher") !== r.source ? <ReconField label={O.publisher}>{signalText(r.payload, "publisher")}</ReconField> : null}
         {signalText(r.payload, "project_number") ? <ReconField label={O.project}>{signalText(r.payload, "project_number")}</ReconField> : null}
-        {(props.copiesBySignal[r.id]?.length ?? 0) > 1 ? <ReconField label={D.sourceEvidence}><div className="flex flex-wrap gap-sm">{props.copiesBySignal[r.id].map(copy => {
-          const url = signalSourceUrl(copy), label = copy.source === "ccgp" ? O.ccgp : copy.source === "ggzy" ? O.ggzy : copy.source;
-          return url ? <a key={copy.id} className={styles.inlineLink} href={url} target="_blank" rel="noopener noreferrer">{label}<Icon name="external-link" size="xs"/></a> : <span key={copy.id}>{label}</span>;
-        })}</div></ReconField> : null}
         <ReconField label={R.focusScope}>{focus?.name ?? (props.focusAvailable ? R.focusNoRelation : R.focusUnavailable)}</ReconField>
         {r.targeting && r.targeting !== "none" ? <ReconField label={R.focusOriginal}>{r.targeting === "named_account" ? T.groupNamed : T.groupDomain}</ReconField> : null}
       </dl>
