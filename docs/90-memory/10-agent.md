@@ -618,3 +618,28 @@ fresh readback shows1attributed lead and1opportunity from the same retained
 sample. Preferences restored, device override cleared, acceptance at/domain/recon.
 No new product issue found requiring another patch release. Docs-only closeout
 uses PR flow and relevant docs checks; no repeated local full suite or new tag.
+
+Signal source feasibility (2026-11-29 America/Los_Angeles): owner requested
+analysis/verification before implementing free official channels, paid API TBD.
+Worktree /private/tmp/yucer-signal-source-analysis on docs/signal-source-feasibility
+starts at current origin/main0e807a9d. Original dirty checkout untouched.
+Workplan161 records live low-volume probes: CCGP bxsearch software+Shaanxi date
+range returned22 results (first page20), static page2 and detail readable; budget,
+buyer,projectNo,deadline/timezone extracted locally. GGZY real page search POST
+returnedcode200/20Shaanxi records; detail body distinct from outer shell. Internal
+web endpoints are not a supported open API. CEB robots disallowsall; no content
+probe after reading it. GGZY data-service doc is for local platforms on gov
+extranet, not a free commercial SaaS feed. SX exchange TLS chain fails under
+Python/curl/Node without bypass; Xi'an host timesout/502, not declared offline.
+CCGP-linked Shaanxi finance procurement site homepage200, detail adapter unproven.
+Jianyu public terms6/9 restrict commercial use/copy; licensed API candidate, no
+confirmed recurring free quota. Radar/Baobiao/APISpace tender offer unverified.
+Current Arda adapter maps6 types, lacks tender/compliance; rejects entire batches
+with unmapped/cursor/full page, and uses one derived watermark. Need per-source
+cursors/status/dedup, notice-vs-project grouping and immutable corrections. Existing
+manual/score/promote flow is complete; actual official collectors are absent.
+Arda#212 remainsopen/0comments from real read; no invented contract or messages.
+SF-01..03 are proposals only, no implementation/release authorization. No production
+writes, model calls, subscriptions, schedules, config, DB or app code changes.
+Probe/evidence files retained at/private/tmp/yucer-signal-source-feasibility;
+only docs checks, no full test/CI/PR/release initiated for this analysis.
