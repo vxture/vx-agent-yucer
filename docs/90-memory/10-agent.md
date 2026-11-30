@@ -790,3 +790,12 @@ proof. Historicalfirstwindow continues normally;3daynetwork/multireplicaRedis,
 allroles/workspaces and fullwindow completion unproved. Marketkeywordmatching
 does not prove wholeICP. No newapplicationtag for doccloseout;futurefixes need
 reviewed release direction. Originaltabs/4060/4062 preserved.
+
+V153 continuing observation: GGZY completed first7daywindow17records at
+2026-11-30T06:46:39Z,next14:46:39Z. CCGP saved12 then networktimeout,nextretry
+06:59:22Z,retainedpage1/2cursor;do not claim allsourcescompleted or maskfailed
+sourcewith outerjoboktrue. SourceUI/BFF summaries are the authority,nodirectDB.
+Two realnavigations98requests/0writes,noUUID/overflow. Closedsource drawer may
+show older snapshot until refreshed;new BFF read confirms actualsource state.
+DocPR844 initially7facfb87 with sixchecks/CodeQL/SonarOK,now adds actualtimeout
+observation before merge;wait finalheadchecks. Never cut anotherapp tag.
