@@ -10,12 +10,15 @@ import { AssistantComposer, AssistantMessage, AssistantTranscript } from "../../
 import { CollaborationFrame } from "../../(app)/components/collaboration-frame";
 import workspaceStyles from "../../(app)/components/xiaoyu-workspace.module.css";
 import { VisitPreparation, P, seedPlan, goalSummary, planMatches, type VisitPlan, type VisitBaseline } from "./visit-preparation";
-import { VisitPersonName } from "./visit-attendees";
+import { VisitPersonName } from "../../(app)/components/visit-ui/attendees";
 import { VisitFeedbackStage, VisitReviewStage, VisitSettlementStage, VisitActionStage } from "./visit-workboard-stages";
 import { REVIEW_DEMONSTRATIONS, VISIT_BLOCKS, type VisitFocus } from "./visit-workboard-template";
 import { GOAL_GUIDES, MATERIALS } from "./visit-design-data";
 import { CASES, T } from "./preview-copy";
-import styles from "./position-preview.module.css";
+import localStyles from "./position-preview.module.css";
+import commonStyles from "../../(app)/components/visit-ui/preparation.module.css";
+import { mergeVisitStyles } from "../../(app)/components/visit-ui/styles";
+const styles=mergeVisitStyles(commonStyles,localStyles);
 
 type CaseId = typeof CASES[number]["id"];
 type Step = keyof typeof T.steps;

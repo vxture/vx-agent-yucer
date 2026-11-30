@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react";
 import { Button, Checkbox, Icon, Input, Popover, PopoverContent, PopoverTrigger, UserAvatar } from "@vxture/design-ui";
-import { Tag } from "../../(app)/components/tag";
-import styles from "./visit-attendees.module.css";
+import { Tag } from "../tag";
+import styles from "./attendees.module.css";
 
 export type VisitPerson = {
   id: string;
@@ -34,12 +34,13 @@ export function VisitPersonName({ name }: { readonly name: string }) {
   </span>;
 }
 
-export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: {
+export function VisitAttendees({ people, selected, disabled, onChange, onAdd, allowTemporary = true }: {
   readonly people: readonly VisitPerson[];
   readonly selected: readonly string[];
   readonly disabled: boolean;
   readonly onChange: (ids: string[]) => void;
   readonly onAdd: (person: VisitPerson) => void;
+  readonly allowTemporary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -58,6 +59,8 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
   const add = () => {
     const trimmedName = name.trim();
     if (disabled || !trimmedName) return;
+    const existing = people.find(p=>p.temporary && p.name === trimmedName);
+    if(existing) { onChange([...new Set([...selected,existing.id])]); setName("");setDetail("");return; }
     onAdd({ id: `temporary-${crypto.randomUUID()}`, name: trimmedName, detail: detail.trim(), temporary: true });
     setName(""); setDetail(""); setQuery("");
   };
@@ -87,13 +90,13 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
           {person.temporary ? <Tag>{T.temporary}</Tag> : null}
         </label>) : <p className={styles.note}>{T.noMatches}</p>}
       </div>
-      <div className={styles.addition}>
+      {allowTemporary ? <div className={styles.addition}>
         <h3 className={styles.addTitle}>{T.addTitle}</h3>
         <div className={styles.field}><label htmlFor={`${id}-name`}>{T.name}</label>
-          <Input id={`${id}-name`} value={name} disabled={disabled} onChange={event => setName(event.target.value)} />
+          <Input id={`${id}-name`} maxLength={100} value={name} disabled={disabled} onChange={event => setName(event.target.value)} />
         </div>
         <div className={styles.field}><label htmlFor={`${id}-detail`}>{T.detail}</label>
-          <Input id={`${id}-detail`} value={detail} disabled={disabled} onChange={event => setDetail(event.target.value)} />
+          <Input id={`${id}-detail`} maxLength={100} value={detail} disabled={disabled} onChange={event => setDetail(event.target.value)} />
         </div>
         <p className={styles.note}>{T.note}</p>
         <div className={styles.actions}>
@@ -102,7 +105,7 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
           </Button>
           <Button type="button" size="md" variant="ghost" onClick={() => setOpen(false)}>{T.done}</Button>
         </div>
-      </div>
+      </div> : null}
     </PopoverContent>
   </Popover>;
 }

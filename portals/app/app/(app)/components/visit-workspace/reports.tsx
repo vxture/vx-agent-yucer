@@ -5,8 +5,11 @@ import type { VisitAdvice,VisitAdviceCitation,VisitReviewFinding } from "../../.
 import type { VisitPlanContent } from "../../../domains/account/lib/visit";
 import { Tag } from "../tag";
 import { V } from "./copy";
-import styles from "./visit-workspace.module.css";
-import s from "./stages.module.css";
+import localStyles from "./visit-workspace.module.css";
+import commonStyles from "../visit-ui/preparation.module.css";
+import { mergeVisitStyles } from "../visit-ui/styles";
+import s from "../visit-ui/stages.module.css";
+const styles=mergeVisitStyles(commonStyles,localStyles);
 export interface AdviceView {id:string;content:VisitAdvice;current:boolean;createdAt:string;sourceFingerprint:string;runId:string;planRevisionId:string|null;feedbackRevisionId:string|null}
 export function VisitSection({title,icon,action,children}:{readonly title:string;readonly icon:Parameters<typeof Icon>[0]["name"];readonly action?:ReactNode;readonly children:ReactNode}) {return <section className={s.section}><header className={s.heading}><div className={s.headingTitle}><Icon name={icon} size="lg"/><h2>{title}</h2></div>{action}</header>{children}</section>;}
 export function VisitRow({label,icon,children}:{readonly label:string;readonly icon:Parameters<typeof Icon>[0]["name"];readonly children:ReactNode}) {return <div className={s.fieldRow}><span className={s.fieldLabel}><Icon name={icon} size="sm"/><span>{label}{":"}</span></span><div className={s.fieldValue}>{children}</div></div>;}

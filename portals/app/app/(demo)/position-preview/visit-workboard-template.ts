@@ -3,64 +3,19 @@
 // Do not infer focus or steps by matching local conversation keywords.
 export type VisitBlockId = "background" | "arrangement" | "goals" | "goal-preparation" | "materials" | "feedback" | "goal-comparison" | "settlement" | "actions";
 export type VisitBlock = { id: VisitBlockId; kind: VisitBlockId; templateVersion: 1; title: string; source: "visit-draft" | "confirmed-feedback" | "fixture" };
-export const VISIT_BLOCKS: Readonly<Record<VisitBlockId, VisitBlock>> = {
-  background: { id: "background", kind: "background", templateVersion: 1, title: "\u62dc\u8bbf\u80cc\u666f", source: "fixture" },
-  "arrangement": {
-    "id": "arrangement",
-    "kind": "arrangement",
-    "templateVersion": 1,
-    "title": "\u63d0\u524d\u8ba1\u5212\u6709\u51c6\u5907",
-    "source": "visit-draft"
-  },
-  "goals": {
-    "id": "goals",
-    "kind": "goals",
-    "templateVersion": 1,
-    "title": "\u5b9a\u597d\u76ee\u6807\u548c\u9884\u671f",
-    "source": "visit-draft"
-  },
-  "goal-preparation": {
-    "id": "goal-preparation",
-    "kind": "goal-preparation",
-    "templateVersion": 1,
-    "title": "\u56f4\u7ed5\u76ee\u6807\u505a\u51c6\u5907",
-    "source": "fixture"
-  },
-  "materials": {
-    "id": "materials",
-    "kind": "materials",
-    "templateVersion": 1,
-    "title": "\u968f\u624b\u8d44\u6599\u8981\u5230\u4f4d",
-    "source": "fixture"
-  },
-  "feedback": {
-    "id": "feedback",
-    "kind": "feedback",
-    "templateVersion": 1,
-    "title": "\u5b9e\u9645\u62dc\u8bbf\u53cd\u9988",
-    "source": "confirmed-feedback"
-  },
-  "goal-comparison": {
-    "id": "goal-comparison",
-    "kind": "goal-comparison",
-    "templateVersion": 1,
-    "title": "\u76ee\u6807\u4e0e\u5b9e\u9645\u6210\u679c\u5bf9\u7167",
-    "source": "confirmed-feedback"
-  },
-  "settlement": {
-    "id": "settlement",
-    "kind": "settlement",
-    "templateVersion": 1,
-    "title": "\u5f85\u590d\u6838\u4e0e\u4e1a\u52a1\u6c89\u6dc0",
-    "source": "fixture"
-  },
-  "actions": {
-    "id": "actions",
-    "kind": "actions",
-    "templateVersion": 1,
-    "title": "\u540e\u7eed\u884c\u52a8\u4e0e\u7ed3\u679c",
-    "source": "fixture"
-  }
+function block(id:VisitBlockId,title:string,source:VisitBlock["source"]):VisitBlock {
+ return {id,kind:id,templateVersion:1,title,source};
+}
+export const VISIT_BLOCKS:Readonly<Record<VisitBlockId,VisitBlock>>={
+ "background":block("background","\u62dc\u8bbf\u80cc\u666f","fixture"),
+ "arrangement":block("arrangement","\u63d0\u524d\u8ba1\u5212\u6709\u51c6\u5907","visit-draft"),
+ "goals":block("goals","\u5b9a\u597d\u76ee\u6807\u548c\u9884\u671f","visit-draft"),
+ "goal-preparation":block("goal-preparation","\u56f4\u7ed5\u76ee\u6807\u505a\u51c6\u5907","fixture"),
+ "materials":block("materials","\u968f\u624b\u8d44\u6599\u8981\u5230\u4f4d","fixture"),
+ "feedback":block("feedback","\u5b9e\u9645\u62dc\u8bbf\u53cd\u9988","confirmed-feedback"),
+ "goal-comparison":block("goal-comparison","\u76ee\u6807\u4e0e\u5b9e\u9645\u6210\u679c\u5bf9\u7167","confirmed-feedback"),
+ "settlement":block("settlement","\u5f85\u590d\u6838\u4e0e\u4e1a\u52a1\u6c89\u6dc0","fixture"),
+ "actions":block("actions","\u540e\u7eed\u884c\u52a8\u4e0e\u7ed3\u679c","fixture"),
 };
 export type VisitFocus = "all" | "goals" | "talk" | "materials";
 export function preparationBlocks(focus: VisitFocus): readonly VisitBlock[] {

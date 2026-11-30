@@ -1,7 +1,8 @@
 # 38 - 阵地经营与客户拜访闭环
 
 状态：2026-11-30（America/Los_Angeles），按用户已确认方向形成具体产品设计与任务规划。
-本文件定义目标行为，尚未实现；不代表新增表、模型能力或页面已上线。
+本文件定义完整目标行为。首轮真实服务与工作板已合并，生产升级待审批；完整规划
+仍有差额，实际范围与证据见[166](../70-workplan/166-position-visit-first-release.md)。
 设计见[设计300](../30-design/design_yucer_300_position-visit-workspace.md)，
 实施批次见[164](../70-workplan/164-position-visit-rollout.md)，归属见
 [ADR-046](../30-design/decisions/ADR-046-visits-belong-to-account-operations.md)。

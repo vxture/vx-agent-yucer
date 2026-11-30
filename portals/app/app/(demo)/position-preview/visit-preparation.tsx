@@ -1,12 +1,15 @@
 "use client";
-import { Button, DatePicker, Icon, Input, Label, NativeSelect, Textarea } from "@vxture/design-ui";
-import { CellSignalFullIcon, CellSignalMediumIcon, CellSignalLowIcon, CompassIcon } from "@phosphor-icons/react";
+import { Button, Icon, Input, Label, NativeSelect } from "@vxture/design-ui";
+import { VisitDateTime as DateTimeField, VisitGoalCard as GoalCard } from "../../(app)/components/visit-ui/fields";
 import { Tag } from "../../(app)/components/tag";
 import { CASES, T } from "./preview-copy";
 import { DEFAULT_EXPECTATION, EXPECTATIONS, GOAL_GUIDES, GOAL_PRESETS, MATERIALS, type VisitGoal, type GoalExpectation } from "./visit-design-data";
-import { VisitAttendees, type VisitPerson } from "./visit-attendees";
+import { VisitAttendees, type VisitPerson } from "../../(app)/components/visit-ui/attendees";
 import { preparationBlocks, VISIT_BLOCKS, type VisitFocus } from "./visit-workboard-template";
-import styles from "./position-preview.module.css";
+import localStyles from "./position-preview.module.css";
+import commonStyles from "../../(app)/components/visit-ui/preparation.module.css";
+import { mergeVisitStyles } from "../../(app)/components/visit-ui/styles";
+const styles=mergeVisitStyles(commonStyles,localStyles);
 
 type VisitCase = typeof CASES[number];
 export type VisitPlan = { goals: VisitGoal[]; people: VisitPerson[]; attendeeIds: string[]; mode: "solo" | "partner"; partners: string; partnerRole: string; when: string; duration: number };
@@ -34,36 +37,15 @@ export function goalMatches(c: VisitCase, g: VisitGoal) {
 }
 export function planMatches(c: VisitCase, plan: VisitPlan) { return plan.goals.length > 0 && plan.goals.every(g => goalMatches(c, g)); }
 export function VisitDateTime({value,disabled,onChange,label=P.when}:{readonly value:string;readonly disabled:boolean;readonly onChange:(value:string)=>void;readonly label?:string}) {
- const [day,clock] = value.split("T");
- const date = day ? new Date(`${day}T12:00:00`) : undefined;
- return <div className={styles.visitWhen} role="group" aria-label={label}>
-  <DatePicker className={styles.visitDate} value={date} disabled={disabled} placeholder={P.visitDate} onValueChange={next=>onChange(next?`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-${String(next.getDate()).padStart(2,"0")}T${clock||"14:00"}`:"")}/>
-  <Input className={styles.visitClock} type="time" aria-label={label} value={clock||""} disabled={disabled} onChange={e=>onChange(day&&e.target.value?`${day}T${e.target.value}`:"")}/>
- </div>;
+ return <DateTimeField value={value} disabled={disabled} onChange={onChange} label={label} datePlaceholder={P.visitDate}/>;
 }
-function ExpectationIcon({value}:{readonly value:GoalExpectation}) {
- const Graphic = {full:CellSignalFullIcon,mostly:CellSignalMediumIcon,partial:CellSignalLowIcon,explore:CompassIcon}[value];
- return <Graphic className={styles.selectIcon} aria-hidden="true"/>;
-}
-function VisitGoalCard({ goal, index, deals, disabled, onChange, onRemove }: {
- readonly goal: VisitGoal; readonly index: number; readonly deals: VisitCase["deals"]; readonly disabled: boolean;
- readonly onChange: (change: Partial<VisitGoal>) => void; readonly onRemove: () => void;
+function VisitGoalCard({goal,index,deals,disabled,onChange,onRemove}:{
+ readonly goal:VisitGoal;readonly index:number;readonly deals:VisitCase["deals"];readonly disabled:boolean;
+ readonly onChange:(change:Partial<VisitGoal>)=>void;readonly onRemove:()=>void;
 }) {
- const titleId = `visit-goal-${goal.id}`;
- const resultId = `${titleId}-result`;
- return <article className={styles.goalCard} data-visit-goal={goal.id} aria-label={`${P.task} ${index+1}`}>
-  <header className={styles.goalCardHeader}><h3>{P.task}<span>{String(index+1).padStart(2,"0")}</span></h3><Button size="icon-md" variant="ghost" disabled={disabled} aria-label={`${P.remove} ${index+1}`} onClick={onRemove}><Icon name="x" size="xs"/></Button></header>
-  <div className={styles.goalDescriptionRow}>
-   <Label htmlFor={titleId} className={styles.goalFieldLabel}><Icon name="list-checks" size="sm" aria-hidden="true"/><span>{P.goalDescription}{"\uff1a"}</span></Label>
-   <Textarea id={titleId} aria-label={`${P.goalDescription} ${index+1}`} className={styles.goalText} rows={1} placeholder={P.goalPlaceholder} value={goal.text} disabled={disabled} onChange={e=>onChange({text:e.target.value})}/>
-   <div className={`${styles.goalProject} ${styles.iconSelect}`}><Icon name="kanban" size="sm" className={styles.selectIcon} aria-hidden="true"/><NativeSelect className={`${styles.goalSelect} ${styles.selectWithIcon}`} aria-label={`${P.project} ${index+1}`} title={P.project} value={goal.opportunityId} disabled={disabled} onChange={e=>onChange({opportunityId:e.target.value})}><option value="">{P.noProject}</option>{deals.map(deal=><option key={deal.id} value={deal.id}>{deal.name}</option>)}</NativeSelect></div>
-   <div className={`${styles.goalExpectation} ${styles.iconSelect}`}><ExpectationIcon value={goal.expectation}/><NativeSelect className={`${styles.goalSelect} ${styles.selectWithIcon}`} aria-label={`${P.expectation} ${index+1}`} value={goal.expectation} disabled={disabled} title={`${P.expectation}: ${EXPECTATIONS.find(x=>x.value===goal.expectation)?.description}`} onChange={e=>onChange({expectation:e.target.value as GoalExpectation})}>{EXPECTATIONS.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</NativeSelect></div>
-  </div>
-  <div className={styles.goalResultRow}>
-   <Label htmlFor={resultId} className={styles.goalFieldLabel}><Icon name="arrow-bend-up-right" size="sm" className={styles.expectationArrow} aria-hidden="true"/><span>{P.expectedResult}{"\uff1a"}</span></Label>
-   <Textarea id={resultId} aria-label={`${P.expectedResult} ${index+1}`} className={styles.expectedText} rows={1} placeholder={P.expectedPlaceholder} value={goal.expectedResult} disabled={disabled} onChange={e=>onChange({expectedResult:e.target.value})}/>
-  </div>
- </article>;
+ return <GoalCard goal={goal} index={index} opportunities={deals} expectations={EXPECTATIONS} disabled={disabled} onRemove={onRemove}
+  onChange={change=>{const {opportunityId,...rest}=change;onChange({...rest,...(opportunityId!==undefined?{opportunityId:opportunityId??""}:{})});}}
+  labels={{goal:P.task,remove:P.remove,description:P.goalDescription,goalPlaceholder:P.goalPlaceholder,project:P.project,noProject:P.noProject,expectation:P.expectation,expected:P.expectedResult,resultPlaceholder:P.expectedPlaceholder,colon:"\uff1a"}}/>;
 }
 function VisitGoalPreparation({ c, goal, index }: { readonly c: VisitCase; readonly goal: VisitGoal; readonly index: number }) {
  const guide = goalMatches(c,goal) ? GOAL_GUIDES[goal.id] : null;

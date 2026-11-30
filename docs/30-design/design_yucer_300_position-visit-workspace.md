@@ -1,6 +1,7 @@
 # 阵地经营：客户、商机与拜访协作工作区
 
-状态：2026-11-30具体设计；PO-00已形成开发专属交互原型，待用户审阅。业务闭环尚未实施／发布。
+状态：2026-11-30具体设计；PO-00准备交互已审阅，首轮真实拜访服务与五环节工作板
+已合并，生产升级待审批。完整规划差额与验收证据见[166](../70-workplan/166-position-visit-first-release.md)。
 上游：[规格38](../20-specs/38-position-visit-workspace.md)；
 归属：[ADR-046](decisions/ADR-046-visits-belong-to-account-operations.md)；
 任务：[批次164](../70-workplan/164-position-visit-rollout.md)。

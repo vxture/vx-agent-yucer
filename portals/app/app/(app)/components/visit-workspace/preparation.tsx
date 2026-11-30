@@ -2,11 +2,14 @@
 import { Button,Icon,Input,Label,NativeSelect } from "@vxture/design-ui";
 import type { VisitPlanContent } from "../../../domains/account/lib/visit";
 import { Tag } from "../tag";
-import { VisitAttendees } from "./visit-attendees";
+import { VisitAttendees } from "../visit-ui/attendees";
 import { VisitDateTime,VisitGoalCard } from "./fields";
 import { shanghaiInstant,shanghaiLocal,type VisitOptions } from "./contract";
 import { V } from "./copy";
-import styles from "./visit-workspace.module.css";
+import localStyles from "./visit-workspace.module.css";
+import commonStyles from "../visit-ui/preparation.module.css";
+import { mergeVisitStyles } from "../visit-ui/styles";
+const styles=mergeVisitStyles(commonStyles,localStyles);
 export function VisitPlanEditor({options,plan,subject,confirmed,disabled,onSubject,onChange,onSave,onConfirm,onBackground}:{readonly options:VisitOptions;readonly plan:VisitPlanContent;readonly subject:string;readonly confirmed:boolean;readonly disabled:boolean;readonly onSubject?:(v:string)=>void;readonly onChange:(v:VisitPlanContent)=>void;readonly onSave:()=>void;readonly onConfirm:()=>void;readonly onBackground:()=>void}) {
  const people=[...options.contacts.map(c=>({id:c.id,name:c.name,detail:[c.department,c.title].filter(Boolean).join(" / ")})),...plan.attendees.filter(a=>a.externalName).map(a=>({id:`external:${a.externalName}`,name:a.externalName!,detail:a.roleAtTime??"",temporary:true}))];
  const selected=plan.attendees.map(a=>a.contactId??`external:${a.externalName}`);

@@ -53,7 +53,7 @@ export async function loadVisitAdviceSnapshot(ctx: VisitContext, visitId: string
   const planId = review ? feedback!.planRevisionId : bundle.visit.currentPlanId;
   const plan = planId ? bundle.plans.find(row => row.id === planId) : undefined;
   if (planId && !plan) return unavailable("plan");
-  const opportunityIds = [...new Set([...(plan?.content.opportunityIds ?? []), ...(feedback?.opportunityIds ?? [])])].sort();
+  const opportunityIds = [...new Set([...(plan?.content.opportunityIds ?? []), ...(feedback?.opportunityIds ?? [])])].sort((a, b) => Number(a > b) - Number(a < b));
   const account = await ctx.accountStore.getAccount(ctx.workspaceId, bundle.visit.accountId);
   if (!account || account.workspaceId !== ctx.workspaceId) return unavailable("account");
   const opportunities: VisitAdviceInput["opportunities"][number][] = [];

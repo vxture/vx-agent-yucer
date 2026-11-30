@@ -6,7 +6,7 @@ import type { VisitOptions } from "./contract";
 import { V } from "./copy";
 import { Tag } from "../tag";
 import type { VisitAdvice } from "../../../domains/copilot/lib/visit-advice";
-import styles from "./stages.module.css";
+import styles from "../visit-ui/stages.module.css";
 interface Publication {id:string;visitId:string;reportId:string;content:VisitAdvice;createdAt:string;current:boolean}
 export function VisitEntry({accountId,opportunityId}:{readonly accountId:string;readonly opportunityId?:string}) {
  const [options,setOptions]=useState<VisitOptions|null>(null),[publications,setPublications]=useState<Publication[]>([]),[error,setError]=useState(false);

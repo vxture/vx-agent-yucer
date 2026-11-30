@@ -6,7 +6,7 @@ import { Tag } from "../../(app)/components/tag";
 import { CASES, T } from "./preview-copy";
 import { goalSummary, VisitDateTime, VisitGoalComparison, type VisitBaseline } from "./visit-preparation";
 import { VISIT_BLOCKS } from "./visit-workboard-template";
-import styles from "./visit-workboard-stages.module.css";
+import styles from "../../(app)/components/visit-ui/stages.module.css";
 
 const COPY = {
   "colon": "\uff1a",
