@@ -2,6 +2,11 @@
 
 状态：V1 交互设计与第一阶段页面整合。2026-11-11。现有商机详情已接入工作视图；计划版本与目标对照仍为待实施设计。尚未发布。
 
+2026-11-30接续：[规格38](../20-specs/38-position-visit-workspace.md)、
+[设计300](design_yucer_300_position-visit-workspace.md)及[批次164](../70-workplan/164-position-visit-rollout.md)
+将后续轮次扩展为客户级拜访、零至多商机和协作空间主分析。新范围的导航、业务身份、
+版本与归属以该规格／设计为准；本文既有单商机入口、代码盘点和历史验收仍保留，不能视作新闭环已实施。
+
 产品依据：20-specs/20-capability-domains.md D4、D6、D8，ADR-003、ADR-018、ADR-024。
 
 ## 入口与名称建议

@@ -191,6 +191,9 @@ owner_sub, metric)` 是行标识，一旦建立不可改；能改的只有金额
 
 ## D4 客户管理
 
+阵地经营下一轮目标见[规格38](38-position-visit-workspace.md)：客户级拜访关联零至多个同客商机，
+准备与反馈分离、协作空间分析、业务成果按对象确认沉淀。当前为设计规划，已有跟进与承诺规则继续有效。
+
 **职责**：客户主数据、关系图谱与证据面。产出是 `account`、`contact`、
 `account_relation`，以及 `yucer_field` 的 `interaction`、`commitment`、
 `contact_recency_policy`。
