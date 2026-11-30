@@ -799,3 +799,23 @@ Two realnavigations98requests/0writes,noUUID/overflow. Closedsource drawer may
 show older snapshot until refreshed;new BFF read confirms actualsource state.
 DocPR844 initially7facfb87 with sixchecks/CodeQL/SonarOK,now adds actualtimeout
 observation before merge;wait finalheadchecks. Never cut anotherapp tag.
+
+V154 release closeout (2026-11-30 America/Los_Angeles): owner approved the
+Customer signals / Market signals / Expansion signals naming preview, then
+explicitly requested production release. PR845 merged as266dca7f; PR/main six
+required checks and CodeQL analysis passed, PR Sonar gateOK. Actual main Sonar
+retains existing E/C baseline tracked in684; merge-time newBUG/VULNERABILITY0.
+No DDL/config changes. Owner personally approved run46373505770, completed
+2026-11-30T09:22:24Z. GHCR independent bakedidentity v0.1.154/266dca7f/production,
+amd64, release/sha digest match; ACR actual pull log matches the full digest,
+health200 confirms productionidentity. Private imageproof/deploylog at
+/private/tmp/yucer-v154-image-proof.json and yucer-v154-deploy.log.
+Twelve signed-in read-only checks passed: three group names, scopefilter names,
+three filters/reset, no visibleUUID/overflow/oldgroupnames, scope drawer names,
+saved publicterm retained, 390drawer0..390x844, matched-market tooltip and zero
+mutating requests(52total). Initial DOM-object wait and explicit-type selector
+errors corrected in the acceptance script, no applicationfix; failed files and
+final yucer-v154-live-acceptance.json retained. No scope save, fetch, model or
+promotion writes. Originaltabs/4060/4062 preserved; temporaryviewport cleared.
+Docs/signal-v154-release is documentation-only; do not cut another app tag.
+Historical network/stability/multireplica/allrole limitations remain open.
