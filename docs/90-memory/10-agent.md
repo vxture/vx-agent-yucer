@@ -835,3 +835,32 @@ stored numeric score sample, so numeric-score visual acceptance is still limited
 Do not trigger model/collection writes for screenshots. Preserve4060/4062 and
 original user tabs. Workplan163 and/private/tmp/yucer-signal-*-preview.json hold
 evidence. Production remainsv0.1.154 until owner-approved deployment succeeds.
+
+V155 operational closeout: PR847 merged08543070 after six required checks,
+CodeQL and PR SonarOK(newcoverage97.0%,17maintenance issues remain). Remote
+regular3774pass/550skip/4324total,DB552pass. Main sixrequired/CodeQLpass,
+8oldQA-script alerts,0new; actual main Sonar revision08543070 retains oldE/C
+baseline684,postmergeBUG/VULNERABILITY0. Tagv0.1.155/run46402501223,
+ownerstonesmoker personally approvedproduction. GHCR config verified
+v0.1.155/08543070/production/amd64,release/sha tags match digest
+db0cd230047bf593b484a17a6c63f79441ea23551b6aeb004620fd29cd58ce79.
+Production health confirmsidentity,public GitHub runpage reportsSuccess.
+GitHubAPI temporarily failsTLS/EOF;do not misstate it as deploymentfailure.
+Read-only previously authorizedSSH containerinspect proves actualACR digest
+match,running/healthy;no envfile or DB read. Privateproofs at
+/private/tmp/yucer-v155-{release-state,image-proof,production-container-proof}.json.
+Live8checks pass51requests/0writes:headerstatus/time,buttonname,title-grouped
+scores(real4numeric examples),evidence URLs,padding10px,1440/390 noUUID/overflow.
+RealFujianserver3 evidence shows2official originals. Initial acceptance script
+didnotactivate tab and missedclick;preservedfirstfailure,correctedbrowserdriver,
+noapplicationpatch. Native sample data untouched,no model/collection action.
+Evidenceclosed,temporaryviewportcleared,pageattop,originaltabs/4060/4062preserved.
+docs/signal-v155-release contains documentationonly closeout;complete itsPR
+without anotherapplicationtag.5manualprovenance gaps and prior network/replica/
+allrolelimits remain. Futureproductfixes need reviewedrelease direction.
+
+V155 log follow-up: command-specific DNS resolution restored API reads without
+systemDNS changes or TLS bypass. Actual runcompleted/success updated
+2026-11-30T10:50:39Z; downloaded logs contain verifyOK health200 at
+/private/tmp/yucer-v155-deploy.log. Product release/acceptance are complete;
+docs-only PR closeout remains, no additional application tag.
