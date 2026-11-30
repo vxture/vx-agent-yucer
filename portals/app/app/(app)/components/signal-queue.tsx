@@ -226,7 +226,7 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
       </div></div><div className={`${styles.meta} ${styles.indented}`}>
         {company ? r.accountId && names[r.accountId] ? <Link className={styles.inlineLink} href={`/account/${encodeURIComponent(r.accountId)}`}>{company}</Link> : <span>{company}</span> : r.accountId ? <span>{W.accountUnavailable}</span> : null}
         {focus ? <ReconHint data={{ description: focus.kind === "account" ? focus.confirmed ? D.confirmed : D.exactBuyer : D.basis[focus.kind], rows: [
-          ...focus.marketNames.map(name => ({ label: D.groups.market, value: name })),
+          ...focus.marketNames.map(name => ({ label: D.matchedMarket, value: name })),
           ...(focus.terms.length ? [{ label: D.matchBasis, value: focus.terms.join(" / ") }] : []),
         ] }}><Tag tone="info">{focus.kind === "market" ? D.newCustomer : D.groups[focus.kind]}</Tag></ReconHint> : null}
         {!r.accountId && active ? <span className="text-warning-text">{W.unmatched}</span> : null}

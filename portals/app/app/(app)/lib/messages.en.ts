@@ -102,14 +102,14 @@ export const en: Dictionary = {
   SIGNAL_DISCOVERY_TEXT: {
   "title": "Acquisition scope",
   "groups": {
-    "account": "Existing customers",
-    "market": "Market segments",
-    "expansion": "Explore"
+    "account": "Customer signals",
+    "market": "Market signals",
+    "expansion": "Expansion signals"
   },
   "basis": {
-    "account": "Prioritize selected customers; confirm suggested identities before linking.",
-    "market": "Buyers outside the customer list matching explicit market terms; verify industry and size.",
-    "expansion": "Keep a few loosely related findings for review."
+    "account": "Matches selected existing customers; confirm suggested links.",
+    "market": "Buyers not matched to existing customers, with selected market keyword hits; suitability needs verification.",
+    "expansion": "A limited set of weak matches outside the first two groups; value needs verification."
   },
   "enable": "Enabled",
   "preset": "Customer preset",
@@ -142,6 +142,7 @@ export const en: Dictionary = {
   "empty": "No signals in this scope",
   "newCustomer": "Potential customer",
   "matchBasis": "Match evidence",
+  "matchedMarket": "Matched market",
   "exactBuyer": "Exact buyer name; confirm identity",
   "confirmed": "Customer link confirmed",
   "copies": "source records",
