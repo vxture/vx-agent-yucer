@@ -1,7 +1,8 @@
 "use client";
-import { Button, Icon, Input, Label, NativeSelect, RadioGroup, RadioGroupItem } from "@vxture/design-ui";
+import { Button, DatePicker, Icon, Input, Label, NativeSelect, Textarea } from "@vxture/design-ui";
+import { CellSignalFullIcon, CellSignalMediumIcon, CellSignalLowIcon, CompassIcon } from "@phosphor-icons/react";
 import { Tag } from "../../(app)/components/tag";
-import { CASES } from "./preview-copy";
+import { CASES, T } from "./preview-copy";
 import { DEFAULT_EXPECTATION, EXPECTATIONS, GOAL_GUIDES, GOAL_PRESETS, MATERIALS, type VisitGoal, type GoalExpectation } from "./visit-design-data";
 import { VisitAttendees, type VisitPerson } from "./visit-attendees";
 import { preparationBlocks, VISIT_BLOCKS, type VisitFocus } from "./visit-workboard-template";
@@ -11,6 +12,9 @@ type VisitCase = typeof CASES[number];
 export type VisitPlan = { goals: VisitGoal[]; people: VisitPerson[]; attendeeIds: string[]; mode: "solo" | "partner"; partners: string; partnerRole: string; when: string; duration: number };
 export type VisitBaseline = VisitPlan & { revision: number };
 export const P = {
+ arrangement: VISIT_BLOCKS.arrangement.title, arrangementLabel: "\u62dc\u8bbf\u5b89\u6392", topic: "\u62dc\u8bbf\u4e3b\u9898", goalSection: VISIT_BLOCKS.goals.title, goalFocus: "\u76ee\u6807\u91cd\u70b9",
+ goalDescription: "\u76ee\u6807\u63cf\u8ff0", expectedResult: "\u671f\u671b\u7ed3\u679c",
+ visitDate: "\u62dc\u8bbf\u65e5\u671f", visitClock: "\u62dc\u8bbf\u65f6\u95f4",
  goal: "\u76ee\u6807\u4e0e\u9884\u671f", attendees: "\u62dc\u8bbf\u5bf9\u8c61", mode: "\u62dc\u8bbf\u65b9\u5f0f", solo: "\u5355\u72ec\u62dc\u8bbf", partner: "\u4f19\u4f34\u534f\u540c", when: "\u62dc\u8bbf\u65f6\u95f4", duration: "\u9884\u8ba1\u65f6\u957f", minutes: "\u5206\u949f", timeZone: "\u5317\u4eac\u65f6\u95f4 \u00b7 Asia/Shanghai",
  partners: "\u540c\u884c\u4f19\u4f34", partnerRole: "\u534f\u540c\u5206\u5de5", partnerHint: "\u540c\u884c\u5b89\u6392\u4ec5\u4fdd\u7559\u5728\u672c\u6b21\u62dc\u8bbf\u4e2d\uff0c\u8d44\u6599\u5206\u4eab\u53ef\u53e6\u5916\u9009\u62e9\u3002", partnerPlaceholder: "\u540c\u4e8b\u6216\u5408\u4f5c\u4f19\u4f34\u59d3\u540d", rolePlaceholder: "\u4f8b\u5982\uff1a\u7531\u4f19\u4f34\u4ecb\u7ecd\u4e1a\u52a1\u80cc\u666f\uff0c\u6211\u8d1f\u8d23\u9700\u6c42\u6c9f\u901a",
  task: "\u5177\u4f53\u76ee\u6807", project: "\u5173\u8054\u9879\u76ee", expectation: "\u4e8b\u524d\u9884\u671f", noProject: "\u4e0d\u5173\u8054\u9879\u76ee", expected: "\u5e0c\u671b\u5e26\u56de", add: "\u6dfb\u52a0\u76ee\u6807", remove: "\u79fb\u9664\u76ee\u6807", goalPlaceholder: "\u8fd9\u6b21\u62dc\u8bbf\u5e0c\u671b\u63a8\u8fdb\u4ec0\u4e48\uff1f", expectedPlaceholder: "\u5e0c\u671b\u5e26\u56de\u4ec0\u4e48\uff0c\u54ea\u4e9b\u7ec6\u8282\u53ef\u4ee5\u4e0b\u6b21\u518d\u804a\uff1f",
@@ -29,6 +33,51 @@ export function goalMatches(c: VisitCase, g: VisitGoal) {
  return GOAL_PRESETS[c.id].some(p => p.id === g.id && p.text === g.text && p.opportunityId === g.opportunityId && p.expectedResult === g.expectedResult);
 }
 export function planMatches(c: VisitCase, plan: VisitPlan) { return plan.goals.length > 0 && plan.goals.every(g => goalMatches(c, g)); }
+export function VisitDateTime({value,disabled,onChange,label=P.when}:{readonly value:string;readonly disabled:boolean;readonly onChange:(value:string)=>void;readonly label?:string}) {
+ const [day,clock] = value.split("T");
+ const date = day ? new Date(`${day}T12:00:00`) : undefined;
+ return <div className={styles.visitWhen} role="group" aria-label={label}>
+  <DatePicker className={styles.visitDate} value={date} disabled={disabled} placeholder={P.visitDate} onValueChange={next=>onChange(next?`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-${String(next.getDate()).padStart(2,"0")}T${clock||"14:00"}`:"")}/>
+  <Input className={styles.visitClock} type="time" aria-label={label} value={clock||""} disabled={disabled} onChange={e=>onChange(day&&e.target.value?`${day}T${e.target.value}`:"")}/>
+ </div>;
+}
+function ExpectationIcon({value}:{readonly value:GoalExpectation}) {
+ const Graphic = {full:CellSignalFullIcon,mostly:CellSignalMediumIcon,partial:CellSignalLowIcon,explore:CompassIcon}[value];
+ return <Graphic className={styles.selectIcon} aria-hidden="true"/>;
+}
+function VisitGoalCard({ goal, index, deals, disabled, onChange, onRemove }: {
+ readonly goal: VisitGoal; readonly index: number; readonly deals: VisitCase["deals"]; readonly disabled: boolean;
+ readonly onChange: (change: Partial<VisitGoal>) => void; readonly onRemove: () => void;
+}) {
+ const titleId = `visit-goal-${goal.id}`;
+ const resultId = `${titleId}-result`;
+ return <article className={styles.goalCard} data-visit-goal={goal.id} aria-label={`${P.task} ${index+1}`}>
+  <header className={styles.goalCardHeader}><h3>{P.task}<span>{String(index+1).padStart(2,"0")}</span></h3><Button size="icon-md" variant="ghost" disabled={disabled} aria-label={`${P.remove} ${index+1}`} onClick={onRemove}><Icon name="x" size="xs"/></Button></header>
+  <div className={styles.goalDescriptionRow}>
+   <Label htmlFor={titleId} className={styles.goalFieldLabel}><Icon name="list-checks" size="sm" aria-hidden="true"/><span>{P.goalDescription}{"\uff1a"}</span></Label>
+   <Textarea id={titleId} aria-label={`${P.goalDescription} ${index+1}`} className={styles.goalText} rows={1} placeholder={P.goalPlaceholder} value={goal.text} disabled={disabled} onChange={e=>onChange({text:e.target.value})}/>
+   <div className={`${styles.goalProject} ${styles.iconSelect}`}><Icon name="kanban" size="sm" className={styles.selectIcon} aria-hidden="true"/><NativeSelect className={`${styles.goalSelect} ${styles.selectWithIcon}`} aria-label={`${P.project} ${index+1}`} title={P.project} value={goal.opportunityId} disabled={disabled} onChange={e=>onChange({opportunityId:e.target.value})}><option value="">{P.noProject}</option>{deals.map(deal=><option key={deal.id} value={deal.id}>{deal.name}</option>)}</NativeSelect></div>
+   <div className={`${styles.goalExpectation} ${styles.iconSelect}`}><ExpectationIcon value={goal.expectation}/><NativeSelect className={`${styles.goalSelect} ${styles.selectWithIcon}`} aria-label={`${P.expectation} ${index+1}`} value={goal.expectation} disabled={disabled} title={`${P.expectation}: ${EXPECTATIONS.find(x=>x.value===goal.expectation)?.description}`} onChange={e=>onChange({expectation:e.target.value as GoalExpectation})}>{EXPECTATIONS.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</NativeSelect></div>
+  </div>
+  <div className={styles.goalResultRow}>
+   <Label htmlFor={resultId} className={styles.goalFieldLabel}><Icon name="arrow-bend-up-right" size="sm" className={styles.expectationArrow} aria-hidden="true"/><span>{P.expectedResult}{"\uff1a"}</span></Label>
+   <Textarea id={resultId} aria-label={`${P.expectedResult} ${index+1}`} className={styles.expectedText} rows={1} placeholder={P.expectedPlaceholder} value={goal.expectedResult} disabled={disabled} onChange={e=>onChange({expectedResult:e.target.value})}/>
+  </div>
+ </article>;
+}
+function VisitGoalPreparation({ c, goal, index }: { readonly c: VisitCase; readonly goal: VisitGoal; readonly index: number }) {
+ const guide = goalMatches(c,goal) ? GOAL_GUIDES[goal.id] : null;
+ return <article className={styles.talkGoal} data-visit-goal-preparation={goal.id}>
+  <header><span className={styles.documentNumber}>{String(index+1).padStart(2,"0")}</span><div><h3>{goal.text}</h3><div className={styles.row}><span className={styles.muted}>{c.deals.find(x=>x.id===goal.opportunityId)?.name ?? "\u5ba2\u6237\u7ecf\u8425"}</span><Tag>{EXPECTATIONS.find(x=>x.value===goal.expectation)?.label}</Tag></div></div></header>
+  <p className={styles.goalIntention}>{P.expectedResult}{"\uff1a"}{goal.expectedResult || P.expectedPlaceholder}</p>
+  {guide ? <>
+   <div className={styles.analysisFocus}><h4>{P.goalFocus}</h4><ul>{guide.focus.map(x=><li key={x}>{x}</li>)}</ul></div>
+   <div className={styles.opening}><span>{P.opening}</span><blockquote>{guide.opening}</blockquote></div>
+   <div className={styles.talkColumns}><div className={styles.readingGuide}><h4>{P.questions}</h4><ol>{guide.questions.map(q=><li key={q}>{q}</li>)}</ol></div><div className={styles.readingGuide}><h4>{P.prepare}</h4><ul>{guide.prepare.map(q=><li key={q}>{q}</li>)}</ul></div></div>
+   <div className={styles.fallback}><Icon name="arrow-right" size="xs"/><span>{goal.expectation==="explore" ? `${P.exploreHint} ` : ""}{preparationFocus(goal.expectation)}{" "}{guide.fallback}</span></div>
+  </> : <p className={styles.muted}>{P.custom}</p>}
+ </article>;
+}
 export function VisitPreparation({ c, plan, baseline, editing, pending, locked, sourceChanged, focus, onChange, onSave, onConfirm, onEdit, onBackground, onMaterial, onExport, onFeedback }: {
  readonly c: VisitCase; readonly plan: VisitPlan; readonly baseline: VisitBaseline | null; readonly editing: boolean; readonly pending: boolean; readonly locked: boolean; readonly sourceChanged: boolean; readonly focus: VisitFocus;
  readonly onChange: (plan: VisitPlan) => void; readonly onSave: () => void; readonly onConfirm: () => void; readonly onEdit: () => void; readonly onBackground: (button: HTMLButtonElement) => void;
@@ -41,36 +90,38 @@ export function VisitPreparation({ c, plan, baseline, editing, pending, locked, 
  const changeGoal = (id: string, change: Partial<VisitGoal>) => patch({ goals: plan.goals.map(g => g.id === id ? {...g,...change}:g) });
  const canConfirm = plan.attendeeIds.length > 0 && plan.when && plan.duration > 0 && plan.goals.length > 0 && plan.goals.every(g=>g.text.trim() && g.expectedResult.trim()) && (plan.mode === "solo" || (plan.partners.trim() && plan.partnerRole.trim()));
  return <>
-  {show("goals") || show("arrangement") ? <section className={styles.prepSection} aria-labelledby="visit-goals-title">
-   <header className={styles.sectionHeading}><div className={styles.row}><Icon name="target" size="lg"/><h2 id="visit-goals-title">{P.goal}</h2></div><Button size="md" variant="ghost" onClick={e=>onBackground(e.currentTarget)}><Icon name="book-open" size="sm"/>{P.openBackground}</Button></header>
-   {show("arrangement") ? <div data-workboard-block="arrangement" data-template-version="1">
-   <div className={styles.visitMeta}>
-    <div><Label>{P.attendees}</Label><VisitAttendees people={plan.people} selected={plan.attendeeIds} disabled={disabled} onChange={attendeeIds=>patch({attendeeIds})} onAdd={person=>patch({people:[...plan.people,person],attendeeIds:[...plan.attendeeIds,person.id]})}/></div>
-    <div><Label htmlFor="visit-mode">{P.mode}</Label><RadioGroup id="visit-mode" className={styles.visitMode} value={plan.mode} disabled={disabled} onValueChange={v=>patch({mode:v as VisitPlan["mode"]})}><label><RadioGroupItem value="solo"/>{P.solo}</label><span aria-hidden="true" className={styles.divider}>|</span><label><RadioGroupItem value="partner"/>{P.partner}</label></RadioGroup></div>
-    <div><Label htmlFor="visit-when">{P.when}</Label><Input id="visit-when" type="datetime-local" value={plan.when} disabled={disabled} onChange={e=>patch({when:e.target.value})}/></div>
-    <div><Label htmlFor="visit-duration">{P.duration}</Label><div className={styles.durationField}><Input id="visit-duration" type="number" min={15} max={480} step={15} value={plan.duration} disabled={disabled} onChange={e=>patch({duration:Number(e.target.value)})}/><span>{P.minutes}</span></div></div>
+  {show("arrangement") ? <section className={styles.prepSection} data-workboard-block="arrangement" data-template-version="1" aria-labelledby="visit-arrangement-title">
+   <header className={styles.sectionHeading}><div className={styles.row}><Icon name="users" size="lg"/><h2 id="visit-arrangement-title">{P.arrangement}</h2></div></header>
+   <div className={styles.arrangementCard}>
+   <div className={styles.arrangementRow}>
+    <span className={styles.goalFieldLabel}><Icon name="buildings" size="sm" aria-hidden="true"/><span>{P.topic}{"\uff1a"}</span></span>
+    <Button size="md" variant="ghost" className={styles.visitIdentity} aria-label={`${P.background}: ${c.account} / ${c.title}`} title={P.openBackground} onClick={e=>onBackground(e.currentTarget)}><span className={styles.visitIdentityCopy}><strong>{c.account}</strong><span>{c.title}</span></span><Tag className={styles.visitIdentityStatus} tone={baseline?"info":"neutral"}>{baseline?`P${baseline.revision}`:T.unconfirmed}</Tag><Icon name="book-open" size="sm"/></Button>
    </div>
-   <p className={styles.timeZone}>{P.timeZone}</p>
+   <div className={styles.arrangementRow}>
+    <span className={styles.goalFieldLabel}><Icon name="users" size="sm" aria-hidden="true"/><span>{P.arrangementLabel}{"\uff1a"}</span></span>
+    <div className={styles.visitMeta}>
+     <div className={styles.visitPeople}><VisitAttendees people={plan.people} selected={plan.attendeeIds} disabled={disabled} onChange={attendeeIds=>patch({attendeeIds})} onAdd={person=>patch({people:[...plan.people,person],attendeeIds:[...plan.attendeeIds,person.id]})}/></div>
+     <VisitDateTime value={plan.when} disabled={disabled} onChange={when=>patch({when})}/>
+     <div className={styles.durationField}><Input id="visit-duration" aria-label={P.duration} type="number" min={15} max={480} step={15} value={plan.duration} disabled={disabled} onChange={e=>patch({duration:Number(e.target.value)})}/><span>{P.minutes}</span></div>
+     <NativeSelect id="visit-mode" wrapperClassName={styles.visitMode} className={styles.goalSelect} aria-label={P.mode} value={plan.mode} disabled={disabled} onChange={e=>patch({mode:e.target.value as VisitPlan["mode"]})}><option value="solo">{P.solo}</option><option value="partner">{P.partner}</option></NativeSelect>
+    </div>
+   </div>
    {plan.mode === "partner" ? <div className={styles.partnerFields}><div><Label htmlFor="visit-partners">{P.partners}</Label><Input id="visit-partners" placeholder={P.partnerPlaceholder} value={plan.partners} disabled={disabled} onChange={e=>patch({partners:e.target.value})}/></div><div><Label htmlFor="visit-partner-role">{P.partnerRole}</Label><Input id="visit-partner-role" placeholder={P.rolePlaceholder} value={plan.partnerRole} disabled={disabled} onChange={e=>patch({partnerRole:e.target.value})}/></div><p className={styles.muted}>{P.partnerHint}</p></div> : null}
-   </div> : null}
-   {show("goals") ? <div className={styles.goalList} data-workboard-block="goals" data-template-version="1">
-    <div className={styles.goalColumns} aria-hidden="true"><span/><span>{P.task}</span><span>{P.project}</span><span/></div>
-    {plan.goals.map((g,i)=><div key={g.id} className={styles.goalRow}>
-     <Icon name="list-checks" size="sm" />
-     <Input aria-label={`${P.task} ${i+1}`} placeholder={P.goalPlaceholder} value={g.text} disabled={disabled} onChange={e=>changeGoal(g.id,{text:e.target.value})}/>
-     <NativeSelect wrapperClassName={styles.goalProject} aria-label={`${P.project} ${i+1}`} value={g.opportunityId} disabled={disabled} onChange={e=>changeGoal(g.id,{opportunityId:e.target.value})}><option value="">{P.noProject}</option>{c.deals.map(deal=><option key={deal.id} value={deal.id}>{deal.name}</option>)}</NativeSelect>
-     <Button size="icon-md" variant="ghost" disabled={disabled} aria-label={`${P.remove} ${i+1}`} onClick={()=>patch({goals:plan.goals.filter(x=>x.id!==g.id)})}><Icon name="x" size="xs"/></Button>
-     <div className={styles.expectedField}><Icon name="arrow-bend-up-right" size="sm" className={styles.expectationArrow} aria-hidden="true"/><Input aria-label={`${P.expected} ${i+1}`} placeholder={P.expectedPlaceholder} value={g.expectedResult} disabled={disabled} onChange={e=>changeGoal(g.id,{expectedResult:e.target.value})}/><NativeSelect wrapperClassName={styles.goalExpectation} aria-label={`${P.expectation} ${i+1}`} value={g.expectation} disabled={disabled} title={EXPECTATIONS.find(x=>x.value===g.expectation)?.description} onChange={e=>changeGoal(g.id,{expectation:e.target.value as GoalExpectation})}>{EXPECTATIONS.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</NativeSelect></div>
-    </div>)}
+   </div>
+  </section> : null}
+  {show("goals") ? <section className={styles.prepSection} data-workboard-block="goals" data-template-version="1" aria-labelledby="visit-goals-title">
+   <header className={styles.sectionHeading}><div className={styles.row}><Icon name="target" size="lg"/><h2 id="visit-goals-title">{P.goalSection}</h2></div><Button size="md" variant="ghost" disabled={disabled} onClick={()=>patch({goals:[...plan.goals,{id:`custom-${crypto.randomUUID()}`,text:"",opportunityId:"",expectation:DEFAULT_EXPECTATION,expectedResult:""}]})}><Icon name="plus" size="sm"/>{P.add}</Button></header>
+   <p className={styles.muted}>{P.expectationHint}</p>
+   <div className={styles.goalList}>
+    <div className={styles.goalGrid}>{plan.goals.map((g,i)=><VisitGoalCard key={g.id} goal={g} index={i} deals={c.deals} disabled={disabled} onChange={change=>changeGoal(g.id,change)} onRemove={()=>patch({goals:plan.goals.filter(x=>x.id!==g.id)})}/>)}</div>
     {!plan.goals.length ? <p className={styles.muted}>{P.empty}</p> : null}
-    <div className={styles.goalFooter}><Button size="md" variant="ghost" disabled={disabled} onClick={()=>patch({goals:[...plan.goals,{id:`custom-${crypto.randomUUID()}`,text:"",opportunityId:"",expectation:DEFAULT_EXPECTATION,expectedResult:""}]})}><Icon name="plus" size="sm"/>{P.add}</Button><p className={styles.muted}>{P.expectationHint}</p></div>
-   </div> : null}
+   </div>
    <div className={styles.prepFooter}><p className={styles.muted}>{P.snapshot}</p><div className={styles.actions}><Button size="xl" variant="ghost" onClick={onSave}>{P.draft}</Button>{editing ? <Button size="xl" disabled={pending || sourceChanged || locked || !canConfirm} onClick={onConfirm}>{P.confirm}</Button> : <Button size="xl" variant="secondary" disabled={locked || sourceChanged} onClick={onEdit}>{P.edit}</Button>}</div></div>
   </section> : null}
-  {show("goal-preparation") ? <section className={styles.prepSection} data-workboard-block="goal-preparation" data-template-version="1" aria-labelledby="visit-talk-title"><header className={styles.sectionHeading}><div className={styles.row}><Icon name="chat-circle" size="lg"/><h2 id="visit-talk-title">{P.talk}</h2></div><Tag>{"\u51c6\u5907\u5efa\u8bae \u00b7 \u793a\u4f8b"}</Tag></header><p className={styles.muted}>{P.talkHint}</p>
-   <div className={styles.talkDocument}>{plan.goals.filter(g=>g.text.trim()).map((g,i)=>{ const guide=goalMatches(c,g)?GOAL_GUIDES[g.id]:null; return <article className={styles.talkGoal} key={g.id}><header><span className={styles.documentNumber}>{String(i+1).padStart(2,"0")}</span><div><h3>{g.text}</h3><div className={styles.row}><span className={styles.muted}>{c.deals.find(x=>x.id===g.opportunityId)?.name ?? "\u5ba2\u6237\u7ecf\u8425"}</span><Tag>{EXPECTATIONS.find(x=>x.value===g.expectation)?.label}</Tag></div></div></header><p className={styles.goalIntention}>{g.expectedResult || P.expectedPlaceholder}</p>{guide ? <><div className={styles.opening}><span>{P.opening}</span><blockquote>{guide.opening}</blockquote></div><div className={styles.talkColumns}><div className={styles.readingGuide}><h4>{P.questions}</h4><ol>{guide.questions.map(q=><li key={q}>{q}</li>)}</ol></div><div className={styles.readingGuide}><h4>{P.prepare}</h4><ul>{guide.prepare.map(q=><li key={q}>{q}</li>)}</ul></div></div><div className={styles.fallback}><Icon name="arrow-right" size="xs"/><span>{g.expectation==="explore" ? `${P.exploreHint} ` : ""}{preparationFocus(g.expectation)}{" "}{guide.fallback}</span></div></> : <p className={styles.muted}>{P.custom}</p>}</article>;})}</div>
+  {show("goal-preparation") ? <section className={styles.prepSection} data-workboard-block="goal-preparation" data-template-version="1" aria-labelledby="visit-talk-title"><header className={styles.sectionHeading}><div className={styles.row}><Icon name="chat-circle" size="lg"/><h2 id="visit-talk-title">{P.talk}</h2></div><Tag>{"\u667a\u80fd\u51c6\u5907 \u00b7 \u793a\u4f8b"}</Tag></header><p className={styles.muted}>{P.talkHint}</p>
+   <div className={styles.talkDocument}>{plan.goals.filter(g=>g.text.trim()).map((g,i)=><VisitGoalPreparation key={g.id} c={c} goal={g} index={i}/>)}</div>
   </section> : null}
-  {show("materials") ? <section className={styles.prepSection} data-workboard-block="materials" data-template-version="1" aria-labelledby="visit-materials-title"><header className={styles.sectionHeading}><div className={styles.row}><Icon name="file-text" size="lg"/><h2 id="visit-materials-title">{P.materials}</h2></div><span className={styles.muted}>{"\u6309\u9700\u9009\u7528"}</span></header><p className={styles.muted}>{P.materialHint}</p><div className={styles.materialGrid}>{MATERIALS[c.id].map((m,i)=><article key={m.title} className={styles.materialCard}><Icon name="file-text" size="lg"/><div><p className={styles.muted}>{m.kind}{" \u00b7 "}{P.sample}</p><h3>{m.title}</h3><p>{m.summary}</p><div className={styles.materialFooter}><span className={styles.muted}>{P.readTime}{m.readTime}</span><Button size="md" variant="ghost" onClick={e=>onMaterial(i,e.currentTarget)}>{P.preview}<Icon name="arrow-right" size="xs"/></Button></div></div></article>)}</div><details className={styles.agendaDocument}><summary><Icon name="list-checks" size="sm"/>{P.agenda}</summary><ol>{c.agenda.map(x=><li key={x}>{x}</li>)}</ol></details></section> : null}
+  {show("materials") ? <section className={styles.prepSection} data-workboard-block="materials" data-template-version="1" aria-labelledby="visit-materials-title"><header className={styles.sectionHeading}><div className={styles.row}><Icon name="file-text" size="lg"/><h2 id="visit-materials-title">{P.materials}</h2></div><span className={styles.muted}>{"\u6309\u9700\u9009\u7528"}</span></header><p className={styles.muted}>{P.materialHint}</p><div className={styles.materialGrid}>{MATERIALS[c.id].map((m,i)=><article key={m.title} className={styles.materialCard}><Icon name="file-text" size="lg"/><div><p className={styles.muted}>{m.kind}{" \u00b7 "}{P.sample}</p><h3>{m.title}</h3><p>{m.summary}</p><div className={styles.materialFooter}><span className={styles.muted}>{P.readTime}{m.readTime}</span><Button size="md" variant="ghost" onClick={e=>onMaterial(i,e.currentTarget)}>{P.preview}<Icon name="arrow-right" size="xs"/></Button></div></div></article>)}</div><div className={styles.agendaSection}><h3 className={styles.agendaTitle}><Icon name="list-checks" size="sm"/>{P.agenda}</h3><div className={styles.agendaDocument}><ol>{c.agenda.map(x=><li key={x}>{x}</li>)}</ol></div></div></section> : null}
   <div className={styles.prepFooter}><p className={styles.muted}>{P.exportHint}</p><div className={styles.actions}><Button size="xl" variant="secondary" disabled={!baseline || sourceChanged} onClick={onExport}>{P.export}</Button><Button size="xl" onClick={onFeedback}>{P.feedback}<Icon name="arrow-right" size="xs"/></Button></div></div>
  </>;
 }

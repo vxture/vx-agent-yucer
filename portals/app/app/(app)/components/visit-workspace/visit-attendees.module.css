@@ -1,0 +1,114 @@
+.attendees {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--space-control-xl);
+  gap: var(--space-sm);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
+  overflow-wrap: anywhere;
+}
+.personIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
+}
+.personIdentity > .avatar {
+  width: 1lh;
+  height: 1lh;
+  min-width: 1lh;
+  max-width: 1lh;
+  min-height: 1lh;
+  max-height: 1lh;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+.personName { min-width: 0; overflow-wrap: anywhere; }
+.placeholder { color: var(--muted-foreground); }
+.unknown { color: var(--warning-text); }
+.trigger {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-width: calc(100vw - var(--space-xl));
+  max-height: var(--radix-popover-content-available-height);
+  padding: var(--space-md);
+  overflow-y: auto;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
+}
+.panel :where(label, input, button) { font-family:var(--body-font-family); font-size:var(--body-font-size); font-weight:var(--body-font-weight); }
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-height: 30dvh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding-block: var(--space-xs);
+  cursor: pointer;
+}
+.option > :first-child { flex-shrink: 0; }
+.identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-2xs);
+  overflow-wrap: anywhere;
+}
+.detail, .note {
+  font-size: var(--body-small-font-size);
+  line-height: var(--body-small-line-height);
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.addition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  border-top: 1px dashed var(--border);
+  padding-top: var(--space-sm);
+}
+.addTitle {
+  font-size: var(--label-font-size);
+  line-height: var(--label-line-height);
+  font-weight: var(--label-font-weight);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  font-size: var(--body-font-size);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}

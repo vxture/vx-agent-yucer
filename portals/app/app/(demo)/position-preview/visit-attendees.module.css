@@ -1,34 +1,45 @@
-.trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  width: fit-content;
-  max-width: 100%;
-  height: auto;
-  gap: var(--space-sm);
-  padding-block: var(--space-xs);
-  white-space: normal;
-  text-align: left;
-}
-.selection {
-  display: inline-flex;
+.attendees {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
-  gap: var(--space-xs);
+  min-height: var(--space-control-xl);
+  gap: var(--space-sm);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
   overflow-wrap: anywhere;
 }
-.personTag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.placeholder { color: var(--muted-foreground); }
-.choose {
+.personIdentity {
   display: inline-flex;
   align-items: center;
-  flex-shrink: 0;
   gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
+}
+.personIdentity > .avatar {
+  width: 1lh;
+  height: 1lh;
+  min-width: 1lh;
+  max-width: 1lh;
+  min-height: 1lh;
+  max-height: 1lh;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+.personName { min-width: 0; overflow-wrap: anywhere; }
+.placeholder { color: var(--muted-foreground); }
+.unknown { color: var(--warning-text); }
+.trigger {
+  flex-shrink: 0;
   color: var(--muted-foreground);
-  font-size: var(--body-small-font-size);
 }
 .panel {
   display: flex;
@@ -38,7 +49,12 @@
   max-height: var(--radix-popover-content-available-height);
   padding: var(--space-md);
   overflow-y: auto;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
 }
+.panel :where(label, input, button) { font-family:var(--body-font-family); font-size:var(--body-font-size); font-weight:var(--body-font-weight); }
 .options {
   display: flex;
   flex-direction: column;
@@ -64,7 +80,6 @@
   gap: var(--space-2xs);
   overflow-wrap: anywhere;
 }
-.personName { font-size: var(--body-font-size); }
 .detail, .note {
   font-size: var(--body-small-font-size);
   line-height: var(--body-small-line-height);
@@ -88,7 +103,7 @@
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
-  font-size: var(--body-small-font-size);
+  font-size: var(--body-font-size);
 }
 .actions {
   display: flex;

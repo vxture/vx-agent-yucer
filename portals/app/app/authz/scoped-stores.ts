@@ -294,6 +294,9 @@ class ScopedAccountStore implements AccountStore {
   // relation and a health input all name an accountId, and the caller reached
   // that id through the two scoped reads above.
   getAccountPlan: AccountStore["getAccountPlan"] = (...a) => this.inner.getAccountPlan(...a);
+  listAccountPlans: AccountStore["listAccountPlans"] = (...a) => this.inner.listAccountPlans(...a);
+  getAccountPlanForPeriod: AccountStore["getAccountPlanForPeriod"] = (...a) => this.inner.getAccountPlanForPeriod(...a);
+  replaceAccountPlan: AccountStore["replaceAccountPlan"] = (...a) => this.inner.replaceAccountPlan(...a);
   latestAccountPlan: AccountStore["latestAccountPlan"] = (...a) => this.inner.latestAccountPlan(...a);
   upsertAccountPlan: AccountStore["upsertAccountPlan"] = (...a) => this.inner.upsertAccountPlan(...a);
   listContacts: AccountStore["listContacts"] = (...a) => this.inner.listContacts(...a);

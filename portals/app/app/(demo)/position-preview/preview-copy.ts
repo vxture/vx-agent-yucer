@@ -13,7 +13,7 @@ export const T = {
     "prepare": "\u62dc\u8bbf\u51c6\u5907",
     "feedback": "\u62dc\u8bbf\u53cd\u9988",
     "review": "\u6210\u6548\u590d\u76d8",
-    "settle": "\u5f85\u6c89\u6dc0",
+    "settle": "\u6210\u679c\u6c89\u6dc0",
     "action": "\u884c\u52a8\u7ed3\u679c"
   },
   "modes": {

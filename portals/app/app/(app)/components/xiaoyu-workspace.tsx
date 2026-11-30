@@ -213,7 +213,7 @@ function FocusControl() {
   </div>;
 }
 
-function XiaoyuConversation({ full, showResults, labels, outputKey, controls, pageTools }: {
+export function XiaoyuConversation({ full, showResults, labels, outputKey, controls, pageTools }: {
   readonly full: boolean;
   readonly labels: Record<string,string>; readonly showResults: () => void;
   readonly outputKey: string;

@@ -1,4 +1,4 @@
-import { getPrismaClient } from "../../lib/db";
+import { getPrismaClient, withDomainTransaction } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
 import type {
   ClosureEvidenceKind,
@@ -36,6 +36,13 @@ const COMMITMENT_TABLE = "yucer_field.commitment";
 const CONTACT_RECENCY_POLICY_TABLE = "yucer_field.contact_recency_policy";
 
 export class PrismaFieldStore implements FieldStore {
+  transaction<T>(work: () => Promise<T>): Promise<T> { return withDomainTransaction(work); }
+  private async supersededVisitSources(workspaceId:string):Promise<string[]> {
+    const rows=await (await getPrismaClient()).visitFeedbackRevision.findMany({where:{workspaceId},select:{visitId:true,revision:true,interactionId:true}});
+    const latest=new Map<string,number>();
+    for(const row of rows)latest.set(row.visitId,Math.max(latest.get(row.visitId)??0,row.revision));
+    return rows.filter(row=>row.revision!==latest.get(row.visitId)).map(row=>row.interactionId);
+  }
   async recordInteraction(workspaceId: string, input: NewInteraction): Promise<InteractionRecord> {
     const p = await getPrismaClient();
 
@@ -80,11 +87,28 @@ export class PrismaFieldStore implements FieldStore {
 
   async listInteractions(workspaceId: string, filter: InteractionFilter = {}): Promise<InteractionRecord[]> {
     const p = await getPrismaClient();
+    const feedback=await p.visitFeedbackRevision.findMany({where:{workspaceId},select:{id:true,interactionId:true,visitId:true,revision:true}});
+    const scopes=feedback.length?await p.visitFeedbackScope.findMany({where:{workspaceId,feedbackRevisionId:{in:feedback.map(row=>row.id)}},select:{feedbackRevisionId:true,opportunityId:true}}):[];
+    const readable=new Set(filter.readableOpportunityIds??[]),denied:string[]=[],related:string[]=[];
+    const scopesByFeedback=new Map<string,string[]>(),historyByVisit=new Map<string,{latest:number;closure:Set<string>}>();
+    for(const source of scopes)scopesByFeedback.set(source.feedbackRevisionId,[...(scopesByFeedback.get(source.feedbackRevisionId)??[]),source.opportunityId]);
+    for(const row of feedback){
+      const history=historyByVisit.get(row.visitId)??{latest:0,closure:new Set<string>()};
+      history.latest=Math.max(history.latest,row.revision);
+      for(const id of scopesByFeedback.get(row.id)??[])history.closure.add(id);
+      historyByVisit.set(row.visitId,history);
+    }
+    for(const row of feedback){
+      const ids=scopesByFeedback.get(row.id)??[],history=historyByVisit.get(row.visitId)!;
+      if(history.latest>row.revision||[...history.closure].some(id=>!readable.has(id)))denied.push(row.interactionId);
+      else if(filter.opportunityId&&ids.includes(filter.opportunityId))related.push(row.interactionId);
+    }
     const rows = await p.interaction.findMany({
       where: {
         workspaceId,
         ...(filter.accountId ? { accountId: filter.accountId } : {}),
-        ...(filter.opportunityId ? { opportunityId: filter.opportunityId } : {}),
+        ...(denied.length ? {id:{notIn:denied}} : {}),
+        ...(filter.opportunityId ? { OR:[{opportunityId:filter.opportunityId},{id:{in:related}}] } : {}),
       },
       orderBy: { occurredAt: "desc" },
       ...(filter.limit ? { take: filter.limit } : {}),
@@ -100,12 +124,13 @@ export class PrismaFieldStore implements FieldStore {
 
   async lastContactByContact(workspaceId: string, accountId: string): Promise<Map<string, Date>> {
     const p = await getPrismaClient();
+    const superseded=await this.supersededVisitSources(workspaceId);
 
     // Two queries rather than one join. interaction_participant carries no
     // Prisma relation to interaction, and adding one would change the schema
     // for a read this small - the participants of one account's interactions.
     const interactions = await p.interaction.findMany({
-      where: { workspaceId, accountId },
+      where: { workspaceId, accountId,...(superseded.length?{id:{notIn:superseded}}:{}) },
       select: { id: true, occurredAt: true },
     });
     if (interactions.length === 0) return new Map();
@@ -169,10 +194,11 @@ export class PrismaFieldStore implements FieldStore {
 
   async lastContactAt(workspaceId: string, accountId: string): Promise<Date | null> {
     const p = await getPrismaClient();
+    const superseded=await this.supersededVisitSources(workspaceId);
     // select the one column - this is read on every health recompute and must
     // not pull note bodies to answer a question about a date.
     const row = await p.interaction.findFirst({
-      where: { workspaceId, accountId },
+      where: { workspaceId, accountId,...(superseded.length?{id:{notIn:superseded}}:{}) },
       orderBy: { occurredAt: "desc" },
       select: { occurredAt: true },
     });
@@ -213,14 +239,15 @@ export class PrismaFieldStore implements FieldStore {
 
   async interactionCitations(workspaceId: string, id: string): Promise<number> {
     const p = await getPrismaClient();
-    const [corrections, origin, closedOn, evidence, rivals] = await Promise.all([
+    const [corrections, origin, closedOn, evidence, rivals, visits] = await Promise.all([
       p.interaction.count({ where: { workspaceId, correctsInteractionId: id } }),
       p.commitment.count({ where: { workspaceId, originInteractionId: id } }),
       p.commitment.count({ where: { workspaceId, closureEvidenceKind: "interaction", closureEvidenceId: id } }),
       p.opportunityEvidence.count({ where: { workspaceId, interactionId: id } }),
       p.opportunityCompetitor.count({ where: { workspaceId, interactionId: id } }),
+      p.visitFeedbackRevision.count({ where: { workspaceId, interactionId: id } }),
     ]);
-    return corrections + origin + closedOn + evidence + rivals;
+    return corrections + origin + closedOn + evidence + rivals + visits;
   }
 
   async getCommitment(workspaceId: string, id: string): Promise<CommitmentRecord | null> {

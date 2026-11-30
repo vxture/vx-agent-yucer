@@ -1849,6 +1849,137 @@ model AgentPlaybook {
 // deploy/database/ddl/incr/0004_field_evidence.sql, which also carries this
 // schema's grants and locks because db-init applies 97/98 before incr/.
 
+/// incr/0148. Formal customer-owned visits; assistant tasks remain private.
+model Visit {
+  id               String   @id @default(uuid()) @db.Uuid
+  workspaceId      String   @map("workspace_id") @db.Uuid
+  accountId        String   @map("account_id") @db.Uuid
+  visitNo          String   @map("visit_no") @db.VarChar(40)
+  subject          String   @db.VarChar(255)
+  ownerSub         String   @map("owner_sub") @db.VarChar(128)
+  status           String   @default("draft") @db.VarChar(16)
+  revision         Int      @default(1)
+  currentPlanId    String?  @map("current_plan_id") @db.Uuid
+  confirmedPlanId  String?  @map("confirmed_plan_id") @db.Uuid
+  latestFeedbackId String?  @map("latest_feedback_id") @db.Uuid
+  sourceVisitId    String?  @map("source_visit_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+
+  @@unique([id,workspaceId], map: "visit_scope_key")
+  @@unique([workspaceId,visitNo], map: "visit_number_key")
+  @@index([workspaceId,accountId,updatedAt(sort: Desc)], map: "visit_account_recent")
+  @@map("visit")
+  @@schema("yucer_field")
+}
+model VisitPlanRevision {
+  id                 String   @id @default(uuid()) @db.Uuid
+  workspaceId        String   @map("workspace_id") @db.Uuid
+  visitId            String   @map("visit_id") @db.Uuid
+  revision           Int
+  kind               String   @db.VarChar(16)
+  confirmsRevisionId String?  @map("confirms_revision_id") @db.Uuid
+  content            Json
+  createdBySub       String   @map("created_by_sub") @db.VarChar(128)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([id,visitId,workspaceId], map: "visit_plan_scope_key")
+  @@unique([visitId,revision], map: "visit_plan_revision_key")
+  @@map("visit_plan_revision")
+  @@schema("yucer_field")
+}
+model VisitOpportunityScope {
+  id             String @id @default(uuid()) @db.Uuid
+  workspaceId    String @map("workspace_id") @db.Uuid
+  visitId        String @map("visit_id") @db.Uuid
+  planRevisionId String @map("plan_revision_id") @db.Uuid
+  opportunityId  String @map("opportunity_id") @db.Uuid
+
+  @@unique([planRevisionId,opportunityId], map: "visit_plan_opportunity_key")
+  @@index([workspaceId,opportunityId,visitId], map: "visit_scope_opportunity")
+  @@map("visit_opportunity_scope")
+  @@schema("yucer_field")
+}
+model VisitFeedbackRevision {
+  id                String   @id @default(uuid()) @db.Uuid
+  workspaceId       String   @map("workspace_id") @db.Uuid
+  visitId           String   @map("visit_id") @db.Uuid
+  revision          Int
+  interactionId     String   @unique @map("interaction_id") @db.Uuid
+  planRevisionId    String?  @map("plan_revision_id") @db.Uuid
+  correctsFeedbackId String? @unique @map("corrects_feedback_id") @db.Uuid
+  opportunityIds    String[] @default([]) @map("opportunity_ids") @db.Uuid
+  createdBySub      String   @map("created_by_sub") @db.VarChar(128)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([id,visitId,workspaceId], map: "visit_feedback_scope_key")
+  @@unique([visitId,revision], map: "visit_feedback_revision_key")
+  @@map("visit_feedback_revision")
+  @@schema("yucer_field")
+}
+model VisitFeedbackScope {
+  id                 String @id @default(uuid()) @db.Uuid
+  workspaceId        String @map("workspace_id") @db.Uuid
+  visitId            String @map("visit_id") @db.Uuid
+  feedbackRevisionId String @map("feedback_revision_id") @db.Uuid
+  opportunityId      String @map("opportunity_id") @db.Uuid
+
+  @@unique([feedbackRevisionId,opportunityId], map: "visit_feedback_opportunity_key")
+  @@index([workspaceId,opportunityId,visitId], map: "visit_feedback_opportunity")
+  @@map("visit_feedback_scope")
+  @@schema("yucer_field")
+}
+model VisitAction {
+  id                 String   @id @default(uuid()) @db.Uuid
+  workspaceId        String   @map("workspace_id") @db.Uuid
+  visitId            String   @map("visit_id") @db.Uuid
+  statement          String
+  ownerSub           String   @map("owner_sub") @db.VarChar(128)
+  dueAt              DateTime @map("due_at") @db.Timestamptz()
+  opportunityId      String?  @map("opportunity_id") @db.Uuid
+  planRevisionId     String?  @map("plan_revision_id") @db.Uuid
+  feedbackRevisionId String?  @map("feedback_revision_id") @db.Uuid
+  createdBySub       String   @map("created_by_sub") @db.VarChar(128)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([id,visitId,workspaceId], map: "visit_action_scope_key")
+  @@map("visit_action")
+  @@schema("yucer_field")
+}
+model VisitActionResult {
+  id           String   @id @default(uuid()) @db.Uuid
+  workspaceId  String   @map("workspace_id") @db.Uuid
+  visitId      String   @map("visit_id") @db.Uuid
+  actionId     String   @unique @map("action_id") @db.Uuid
+  result       String
+  occurredAt   DateTime @map("occurred_at") @db.Timestamptz()
+  createdBySub  String   @map("created_by_sub") @db.VarChar(128)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([id,visitId,workspaceId], map: "visit_action_result_scope_key")
+  @@map("visit_action_result")
+  @@schema("yucer_field")
+}
+model VisitCommandReceipt {
+  id                 String   @id @default(uuid()) @db.Uuid
+  workspaceId        String   @map("workspace_id") @db.Uuid
+  actorSub           String   @map("actor_sub") @db.VarChar(128)
+  requestId          String   @map("request_id") @db.Uuid
+  requestHash        String   @map("request_hash") @db.VarChar(64)
+  action             String   @db.VarChar(32)
+  visitId            String   @map("visit_id") @db.Uuid
+  revision           Int
+  planRevisionId     String?  @map("plan_revision_id") @db.Uuid
+  feedbackRevisionId String?  @map("feedback_revision_id") @db.Uuid
+  actionId           String?  @map("action_id") @db.Uuid
+  actionResultId     String?  @map("action_result_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@unique([workspaceId,actorSub,requestId], map: "visit_request_key")
+  @@map("visit_command_receipt")
+  @@schema("yucer_field")
+}
+
 model Interaction {
   id                    String   @id @default(uuid()) @db.Uuid
   workspaceId           String   @map("workspace_id") @db.Uuid
@@ -2830,4 +2961,52 @@ model SignalDiscoveryProfile {
 
   @@map("signal_discovery_profile")
   @@schema("yucer_pipeline")
+}
+
+/// Formal business-only visit advice, immutable source and model snapshots.
+model VisitAdviceReport {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  visitId String @map("visit_id") @db.Uuid
+  accountId String @map("account_id") @db.Uuid
+  capability String @db.VarChar(32)
+  runId String @map("run_id") @db.Uuid
+  visitRevision Int @map("visit_revision")
+  planRevisionId String? @map("plan_revision_id") @db.Uuid
+  feedbackRevisionId String? @map("feedback_revision_id") @db.Uuid
+  sourceFingerprint String @map("source_fingerprint") @db.VarChar(64)
+  opportunityIds String[] @map("opportunity_ids") @db.Uuid
+  input Json
+  content Json
+  modelCodes String[] @map("model_codes")
+  createdBySub String @map("created_by_sub") @db.VarChar(128)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  @@unique([workspaceId,runId], map:"visit_advice_run_key")
+  @@unique([id,visitId,workspaceId], map:"visit_advice_scope_key")
+  @@index([workspaceId,visitId,createdAt], map:"visit_advice_visit_recent")
+  @@index([workspaceId,accountId,createdAt], map:"visit_advice_account_recent")
+  @@map("visit_advice_report")
+  @@schema("yucer_field")
+}
+
+/// Human-confirmed chosen report copies, bound to a customer or one opportunity.
+model VisitAdvicePublication {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  visitId String @map("visit_id") @db.Uuid
+  accountId String @map("account_id") @db.Uuid
+  reportId String @map("report_id") @db.Uuid
+  targetOpportunityId String? @map("target_opportunity_id") @db.Uuid
+  blockIds String[] @map("block_ids")
+  content Json
+  sourceFingerprint String @map("source_fingerprint") @db.VarChar(64)
+  actorSub String @map("actor_sub") @db.VarChar(128)
+  requestId String @map("request_id") @db.Uuid
+  requestHash String @map("request_hash") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  @@unique([workspaceId,actorSub,requestId], map:"visit_advice_publication_request_key")
+  @@index([workspaceId,accountId,createdAt], map:"visit_advice_publication_account")
+  @@index([workspaceId,targetOpportunityId,createdAt], map:"visit_advice_publication_opportunity")
+  @@map("visit_advice_publication")
+  @@schema("yucer_field")
 }

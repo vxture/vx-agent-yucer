@@ -19,16 +19,16 @@ export function operatingValues(period: string, plan?: AccountPlanDraft | null):
   };
 }
 
-export function operatingPlan(tier: AccountTier, values: OperatingValues): AccountPlanDraft | undefined {
+export function operatingPlan(tier: AccountTier, values: OperatingValues, unchangedPeriod?: string): AccountPlanDraft | undefined {
   if (tier !== "strategic" && !values.enabled) return undefined;
   return {
-    period: values.period.trim(),
+    period: values.period === unchangedPeriod ? values.period : values.period.trim(),
     targetAmount: values.targetAmount.trim() ? Number(values.targetAmount) : null,
     contactCadenceDays: Number(values.contactCadenceDays),
     execCadenceDays: Number(values.execCadenceDays),
   };
 }
 
-export function operatingError(tier: AccountTier, values: OperatingValues): string | null {
-  return accountPlanViolation(tier, operatingPlan(tier, values))?.code ?? null;
+export function operatingError(tier: AccountTier, values: OperatingValues, unchangedPeriod?: string): string | null {
+  return accountPlanViolation(tier, operatingPlan(tier, values, unchangedPeriod), unchangedPeriod)?.code ?? null;
 }

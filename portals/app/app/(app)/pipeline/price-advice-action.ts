@@ -61,7 +61,7 @@ export async function adviseOnPrice(opportunityId: string): Promise<PriceAdviceR
     listOpportunityLines(catalogCtx),
     listPrices(catalogCtx),
     listProducts(catalogCtx),
-    listInteractions({ ...base, store: getFieldStore() }, { opportunityId, limit: PRICE_NOTE_WINDOW }),
+    listInteractions({ ...base, store: getFieldStore(), pipelineStore: session.stores.pipeline() }, { opportunityId, limit: PRICE_NOTE_WINDOW }),
   ]);
   if (!lines.ok || !prices.ok) return { ok: false, error: "denied" };
   const dealLines = lines.value.filter((l) => l.opportunityId === opportunityId);

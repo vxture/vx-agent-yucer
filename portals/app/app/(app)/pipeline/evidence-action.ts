@@ -26,7 +26,7 @@ export async function recordEvidenceAction(
     entitlement: session.entitlement,
   };
   const notes = input.interactionId
-    ? await listInteractions({ ...base, store: getFieldStore() }, { opportunityId, limit: 200 })
+    ? await listInteractions({ ...base, store: getFieldStore(), pipelineStore: session.stores.pipeline() }, { opportunityId, limit: 200 })
     : null;
   const citable = new Set(notes?.ok ? notes.value.map((n) => n.id) : []);
   const r = await recordEvidence({ ...base, store: session.stores.pipeline() }, opportunityId, input, citable);

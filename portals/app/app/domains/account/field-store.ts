@@ -124,6 +124,8 @@ export interface InteractionFilter {
   accountId?: string;
   opportunityId?: string;
   limit?: number;
+  /** Server-resolved complete opportunity visibility; never accept from a client. */
+  readableOpportunityIds?: readonly string[];
 }
 
 export interface CommitmentFilter {
@@ -136,6 +138,10 @@ export interface CommitmentFilter {
 }
 
 export interface FieldStore {
+  /** Joins a formal visit write so original text and its reference commit together. */
+  transaction?<T>(work: () => Promise<T>): Promise<T>;
+  /** In-memory projection of the formal immutable visit scope; SQL derives it from FKs. */
+  bindVisitInteraction?(workspaceId: string, interactionId: string, opportunityIds: readonly string[], visitId: string): Promise<void>;
   /** Append-only. Returns the row, including the id later evidence cites. */
   recordInteraction(workspaceId: string, input: NewInteraction): Promise<InteractionRecord>;
   listInteractions(workspaceId: string, filter?: InteractionFilter): Promise<InteractionRecord[]>;
@@ -190,6 +196,22 @@ export class InMemoryFieldStore implements FieldStore {
   private commitments = new Map<string, CommitmentRecord>();
   private recencyPolicies = new Map<string, ContactRecencyPolicy>();
   private seq = 0;
+  private visitScopes = new Map<string, { visitId: string; opportunityIds: readonly string[] }>();
+  private transactionTail: Promise<unknown> = Promise.resolve();
+  private effectiveInteraction(workspaceId:string,interactionId:string):boolean {
+    const key=`${workspaceId}:${interactionId}`,binding=this.visitScopes.get(key);
+    if(!binding)return true;
+    return [...this.visitScopes.entries()].filter(([id,value])=>id.startsWith(`${workspaceId}:`)&&value.visitId===binding.visitId).at(-1)?.[0]===key;
+  }
+
+  transaction<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.transactionTail.catch(() => undefined).then(async () => {
+      const before = structuredClone({ interactions:this.interactions, participants:this.participants,
+        commitments:this.commitments, recencyPolicies:this.recencyPolicies, visitScopes:this.visitScopes, seq:this.seq });
+      try { return await work(); } catch (error) { Object.assign(this,before); throw error; }
+    });
+    this.transactionTail = run; return run;
+  }
 
   async recordInteraction(workspaceId: string, input: NewInteraction): Promise<InteractionRecord> {
     this.seq += 1;
@@ -229,10 +251,21 @@ export class InMemoryFieldStore implements FieldStore {
   async listInteractions(workspaceId: string, filter: InteractionFilter = {}): Promise<InteractionRecord[]> {
     let rows = this.interactions.filter((i) => i.workspaceId === workspaceId);
     if (filter.accountId) rows = rows.filter((i) => i.accountId === filter.accountId);
-    if (filter.opportunityId) rows = rows.filter((i) => i.opportunityId === filter.opportunityId);
+    const readable=new Set(filter.readableOpportunityIds??[]);
+    rows=rows.filter(row=>{
+      const key=`${workspaceId}:${row.id}`,binding=this.visitScopes.get(key);
+      if(!binding)return true;
+      const history=[...this.visitScopes.entries()].filter(([id,value])=>id.startsWith(`${workspaceId}:`)&&value.visitId===binding.visitId);
+      return history.at(-1)?.[0]===key&&history.every(([,value])=>value.opportunityIds.every(id=>readable.has(id)));
+    });
+    if (filter.opportunityId) rows = rows.filter((i) => i.opportunityId === filter.opportunityId || this.visitScopes.get(`${workspaceId}:${i.id}`)?.opportunityIds.includes(filter.opportunityId!));
     // Newest first, matching the adapter's ORDER BY.
     rows = [...rows].sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
     return filter.limit ? rows.slice(0, filter.limit) : rows;
+  }
+  async bindVisitInteraction(workspaceId:string,interactionId:string,opportunityIds:readonly string[],visitId:string) {
+    if(!this.interactions.some(row=>row.workspaceId===workspaceId&&row.id===interactionId))throw Error("visit_feedback_source_unavailable");
+    this.visitScopes.set(`${workspaceId}:${interactionId}`,{visitId,opportunityIds:[...new Set(opportunityIds)]});
   }
 
   async getInteraction(workspaceId: string, id: string): Promise<InteractionRecord | null> {
@@ -242,7 +275,7 @@ export class InMemoryFieldStore implements FieldStore {
   async lastContactByContact(workspaceId: string, accountId: string): Promise<Map<string, Date>> {
     const onAccount = new Map<string, Date>();
     for (const i of this.interactions) {
-      if (i.workspaceId !== workspaceId || i.accountId !== accountId) continue;
+      if (i.workspaceId !== workspaceId || i.accountId !== accountId || !this.effectiveInteraction(workspaceId,i.id)) continue;
       onAccount.set(i.id, i.occurredAt);
     }
     const out = new Map<string, Date>();
@@ -266,7 +299,7 @@ export class InMemoryFieldStore implements FieldStore {
   }
 
   async lastContactAt(workspaceId: string, accountId: string): Promise<Date | null> {
-    const rows = this.interactions.filter((i) => i.workspaceId === workspaceId && i.accountId === accountId);
+    const rows = this.interactions.filter((i) => i.workspaceId === workspaceId && i.accountId === accountId && this.effectiveInteraction(workspaceId,i.id));
     if (rows.length === 0) return null;
     return new Date(Math.max(...rows.map((i) => i.occurredAt.getTime())));
   }
@@ -296,7 +329,7 @@ export class InMemoryFieldStore implements FieldStore {
         c.workspaceId === workspaceId &&
         (c.originInteractionId === id || (c.closureEvidenceKind === "interaction" && c.closureEvidenceId === id)),
     ).length;
-    return corrections + promises;
+    return corrections + promises + (this.visitScopes.has(`${workspaceId}:${id}`) ? 1 : 0);
   }
 
   async createCommitment(workspaceId: string, input: NewCommitment): Promise<CommitmentRecord> {

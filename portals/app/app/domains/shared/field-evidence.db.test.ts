@@ -52,14 +52,13 @@ test("the field schema and its tables exist", { skip }, async () => {
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'yucer_field' AND table_type = 'BASE TABLE' ORDER BY 1`,
     );
-    // ADR-006's THREE evidence tables, plus contact_recency_policy (incr/0065)
-    // - a workspace SETTING, not evidence, that landed in this schema because
-    // it thresholds the same fact (days since a recorded interaction) the
-    // three evidence tables own. See incr/0065's own header for the placement
-    // rationale.
+    // D4 evidence, its recency setting, and the formal customer-owned visit
+    // aggregates (0148/0149). Private assistant tasks stay in yucer_agent.
     assert.deepEqual(
       rows.map((r) => r.table_name),
-      ["commitment", "contact_recency_policy", "interaction", "interaction_participant"],
+      ["commitment", "contact_recency_policy", "interaction", "interaction_participant", "visit", "visit_action", "visit_action_result",
+        "visit_advice_publication", "visit_advice_report", "visit_command_receipt", "visit_feedback_revision", "visit_feedback_scope",
+        "visit_opportunity_scope", "visit_plan_revision"],
     );
   });
 });

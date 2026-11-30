@@ -1473,6 +1473,8 @@ export const ACCOUNT_ERROR: Record<string, string> = {
   plan_none: "这家客户还没有计划",
   plan_already_closed: "这份计划已经关闭了",
   plan_already_active: "这家客户已经有进行中的计划",
+  plan_conflict: "\u8ba1\u5212\u5df2\u53d8\u5316\u6216\u540c\u5468\u671f\u8bb0\u5f55\u5b58\u5728\u51b2\u7a81\uff0c\u8bf7\u5237\u65b0\u540e\u9009\u62e9\u5177\u4f53\u8ba1\u5212\u518d\u64cd\u4f5c",
+  plan_period_invalid: "\u8bf7\u586b\u5199\u53ef\u8bc6\u522b\u7684\u5e74\u5ea6\u3001\u5b63\u5ea6\u6216\u6708\u4efd\uff0c\u5982 Y2026\u30012026Q4 \u6216 2026-11",
   plan_reason_too_long: "原因最多 500 个字",
   ...GATE_ERROR,
   plan_target_required: "战略级客户必须填写目标金额",
@@ -2726,6 +2728,8 @@ export const BOARD_TEXT = {
     "deal.competition": "竞争态势",
     "account.chain_map": "决策链测绘",
     "account.cadence": "战略客户节奏",
+    "account.visit.prepare": "\u62dc\u8bbf\u51c6\u5907",
+    "account.visit.review": "\u62dc\u8bbf\u6210\u6548\u590d\u76d8",
     "signal.triage": "信号分拣",
     "pricing.discount_approval": "折扣审批",
     "delivery.payment_risk": "回款风险",
@@ -7820,6 +7824,12 @@ export function healthReasonText(r: {
  */
 export const POSITION_TEXT = {
   planTitle: "客户计划",
+  planOpenPeriod: (period: string) => `${period} \u00b7 \u672a\u5173\u95ed`,
+  planCurrent: "\u5f53\u524d\u6709\u6548\u8ba1\u5212",
+  planNoCurrent: "\u5f53\u524d\u6ca1\u6709\u6709\u6548\u7ecf\u8425\u8ba1\u5212",
+  planHistory: "\u8ba1\u5212\u8bb0\u5f55",
+  planCreate: "\u65b0\u5efa\u5468\u671f\u8ba1\u5212",
+  planEditHint: "\u5386\u53f2\u8ba1\u5212\u53ef\u5355\u72ec\u67e5\u770b\u548c\u7f16\u8f91\uff1b\u66f4\u6539\u5468\u671f\u4f1a\u65b0\u5efa\u8ba1\u5212\uff0c\u539f\u8bb0\u5f55\u4fdd\u7559\u3002",
   planActive: (period: string) => `${period} 的计划进行中`,
   planClosedAt: (period: string) => `${period} 的计划已关闭`,
   planReasonLabel: "关闭原因（选填）",
@@ -7827,7 +7837,7 @@ export const POSITION_TEXT = {
   planReopen: "重开计划",
   planClosed: "计划已关闭",
   planReopened: "计划已重开",
-  planCloseHint: "关闭后节奏规则不再盯这家客户；以后可以重开。",
+  planCloseHint: "\u4ec5\u5173\u95ed\u6240\u9009\u8ba1\u5212\uff1b\u5176\u4ed6\u4ecd\u5728\u6709\u6548\u671f\u5185\u7684\u8ba1\u5212\u7ee7\u7eed\u751f\u6548\u3002\u5df2\u5173\u95ed\u8ba1\u5212\u53ef\u5728\u8bb0\u5f55\u4e2d\u5355\u72ec\u91cd\u5f00\u3002",
   planReason: (text: string) => `关闭原因：${text}`,
   // 档位带「级」，模块名不带（owner, 2026-09-17：模块改名为「战略客户」）。
   // 三档是 account.tier 的显示名，模块是收两档的名册——同一屏上两者都会

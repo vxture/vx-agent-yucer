@@ -13,9 +13,8 @@ import { fail, ok, violation, type RuleResult } from "../../shared/result";
 export const PLAN_CLOSE_REASON_MAX = 500;
 
 /**
- * Close acts on the LIVE plan, not on the newest one: a customer can hold an
- * older live plan beside a newer closed one, and "the newest is closed" must not
- * read as "nothing to close".
+ * The service resolves an exact, versioned target before calling this rule.
+ * Active means the target is active, including an explicit historical period.
  */
 export function planPlanClose(
   latest: { status: string } | null,
@@ -36,8 +35,8 @@ export function planPlanClose(
 }
 
 /**
- * Reopening acts on the newest plan, and only when no plan is live: one live
- * plan per account is what the cadence rule reads.
+ * Reopening acts on the exact reviewed target, with no other effective plan.
+ * Expired and future periods retain their history without becoming current.
  */
 export function planPlanReopen(
   latest: { status: string } | null,

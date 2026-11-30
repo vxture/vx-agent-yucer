@@ -26,7 +26,7 @@ import {
   type FootprintContext,
 } from "../../domains/account/service";
 import type { Footprint } from "../../domains/account/lib/footprint";
-import { ACCOUNT_TIERS, type AccountTier, type AccountPlanDraft } from "../../domains/account/store";
+import { ACCOUNT_TIERS, type AccountTier, type AccountPlanDraft, type AccountPlanTarget } from "../../domains/account/store";
 import { isRelationType } from "../../domains/account/lib/health";
 import type { MoveDirection } from "../../domains/shared/ordering";
 
@@ -136,6 +136,7 @@ export async function designateAccountTier(input: {
     targetAmount: number | null;
     contactCadenceDays: number;
     execCadenceDays: number;
+    expectedTarget?: AccountPlanTarget | null;
   };
 }): Promise<DesignateResult> {
   const session = await resolveAppSession();
@@ -160,6 +161,7 @@ export async function designateAccountTier(input: {
         targetAmount: input.plan.targetAmount,
         contactCadenceDays: input.plan.contactCadenceDays,
         execCadenceDays: input.plan.execCadenceDays,
+        expectedTarget: input.plan.expectedTarget,
       } } : {}),
     },
   );

@@ -62,7 +62,7 @@ export async function assessDeals(
     entitlement: session.entitlement,
   };
   const pipelineCtx = { ...base, store: session.stores.pipeline() };
-  const fieldCtx = { ...base, store: getFieldStore() };
+  const fieldCtx = { ...base, store: getFieldStore(), pipelineStore: session.stores.pipeline() };
   const accountCtx = { ...base, store: session.stores.account() };
   const ids = deals.map((d) => d.opportunity.id);
   if (ids.length === 0) return new Map();

@@ -9,14 +9,14 @@ export const VISIT_BLOCKS: Readonly<Record<VisitBlockId, VisitBlock>> = {
     "id": "arrangement",
     "kind": "arrangement",
     "templateVersion": 1,
-    "title": "\u672c\u6b21\u62dc\u8bbf\u5b89\u6392",
+    "title": "\u63d0\u524d\u8ba1\u5212\u6709\u51c6\u5907",
     "source": "visit-draft"
   },
   "goals": {
     "id": "goals",
     "kind": "goals",
     "templateVersion": 1,
-    "title": "\u672c\u6b21\u76ee\u6807\u4e0e\u9884\u671f\u6210\u679c",
+    "title": "\u5b9a\u597d\u76ee\u6807\u548c\u9884\u671f",
     "source": "visit-draft"
   },
   "goal-preparation": {
@@ -30,7 +30,7 @@ export const VISIT_BLOCKS: Readonly<Record<VisitBlockId, VisitBlock>> = {
     "id": "materials",
     "kind": "materials",
     "templateVersion": 1,
-    "title": "\u5efa\u8bae\u968f\u8bbf\u8d44\u6599",
+    "title": "\u968f\u624b\u8d44\u6599\u8981\u5230\u4f4d",
     "source": "fixture"
   },
   "feedback": {

@@ -10,6 +10,7 @@
 //   - It returns the CONTRIBUTIONS alongside the number. A red account whose
 //     only explanation is "the model said so" is an account nobody acts on.
 
+import { accountPlanWrite, isAccountPlanTarget, matchesAccountPlan, selectAccountPlan } from "./lib/account-plan-state";
 import { accountPlanViolation } from "./lib/account-plan";
 import type { ImportanceLevel, ImportanceScheme } from "./lib/importance";
 import { DEFAULT_IMPORTANCE_LEVELS, DEFAULT_PRIORITY_MATRIX } from "./lib/importance-vocab";
@@ -69,6 +70,7 @@ import {
   type AccountFilter,
   type AccountPlanRecord,
   type AccountPlanDraft,
+  type AccountPlanTarget,
   type AccountRecord,
   type IndustryRecord,
   type CustomerTypeRecord,
@@ -116,6 +118,7 @@ export interface AccountContext {
   entitlement: Entitlement;
   store: AccountStore;
   strategy?: Pick<StrategyStore, "listSegments">;
+  now?: Date;
 }
 
 /**
@@ -1511,7 +1514,7 @@ export async function createAccount(
     const { plan, ...basics } = input;
     return ok(await ctx.store.createAccount(ctx.workspaceId, {
       ...basics, ...region.value, name, tier, ownerSub: ctx.sub,
-      ...(plan ? { plan: { ...plan, period: plan.period.trim(), ownerSub: ctx.sub, presalesSub: null, deliverySub: null, status: "active" as const } } : {}),
+      ...(plan ? { plan: { ...plan, period: plan.period.trim().toUpperCase(), ownerSub: ctx.sub, presalesSub: null, deliverySub: null, status: "active" as const } } : {}),
     }));
   } catch (e) {
     if (e instanceof AccountHierarchyError) return fail(violation(e.code, "customer relationships could not be saved", "childLinks"));
@@ -1815,56 +1818,60 @@ export async function accountStatuses(
   };
   return ok(new Map(accountIds.map((id) => [id, deriveAccountStatus(facts.get(id) ?? empty, now)])));
 }
-/** The customer's newest plan in any status - what the drawer shows and acts on. */
-export async function accountPlanState(
-  ctx: AccountContext,
-  accountId: string,
-): Promise<RuleResult<AccountPlanRecord | null>> {
+/** One current effective plan, shared with cadence and meeting preparation. */
+export async function accountPlanState(ctx: AccountContext, accountId: string): Promise<RuleResult<AccountPlanRecord | null>> {
   const gate = can(ctx.holder, ctx.entitlement, "account.view", "data");
   if (!gate.allowed) return denied(gate);
   if (!(await ctx.store.getAccount(ctx.workspaceId, accountId))) {
-    return fail(violation("not_found", `account ${accountId} was not found`, "accountId"));
+    return fail(violation("not_found", "customer was not found", "accountId"));
   }
-  return ok(await ctx.store.latestAccountPlan(ctx.workspaceId, accountId));
+  const selected = selectAccountPlan(await ctx.store.listAccountPlans(ctx.workspaceId, accountId), ctx.now);
+  if (selected.conflict) return fail(violation("plan_conflict", "current plan periods conflict; review history", "plan"));
+  return ok(selected.plan);
 }
 
-/** Close a customer's live plan, with an optional reason. The customer must be one the member can see. */
-export async function closeAccountPlan(
-  ctx: AccountContext,
-  accountId: string,
-  reason?: string | null,
-): Promise<RuleResult<{ period: string }>> {
-  const gate = can(ctx.holder, ctx.entitlement, "account.upsert", "data");
+/** Historical, future and unknown periods retain their exact identity. */
+export async function accountPlanHistory(ctx: AccountContext, accountId: string): Promise<RuleResult<AccountPlanRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "account.view", "data");
   if (!gate.allowed) return denied(gate);
   if (!(await ctx.store.getAccount(ctx.workspaceId, accountId))) {
-    return fail(violation("not_found", `account ${accountId} was not found`, "accountId"));
+    return fail(violation("not_found", "customer was not found", "accountId"));
   }
-  const latest = await ctx.store.latestAccountPlan(ctx.workspaceId, accountId);
-  const active = await ctx.store.getAccountPlan(ctx.workspaceId, accountId);
-  const plan = planPlanClose(latest, active, reason);
-  if (!plan.ok) return plan as RuleResult<{ period: string }>;
-  const { id: _id, workspaceId: _ws, ...rest } = active!;
-  await ctx.store.upsertAccountPlan(ctx.workspaceId, { ...rest, status: "closed", closeReason: plan.value.reason });
-  return ok({ period: active!.period });
+  return ok(await ctx.store.listAccountPlans(ctx.workspaceId, accountId));
 }
 
-/** Bring a closed plan back - only when the customer has no live plan. */
-export async function reopenAccountPlan(
-  ctx: AccountContext,
-  accountId: string,
-): Promise<RuleResult<{ period: string }>> {
+/** A lifecycle command names exactly the version the member reviewed. */
+export async function closeAccountPlan(ctx: AccountContext, accountId: string, reason?: string | null,
+  target?: AccountPlanTarget): Promise<RuleResult<{ period: string }>> {
   const gate = can(ctx.holder, ctx.entitlement, "account.upsert", "data");
   if (!gate.allowed) return denied(gate);
-  if (!(await ctx.store.getAccount(ctx.workspaceId, accountId))) {
-    return fail(violation("not_found", `account ${accountId} was not found`, "accountId"));
-  }
-  const latest = await ctx.store.latestAccountPlan(ctx.workspaceId, accountId);
-  const active = await ctx.store.getAccountPlan(ctx.workspaceId, accountId);
-  const plan = planPlanReopen(latest, active);
-  if (!plan.ok) return plan as RuleResult<{ period: string }>;
-  const { id: _id, workspaceId: _ws, ...rest } = latest!;
-  await ctx.store.upsertAccountPlan(ctx.workspaceId, { ...rest, status: "active", closeReason: null });
-  return ok({ period: latest!.period });
+  if (!(await ctx.store.getAccount(ctx.workspaceId, accountId))) return fail(violation("not_found", "customer was not found", "accountId"));
+  const row = isAccountPlanTarget(target) ? await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, accountId, target.period) : null;
+  if (!matchesAccountPlan(row, target)) return fail(violation("plan_conflict", "the plan changed; reload before closing", "plan"));
+  const planned = planPlanClose(row, row!.status === "active" ? row : null, reason);
+  if (!planned.ok) return planned as RuleResult<{ period: string }>;
+  const saved = await ctx.store.replaceAccountPlan(ctx.workspaceId, accountId, target!, {
+    ...accountPlanWrite(row!), status: "closed", closeReason: planned.value.reason,
+  });
+  return saved ? ok({ period: row!.period }) : fail(violation("plan_conflict", "the plan changed; reload before closing", "plan"));
+}
+
+export async function reopenAccountPlan(ctx: AccountContext, accountId: string,
+  target?: AccountPlanTarget): Promise<RuleResult<{ period: string }>> {
+  const gate = can(ctx.holder, ctx.entitlement, "account.upsert", "data");
+  if (!gate.allowed) return denied(gate);
+  if (!(await ctx.store.getAccount(ctx.workspaceId, accountId))) return fail(violation("not_found", "customer was not found", "accountId"));
+  const row = isAccountPlanTarget(target) ? await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, accountId, target.period) : null;
+  if (!matchesAccountPlan(row, target)) return fail(violation("plan_conflict", "the plan changed; reload before reopening", "plan"));
+  const others = (await ctx.store.listAccountPlans(ctx.workspaceId, accountId)).filter(p => p.id !== row!.id);
+  const active = selectAccountPlan(others, ctx.now);
+  if (active.conflict) return fail(violation("plan_conflict", "current plan periods conflict; review history", "plan"));
+  const planned = planPlanReopen(row, active.plan);
+  if (!planned.ok) return planned as RuleResult<{ period: string }>;
+  const saved = await ctx.store.replaceAccountPlan(ctx.workspaceId, accountId, target!, {
+    ...accountPlanWrite(row!), status: "active", closeReason: null,
+  }, ctx.now ?? new Date());
+  return saved ? ok({ period: row!.period }) : fail(violation("plan_conflict", "the plan changed; reload before reopening", "plan"));
 }
 
 /**
@@ -1946,30 +1953,35 @@ export async function designateAccount(
       ownerSub?: string | null;
       presalesSub?: string | null;
       deliverySub?: string | null;
+      expectedTarget?: AccountPlanTarget | null;
     };
   },
 ): Promise<RuleResult<{ tier: AccountTier; planned: boolean }>> {
   const gate = can(ctx.holder, ctx.entitlement, "account.upsert", "data");
   if (!gate.allowed) return denied(gate);
   if (!(ACCOUNT_TIERS as readonly string[]).includes(input.tier)) return fail(violation("unknown_tier", "unknown customer tier", "tier"));
-  const invalid = accountPlanViolation(input.tier, input.plan);
-  if (invalid) return fail(invalid);
-  // Read through the scoped store before writing: a guessed id is not access.
+  // Scope is resolved before any plan identity, history or mutation is exposed.
   const account = await ctx.store.getAccount(ctx.workspaceId, input.accountId);
   if (!account) return fail(violation("not_found", "customer was not found", "accountId"));
-  const previous = await ctx.store.latestAccountPlan(ctx.workspaceId, input.accountId);
-  const samePeriod = previous?.period === input.plan?.period.trim();
-  const plan = input.plan ? {
-    ...input.plan,
-    period: input.plan.period.trim(),
-    ownerSub: input.plan.ownerSub !== undefined ? input.plan.ownerSub : (previous?.ownerSub ?? account.ownerSub ?? ctx.sub),
-    presalesSub: input.plan.presalesSub !== undefined ? input.plan.presalesSub : (previous?.presalesSub ?? null),
-    deliverySub: input.plan.deliverySub !== undefined ? input.plan.deliverySub : (previous?.deliverySub ?? null),
-    status: samePeriod ? previous!.status : "active" as const,
-    closeReason: samePeriod ? previous!.closeReason : null,
+  const target = input.plan?.expectedTarget;
+  const period = input.plan ? (target?.period === input.plan.period ? input.plan.period : input.plan.period.trim().toUpperCase()) : "";
+  const previous = input.plan ? await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, input.accountId, period) : null;
+  if (input.plan && (previous ? !matchesAccountPlan(previous, target) : !!target)) {
+    return fail(violation("plan_conflict", "the plan changed; reload before saving", "plan"));
+  }
+  const normalized = input.plan ? { ...input.plan, period } : undefined;
+  const invalid = accountPlanViolation(input.tier, normalized, previous?.period);
+  if (invalid) return fail(invalid);
+  const plan = normalized ? {
+    ...normalized,
+    ownerSub: normalized.ownerSub !== undefined ? normalized.ownerSub : (previous ? previous.ownerSub : (account.ownerSub ?? ctx.sub)),
+    presalesSub: normalized.presalesSub !== undefined ? normalized.presalesSub : (previous?.presalesSub ?? null),
+    deliverySub: normalized.deliverySub !== undefined ? normalized.deliverySub : (previous?.deliverySub ?? null),
+    status: previous?.status ?? "active" as const,
+    closeReason: previous?.closeReason ?? null,
   } : undefined;
-  const moved = await ctx.store.saveAccountDesignation(ctx.workspaceId, input.accountId, input.tier, plan);
-  if (!moved) return fail(violation("not_found", "customer was not found", "accountId"));
+  const moved = await ctx.store.saveAccountDesignation(ctx.workspaceId, input.accountId, input.tier, plan, target);
+  if (!moved) return fail(violation(input.plan ? "plan_conflict" : "not_found", "customer plan changed; reload before saving", "plan"));
   return ok({ tier: input.tier, planned: input.plan != null });
 }
 

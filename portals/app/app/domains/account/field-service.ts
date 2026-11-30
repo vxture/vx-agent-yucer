@@ -11,6 +11,7 @@
 // habit forms would be selling a capability we might withdraw.
 
 import type { Entitlement } from "../../entitlement/types";
+import type { PipelineStore } from "../pipeline/store";
 import { can, type PermissionHolder } from "../../authz/decide";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { denied } from "../pipeline/service";
@@ -53,6 +54,8 @@ export interface FieldContext {
   holder: PermissionHolder;
   entitlement: Entitlement;
   store: FieldStore;
+  /** Current authenticated scoped adapter; absent fails closed for multi-deal text. */
+  pipelineStore?: PipelineStore;
 }
 
 // --- Recording what happened ------------------------------------------------
@@ -96,7 +99,12 @@ export async function listInteractions(
 ): Promise<RuleResult<InteractionRecord[]>> {
   const gate = can(ctx.holder, ctx.entitlement, "account.view", "data");
   if (!gate.allowed) return denied(gate);
-  return ok(await ctx.store.listInteractions(ctx.workspaceId, filter));
+  const canReadDeals=can(ctx.holder,ctx.entitlement,"pipeline.view","data").allowed;
+  const readableOpportunityIds=ctx.pipelineStore&&canReadDeals
+    ? (await ctx.pipelineStore.listOpportunities(ctx.workspaceId,{includeClosed:true})).map(row=>row.id) : [];
+  // Ignore any caller-supplied visibility list. Only the authenticated scoped
+  // domain adapter can authorize the whole raw source, including account views.
+  return ok(await ctx.store.listInteractions(ctx.workspaceId,{...filter,readableOpportunityIds}));
 }
 
 // --- Promises ---------------------------------------------------------------
@@ -270,7 +278,7 @@ export async function relationshipEvidence(
   const [lastContactAt, commitments, interactions] = await Promise.all([
     ctx.store.lastContactAt(ctx.workspaceId, accountId),
     ctx.store.listCommitments(ctx.workspaceId, { accountId }),
-    ctx.store.listInteractions(ctx.workspaceId, { accountId }),
+    listInteractions(ctx,{accountId}).then(result=>result.ok?result.value:[]),
   ]);
 
   return ok({
@@ -437,7 +445,7 @@ export async function evidenceForPrompt(
     : { accountId };
 
   const [all, commitments, lastContactAt] = await Promise.all([
-    ctx.store.listInteractions(ctx.workspaceId, scope),
+    listInteractions(ctx,scope).then(result=>result.ok?result.value:[]),
     ctx.store.listCommitments(ctx.workspaceId, scope),
     ctx.store.lastContactAt(ctx.workspaceId, accountId),
   ]);

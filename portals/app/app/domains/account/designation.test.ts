@@ -61,7 +61,9 @@ test("linking upgrades the original id and preserves owner and existing operatin
   const made = unwrap(await createAccount(c, { ...basics, creditCode: "CODE-1", plan }));
   await c.store.updateAccount(WS, made.id, { ownerSub: "sales_owner" });
   await c.store.upsertAccountPlan(WS, { ...plan, accountId: made.id, ownerSub: "plan_owner", presalesSub: "presales", deliverySub: "delivery", status: "active" });
-  unwrap(await designateAccount(c, { accountId: made.id, tier: "strategic", plan: { ...plan, targetAmount: 750000 } }));
+  const first = (await c.store.getAccountPlanForPeriod(WS, made.id, plan.period))!;
+  const target = (row: typeof first) => ({ id: row.id, period: row.period, revision: row.revision! });
+  unwrap(await designateAccount(c, { accountId: made.id, tier: "strategic", plan: { ...plan, targetAmount: 750000, expectedTarget: target(first) } }));
   const after = await c.store.getAccount(WS, made.id);
   assert.equal(after?.tier, "strategic");
   assert.equal(after?.ownerSub, "sales_owner");
@@ -72,7 +74,7 @@ test("linking upgrades the original id and preserves owner and existing operatin
   assert.equal(saved?.deliverySub, "delivery");
   assert.equal(saved?.targetAmount, 750000);
   assert.equal((await c.store.listAccounts(WS)).length, 1);
-  unwrap(await designateAccount(c, { accountId: made.id, tier: "strategic", plan }));
+  unwrap(await designateAccount(c, { accountId: made.id, tier: "strategic", plan: { ...plan, expectedTarget: target(saved!) } }));
   assert.equal((await c.store.getAccountPlan(WS, made.id))?.targetAmount, plan.targetAmount, "same-tier plan edits are saved");
 });
 
@@ -81,7 +83,8 @@ test("ordinary plans are optional and closed plans are not silently reopened by 
   const made = unwrap(await createAccount(c, basics));
   unwrap(await designateAccount(c, { accountId: made.id, tier: "standard", plan }));
   await c.store.upsertAccountPlan(WS, { ...plan, accountId: made.id, ownerSub: "owner", presalesSub: null, deliverySub: null, status: "closed", closeReason: "paused" });
-  unwrap(await designateAccount(c, { accountId: made.id, tier: "standard", plan: { ...plan, targetAmount: null } }));
+  const closed = (await c.store.getAccountPlanForPeriod(WS, made.id, plan.period))!;
+  unwrap(await designateAccount(c, { accountId: made.id, tier: "standard", plan: { ...plan, targetAmount: null, expectedTarget: { id: closed.id, period: closed.period, revision: closed.revision! } } }));
   const after = await c.store.latestAccountPlan(WS, made.id);
   assert.equal(after?.status, "closed");
   assert.equal(after?.closeReason, "paused");

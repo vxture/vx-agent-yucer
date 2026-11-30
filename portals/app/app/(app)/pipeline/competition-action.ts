@@ -38,7 +38,7 @@ export async function recordCompetitorAction(
   const b = await base();
   if (!b) return { ok: false, error: "not_authenticated" };
   const notes = input.interactionId
-    ? await listInteractions({ ...b.ctx, store: getFieldStore() }, { opportunityId, limit: 200 })
+    ? await listInteractions({ ...b.ctx, store: getFieldStore(), pipelineStore: b.session.stores.pipeline() }, { opportunityId, limit: 200 })
     : null;
   const citable = new Set(notes?.ok ? notes.value.map((n) => n.id) : []);
   const r = await recordCompetitor({ ...b.ctx, store: b.session.stores.pipeline() }, opportunityId, input, citable);

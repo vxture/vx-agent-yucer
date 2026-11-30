@@ -49,3 +49,11 @@ test("unlabelled history stays visibly unlabelled rather than guessing", () => {
   assert.equal(isCapability("deal.stall_risk"), true);
   assert.equal(isCapability("nope"), false);
 });
+
+
+test("visit capabilities use drafting under the account host feature", () => {
+  for (const capability of ["account.visit.prepare", "account.visit.review"] as const) {
+    assert.equal(CAPABILITY_SPEC[capability].feature, "account.manage");
+    assert.equal(CAPABILITY_SPEC[capability].profile, "drafting");
+  }
+});

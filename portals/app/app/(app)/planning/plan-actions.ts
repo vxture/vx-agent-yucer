@@ -1,4 +1,5 @@
 "use server";
+import { sameAccountPlanRange } from "../../domains/account/lib/account-plan-state";
 import { autofillPlanningRegions } from "../lib/planning-autofill";
 import { validatePlanningWorkflow } from "../../domains/planning/plan-workflow";
 import { revalidatePath } from "next/cache";
@@ -248,15 +249,16 @@ export async function loadPlanningCustomerBudget(
       sources.accounts.some((a) => a.id === accountId),
       "account_unknown",
     );
-    const plan = await session.stores
-      .account()
-      .getAccountPlan(session.workspaceId, accountId);
+    const annualPlans = (await session.stores.account().listAccountPlans(session.workspaceId, accountId))
+      .filter(p => p.status === "active" && sameAccountPlanRange(p.period, `Y${year}`));
+    demand(annualPlans.length <= 1, "budget_source_changed");
+    const plan = annualPlans[0] ?? null;
     return {
       ok: true as const,
       source:
         plan &&
         plan.status === "active" &&
-        (plan.period === `Y${year}` || plan.period === `${year}`) &&
+        sameAccountPlanRange(plan.period, `Y${year}`) &&
         plan.targetAmount !== null
           ? {
               id: plan.id,

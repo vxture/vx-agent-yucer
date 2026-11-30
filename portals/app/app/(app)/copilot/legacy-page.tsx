@@ -156,7 +156,7 @@ export default async function CopilotPage({
     : [];
   const sourceAccountId = dealRead?.ok ? dealRead.value.accountId : account?.id;
   const evidenceRead = sourceAccountId && history.some((m) => m.role === "assistant")
-    ? await listInteractions({ ...ctx, store: getFieldStore() }, { accountId: sourceAccountId, ...(deal ? { opportunityId: deal.id } : {}) })
+    ? await listInteractions({ ...ctx, store: getFieldStore(), pipelineStore: session.stores.pipeline() }, { accountId: sourceAccountId, ...(deal ? { opportunityId: deal.id } : {}) })
     : null;
   const initialMessages: ChatMessageView[] = history
     .filter((m) => m.role === "user" || m.role === "assistant")

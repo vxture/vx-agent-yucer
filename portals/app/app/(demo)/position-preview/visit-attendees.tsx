@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button, Checkbox, Icon, Input, Popover, PopoverContent, PopoverTrigger } from "@vxture/design-ui";
+import { Button, Checkbox, Icon, Input, Popover, PopoverContent, PopoverTrigger, UserAvatar } from "@vxture/design-ui";
 import { Tag } from "../../(app)/components/tag";
 import styles from "./visit-attendees.module.css";
 
@@ -15,7 +15,6 @@ export type VisitPerson = {
 const T = {
   title: "\u9009\u62e9\u62dc\u8bbf\u5bf9\u8c61",
   empty: "\u5c1a\u672a\u9009\u62e9\u62dc\u8bbf\u5bf9\u8c61",
-  choose: "\u9009\u62e9\uff0f\u6dfb\u52a0",
   search: "\u641c\u7d22\u59d3\u540d\u6216\u8eab\u4efd",
   noMatches: "\u6ca1\u6709\u5339\u914d\u5bf9\u8c61\uff0c\u53ef\u5728\u4e0b\u65b9\u4e34\u65f6\u8865\u5145\u3002",
   temporary: "\u4e34\u65f6\u5bf9\u8c61",
@@ -27,6 +26,13 @@ const T = {
   note: "\u4ec5\u4fdd\u7559\u5728\u672c\u6b21\u62dc\u8bbf\u8349\u7a3f\uff0c\u4e0d\u65b0\u5efa\u8054\u7cfb\u4eba\u6216\u91c7\u8d2d\u89d2\u8272\u3002",
   done: "\u5b8c\u6210\u9009\u62e9",
 };
+
+export function VisitPersonName({ name }: { readonly name: string }) {
+  return <span className={styles.personIdentity}>
+    <UserAvatar className={styles.avatar} alt="" aria-hidden="true" />
+    <span className={styles.personName}>{name}</span>
+  </span>;
+}
 
 export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: {
   readonly people: readonly VisitPerson[];
@@ -42,6 +48,7 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
   const id = useId();
   const chosen = people.filter(person => selected.includes(person.id));
   const unresolved = selected.some(personId => !people.some(person => person.id === personId));
+  const selectionLabel = [...chosen.map(person => person.name), ...(unresolved ? [T.unknown] : [])].join(" / ") || T.empty;
   const term = query.trim().toLocaleLowerCase();
   const visible = people.filter(person => !term || `${person.name} ${person.detail}`.toLocaleLowerCase().includes(term));
   const change = (personId: string, checked: boolean) => {
@@ -55,17 +62,17 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
     setName(""); setDetail(""); setQuery("");
   };
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild>
-      <Button type="button" size="md" variant="outline" disabled={disabled} className={styles.trigger}
-        aria-label={`${T.title}: ${chosen.length ? chosen.map(person => person.name).join(" / ") : T.empty}`}>
-        <span className={styles.selection}>
-          {chosen.map(person => <Tag key={person.id} className={styles.personTag}>{person.name}</Tag>)}
-          {unresolved ? <Tag tone="warning">{T.unknown}</Tag> : null}
-          {!selected.length ? <span className={styles.placeholder}>{T.empty}</span> : null}
-        </span>
-        <span className={styles.choose}><Icon name="users" size="xs" />{T.choose}</span>
-      </Button>
-    </PopoverTrigger>
+    <div className={styles.attendees}>
+      {chosen.map(person => <VisitPersonName key={person.id} name={person.name} />)}
+      {unresolved ? <span className={styles.unknown}>{T.unknown}</span> : null}
+      {!selected.length ? <span className={styles.placeholder}>{T.empty}</span> : null}
+      <PopoverTrigger asChild>
+        <Button type="button" size="icon-xl" variant="ghost" disabled={disabled} className={styles.trigger}
+          aria-label={`${T.title}: ${selectionLabel}`}>
+          <Icon name="plus" size="sm" />
+        </Button>
+      </PopoverTrigger>
+    </div>
     <PopoverContent width="md" align="start" className={styles.panel} aria-label={T.title}>
       <Input aria-label={T.search} placeholder={T.search} value={query} disabled={disabled}
         onChange={event => setQuery(event.target.value)} />
@@ -74,7 +81,7 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd }: 
           <Checkbox checked={selected.includes(person.id)} disabled={disabled}
             aria-label={`${person.name}${person.detail ? ` / ${person.detail}` : ""}`}
             onCheckedChange={value => change(person.id, value === true)} />
-          <span className={styles.identity}><span className={styles.personName}>{person.name}</span>
+          <span className={styles.identity}><VisitPersonName name={person.name} />
             {person.detail ? <span className={styles.detail}>{person.detail}</span> : null}
           </span>
           {person.temporary ? <Tag>{T.temporary}</Tag> : null}

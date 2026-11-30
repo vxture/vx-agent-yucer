@@ -1,3 +1,4 @@
+import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { readCooperationHistory } from "../../../domains/account/cooperation-service";
 import { CooperationEditor } from "../../attainment/cooperation-editor";
 import { PageActionCrumbs } from "../../components/page-header-actions";
@@ -25,6 +26,7 @@ import {
   accountStatuses,
   decisionChainsByOpportunity,
   accountPlanState,
+  accountPlanHistory,
   getAccountDetail,
   healthHistory,
   listAccounts,
@@ -250,8 +252,8 @@ export default async function AccountDetailPage({
   // a URL becomes a way around the entitlement gate that the hidden nav entry
   // only appeared to enforce.
   const detail = await getAccountDetail(ctx, id);
-  // The newest plan in any status: the 定级 drawer closes and reopens it.
-  const planRead = await accountPlanState(ctx, id);
+  // The effective plan and independent history: the 定级 drawer closes and reopens it.
+  const [planRead, planHistoryRead] = await Promise.all([accountPlanState(ctx, id), accountPlanHistory(ctx, id)]);
   const planState = planRead.ok && planRead.value
     ? { ...planRead.value, closeReason: planRead.value.closeReason ?? null }
     : null;
@@ -285,7 +287,7 @@ export default async function AccountDetailPage({
     "ui",
   ).allowed;
 
-  const fieldCtx = { ...ctx, store: getFieldStore() };
+  const fieldCtx = { ...ctx, store: getFieldStore(), pipelineStore: session.stores.pipeline() };
   const now = new Date();
   const [interactions, commitments, accountsRead] = await Promise.all([
     listInteractions(fieldCtx, { accountId: id, limit: 50 }),
@@ -1378,6 +1380,8 @@ export default async function AccountDetailPage({
                 period: defaultPeriod(),
                 onDesignate: designateAccountTier,
                 plan: planState,
+                history: planHistoryRead.ok ? planHistoryRead.value : [],
+                planConflict: !planRead.ok && planRead.violations.some(v => v.code === "plan_conflict"),
                 onClosePlan: closeAccountPlanAction,
                 onReopenPlan: reopenAccountPlanAction,
               }}
@@ -1464,6 +1468,7 @@ export default async function AccountDetailPage({
               渲染哪一个, 这个 div 本身两种情况下都还是栏2 唯一的容器。 */}
           <ChainDetailSlot lifecycle={
           <>
+          <VisitEntry accountId={id}/>
           {health && health.ok ? (
             <HealthPanel
               accountId={id}
