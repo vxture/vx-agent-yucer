@@ -237,9 +237,14 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
   const lead = props.leadBySignal[r.id], focus = props.focusBySignal[r.id];
   const needsScore = r.status !== "scored" || r.score === null;
   return <article id={`signal-${r.id}`} data-signal={r.id} className={styles.card}>
-    <div className={styles.identity}>
+    <div className={[styles.identity, styles.signalIdentity].join(" ")}>
       <div className="min-w-0"><div className={styles.titleRow}><Icon name="newspaper" size="lg" className={styles.emblem}/><div className={styles.title}>
-        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+        <h3>{r.subject}</h3><Tag>{kind ? O.kinds[kind] : SIGNAL_TYPE_LABEL[r.signalType]}</Tag>
+        <ReconHint data={{ description: R.scoreHint, rows: [{ label: R.currentScore, value: String(score ?? "-") }, { label: R.savedScore, value: String(r.score ?? "-") }, { label: R.evidenceAge, value: String(Math.floor(s.ageDays)) }], note: score === null ? R.unscored : T.scoreExplain(s.baseWeight, s.decay, s.bonus) }}>
+          <span className={styles.signalRating}><Tag tone={active ? "info" : "neutral"} dot>{SIGNAL_STATUS_LABEL[r.status]}</Tag>
+            {score !== null ? <span className={styles.score}>{R.referenceOnly}<strong>{score}</strong></span> : null}
+          </span>
+        </ReconHint>
       </div></div><div className={`${styles.meta} ${styles.indented}`}>
         {company ? r.accountId && names[r.accountId] ? <Link className={styles.inlineLink} href={`/account/${encodeURIComponent(r.accountId)}`}>{company}</Link> : <span>{company}</span> : r.accountId ? <span>{W.accountUnavailable}</span> : null}
         {focus ? <ReconHint data={{ description: focus.kind === "account" ? focus.confirmed ? D.confirmed : D.exactBuyer : D.basis[focus.kind], rows: [
@@ -248,7 +253,6 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
         ] }}><Tag tone="info">{focus.kind === "market" ? D.newCustomer : D.groups[focus.kind]}</Tag></ReconHint> : null}
         {!r.accountId && active ? <span className="text-warning-text">{W.unmatched}</span> : null}
       </div></div>
-      <ReconHint data={{ description: R.scoreHint, rows: [{ label: R.currentScore, value: String(score ?? "-") }, { label: R.savedScore, value: String(r.score ?? "-") }, { label: R.evidenceAge, value: String(Math.floor(s.ageDays)) }], note: score === null ? R.unscored : T.scoreExplain(s.baseWeight, s.decay, s.bonus) }}><span className={styles.score}>{R.referenceOnly}<strong>{score ?? "-"}</strong></span></ReconHint>
     </div>
     <div className={styles.signalBody}>
       {brief ? <p className={styles.brief}>{brief}</p> : null}
