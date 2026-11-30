@@ -127,3 +127,21 @@ owner要求原文链接保留在“信号依据”展开内容，采集状态移
 owner查看上述预览并明确要求“发布”，授权统一交付采集状态与按钮名称、原文依据多链接、评分归组及依据按钮留白。计划v0.1.155（已核对最新为v0.1.154），不再重复请求本轮发布确认；GitHub production审批仍由owner本人完成。本轮没有数据库、配置或依赖变更；5条历史人工来源待补证，不能以发布替代真实来源核实。保留原4060／4062及用户工作标签页。
 
 发布前合并检查：33项定向规则／i18n／DS字号检查再次通过，类型检查通过（仅现有本机NODE_AUTH_TOKEN未注入提示，没有安装或改依赖），文档编号及diff通过。不重复本地全量构建或数据库演练，PR负责运行完整必需检查；结果和检查限制以实际流水线为准。
+
+### v0.1.155流水线检查点
+
+PR #847最终提交1b4c0453，六项必需检查、CodeQL分析及PR Sonar质量门通过；新增代码覆盖率97.0%，仍有17条可维护性提示，未将门通过等同于零问题。远程常规4,324项：3,774通过、550跳过、0失败；数据库552项全部通过。PR未解决CodeQL告警0。
+
+已合并为08543070f111587f408cff701acd69d38eaf3e71，主分支六项必需检查及CodeQL分析通过。独立查询的8条CodeQL存量告警均在既有本地验收脚本，创建时间早于本轮；主分支实际Sonar门仍为ERROR（既有可靠性E／安全C，#684），已核对分析revision为本次合并提交，合并时间后新增未解决BUG／VULNERABILITY为0，未更改规则／阈值。
+
+从该提交创建v0.1.155，部署运行46402501223正在构建镜像，尚未应用到生产。无数据库、配置或依赖变更。发布状态与独立验收脚本位于`/private/tmp/yucer-v155-release-state.json`、`/private/tmp/yucer-v155-live-acceptance.mjs`；生产运行仍需owner本人审批。当前docs/signal-v155-release分支仅用于后续发布记录，不得为文档收尾再创建应用标签。
+
+镜像构建成功后，独立从GHCR读取实际manifest与config，身份为v0.1.155／08543070／production／amd64；发布及sha标签摘要一致，`sha256:db0cd230047bf593b484a17a6c63f79441ea23551b6aeb004620fd29cd58ce79`。证据`/private/tmp/yucer-v155-image-proof.json`。owner本人批准production运行46402501223（GitHub记录stonesmoker／approved／production），目前正在主机部署，尚未将等待部署写成上线成功。
+
+### v0.1.155线上验收
+
+owner审批后已上线，health返回v0.1.155／08543070／production。GitHub公开运行页面明确显示Success；读取API日志时先后出现TLS握手超时／EOF，保留失败事实，不把日志读取失败当成应用失败。通过此前owner授权的SSH只读核对实际容器：running／healthy，ACR实际repoDigest与上述GHCR独立摘要完全一致，未读取环境文件或数据库。证据`/private/tmp/yucer-v155-production-container-proof.json`、`/private/tmp/yucer-v155-run-page.html`。
+
+线上8项验收通过，共51条HTTP请求、业务写请求0：标题更新状态在“探查新信号”前；24张当前可见卡片的状态都在标题后，4条已有数值参考分同组显示；依据默认收起、展开原文链接正常；按钮左右各10px，1440px与390px无横向溢出或可见UUID。另展开真实“福建省地质测绘中心服务器3”双来源公告，保留GGZY与CCGP两个官方链接，无需新增采集或评分。证据`/private/tmp/yucer-v155-live-acceptance.json`、`/private/tmp/yucer-v155-live-multiple-originals.json`及对应截图。
+
+初轮验收脚本未将独立标签激活，鼠标输入未成功打开依据，产生一次无链接断言失败；激活标签、使用来源元信息定位并等待aria-expanded后通过。保留`/private/tmp/yucer-v155-live-acceptance-first-click.json`，没有为脚本问题修改应用。验收完成关闭依据、清除临时视口、页面回到顶部，原工作标签与4060／4062保留。历史5条人工来源仍待补证，连续网络／多副本／全角色证明沿用原限制；本轮不自动发布后续修正，也不为文档收尾再创建应用标签。
