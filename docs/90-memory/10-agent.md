@@ -740,3 +740,62 @@ activation remains a separate config task: preserve unreadable existing
 ENV_PATCH_BASE64; do not overwrite with only new keys, change defaults to bypass
 configuration, or claim active while off. Owner-only gate for every production
 run. 4060/4062 and original dirty checkout remain preserved.
+
+V153 production checkpoint (2026-11-29 owner timezone): PR843 mergedc5088556.
+FinalPR six required/CodeQL gates pass,openPRCodeQL0,SonargateOK85.1% with82
+maintenanceetc issues. Remote regular3767pass/550skip/4317total,DB552pass.
+74saved notices re-extracted with parser,4critical fields unchanged. Main six
+required/CodeQL analyze pass;8oldQAalerts retained. Main actualSonargateERROR
+from oldE/C baseline,newcoverage91.7%,postmergeSECURITY/RELIABILITY0,#684.
+Owner approvedDB46364145588:0146/0147,2applied146recorded. v0.1.153 tagc5088556;
+actualGHCRrelease/sha digest826d776fa7f295328ef5afd8a010581b4513a4cf1e60eeac54e9d62b2d0922cf,
+APP_VERSIONv0.1.153/GIT_SHAc5088556/DEPLOY_STAGEproduction. Owner approvedapp
+46364807267,health200at2026-11-30T06:22:57Z,liveidentityagrees. ACRlogdigest
+partlyActionsmasked,do not claim unmasked independent ACRproof. Sourcecode
+released but external feed stilloff. Login renewed in own acceptance tab viaowner;
+live5oldsignals/3groups,scope29/34customers/7markets,source0external true.
+No newbusiness/model/collection yet. 390drawer settles0..390x844;initial-122
+measurement was immediateCDPviewport/oldCSSunit artifact,not reproduced after
+screenWidth/Height+700ms. Keep initialevidence. No CSS patch made for it.
+SSH now works via stone@10.1.1.16,HostKeyAliasvx-worker-02,providedknown_hosts
+and /Users/stonesmoker/.ssh/vxtureworker02-private key/passphrase files.
+Do not printcredentials. Currentfullenv read only,desiredaddsFEEDon/KEYWORDS[]
+with allotherkeys unchanged. Full ENV_FILE_BASE64 synchronized,oldENV_PATCH
+untouched. Configrun46366512837 waiting ownergate; neverapproveit. Private
+before/desired files in /private/tmp/yucer-v153-production-config(mode700/600).
+After approval compare actualunrelatedkeys,containerflags,Redis,workspace terms
+and realacquisition. OwnliveCDPhelper/target /private/tmp/yucer-v153-live-*;
+original tabs/4060/4062 preserved. Docs branchdocs/signal-v153-release holds
+checkpoint edits only; do not create another applicationtag for docs closeout.
+Futureproductfixes require reviewed release direction. No defaultglobalkeywords.
+
+V153 operational acceptance: owner approvedconfig46366512837,health200at
+2026-11-30T06:38:15Z. Read-onlySSH actualenv differs onlyFEEDon/KEYWORDS[];
+allotherkeys identical,containeridentity unchanged,Redisconfigured/PONG. Full
+ENV_FILE secret synchronized;oldENV_PATCH untouched. Three task plaintextenv
+snapshots removed afterverification,metadata/hashes kept;hostbackup retained.
+NativeUI saved publicterm geographicinfo (Chinese) for the existinggeographic
+informationplatform/software market in owner's testworkspace;priority29/34,
+expansion3 retained. Otherworkspaces no industrydefaults. Firstsave/fetch queued;
+freshscope reopens same settings. Both nationalsources ingest/resume. Snapshot
+CCGP6/GGZY3->8events;later9each->14events,5oldmanual records retained. Counts
+are progresssnapshots,not fullwindow/projecttotals. Fixedjoblogs disabledfalse,
+recorded3/6,failed0. Real server3procurementevent fromFujian has onecard,+1
+evidence linksCCGP/GGZY;projectno/600000CNY/2026-12-22 10:00 readable. Award,
+correction/contractother cannot promote;validnotice confirmationprefills buyer,
+cancelled without lead/customer/model write. Productiondoublewrite not exercised;
+concurrentguard proof remains realPG tests. 390candidate drawer0..390x844,
+noUUID/overflow. /private/tmp/yucer-v153-live-evidence.json and screenshots keep
+proof. Historicalfirstwindow continues normally;3daynetwork/multireplicaRedis,
+allroles/workspaces and fullwindow completion unproved. Marketkeywordmatching
+does not prove wholeICP. No newapplicationtag for doccloseout;futurefixes need
+reviewed release direction. Originaltabs/4060/4062 preserved.
+
+V153 continuing observation: GGZY completed first7daywindow17records at
+2026-11-30T06:46:39Z,next14:46:39Z. CCGP saved12 then networktimeout,nextretry
+06:59:22Z,retainedpage1/2cursor;do not claim allsourcescompleted or maskfailed
+sourcewith outerjoboktrue. SourceUI/BFF summaries are the authority,nodirectDB.
+Two realnavigations98requests/0writes,noUUID/overflow. Closedsource drawer may
+show older snapshot until refreshed;new BFF read confirms actualsource state.
+DocPR844 initially7facfb87 with sixchecks/CodeQL/SonarOK,now adds actualtimeout
+observation before merge;wait finalheadchecks. Never cut anotherapp tag.
