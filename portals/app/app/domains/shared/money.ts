@@ -98,3 +98,10 @@ export function ratio(achieved: Money, target: Money): RuleResult<number | null>
 export function isNonNegative(m: Money): boolean {
   return toMinor(m.amount) >= 0;
 }
+
+/** No exchange-rate assumptions: each currency remains a separate total. */
+export function totalsByCurrency(items: readonly Money[]): Money[] {
+  const sums = new Map<string, number>();
+  for (const item of items) sums.set(item.currency, (sums.get(item.currency) ?? 0) + toMinor(item.amount));
+  return [...sums].sort(([a], [b]) => a.localeCompare(b)).map(([currency, amount]) => money(fromMinor(amount), currency));
+}

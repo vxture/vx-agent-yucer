@@ -18,7 +18,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
             "product",
             "strategy",
             "sales_plan",
-            "sales_target", "campaign", "lead", "project",
+            "sales_target", "campaign", "execution", "signal", "lead", "project",
           ],
         },
         id: { type: "string" },
@@ -74,7 +74,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
       properties: {
         module: {
           type: "string",
-          enum: [...FORM_MODULES, "account", "opportunity", "product"],
+          enum: [...FORM_MODULES, "signal", "funnel", "account", "opportunity", "product"],
         },
         id: { type: "string" },
         create: { type: "boolean" },
@@ -88,6 +88,9 @@ export const formContract = (module: keyof typeof FORM_FIELDS) => ({
   module,
   fields: FORM_FIELDS[module],
   notes: {
+    campaign: "Marketing activity, not strategy. New campaigns start as drafts. campaignNo is required at creation and immutable afterwards; no lifecycle status field. Budget is a number or null; currency is ISO code. Relations must be authorized; dates are YYYY-MM-DD or null.",
+    execution: "Campaign execution item. campaignId is required and immutable on edit. title, actionType (outreach/content/event/nurture/handoff), assigneeSub, dueAt YYYY-MM-DD/null, status pending/in_progress/done/skipped. Completed/cancelled campaigns cannot be changed.",
+    lead: "One specific demand, not one customer. subject and companyName required to save. Optional summary, current accountId/contactId, ownerSub, nextFollowUpOn YYYY-MM-DD. campaignId is creation-only confirmed origin; never set signalId/status/score/conversion. Same customer may have many demands. Do not invent contacts or dates.",
     account: "Customer creation only. name required; optional region/province, configured industryId/segmentId/customerTypeId/customerSizeId/customerNatureId UUIDs, creditCode, website, employeeCount, tier standard/key/strategic, parentId/childLinks and native operating plan. Owner is the current user, never invent contacts. Query accounts first to check duplicates. Prepare one stable key per customer; up to 10 in one task can share a reviewed grant. Missing facts stay null.",
     segment:
       "criteria={industries:string[],regions:string[],sizes:string[],needSummary:string,customerNeed:string,buyingScenario:string,expectedOutcome:string,entryBarrier:string}; priority 0-9999; status active/paused/retired. solutionIds and productIds are UUID arrays.",

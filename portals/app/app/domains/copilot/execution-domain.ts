@@ -1,3 +1,4 @@
+import { writeReconForm } from "./recon-forms";
 import { createAccount } from "../account/service";
 import { getPrismaClient, prismaEnabled } from "../../lib/db";
 import { lockKey } from "../shared/allocate";
@@ -67,6 +68,8 @@ export async function writeBusinessForm(
     !["strategy", "sales_plan"].includes(form.module)
   )
     throw Error("operation_not_registered");
+  const recon = await writeReconForm(session,form);
+  if (recon) return recon;
   let fields = form.fields;
   if (form.module === "account") {
     if (form.targetId || operation !== "save") throw Error("operation_not_registered");

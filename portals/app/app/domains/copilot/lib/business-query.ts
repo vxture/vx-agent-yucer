@@ -7,6 +7,7 @@ const LIST_FIELDS = new Set([
   "status", "state", "stage", "priority", "tier", "ownerSub", "assigneeSub",
   "accountId", "segmentId", "region", "industryId", "year", "period", "revision",
   "amount", "currency", "targetValue", "metric", "scopeType", "objective", "summary",
+  "subject", "companyName", "leadNo", "signalType", "source", "sourceRef", "detectedAt", "targeting", "score", "campaignId", "campaignNo", "actionType", "nextFollowUpOn", "convertedOpportunityId",
   "expectedCloseAt", "createdAt", "updatedAt", "startsAt", "endsAt", "dueAt",
   "strategyTypeId", "valuePropositionId", "solutionIds", "productIds", "criteria",
   "solution", "targetMarkets", "expectations", "result",

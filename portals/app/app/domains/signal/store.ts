@@ -53,6 +53,10 @@ export interface NewSignal {
 export type LeadStatus = "new" | "working" | "qualified" | "converted" | "disqualified";
 
 export interface LeadRecord {
+  subject?: string | null;
+  summary?: string | null;
+  contactId?: string | null;
+  nextFollowUpOn?: string | null;
   id: string;
   workspaceId: string;
   leadNo: string;
@@ -79,6 +83,10 @@ export interface LeadRecord {
 }
 
 export interface NewLead {
+  subject?: string | null;
+  summary?: string | null;
+  contactId?: string | null;
+  nextFollowUpOn?: string | null;
   companyName: string;
   /** Fixtures place leads in time; live creation leaves it to the clock. */
   createdAt?: Date;
@@ -106,6 +114,7 @@ export interface LeadFilter {
 }
 
 export interface SignalStore {
+  conversionTransaction?<T>(workspaceId: string, leadId: string, work: () => Promise<T>): Promise<T>;
   /** Returns null when the dedup key already exists - the same external record
    * enters once per workspace, and a duplicate is not an error. */
   recordSignal(workspaceId: string, signal: NewSignal): Promise<SignalRecord | null>;
@@ -122,13 +131,17 @@ export interface SignalStore {
   createLead(workspaceId: string, lead: NewLead): Promise<LeadRecord>;
   /** Compare the resolution, create a lead and close the signal atomically. */
   promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null>;
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null>;
   listLeads(workspaceId: string, filter?: LeadFilter): Promise<LeadRecord[]>;
   getLead(workspaceId: string, id: string): Promise<LeadRecord | null>;
   updateLead(
     workspaceId: string,
     id: string,
     patch: {
+      subject?: string | null;
+      summary?: string | null;
+      contactId?: string | null;
+      nextFollowUpOn?: string | null;
       companyName?: string;
       contactName?: string | null;
       accountId?: string | null;
@@ -137,6 +150,7 @@ export interface SignalStore {
       status?: LeadStatus;
       convertedOpportunityId?: string | null;
     },
+    expected?: LeadRecord,
   ): Promise<boolean>;
 
   /**
@@ -182,6 +196,18 @@ export interface FunnelExitRecord extends FunnelExitDraft {
 }
 
 export class InMemorySignalStore implements SignalStore {
+  private conversionTail: Promise<void> = Promise.resolve();
+  async conversionTransaction<T>(_workspaceId: string, _leadId: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.conversionTail;
+    let release!: () => void;
+    this.conversionTail = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    const saved = structuredClone(this.leads);
+    try { return await work(); }
+    catch (error) { this.leads = saved; throw error; }
+    finally { release(); }
+  }
+
   private signals = new Map<string, SignalRecord>();
   private leads = new Map<string, LeadRecord>();
   private seq = 0;
@@ -268,6 +294,8 @@ export class InMemorySignalStore implements SignalStore {
       workspaceId,
       leadNo: `LEAD-${String([...this.leads.values()].filter(row => row.workspaceId === workspaceId)
         .reduce((max, row) => Math.max(max, Number(/^LEAD-(\d+)$/.exec(row.leadNo)?.[1] ?? 0)), 0) + 1).padStart(5, "0")}`,
+      subject: lead.subject ?? null, summary: lead.summary ?? null,
+      contactId: lead.contactId ?? null, nextFollowUpOn: lead.nextFollowUpOn ?? null,
       companyName: lead.companyName,
       contactName: lead.contactName ?? null,
       accountId: lead.accountId,
@@ -284,14 +312,14 @@ export class InMemorySignalStore implements SignalStore {
   }
 
   async promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null> {
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null> {
     const signal = this.signals.get(signalId);
-    if (!signal || signal.workspaceId !== workspaceId || signal.status !== "scored" ||
-      signal.score === null || signal.score !== expected.score || signal.accountId !== expected.accountId) return null;
+    if (!signal || signal.workspaceId !== workspaceId || signal.status !== (expected.status ?? "scored") ||
+      (signal.score === null && expected.status !== "new") || signal.score !== expected.score || signal.accountId !== expected.accountId) return null;
     // Synchronous until the signal is reserved, so concurrent calls cannot win twice.
     signal.status = "promoted";
     try { return await this.createLead(workspaceId, lead); }
-    catch (error) { signal.status = "scored"; throw error; }
+    catch (error) { signal.status = expected.status ?? "scored"; throw error; }
   }
 
   async listLeads(workspaceId: string, filter: LeadFilter = {}): Promise<LeadRecord[]> {
@@ -357,9 +385,12 @@ export class InMemorySignalStore implements SignalStore {
     workspaceId: string,
     id: string,
     patch: Partial<LeadRecord>,
+    expected?: LeadRecord,
   ): Promise<boolean> {
     const l = this.leads.get(id);
     if (!l || l.workspaceId !== workspaceId) return false;
+    if (expected && ["status", "accountId", "ownerSub", "contactId", "subject", "summary", "nextFollowUpOn", "companyName", "contactName"].some(key =>
+      (l[key as keyof LeadRecord] ?? null) !== (expected[key as keyof LeadRecord] ?? null))) return false;
     // signal_id and campaign_id are absent from the patch type on purpose; this
     // guard is the runtime half of the same rule.
     const {

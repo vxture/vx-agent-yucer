@@ -1,8 +1,9 @@
 "use server";
 
+import { getAuthzStore } from "../../authz/store";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../lib/session";
-import { getPlanningStore } from "../../domains/shared/registry";
+import { getStrategyStore, getPlanningStore } from "../../domains/shared/registry";
 import { assignLead, createLead, previewRouting } from "../../domains/signal/service";
 import { listTerritories } from "../../domains/planning/service";
 import { listAccounts } from "../../domains/account/service";
@@ -32,6 +33,9 @@ export async function applyAssignment(input: {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
+  const members = await getAuthzStore().listMembers(session.workspaceId);
+  if (!members.some(m => m.sub === input.ownerSub && m.status === "active")) return { ok: false, error: "member_unavailable" };
+
   const result = await assignLead(
     {
       workspaceId: session.workspaceId,
@@ -39,6 +43,8 @@ export async function applyAssignment(input: {
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
     },
     input.leadId,
     input.ownerSub,
@@ -84,10 +90,11 @@ export interface AssignmentProposal {
  * one either - those are holes in the territory map, and they are reported as
  * findings beside this list rather than as moves nobody can accept.
  */
-export async function analyseAssignments(): Promise<{
+export async function analyseAssignments(leadId?: string): Promise<{
   ok: boolean;
   error?: string;
   proposals?: AssignmentProposal[];
+  leads?: { leadId: string; leadNo?: string; subject?: string | null; companyName: string; currentOwner: string | null }[];
   /** What the analysis could NOT propose, and why - one result, not two
    * panels. A lead nobody can place is a hole in the territory map, and
    * reporting it as a move nobody can accept would be worse than silence. */
@@ -123,7 +130,9 @@ export async function analyseAssignments(): Promise<{
   );
   if (!plan.ok) return { ok: false, error: plan.violations[0]?.code ?? "denied" };
 
-  const proposals = plan.value.flatMap((p) =>
+  const rows = leadId ? plan.value.filter(p => p.leadId === leadId) : plan.value;
+  if (leadId && rows.length === 0) return { ok: false, error: "not_found" };
+  const proposals = rows.flatMap((p) =>
     p.outcome.kind === "assigned" && p.outcome.ownerSub !== p.currentOwner
       ? [
           {
@@ -142,7 +151,7 @@ export async function analyseAssignments(): Promise<{
   );
 
   const findings = analyseRouting(
-    plan.value.map((p) => ({
+    rows.map((p) => ({
       currentOwner: p.currentOwner,
       suggestedOwner: p.outcome.kind === "assigned" ? p.outcome.ownerSub : null,
       unroutableReason: p.outcome.kind === "unroutable" ? p.outcome.reason : null,
@@ -153,17 +162,13 @@ export async function analyseAssignments(): Promise<{
     // a list of 2 waiting things is the page counting itself.
   ).filter((f) => f.kind !== "pending_assignments");
 
-  return { ok: true, proposals, findings };
+  return { ok: true, proposals, findings, leads: rows.filter(p => leadId || p.outcome.kind !== "assigned" || p.outcome.ownerSub !== p.currentOwner).map(p => ({ leadId: p.leadId, leadNo: p.leadNo, subject: p.subject, companyName: p.companyName, currentOwner: p.currentOwner })) };
 }
 
 
 /** 添加线索 - the hand-entered lead. See createLead for why it arrives
- * unowned, unscored and with no campaign. */
-export async function saveLead(input: {
-  companyName: string;
-  contactName: string | null;
-  accountId: string | null;
-}): Promise<{ ok: boolean; error?: string }> {
+ * unowned and unscored, with its source confirmed at creation. */
+export async function saveLead(input: import("../../domains/signal/lib/lead-workspace").LeadDetails & { campaignId?: string | null }): Promise<{ ok: boolean; error?: string; leadId?: string; leadNo?: string }> {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
@@ -174,10 +179,13 @@ export async function saveLead(input: {
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
+      campaigns: getStrategyStore(),
     },
     input,
   );
   if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
   revalidatePath("/lead");
-  return { ok: true };
+  return { ok: true, leadId: r.value.id, leadNo: r.value.leadNo };
 }

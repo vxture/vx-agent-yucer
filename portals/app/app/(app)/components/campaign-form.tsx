@@ -1,7 +1,8 @@
 "use client";
 
+import { useXiaoyuForm, XiaoyuFormNotice } from "./use-xiaoyu-form";
 import { DateRangeField } from "./date-range-field";
-import { MemberPicker } from "./member-picker";
+import { ReconMemberPicker as MemberPicker } from "./recon-workspace";
 
 import { useMemo, useState } from "react";
 import { Button, Field, FieldDescription, FieldLabel, Input, NativeSelect, Section, StatusBadge } from "@vxture/design-ui";
@@ -81,6 +82,18 @@ export function CampaignForm({
   const [ownerSub, setOwnerSub] = useState(initial?.ownerSub ?? "");
   const [startsAt, setStartsAt] = useState(initial?.startsAt ?? "");
   const [endsAt, setEndsAt] = useState(initial?.endsAt ?? "");
+  const binding = useXiaoyuForm("campaign", initial?.id ?? null, {campaignNo,name,planId:planId||null,segmentId:segmentId||null,channel:channel||null,budgetAmount:budget.trim()===""?null:Number(budget),currency,ownerSub:ownerSub||null,startsAt:startsAt||null,endsAt:endsAt||null}, fields => {
+    if (typeof fields.campaignNo === "string" && !initial) setCampaignNo(fields.campaignNo);
+    if (typeof fields.name === "string") setName(fields.name);
+    if ("planId" in fields) setPlanId(String(fields.planId??""));
+    if ("segmentId" in fields) setSegmentId(String(fields.segmentId??""));
+    if ("channel" in fields) setChannel(String(fields.channel??""));
+    if ("budgetAmount" in fields) setBudget(fields.budgetAmount===null?"":String(fields.budgetAmount));
+    if (typeof fields.currency === "string") setCurrency(fields.currency);
+    if ("ownerSub" in fields) setOwnerSub(String(fields.ownerSub??""));
+    if ("startsAt" in fields) setStartsAt(String(fields.startsAt??""));
+    if ("endsAt" in fields) setEndsAt(String(fields.endsAt??""));
+  });
   const availableSegments = (forPlan: string) => {
     if (!forPlan) return segments;
     const targetIds = plans.find(p => p.id === forPlan)?.targetIds ?? [];
@@ -111,6 +124,7 @@ export function CampaignForm({
       form={
         <Section icon="megaphone">
           <div className="gap-xl flex flex-col">
+            <XiaoyuFormNotice binding={binding}/>
             <FormFields>
               <Field>
                 <FieldLabel>{CAMPAIGN_TEXT.formNo}</FieldLabel>

@@ -1,4 +1,5 @@
 import { applyAccountEvidence } from "./lib/form-evidence";
+import { reconPageHref } from "./lib/recon-form";
 import { readTaskMaterial } from "./lib/task-material";
 import { SkillLoader } from "../../agent/runos/skills";
 import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract } from "./business-tools";
@@ -622,11 +623,14 @@ export async function runPrivateTaskTurn(
             }
             if(name==="open_business_page"){
               demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
-              const routes:Record<string,string>={segment:"/segment",solution:"/solution",strategy:"/strategy",sales_plan:"/planning",account:"/account",opportunity:"/pipeline",product:"/catalog"};
+              demand(!["signal","funnel"].includes(args.module)||!args.create,"task_tool_denied");
+              demand(args.module!=="funnel"||args.id===undefined,"task_tool_denied");
+              const routes:Record<string,string>={campaign:"/campaign",execution:"/campaign/new",lead:"/lead",signal:"/signal",funnel:"/funnel",segment:"/segment",solution:"/solution",strategy:"/strategy",sales_plan:"/planning",account:"/account",opportunity:"/pipeline",product:"/catalog"};
               const route=routes[args.module];demand(route,"task_tool_denied");
               if(args.id){const source=await live.source({kind:args.module as TaskObject["kind"],id:args.id as string});demand(source,"source_unavailable");bind([source]);}
               navigation=args.create?`${route}/new`:args.id?["product","solution"].includes(args.module as string)?`${route}?id=${args.id}`:`${route}/${args.id}`:route;
               if(args.module==="sales_plan")navigation=route;
+              navigation=reconPageHref(args.module,args.id as string|undefined,!!args.create)??navigation;
               // Opening the just-prepared creation page must carry its private
               // draft binding. Explicit navigation to another page stays bare.
               if (args.id === undefined) navigation = newFormPages.get(navigation) ?? navigation;

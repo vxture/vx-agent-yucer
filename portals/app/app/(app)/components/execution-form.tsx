@@ -1,5 +1,7 @@
 "use client";
-import { MemberPicker } from "./member-picker";
+import { useXiaoyuForm, XiaoyuFormNotice } from "./use-xiaoyu-form";
+import { useTaskFormReview } from "./xiaoyu-form-review";
+import { ReconMemberPicker as MemberPicker, ReconHint } from "./recon-workspace";
 
 import { useMemo, useState } from "react";
 import {
@@ -7,6 +9,7 @@ import {
   Field,
   FieldLabel,
   Input,
+  Icon,
   NativeSelect,
   Section,
   StatusBadge,
@@ -16,13 +19,13 @@ import { ConfirmDestructive } from "./confirm-destructive";
 import {
   AssistPanel,
   FormFields,
-  FormFieldWide,
   FormPage,
   useFormSubmit,
   type AssistSuggestion,
 } from "./form-page";
 import { campaignsWithoutExecutions } from "../../domains/campaign/lib/suggest";
 import { knownValues } from "../../domains/shared/suggest";
+import { useMemberName } from "../lib/member-names";
 
 // 新建/编辑执行项 - a page since 2026-09-05 (owner ruling; one form per file,
 // see plan-form.tsx for why the reachable-codes guard demands it).
@@ -60,9 +63,11 @@ export function ExecutionForm({
   onSave,
   onDelete,
   initialId,
+  initialCampaignId,
 }: {
   /** Open on this execution (the list rows link here with ?execution=). */
   readonly initialId?: string;
+  readonly initialCampaignId?: string;
   readonly rows: readonly ExecutionFormRow[];
   /** Campaigns that are not complete - a finished one is frozen. */
   readonly campaigns: readonly {
@@ -85,6 +90,8 @@ export function ExecutionForm({
   readonly onDelete: (campaignId: string, id: string) => Promise<Saved>;
 }) {
   const { CAMPAIGN_TEXT, EXECUTION_ERROR, ASSIST_TEXT } = useMessages();
+  const nameOf = useMemberName();
+  const review = useTaskFormReview();
   const [form, setForm] = useState(() => {
     // The row the list linked from, if it is still editable; else a new one.
     const e = initialId ? rows.find((r) => r.id === initialId && r.campaignStatus !== "completed") : undefined;
@@ -98,38 +105,29 @@ export function ExecutionForm({
           dueAt: e.dueAt ?? "",
           status: e.status,
         }
-      : BLANK;
+      : { ...BLANK, campaignId: initialCampaignId ?? "" };
   });
-  const submit = useFormSubmit("/campaign");
+  const binding = useXiaoyuForm("execution", form.id || null, {campaignId:form.campaignId,title:form.title,actionType:form.actionType,assigneeSub:form.assigneeSub||null,dueAt:form.dueAt||null,status:form.status}, fields => setForm(previous => {
+    const next={...previous};
+    for (const key of ["campaignId","title","actionType","assigneeSub","dueAt","status"] as const) if (key in fields) next[key]=String(fields[key]??"");
+    return next;
+  }));
+  const submit = useFormSubmit(form.campaignId ? `/campaign?focus=${encodeURIComponent(form.campaignId)}` : "/campaign");
   const [confirming, setConfirming] = useState(false);
-
-  // Picking an existing item fills the form from it. A control that says
-  // "editing X" and then writes whatever is in the fields is worse than no edit.
-  function pick(id: string) {
-    if (id === "") return setForm(BLANK);
-    const e = rows.find((r) => r.id === id);
-    if (!e) return setForm(BLANK);
-    setForm({
-      id: e.id,
-      campaignId: e.campaignId,
-      title: e.title,
-      actionType: e.actionType,
-      assigneeSub: e.assigneeSub ?? "",
-      dueAt: e.dueAt ?? "",
-      status: e.status,
-    });
-  }
 
   const empty = useMemo(
     () => campaignsWithoutExecutions(campaigns, rows),
     [campaigns, rows],
   );
-  const assignees = useMemo(() => knownValues(rows.map((r) => r.assigneeSub)), [rows]);
+  const assignees = useMemo(
+    () => knownValues(rows.map((r) => r.assigneeSub)).filter((sub): sub is string => typeof sub === "string" && nameOf(sub) !== sub),
+    [rows, nameOf],
+  );
 
   const suggestions: AssistSuggestion[] = [];
   // Running campaigns with no items yet: activity nobody has broken into work.
   for (const c of empty.slice(0, 2)) {
-    if (form.campaignId === c.id) continue;
+    if (form.id || form.campaignId === c.id) continue;
     suggestions.push({
       id: `camp-${c.id}`,
       label: ASSIST_TEXT.campaignEmpty(c.name),
@@ -137,12 +135,14 @@ export function ExecutionForm({
       apply: () => setForm((f) => ({ ...f, campaignId: c.id })),
     });
   }
-  if (form.assigneeSub.trim() === "" && assignees.length > 0) {
+  const suggestedAssignee = assignees[0];
+  const suggestedName = suggestedAssignee ? nameOf(suggestedAssignee) : null;
+  if (form.assigneeSub.trim() === "" && suggestedAssignee && suggestedName) {
     suggestions.push({
       id: "assignee",
-      label: ASSIST_TEXT.assigneeKnown(assignees[0]!),
+      label: ASSIST_TEXT.assigneeKnown(suggestedName),
       reason: ASSIST_TEXT.assigneeKnownWhy,
-      apply: () => setForm((f) => ({ ...f, assigneeSub: assignees[0]! })),
+      apply: () => setForm((f) => ({ ...f, assigneeSub: suggestedAssignee })),
     });
   }
 
@@ -153,28 +153,13 @@ export function ExecutionForm({
         // The page ViewHeader owns the title - see plan-form.tsx.
         <Section icon="list-checks">
           <div className="gap-xl flex flex-col">
+            <XiaoyuFormNotice binding={binding}/>
             <FormFields>
-            {/* WHICH EXECUTION, and it takes the whole row: it chooses what
-                everything below is describing rather than describing it. */}
-            <FormFieldWide>
-            <Field>
-              <FieldLabel>{CAMPAIGN_TEXT.executionEditing}</FieldLabel>
-              <NativeSelect value={form.id} onChange={(e) => pick(e.target.value)}>
-                <option value="">{CAMPAIGN_TEXT.executionNew}</option>
-                {rows
-                  .filter((r) => r.campaignStatus !== "completed")
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.title}
-                    </option>
-                  ))}
-              </NativeSelect>
-            </Field>
-            </FormFieldWide>
             <Field>
               <FieldLabel>{CAMPAIGN_TEXT.executionCampaign}</FieldLabel>
               <NativeSelect
                 value={form.campaignId}
+                disabled={!!form.id}
                 onChange={(e) => setForm({ ...form, campaignId: e.target.value })}
               >
                 <option value="">{CAMPAIGN_TEXT.executionPickCampaign}</option>
@@ -215,7 +200,7 @@ export function ExecutionForm({
               />
             </Field>
             <Field>
-              <FieldLabel>{CAMPAIGN_TEXT.executionStatus}</FieldLabel>
+              <FieldLabel><ReconHint data={{ description: CAMPAIGN_TEXT.executionBlocks, rows: [] }}>{CAMPAIGN_TEXT.executionStatus}<Icon name="info" size="xs"/></ReconHint></FieldLabel>
               <NativeSelect
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -228,7 +213,6 @@ export function ExecutionForm({
               </NativeSelect>
             </Field>
             </FormFields>
-            <p className="text-muted-foreground text-body-small">{CAMPAIGN_TEXT.executionBlocks}</p>
             <div className="flex items-center gap-md">
               <Button
                 disabled={submit.pending || !ready}
@@ -249,7 +233,7 @@ export function ExecutionForm({
               >
                 {CAMPAIGN_TEXT.executionSave}
               </Button>
-              {form.id !== "" ? (
+              {form.id !== "" && !review ? (
                 <Button variant="ghost" disabled={submit.pending} onClick={() => setConfirming(true)}>
                   {CAMPAIGN_TEXT.executionDelete}
                 </Button>

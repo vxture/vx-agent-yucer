@@ -445,3 +445,140 @@ execution-count mistakes retained; only interrupted checks resumed, no product
 changes. Admin/Chrome158 only; ordinary-member/multi-space and all27 component
 branches not manually exhausted. No model calls. Final docs through one PR,
 no new application tag. Evidence /private/tmp/yucer-v151-live-*.
+
+RC-A recon checkpoint (2026-11-29): owner approved task planning and implementation,
+not release. Worktree /private/tmp/yucer-launcher-metrics, feat/recon-rc-a, baseline
+4fbd6a6b. Workplan155 covers routing, campaign lead intake, conversion receipts,
+atomic/idempotent conversion, authorized inventory counts and Starter human
+confirmation. No new capability key, DDL or configuration. Shared assistant context
+replaces lossy cross-route routing events; ordinary member and unavailable-data
+states stay gated. Unit3680 passed/540 skipped, localPG55 targeted passed;
+final typecheck/build86 pages and UI guards15 passed. Final foreground-browser
+checks7 passed: queue/focused routing with persisted owner, conversion receipt
+and created-opportunity readback, campaign-confirmed intake and immediate lookup,
+independent funnel counts/units. Early background-tab click timeouts were script
+input failures, not proven hydration defects. Local preview4060 remains running;
+no production writes, external feed/model calls, release tag or deployment.
+Backend boundaries were tested; browser covered Enterprise/sales_leader only.
+Existing optional pg-native and one child-key dev warning remain documented in155.
+Dedicated local test database yucer_recon_rca_1129 was dropped after validation;
+other databases untouched. Local feature branch only, no PR/remote CI/merge yet.
+
+RC-B recon checkpoint (2026-11-29): owner approved implementation, not release.
+Workplan156 and design260 cover campaign and signal workspaces. The same isolated
+feat/recon-rc-a worktree now includes RC-B: activity cards/table, scoped related
+outcomes, contextual execution forms, subject-first signals, honest source status,
+current global-focus/market relationships separate from immutable original targeting,
+structured score/evidence hints and readable discussion drafts. No DDL, capability,
+configuration or external integration was added. Typecheck, targeted23, page surfaces
+86 pages/77 slots and26 unique browser checks passed. No full RC-B build/suite or
+remote CI yet; RC-A build does not prove RC-B. Real390px drawer clipping was fixed
+and verified; initial wrong browser selectors and intermediate type/registry failures
+are recorded in156. Local in-memory samples alone received one new/edited execution,
+one signal promotion and one dismissal; no production writes, external feed/model
+calls, tag or deployment. Production remains v0.1.151/a5722366. Preview4060 and original
+work tabs are retained. Stop at concrete visual review; RC-C/D/E and ordinary-member/
+multi-space browser coverage remain pending, not implicit in this batch.
+
+RC-C recon checkpoint (2026-11-29): owner approved task planning and execution,
+not release. Workplan157/design270 cover demand-first leads, new nullable demand
+fields in0144, current-person association, next follow-up date, scoped customer
+selection/explicit creation, direct assignment, prefilled human-confirmed
+conversion and usable opportunity receipts. Business-service gates are shared;
+no agent DB access. Details save validates before one optimistic write, protects
+terminal handoff identities and acknowledges transfers that leave caller scope.
+Final typecheck and131 distinct targeted checks passed; fixtures/scope stage156 overlaps
+and is not additive. Fresh DB27 had one wrapped-error assertion failure, fixed
+and its4 affected cases passed; upgraded DB27/27 passed. Incremental rehearsal
+applied only0144 once, repeat0; legacy values retained and fresh/upgrade schema
+and ACLs match21f71dfadec9. Both task databases were dropped after validation.
+Browser verified same-customer separate needs, current contact/details/date,
+conversion receipt/readback, assignment, explicit customer then lead creation,
+terminal locks, table/actions, end/delete safeguards and source inline evidence.
+Real dark/large/compact390px drawer fits and uses16px input; preferences restored.
+Initial hydration/refresh selectors, expected signal drawer (actually inline
+evidence) and manual-class theme checks were corrected, not hidden. Local
+4060 preview remains; only in-memory samples changed. No production writes,
+model/external calls, PR, remote CI, full RC-C build/suite, release tag or deploy.
+0144 is local only; future release needs explicit owner direction.
+
+RC-D recon checkpoint (2026-11-29): owner approved planning and execution,
+not release. Workplan158/design280 now cover registration cohorts versus five
+independent inventories, explicit lead/deal/project/instalment links, deduplicated
+objects and currency-separated amounts, real attention queues and a business
+recon overview. Current outcomes are not historical period-end snapshots;
+prepayments and delivery stay independent. Unknown links retain conversion and
+show confirmed minima. Latest exit metadata is narrowed server-side to visible
+current endings before serialization; scoped stores and business gates remain.
+DS controls/tokens and reusable recon components compose the product view.
+Final typecheck and73 targeted checks passed; the12 dictionary closeout checks
+overlap and are not additive. Page guard86/77/1146/1276 passed. Browser21 distinct
+checks cover filtering/reset without page requests, linked deal readback,
+inventory/reason drilldown, domain queues,390px and real dark/large/compact
+preferences. Discussion appends readable lines, preserves/restores the draft,
+opens the panel and makes0 POST requests. Preferences and panel restored.
+Read-only table selection exception, test-fixture/type failures and browser
+sample/regex mistakes are retained in158, not hidden. A hung local preview
+process was identified and restarted alone; RC-C in-memory edits reset.
+No new DDL/config/dependencies/capability key, production writes, model/external
+calls, PR, remote CI, full RC-D suite/build, tag or deployment. RC-C0144 remains
+local. Preview4060 on feat/recon-rc-a stays available; production remains
+v0.1.151/a5722366. Enterprise/admin browser only; ordinary-member/multi-space
+browser and invisible-link visual branches remain unverified. RC-E awaits its
+own approval. Stop at the completed local preview for owner review.
+
+RC-E recon checkpoint (2026-11-29): owner approved planning and execution,
+not release. Workplan159/design290 cover gated signal/execution reads, current
+four-page context, campaign/execution/lead native drafts and compact supplements,
+human-field protection, dependent contacts and original-service confirmed writes.
+Incomplete drafts remain valid; proposal/write requires mandatory fields.
+Original attribution and terminal states stay protected; business and immutable
+receipts share a transaction, replay recovers the same receipt. No agent DB tools.
+0145 extends private task references only; legacy agent_action stays unchanged.
+Source metadata separates disabled/unknown/unavailable/failed/incomplete/empty/
+updated, workspace-isolated with seven-day retention. Cache absence is not proof
+a source never ran. Malformed/cursor/full/unmapped batches refuse atomically;
+ON CONFLICT duplicates preserve PG transaction health and retry watermarks.
+Real Arda contract/endpoint/trusted tenant directory remain absent: no actual
+upstream integration, background schedule, model call or distributed Redis proof.
+Full local suite3726 passed/547 skipped/0 failed (4273 total); fresh and0144-upgraded
+PG18 suites each544/544. Upgrade applied0145 only, repeat0, schema and ACLs match.
+Small final fixes received targeted21/9/12 checks (overlap, not additive), then
+final build/typecheck passed86 pages. Dependency symlinks trigger27 standalone
+tracing exclusions; no standalone image or remote CI verified.
+Browser covered seven desktop pages, three native draft prefills/manual patches,
+source drawer and four390px dark/large/compact pages. Private task GET/PATCH were
+intercepted for deterministic UI fixtures; no browser domain save or real model
+execution. PG tests separately prove actual native writes/receipt rollback/replay.
+Enterprise/sales_leader browser only; member/tier/workspace gates have service
+tests but no exhaustive role browser acceptance. Initial suite3 failures, dictionary
+and fixture errors, invalid sessionHash fixture, short-form browser preconditions
+and preview resource restart are retained in159 and temp logs.
+Preferences/private drafts restored; acceptance tab at/funnel,1440x1000,light/
+default/default; production/user tabs preserved. Two task-created RC-E databases
+removed after recording checks; other databases untouched. Single4060 preview
+retained in memory-only mode on feat/recon-rc-a. RC-A throughE remain local:
+no push/PR/remote CI/merge/tag/production write/deploy. Production unchanged at
+v0.1.151/a5722366. Stop at reviewable preview; external integration remains pending.
+
+
+Recon integrated acceptance checkpoint (2026-11-29): owner requested global
+acceptance, fixes and release preparation, not a release tag or production run.
+Workplan160 and PR #841 combine RC-A through E on feat/recon-rc-a. Scoped campaign
+revenue, cancelled-execution deletion, contact retry, unlinked-strategy copy and
+Beijing overdue dates fixed. Regular suite3,727 pass/547skip/0fail; production0143
+upgrade and fresh PG18 each544pass, only0144/0145 applied, repeat0, schema/grants
+match. Final-source isolated86-page build and standalone health/seven signed-out
+routes/26assets pass; production dev-session guard retained. Eight entrances
+checked1440 and dark/large/compact390, with overlay-covered screenshots repeated
+uncovered. Starter/sales_rep browser checked, not all role/tier combinations.
+Actual memory-only UI activity/execution/lead/opportunity/funnel flow and0POST
+non-model discussion passed. Ordinary4061 and standalone4071 are task-only;
+stop them after checks, retain4060. Two task databases removed, production and
+original user tabs untouched. Six required checks andCodeQL passed on0cff1710;
+Sonar was pending; final PR head checks remain authoritative. Source scan clean;
+17 broad-directory findings were ignored Next-generated runtime keys, not source.
+Automation/hydration/installation failures and corrections retained in160.
+Arda actual contract/endpoint/trusted tenant mapping and real model E2E remain
+unverified; no background source sync enabled. Do not infer release permission
+from passing checks or merge/deploy without the owner's explicit reviewed request.

@@ -144,6 +144,12 @@ export async function readTaskSource(
       value = r.ok ? r.value : null;
       break;
     }
+    case "signal":
+    case "execution": {
+      const rows = await businessRecords(session,object.kind);
+      value = rows.find(row => row.object.id === object.id)?.data ?? null;
+      break;
+    }
     case "lead": {
       const r = await listLeads({ ...base, store: session.stores.signal() });
       value = r.ok ? r.value.find((x) => x.id === object.id) : null;

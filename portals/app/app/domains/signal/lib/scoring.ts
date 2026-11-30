@@ -242,8 +242,10 @@ export interface LeadDraft {
 export function planPromotion(input: {
   signal: SignalSnapshot & { id: string; source: string; sourceRef: string | null; subject: string };
   companyName?: string;
+  manualConfirmed?: boolean;
 }): RuleResult<{ patch: SignalPatch; lead: LeadDraft }> {
-  const status = planStatusChange(input.signal, "promoted");
+  const status = input.manualConfirmed && input.signal.status === "new"
+    ? ok<SignalPatch>({ status: "promoted" }) : planStatusChange(input.signal, "promoted");
   if (!status.ok) return status as RuleResult<{ patch: SignalPatch; lead: LeadDraft }>;
 
   // A headline describes an event, not a company's identity. Every caller

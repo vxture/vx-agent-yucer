@@ -10,6 +10,12 @@
 //   3. The lead -> opportunity conversion is the seam of the whole attribution
 //      chain, and the campaign is COPIED across and then frozen on both sides.
 
+import { listCampaigns } from "../strategy/service";
+import type { StrategyStore } from "../strategy/store";
+import type { AuthzStore } from "../../authz/store";
+import { normalizeLeadDetails, type LeadDetails } from "./lib/lead-workspace";
+import { getAccountDetail, listAccounts } from "../account/service";
+import type { AccountStore } from "../account/store";
 import type { Entitlement } from "../../entitlement/types";
 import { can, type PermissionHolder } from "../../authz/decide";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
@@ -24,7 +30,7 @@ import {
   type SignalStatus,
 } from "./lib/scoring";
 import { planLeadAdvance, planLeadDeletion } from "./lib/lead";
-import { planSignalRegistration, type SignalRegistration } from "./lib/intelligence";
+import { signalText, planSignalRegistration, type SignalRegistration } from "./lib/intelligence";
 import { planFunnelExit, type ExitReason } from "../shared/funnel-exit";
 import {
   routeLead,
@@ -46,6 +52,9 @@ export interface SignalContext {
   holder: PermissionHolder;
   entitlement: Entitlement;
   store: SignalStore;
+  campaigns?: StrategyStore;
+  accounts?: AccountStore;
+  members?: Pick<AuthzStore, "listMembers">;
 }
 
 export async function listSignals(
@@ -247,7 +256,7 @@ export interface PromotionResult {
 export async function promoteSignal(
   ctx: SignalContext,
   signalId: string,
-  opts: { companyName?: string; ownerSub?: string } = {},
+  opts: { companyName?: string; ownerSub?: string; manualConfirmed?: boolean } = {},
 ): Promise<RuleResult<PromotionResult>> {
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -255,13 +264,19 @@ export async function promoteSignal(
   const signal = await ctx.store.getSignal(ctx.workspaceId, signalId);
   if (!signal) return fail(violation("not_found", `signal ${signalId} was not found`, "signalId"));
 
-  const plan = planPromotion({ signal: { ...signal, id: signalId }, companyName: opts.companyName });
+  const plan = planPromotion({ signal: { ...signal, id: signalId }, companyName: opts.companyName, manualConfirmed: opts.manualConfirmed });
   if (!plan.ok) return plan as RuleResult<PromotionResult>;
 
+  if (opts.ownerSub !== undefined) {
+    const owner = await validateLeadLinks(ctx, { companyName: plan.value.lead.companyName, contactName: null, ownerSub: opts.ownerSub });
+    if (!owner.ok) return owner;
+  }
   const lead = await ctx.store.promoteToLead(ctx.workspaceId, signalId, {
     ...plan.value.lead,
+    subject: [...signal.subject].slice(0, 160).join(""),
+    summary: [...(signalText(signal.payload, "summary", "abstract", "description", "brief") ?? "")].slice(0, 500).join("") || null,
     ownerSub: opts.ownerSub ?? ctx.sub,
-  }, { score: signal.score, accountId: signal.accountId });
+  }, { score: signal.score, accountId: signal.accountId, status: signal.status });
   if (!lead) return fail(violation("signal_changed", "signal changed; reload before promoting", "signalId"));
 
   const updated = await ctx.store.getSignal(ctx.workspaceId, signalId);
@@ -287,7 +302,8 @@ export async function advanceLead(
   const plan = planLeadAdvance(lead, to);
   if (!plan.ok) return plan as RuleResult<{ status: LeadRecord["status"] }>;
 
-  await ctx.store.updateLead(ctx.workspaceId, leadId, { status: to });
+  const applied = await ctx.store.updateLead(ctx.workspaceId, leadId, { status: to }, lead);
+  if (!applied) return fail(violation("lead_changed", "lead changed before moving", "leadId"));
   return ok({ status: to });
 }
 
@@ -380,6 +396,7 @@ export interface RoutingPlan {
   leadId: string;
   leadNo: string;
   companyName: string;
+  subject?: string | null;
   currentOwner: string | null;
   /**
    * The region the routing turned on, resolved through the lead's account.
@@ -419,7 +436,7 @@ export async function previewRouting(
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.view", "data");
   if (!gate.allowed) return denied(gate);
 
-  const leads = await ctx.store.listLeads(ctx.workspaceId, { limit: 500 });
+  const leads = await ctx.store.listLeads(ctx.workspaceId);
 
   // Open leads only, and load counted BEFORE any of this plan is applied - a
   // load shifting mid-preview would make the answer depend on row order.
@@ -439,6 +456,7 @@ export async function previewRouting(
         leadId: l.id,
         leadNo: l.leadNo,
         companyName: l.companyName,
+        subject: l.subject ?? null,
         currentOwner: l.ownerSub,
         region,
         accountId: l.accountId,
@@ -475,29 +493,62 @@ export async function assignLead(
     return fail(violation("owner_required", "an assignment needs somebody to assign to", "ownerSub"));
   }
 
-  await ctx.store.updateLead(ctx.workspaceId, leadId, { ownerSub });
-  return ok({ ownerSub });
+  const result = await persistLeadDetails(ctx, lead, { companyName: lead.companyName, contactName: lead.contactName, ownerSub });
+  return result.ok ? ok({ ownerSub }) : result;
 }
 
-/** Correct display copy without rewriting source evidence or conversion links. */
-export async function updateLeadDetails(
-  ctx: SignalContext,
-  leadId: string,
-  input: { companyName: string; contactName: string | null },
-): Promise<RuleResult<LeadRecord>> {
+/** Read all linked identities behind their own gates before a single write. */
+async function validateLeadLinks(ctx: SignalContext, input: LeadDetails, current?: LeadRecord): Promise<RuleResult<LeadDetails>> {
+  const next = { ...input };
+  const accountId = input.accountId !== undefined ? input.accountId : current?.accountId ?? null;
+  const accountChanged = input.accountId !== undefined && accountId !== current?.accountId;
+  if (accountId && accountChanged) {
+    if (!ctx.accounts) return fail(violation("account_unavailable", "account is unavailable", "accountId"));
+    const detail = await getAccountDetail({ ...ctx, store: ctx.accounts }, accountId);
+    if (!detail.ok) return fail(violation("account_unavailable", "account is unavailable", "accountId"));
+  }
+  if (accountChanged && input.contactId === undefined) { next.contactId = null; next.contactName = null; }
+  const contactId = next.contactId !== undefined ? next.contactId : current?.contactId;
+  if (contactId && (contactId !== current?.contactId || accountChanged)) {
+    if (!accountId || !ctx.accounts) return fail(violation("contact_unavailable", "contact is unavailable", "contactId"));
+    const detail = await getAccountDetail({ ...ctx, store: ctx.accounts }, accountId);
+    const contact = detail.ok ? detail.value.contacts.find(c => c.id === contactId && c.status === "active") : undefined;
+    if (!contact) return fail(violation("contact_unavailable", "contact is unavailable", "contactId"));
+    next.contactName = contact.name;
+  }
+  if (input.ownerSub && input.ownerSub !== current?.ownerSub && input.ownerSub !== ctx.sub) {
+    const members = ctx.members ? await ctx.members.listMembers(ctx.workspaceId) : [];
+    if (!members.some(m => m.sub === input.ownerSub && m.status === "active")) return fail(violation("member_unavailable", "member is unavailable", "ownerSub"));
+  }
+  if (input.ownerSub === null && current?.status === "qualified") return fail(violation("owner_required", "qualified lead needs an owner", "ownerSub"));
+  if (current && ["converted", "disqualified"].includes(current.status) && (
+    (input.accountId !== undefined && input.accountId !== current.accountId) ||
+    (input.ownerSub !== undefined && input.ownerSub !== current.ownerSub) ||
+    (input.contactId !== undefined && input.contactId !== (current.contactId ?? null)) ||
+    (input.nextFollowUpOn !== undefined && input.nextFollowUpOn !== (current.nextFollowUpOn ?? null))))
+    return fail(violation("lead_final", "ended lead is read only for linked identities", "status"));
+  return ok(next);
+}
+
+/** Correct demand and handoff together; never rewrite origin or conversion. */
+export async function updateLeadDetails(ctx: SignalContext, leadId: string, input: LeadDetails): Promise<RuleResult<LeadRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
   if (!gate.allowed) return denied(gate);
   const current = await ctx.store.getLead(ctx.workspaceId, leadId);
   if (!current) return fail(violation("not_found", "lead was not found", "leadId"));
-  const companyName = typeof input.companyName === "string" ? input.companyName.trim() : "";
-  const contactName = typeof input.contactName === "string" ? input.contactName.trim() || null : null;
-  if (!companyName) return fail(violation("company_required", "a lead needs a company", "companyName"));
-  if ([...companyName].length > 255 || (contactName && [...contactName].length > 255))
-    return fail(violation("details_too_long", "names may contain at most 255 characters", "companyName"));
-  const applied = await ctx.store.updateLead(ctx.workspaceId, leadId, { companyName, contactName });
-  if (!applied) return fail(violation("not_found", "lead was not found", "leadId"));
-  const updated = await ctx.store.getLead(ctx.workspaceId, leadId);
-  return updated ? ok(updated) : fail(violation("not_found", "lead was not found", "leadId"));
+  return persistLeadDetails(ctx, current, input);
+}
+
+async function persistLeadDetails(ctx: SignalContext, current: LeadRecord, input: LeadDetails): Promise<RuleResult<LeadRecord>> {
+  const normalized = normalizeLeadDetails(input);
+  if (!normalized.ok) return normalized;
+  const planned = await validateLeadLinks(ctx, normalized.value, current);
+  if (!planned.ok) return planned;
+  const applied = await ctx.store.updateLead(ctx.workspaceId, current.id, planned.value, current);
+  if (!applied) return fail(violation("lead_changed", "lead changed before saving; reload", "leadId"));
+  // Reassignment can legitimately remove the row from the caller's scope.
+  // Return the confirmed write, never report it failed because it moved away.
+  return ok({ ...current, ...planned.value });
 }
 
 /**
@@ -515,32 +566,29 @@ export async function updateLeadDetails(
  */
 export async function createLead(
   ctx: SignalContext,
-  input: {
-    companyName: string;
-    contactName?: string | null;
-    accountId?: string | null;
-    ownerSub?: string | null;
-  },
+  input: Omit<LeadDetails, "contactName"> & { contactName?: string | null; campaignId?: string | null },
 ): Promise<RuleResult<LeadRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
   if (!gate.allowed) return denied(gate);
 
-  const companyName = input.companyName.trim();
-  if (!companyName) {
-    return fail(violation("company_required", "a lead needs a company", "companyName"));
+  const normalized = normalizeLeadDetails({ ...input, contactName: input.contactName ?? null });
+  if (!normalized.ok) return normalized;
+  const planned = await validateLeadLinks(ctx, normalized.value);
+  if (!planned.ok) return planned;
+  if (input.campaignId) {
+    if (!ctx.campaigns) return fail(violation("not_found", "campaign is unavailable", "campaignId"));
+    const campaigns = await listCampaigns({ ...ctx, store: ctx.campaigns });
+    if (!campaigns.ok) return campaigns as RuleResult<LeadRecord>;
+    if (!campaigns.value.some(c => c.id === input.campaignId && c.status !== "draft" && c.status !== "cancelled"))
+      return fail(violation("not_found", "campaign is unavailable", "campaignId"));
   }
-
   return ok(
     await ctx.store.createLead(ctx.workspaceId, {
-      companyName,
-      contactName: input.contactName?.trim() || null,
-      accountId: input.accountId ?? null,
-      // NO SIGNAL AND NO CAMPAIGN, and both are frozen attribution keys
-      // (ADR-016). A hand-entered lead is self-sourced by definition; writing
-      // a campaign here would credit a campaign that did not produce it, and
-      // the credit could never be corrected afterwards.
+      ...planned.value,
+      accountId: planned.value.accountId ?? null,
+      // Origin is confirmed at creation and immutable afterwards.
       signalId: null,
-      campaignId: null,
+      campaignId: input.campaignId ?? null,
       // UNSCORED, not zero. Scoring is the signal rule's arithmetic over a
       // signal's type and age, and this lead has neither - a 0 would read as
       // "we scored it and it is worthless".
@@ -548,40 +596,6 @@ export async function createLead(
       ownerSub: input.ownerSub ?? null,
     }),
   );
-}
-
-/**
- * Match a lead to a customer record.
- *
- * THE UNBLOCKER FOR TWO OTHER THINGS. An unmatched lead has no region, so
- * 智能分配 cannot place it; and it has no account, so it cannot convert - an
- * opportunity must belong to a customer. Both refusals point here.
- *
- * The account is writable rather than frozen: matching is a CORRECTION of an
- * unknown, not a restatement of a decision. The frozen keys are `signal_id`
- * and `campaign_id`, which say where the lead CAME FROM - and this does not
- * touch them.
- */
-export async function matchLeadAccount(
-  ctx: SignalContext,
-  leadId: string,
-  accountId: string,
-): Promise<RuleResult<{ accountId: string }>> {
-  const gate = can(ctx.holder, ctx.entitlement, "signal.lead.upsert", "data");
-  if (!gate.allowed) return denied(gate);
-
-  const lead = await ctx.store.getLead(ctx.workspaceId, leadId);
-  if (!lead) return fail(violation("not_found", `lead ${leadId} was not found`, "leadId"));
-  if (lead.status === "converted") {
-    // The conversion already copied this lead's account onto a deal and froze
-    // the attribution beside it. Re-pointing it now would leave the two
-    // disagreeing with no way to tell which is right.
-    return fail(violation("lead_converted", "a converted lead is final", "status"));
-  }
-
-  const applied = await ctx.store.updateLead(ctx.workspaceId, leadId, { accountId });
-  if (!applied) return fail(violation("not_found", `lead ${leadId} was not found`, "leadId"));
-  return ok({ accountId });
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { DEFAULT_DEAL_SCORE_WEIGHTS, type DealScoreWeights } from "./lib/deal-score";
-import { getPrismaClient } from "../../lib/db";
+import { withDomainTransaction, getPrismaClient } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
 import { money, type Money } from "../shared/money";
 import type { ForecastCategory, ScopeType, SnapshotRow } from "./lib/forecast";
@@ -129,6 +129,8 @@ function toRecord(row: OpportunityRow): OpportunityRecord {
 }
 
 export class PrismaPipelineStore implements PipelineStore {
+  conversionTransaction<T>(work: () => Promise<T>): Promise<T> { return withDomainTransaction(work); }
+
   async createOpportunity(workspaceId: string, input: NewOpportunity): Promise<OpportunityRecord> {
     const p = await getPrismaClient();
     // opportunity_no is a human-facing immutable business number. The

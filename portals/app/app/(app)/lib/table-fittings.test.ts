@@ -74,6 +74,8 @@ const ACTIONS_REPLACED: Record<string, string> = {
  * one but relying on the OTHER also being absent stays a bug, not a pass.
  */
 const FITTING_EXEMPTIONS: Record<string, { skip: readonly ("选择" | "序号")[]; reason: string }> = {
+  "funnel-overview.tsx": { skip: ["\u9009\u62e9"], reason: "Read-only cohort diagnosis has per-record drilldown, with no bulk mutation or comparison selection." },
+  "lead-list.tsx": { skip: ["\u9009\u62e9"], reason: "Demand leads have individual lifecycle actions; no batch mutation is offered." },
   "strategy-workspace.tsx": {
     skip: ["\u9009\u62e9"],
     reason: "Strategy rows have individual lifecycle actions and no batch operation; owner removed the empty leading column on 2026-11-13.",
@@ -100,13 +102,9 @@ const FITTING_EXEMPTIONS: Record<string, { skip: readonly ("选择" | "序号")[
     skip: ["选择"],
     reason: "复盘一笔一笔记，没有批量操作 (同报价 / 商机 / 客户列表的裁定, owner 2026-09-26: 可以不要选择列)",
   },
-  "campaign-table.tsx": {
+  "campaign-workspace.tsx": {
     skip: ["选择"],
     reason: "战役一次推进一场 (行内生命周期菜单)，没有批量操作 (同报价 / 商机 / 客户列表的裁定, owner 2026-09-26: 可以不要选择列)",
-  },
-  "execution-panel.tsx": {
-    skip: ["选择"],
-    reason: "执行项逐条编辑 (编辑执行项 进入编辑页)，没有批量操作 (同上)",
   },
   "line-editor.tsx": {
     skip: ["选择"],

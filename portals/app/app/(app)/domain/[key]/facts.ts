@@ -102,8 +102,8 @@ async function armoryFacts(ctx: FactsContext): Promise<DomainFact[]> {
 /** What arrived, and what we aimed. */
 async function reconFacts(ctx: FactsContext): Promise<DomainFact[]> {
   const [signals, leads, campaigns] = await Promise.all([
-    listSignals({ ...ctx, store: ctx.stores.signal() }, { limit: 500 }),
-    listLeads({ ...ctx, store: ctx.stores.signal() }, { limit: 500 }),
+    listSignals({ ...ctx, store: ctx.stores.signal() }),
+    listLeads({ ...ctx, store: ctx.stores.signal() }),
     listCampaigns({ ...ctx, store: getStrategyStore() }),
   ]);
 
@@ -121,7 +121,7 @@ async function reconFacts(ctx: FactsContext): Promise<DomainFact[]> {
   return visibleFacts([
     fact("runningCampaigns", campaigns.ok ? campaigns.value.filter((c) => c.status === "running").length : null, "/campaign"),
     fact("untriagedSignals", untriaged, "/signal", true),
-    fact("stalledLeads", stalledLeads, "/signal#leads", true),
+    fact("stalledLeads", stalledLeads, "/funnel?queue=qualified", true),
   ]);
 }
 

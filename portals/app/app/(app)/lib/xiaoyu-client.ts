@@ -141,7 +141,7 @@ export class XiaoyuClient {
     this.routeContext = pageContext;
     if(pageContext && this.pageListing && pageContext.surface===this.pageListing.surface)pageContext={...pageContext,filters:{...pageContext.filters,...this.pageListing.filters},selection:this.pageListing.selection};
     const form = this.formContext;
-    if (pageContext && form && ((form.module === "sales_plan" ? "planning" : form.module) === pageContext.module || pageContext.module === "copilot")) {
+    if (pageContext && form && ((form.module === "sales_plan" ? "planning" : form.module === "execution" ? "campaign" : form.module) === pageContext.module || pageContext.module === "copilot")) {
       const { targetId, ...metadata } = form;
       const object = targetId && UUID.test(targetId) ? {kind:form.module as TaskObject["kind"],id:targetId} : null;
       pageContext = { ...pageContext, form: metadata, ...(object ? pageContext.module === "copilot" ? {selection:[object]} : {object} : {}) };

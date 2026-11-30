@@ -5,6 +5,7 @@ import type { FormReviewCatalog, ReviewOption } from "../../../domains/copilot/l
 import type { TaskBundle } from "../../../domains/copilot/task-store";
 import { businessBindings, businessRecords } from "./business";
 import { readTaskSource } from "./context";
+import { getAccountDetail } from "../../../domains/account/service";
 
 const record = (v:unknown):Record<string,unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string,unknown> : {};
 function choices(value: unknown): ReviewOption[] {
@@ -40,7 +41,7 @@ export async function formReviewCatalog(session: AppSession, bundle: TaskBundle)
     if(Array.isArray(value)){for(const row of value)visit(row,key);return;}
     if(value && typeof value==="object"){for(const [k,v] of Object.entries(value))visit(v,k);return;}
     if(typeof value!=="string" || !value)return;
-    const kind=/^(?:parentId|expectedParentId|accountId)$/.test(key)?"account":/^segmentId$/.test(key)?"segment":/^productIds?$/.test(key)?"product":/^solutionIds?$/.test(key)?"solution":null;
+    const kind=/^campaignId$/.test(key)?"campaign":/^planId$/.test(key)?"strategy":/^(?:parentId|expectedParentId|accountId)$/.test(key)?"account":/^segmentId$/.test(key)?"segment":/^productIds?$/.test(key)?"product":/^solutionIds?$/.test(key)?"solution":null;
     if(kind)relationKinds.add(kind);
   };
   for(const {form} of forms){visit(form.fields);visit(form.baseline);}
@@ -50,5 +51,14 @@ export async function formReviewCatalog(session: AppSession, bundle: TaskBundle)
       if(typeof name==="string")labels[row.object.id]=name;
     }
   }
-  return Object.fromEntries(forms.map(({key,form})=>[key,{labels,options:configuration.get(form.module)??{}}]));
+  return Object.fromEntries(await Promise.all(forms.map(async ({key,form})=>{
+    const options={...configuration.get(form.module)};
+    const accountId=Object.hasOwn(form.fields,"accountId")?form.fields.accountId:form.baseline?.accountId;
+    if(form.module==="lead" && typeof accountId==="string"){
+      const detail=await getAccountDetail({workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:session.stores.account()},accountId);
+      options.contacts=detail.ok?detail.value.contacts.filter(c=>c.status==="active").map(c=>({value:c.id,label:c.name})):[];
+      for(const row of options.contacts)labels[row.value]=row.label;
+    }
+    return [key,{labels,options}];
+  })));
 }

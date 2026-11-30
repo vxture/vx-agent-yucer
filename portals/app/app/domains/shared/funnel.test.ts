@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFunnel, type ExitInput, type StageInput } from "./funnel";
+import { readFunnel, currentExitReasons, type ExitInput, type StageInput } from "./funnel";
 import { FUNNEL_STAGES, type FunnelStage } from "./funnel-exit";
 
 const empty: StageInput = { open: 0, advanced: 0, exited: 0 };
@@ -40,31 +40,6 @@ test("the stages come back in funnel order, always all five", () => {
   assert.deepEqual(f.stages.map((s) => s.stage), [...FUNNEL_STAGES]);
 });
 
-// --- what entered, and what is alive -----------------------------------------
-
-test("entered is the FIRST stage, not the sum", () => {
-  // A lead that came from a signal is one piece of demand counted twice.
-  // Adding the stages up would report every conversion as new business.
-  const f = readFunnel(
-    stages({
-      signal: { open: 1, advanced: 4, exited: 1 },
-      lead: { open: 2, advanced: 2, exited: 0 },
-    }),
-    [],
-  );
-  assert.equal(f.entered, 6);
-});
-
-test("live counts what is still open at every stage", () => {
-  const f = readFunnel(
-    stages({ signal: { open: 1, advanced: 0, exited: 0 }, project: { open: 2, advanced: 0, exited: 0 } }),
-    [],
-  );
-  assert.equal(f.live, 3);
-});
-
-// --- the leak ----------------------------------------------------------------
-
 test("reasons are grouped per stage, commonest first", () => {
   const exits: ExitInput[] = [
     { stage: "lead", reasonCode: "no_budget" },
@@ -84,20 +59,12 @@ test("reasons are grouped per stage, commonest first", () => {
   assert.deepEqual(f.stages.find(at("signal"))!.reasons, [{ code: "not_a_fit", count: 1 }]);
 });
 
-test("the stage that lost the most is named", () => {
-  const f = readFunnel(
-    stages({
-      signal: { open: 0, advanced: 0, exited: 2 },
-      opportunity: { open: 0, advanced: 0, exited: 7 },
-    }),
-    [],
-  );
-  assert.equal(f.biggestLeak?.stage, "opportunity");
-});
-
-test("nothing ended anywhere means no leak to name", () => {
-  const f = readFunnel(stages({ signal: { open: 3, advanced: 0, exited: 0 } }), []);
-  assert.equal(f.biggestLeak, null);
+test("stage inventories have no mixed-unit total or loss ranking", () => {
+  const f = readFunnel(stages({ signal: { open: 2, advanced: 1, exited: 0 }, revenue: { open: 3, advanced: 2, exited: 1 } }), []);
+  assert.equal("live" in f, false);
+  assert.equal("entered" in f, false);
+  assert.equal("biggestLeak" in f, false);
+  assert.equal(f.stages.find(at("revenue"))?.open, 3);
 });
 
 // --- the page's own blind spot -----------------------------------------------
@@ -132,4 +99,15 @@ test("more exit rows than exits clamps at zero rather than going negative", () =
     ],
   );
   assert.equal(f.stages.find(at("lead"))!.unexplained, 0);
+});
+
+
+test("exit reasons count only visible current endings and the latest correction", () => {
+  const exits = [
+    { stage: "lead" as const, subjectId: "ended", reasonCode: "no_budget", decidedAt: new Date("2026-01-01") },
+    { stage: "lead" as const, subjectId: "ended", reasonCode: "timing", decidedAt: new Date("2026-02-01") },
+    { stage: "lead" as const, subjectId: "reopened", reasonCode: "other", decidedAt: new Date("2026-02-01") },
+    { stage: "lead" as const, subjectId: "hidden", reasonCode: "other", decidedAt: new Date("2026-02-01") },
+  ];
+  assert.deepEqual(currentExitReasons(exits, new Map([["lead", new Set(["ended"])]])), [{ stage: "lead", reasonCode: "timing" }]);
 });

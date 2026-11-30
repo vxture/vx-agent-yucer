@@ -129,6 +129,7 @@ export class HttpArdaFactSource implements ArdaFactSource {
   /** Separated from the request so the mapping rules are testable without a
    * transport, which is where their entire value is. */
   map(body: unknown, fetchedAt: Date): ArdaFetch {
+    if (!isRecord(body) || !Array.isArray(body.facts)) throw Error("arda_invalid_response");
     const root = (body ?? {}) as Record<string, unknown>;
     const rows = Array.isArray(root.facts) ? (root.facts as Record<string, unknown>[]) : [];
 
@@ -137,6 +138,7 @@ export class HttpArdaFactSource implements ArdaFactSource {
     let asOf: Date | null = parseDate(root.asOf);
 
     for (const r of rows) {
+      if (!isRecord(r)) { unmapped += 1; continue; }
       const signalType = TYPE_MAP[String(r.factType ?? "")];
       // Rule 1. Counted, never coerced.
       if (!signalType) {

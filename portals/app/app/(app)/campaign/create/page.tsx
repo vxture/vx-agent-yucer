@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -27,9 +27,9 @@ const dayOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 export default async function CreateCampaignPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ no?: string; plan?: string; market?: string }>;
+  readonly searchParams: Promise<{ no?: string; id?: string; plan?: string; market?: string }>;
 }) {
-  const { DOMAIN_LABEL, CAMPAIGN_TEXT } = await getMessages();
+  const { DOMAIN_LABEL, CAMPAIGN_TEXT, RECON_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   if (!can(session.authz, session.entitlement, "campaign.upsert", "ui").allowed) redirect("/campaign");
@@ -48,9 +48,10 @@ export default async function CreateCampaignPage({
     pricingPolicy({ ...ctx, store: getCatalogStore() }),
   ]);
   const rows = campaigns.ok ? campaigns.value : [];
-  const { no, plan, market } = await searchParams;
-  const found = no ? rows.find((c) => c.campaignNo === no) : undefined;
+  const { no, id, plan, market } = await searchParams;
+  const found = id ? rows.find(c=>c.id===id) : no ? rows.find((c) => c.campaignNo === no) : undefined;
   const editable = found && found.status !== "completed" && found.status !== "cancelled" ? found : undefined;
+  if ((no || id) && !editable) return <EmptyState title={RECON_TEXT.activityUnavailable}/>;
 
   // A plan the campaign already hangs under stays selectable even after it moved on;
   // otherwise only a plan that takes new work is offered.

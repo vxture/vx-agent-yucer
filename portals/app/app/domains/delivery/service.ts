@@ -988,3 +988,16 @@ export async function collectionSummary(ctx: DeliveryContext, now = new Date()):
   const ids = new Set(projects.map(p => p.id));
   return ok(collectionNavigationStats(instalments.filter(i => ids.has(i.projectId)), now));
 }
+
+/** Funnel counts use the same project/revenue gates as collections. */
+export async function funnelInstalments(ctx: DeliveryContext): Promise<RuleResult<InstalmentRecord[]>> {
+  for (const action of ["delivery.project.view", "delivery.revenue.view"] as const) {
+    const gate = can(ctx.holder, ctx.entitlement, action, "data");
+    if (!gate.allowed) return denied(gate);
+  }
+  const [projects, instalments] = await Promise.all([
+    ctx.store.listProjects(ctx.workspaceId), ctx.store.listInstalments(ctx.workspaceId),
+  ]);
+  const visible = new Set(projects.filter(p => p.status !== "cancelled").map(p => p.id));
+  return ok(instalments.filter(i => visible.has(i.projectId)));
+}

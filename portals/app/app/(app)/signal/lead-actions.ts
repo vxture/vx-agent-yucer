@@ -1,5 +1,7 @@
 "use server";
 
+import { getAuthzStore } from "../../authz/store";
+
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../lib/session";
 import { getCatalogStore } from "../../domains/shared/registry";
@@ -8,7 +10,6 @@ import {
   assignLead,
   closeLead,
   deleteLead,
-  matchLeadAccount,
   updateLeadDetails,
 } from "../../domains/signal/service";
 import type { ExitReason } from "../../domains/shared/funnel-exit";
@@ -48,13 +49,14 @@ export interface LeadActionResult {
   ok: boolean;
   error?: string;
   /** Set after a successful conversion, so the UI can point at the new deal. */
+  opportunityId?: string;
   opportunityNo?: string;
   attributionSource?: string;
 }
 
 export async function editLeadDetails(
   leadId: string,
-  input: { companyName: string; contactName: string | null },
+  input: import("../../domains/signal/lib/lead-workspace").LeadDetails,
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
@@ -62,6 +64,8 @@ export async function editLeadDetails(
     workspaceId: session.workspaceId, sub: session.user.sub,
     holder: session.authz, entitlement: session.entitlement,
     store: session.stores.signal(),
+    members: getAuthzStore(),
+    accounts: session.stores.account(),
   }, leadId, input);
   if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
   revalidatePath("/lead");
@@ -125,33 +129,11 @@ export async function claimLead(leadId: string): Promise<{ ok: boolean; error?: 
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
     },
     leadId,
     session.user.sub,
-  );
-  if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
-  revalidatePath("/lead");
-  return { ok: true };
-}
-
-/** 匹配客户 - the unblocker for both assignment and conversion. */
-export async function matchLead(
-  leadId: string,
-  accountId: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const session = await resolveAppSession();
-  if (!session) return { ok: false, error: "not_authenticated" };
-
-  const r = await matchLeadAccount(
-    {
-      workspaceId: session.workspaceId,
-      sub: session.user.sub,
-      holder: session.authz,
-      entitlement: session.entitlement,
-      store: session.stores.signal(),
-    },
-    leadId,
-    accountId,
   );
   if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
   revalidatePath("/lead");
@@ -177,6 +159,8 @@ export async function removeLead(leadId: string): Promise<{ ok: boolean; error?:
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
     },
     leadId,
   );
@@ -209,6 +193,8 @@ export async function endLead(
       holder: session.authz,
       entitlement: session.entitlement,
       store: session.stores.signal(),
+      members: getAuthzStore(),
+      accounts: session.stores.account(),
     },
     leadId,
     { reasonCode, note },
@@ -219,39 +205,35 @@ export async function endLead(
 }
 
 
-/**
- * 转化为商机 - with the requirement the deal will be judged by.
- *
- * THE REQUIREMENT IS ASKED FOR, not derived (incr/0034). The obvious shortcut
- * was to copy the lead's company name into it; that satisfies the column and
- * teaches every reader afterwards that the field means nothing. Converting is
- * the moment somebody actually knows what the customer wants, so it is the
- * moment to write it down.
- */
+/** Convert after the person confirms the prefilled or newly entered need. */
 export async function convertLeadNow(
   leadId: string,
   requirement: string,
+  name?: string,
 ): Promise<LeadActionResult> {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
-  const result = await convertLeadToOpportunity(
-    {
-      workspaceId: session.workspaceId,
-      sub: session.user.sub,
-      holder: session.authz,
-      entitlement: session.entitlement,
-      signalStore: session.stores.signal(),
-      pipelineStore: session.stores.pipeline(),
-      catalogStore: getCatalogStore(),
-    },
-    { leadId, requirement },
-  );
-  if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
-  revalidatePath("/lead");
-  return {
-    ok: true,
-    opportunityNo: result.value.opportunity.opportunityNo,
-    attributionSource: result.value.attribution.source,
-  };
+  try {
+    const result = await convertLeadToOpportunity(
+      {
+        workspaceId: session.workspaceId,
+        sub: session.user.sub,
+        holder: session.authz,
+        entitlement: session.entitlement,
+        signalStore: session.stores.signal(),
+        pipelineStore: session.stores.pipeline(),
+        catalogStore: getCatalogStore(),
+      },
+      { leadId, requirement, name },
+    );
+    if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
+    for (const path of ["/lead", "/pipeline", "/campaign", "/funnel", "/domain/recon"]) revalidatePath(path);
+    return {
+      ok: true,
+      opportunityId: result.value.opportunity.id,
+      opportunityNo: result.value.opportunity.opportunityNo,
+      attributionSource: result.value.attribution.source,
+    };
+  } catch { return { ok: false, error: "save_failed" }; }
 }

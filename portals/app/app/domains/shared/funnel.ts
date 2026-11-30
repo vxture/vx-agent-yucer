@@ -60,12 +60,7 @@ export interface StageReading {
 
 export interface FunnelReading {
   readonly stages: readonly StageReading[];
-  /** Everything that entered the funnel at all. */
-  readonly entered: number;
-  /** How much of it is still alive somewhere. */
-  readonly live: number;
-  /** The stage that lost the most, or null when nothing has ended anywhere. */
-  readonly biggestLeak: StageReading | null;
+
 }
 
 export function readFunnel(
@@ -102,25 +97,27 @@ export function readFunnel(
     };
   });
 
-  const ended = stages.filter((s) => s.exited > 0);
-  return {
-    stages,
-    // THE FIRST STAGE'S `reached`, not the sum: a lead that came from a signal
-    // is the same piece of demand counted twice, and adding the stages up would
-    // report every conversion as new business.
-    entered: stages[0]?.reached ?? 0,
-    live: stages.reduce((n, s) => n + s.open, 0),
-    biggestLeak:
-      ended.length === 0
-        ? null
-        : /* SEEDED WITH ended[0] rather than relying on the no-seed form. The
-             empty case is already guarded above, so the no-seed version could
-             not actually throw - but "it cannot be empty because of a ternary
-             three lines up" is a fact about this file today, not a property of
-             the call. Seeding makes the call safe on its own terms. */
-          ended.slice(1).reduce(
-            (worst, s) => (s.exited > worst.exited ? s : worst),
-            ended[0],
-          ),
-  };
+  return { stages };
+}
+
+/** Only the latest reason of a currently ended, visible subject is counted. */
+export function currentExitReasons(
+  exits: readonly (ExitInput & { subjectId: string; decidedAt: Date })[],
+  ended: ReadonlyMap<FunnelStage, ReadonlySet<string>>,
+): ExitInput[] {
+  return currentExitRecords(exits, ended).map(e => ({ stage: e.stage, reasonCode: e.reasonCode }));
+}
+
+/** Preserve subject identities for a drilldown over the same reason counts. */
+export function currentExitRecords<T extends ExitInput & { subjectId: string; decidedAt: Date }>(
+  exits: readonly T[], ended: ReadonlyMap<FunnelStage, ReadonlySet<string>>,
+): T[] {
+  const latest = new Map<string, T>();
+  for (const exit of exits) {
+    if (!ended.get(exit.stage)?.has(exit.subjectId)) continue;
+    const key = `${exit.stage}:${exit.subjectId}`;
+    const held = latest.get(key);
+    if (!held || exit.decidedAt > held.decidedAt) latest.set(key, exit);
+  }
+  return [...latest.values()];
 }

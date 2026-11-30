@@ -1,12 +1,16 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { can } from "../../../authz/decide";
+import { listCampaigns } from "../../../domains/strategy/service";
+import { getStrategyStore } from "../../../domains/shared/registry";
 import { listAccounts } from "../../../domains/account/service";
 import { LeadForm } from "../../components/lead-form";
+import { listLeads } from "../../../domains/signal/service";
+import { editLeadDetails } from "../../signal/lead-actions";
 import { saveLead } from "../assign-actions";
 
 // 添加线索 - a lead nobody's signal produced.
@@ -18,8 +22,8 @@ import { saveLead } from "../assign-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewLeadPage() {
-  const { DOMAIN_LABEL, LEAD_TEXT } = await getMessages();
+export default async function NewLeadPage({ searchParams }: { readonly searchParams: Promise<{ campaign?: string; id?: string }> }) {
+  const { DOMAIN_LABEL, LEAD_TEXT, LEAD_WORKSPACE_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Unreachable: (app)/layout.tsx already renders the shared SignIn
@@ -29,6 +33,20 @@ export default async function NewLeadPage() {
     redirect("/lead");
   }
 
+  const { campaign: requestedCampaign, id } = await searchParams;
+  const base={workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement};
+  const leads = id ? await listLeads({...base,store:session.stores.signal()}) : null;
+  const existing = leads?.ok ? leads.value.find(l=>l.id===id) : null;
+  if (id && (!existing || ["converted","disqualified"].includes(existing.status))) return <EmptyState title={LEAD_TEXT.sourceUnavailable}/>;
+  const campaignId = existing?.campaignId ?? requestedCampaign;
+  const campaignRows=await listCampaigns({...base,store:getStrategyStore()});
+  const campaigns=campaignRows.ok?campaignRows.value.filter(c=>c.status!=="draft" && c.status!=="cancelled").map(c=>({id:c.id,name:c.name})):[];
+  let campaign: { id: string; name: string } | undefined;
+  if (campaignId) {
+    const found = campaignRows.ok ? campaignRows.value.find(c => c.id === campaignId && (existing || c.status !== "draft" && c.status !== "cancelled")) : null;
+    if (!found) return <EmptyState title={LEAD_TEXT.sourceUnavailable} />;
+    campaign = { id: found.id, name: found.name };
+  }
   const accounts = await listAccounts({
     workspaceId: session.workspaceId,
     sub: session.user.sub,
@@ -41,12 +59,16 @@ export default async function NewLeadPage() {
     <ViewLayout>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.lead, href: "/lead" }]}
-        current={LEAD_TEXT.addLead}
+        current={existing?LEAD_WORKSPACE_TEXT.edit:LEAD_TEXT.addLead}
       />
-      <ViewHeader title={LEAD_TEXT.addLead} help={LEAD_TEXT.addLeadWhy} />
+      <ViewHeader title={existing?LEAD_WORKSPACE_TEXT.edit:LEAD_TEXT.addLead} help={LEAD_TEXT.addLeadWhy} />
       <LeadForm
+        initial={existing?{id:existing.id,companyName:existing.companyName,contactName:existing.contactName,subject:existing.subject??"",summary:existing.summary??"",accountId:existing.accountId,ownerSub:existing.ownerSub,contactId:existing.contactId??null,nextFollowUpOn:existing.nextFollowUpOn??null}:undefined}
+        campaigns={campaigns}
+        canCreateAccount={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}
+        campaign={campaign}
         accounts={(accounts.ok ? accounts.value : []).map((a) => ({ id: a.id, name: a.name }))}
-        onSave={saveLead}
+        onSave={existing?editLeadDetails.bind(null,existing.id):saveLead}
       />
     </ViewLayout>
   );

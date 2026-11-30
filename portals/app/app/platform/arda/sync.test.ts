@@ -101,15 +101,16 @@ test("an unentitled workspace with a quiet feed is still counted as skipped", as
   delete process.env.MOCK_TIER;
 });
 
-test("business tier records the rows, and reports unmapped even on a green run", async () => {
+test("an unmapped batch is refused without advancing stored evidence", async () => {
   // A feed of 500 records of which 12 map is a broken integration wearing a
   // tick. The count has to survive into the ledger.
   freshStore();
   process.env.MOCK_TIER = "business";
   const src = new StubSource([batch(2, 7)]);
   const led = await runArdaSync({ workspaces: WS, source: src, now: NOW });
-  assert.equal(led.status, "ok");
-  assert.equal(led.recorded, 2);
+  assert.equal(led.status, "failed");
+  assert.equal(led.incomplete, 1);
+  assert.equal(led.recorded, 0);
   assert.equal(led.unmapped, 7);
   assert.equal(led.skipped, 0);
   delete process.env.MOCK_TIER;
@@ -213,4 +214,35 @@ test("arda is not configured by default, so nothing changes for an existing work
 test("the signal store is left as found", () => {
   setSignalStore(null);
   assert.ok(getSignalStore());
+});
+
+test("unsupported cursor or a full page refuses writes, retains watermark and can recover", async () => {
+  const store=freshStore();process.env.MOCK_TIER="business";
+  try {
+    for(const fetched of [{...batch(1),cursor:"next"},batch(getArdaConfig().pageLimit)]){
+      const led=await runArdaSync({workspaces:WS,source:new StubSource([fetched]),now:NOW});
+      assert.equal(led.status,"failed");assert.equal(led.incomplete,1);
+      assert.equal((await store.listSignals("ws_1",{})).length,0);
+    }
+    const recovered=await runArdaSync({workspaces:WS,source:new StubSource([batch(1)]),now:NOW});
+    assert.equal(recovered.recorded,1);
+  } finally {delete process.env.MOCK_TIER;setSignalStore(null);}
+});
+
+test("recent status is workspace isolated and distinguishes failure, empty and update", async () => {
+  const {readArdaRun}=await import("./run-status");freshStore();process.env.MOCK_TIER="business";
+  const workspaceId=`status-${Date.now()}`,workspaces=[{workspaceId,tenantId:"tn"}];
+  try {
+    assert.equal((await readArdaRun(workspaceId,false)).state,"disabled");
+    assert.equal((await readArdaRun(workspaceId,true)).state,"unknown");
+    await runArdaSync({workspaces,source:{configured:true,fetchSignals:async()=>{throw Error("upstream body must not leak");}}});
+    assert.equal((await readArdaRun(workspaceId,true)).state,"failed");
+    await runArdaSync({workspaces,source:new StubSource([batch(0)])});
+    assert.equal((await readArdaRun(workspaceId,true)).state,"empty");
+    await runArdaSync({workspaces,source:new StubSource([batch(2)])});
+    const status=await readArdaRun(workspaceId,true);
+    assert.equal(status.state,"updated");assert.ok("recorded" in status && status.recorded===2);
+    assert.equal((await readArdaRun(workspaceId+"-foreign",true)).state,"unknown");
+    assert.doesNotMatch(JSON.stringify(status),/upstream body|tenantId|sourceRef|payload/);
+  } finally {delete process.env.MOCK_TIER;setSignalStore(null);}
 });

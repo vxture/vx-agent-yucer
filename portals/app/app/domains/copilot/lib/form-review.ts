@@ -4,8 +4,11 @@ import type { FormFields, FormModule } from "./business-form";
 
 export interface ReviewOption { value: string; label: string }
 export interface FormReviewCatalog { labels: Record<string, string>; options: Record<string, ReviewOption[]> }
-export interface ReviewField { path: string; kind?: "select" | "number" | "long"; choices?: string; required?: boolean; max?: number; min?: number }
+export interface ReviewField { path: string; kind?: "select" | "number" | "long" | "date"; choices?: string; required?: boolean; max?: number; min?: number }
 export const REVIEW_FIELDS: Record<FormModule, readonly ReviewField[]> = {
+  campaign: [{path:"campaignNo",max:64,required:true},{path:"name",max:255,required:true},{path:"planId",kind:"select",choices:"strategies"},{path:"segmentId",kind:"select",choices:"segments"},{path:"channel",max:64},{path:"budgetAmount",kind:"number",min:0},{path:"currency",max:3,required:true},{path:"ownerSub",kind:"select",choices:"members"},{path:"startsAt",kind:"date"},{path:"endsAt",kind:"date"}],
+  execution: [{path:"campaignId",kind:"select",choices:"campaigns",required:true},{path:"title",max:255,required:true},{path:"actionType",kind:"select",choices:"actionTypes"},{path:"assigneeSub",kind:"select",choices:"members"},{path:"dueAt",kind:"date"},{path:"status",kind:"select",choices:"executionStatus"}],
+  lead: [{path:"subject",max:160,required:true},{path:"companyName",max:255,required:true},{path:"summary",kind:"long",max:500},{path:"accountId",kind:"select",choices:"accounts"},{path:"contactId",kind:"select",choices:"contacts"},{path:"contactName",max:255},{path:"ownerSub",kind:"select",choices:"members"},{path:"nextFollowUpOn",kind:"date"},{path:"campaignId",kind:"select",choices:"campaigns"}],
   account: [
     {path:"name",required:true,max:200}, {path:"tier",kind:"select",choices:"tier"},
     {path:"industryId",kind:"select",choices:"industries"}, {path:"customerSizeId",kind:"select",choices:"customerSizes"},

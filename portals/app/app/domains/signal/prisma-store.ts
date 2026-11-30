@@ -1,5 +1,5 @@
 import type { FunnelExitDraft } from "../shared/funnel-exit";
-import { getPrismaClient } from "../../lib/db";
+import { withDomainTransaction, getPrismaClient } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
 import type { SignalStatus, SignalType } from "./lib/scoring";
 import type {
@@ -13,7 +13,7 @@ import type {
   SignalStore,
   FunnelExitRecord,
 } from "./store";
-import { isUniqueViolation, lockKey } from "../shared/allocate";
+import { lockKey } from "../shared/allocate";
 import type { Prisma } from "@prisma/client";
 
 // Prisma-backed SignalStore over yucer_pipeline.
@@ -54,32 +54,28 @@ function toExit(r: Record<string, unknown>): FunnelExitRecord {
 }
 
 export class PrismaSignalStore implements SignalStore {
+  async conversionTransaction<T>(workspaceId: string, leadId: string, work: () => Promise<T>): Promise<T> {
+    return withDomainTransaction(async () => {
+      const p = await getPrismaClient();
+      await p.$queryRaw`SELECT id FROM yucer_pipeline.lead WHERE workspace_id = ${workspaceId}::uuid AND id = ${leadId}::uuid FOR UPDATE`;
+      return work();
+    });
+  }
+
   async recordSignal(workspaceId: string, signal: NewSignal): Promise<SignalRecord | null> {
     const p = await getPrismaClient();
-    try {
-      const row = await p.signal.create({
-        data: {
-          workspaceId,
-          source: signal.source,
-          sourceRef: signal.sourceRef,
-          signalType: signal.signalType,
-          subject: signal.subject,
-          payload: (signal.payload ?? {}) as Record<string, never>,
-          detectedAt: signal.detectedAt ?? new Date(),
-          accountId: signal.accountId ?? null,
-          // status defaults to `new` in the DDL and is not set here.
-        },
-      });
-      return toSignal(row as Record<string, unknown>);
-    } catch (e) {
-      // ONLY the duplicate. A bare catch here reported every failure as "already
-      // known" - a foreign key to a missing account, a CHECK on an unknown
-      // signal type, a dropped connection - so a signal that was never stored
-      // came back as one that already existed, and the ingest path had no way to
-      // tell "seen before" from "broken".
-      if (isUniqueViolation(e)) return null; // uidx_signal_ws_source_ref
-      throw e;
-    }
+    // ON CONFLICT keeps a normal replay from aborting the enclosing sync
+    // transaction. Other constraints still fail the whole batch.
+    const rows = await p.signal.createManyAndReturn({
+      data: [{
+        workspaceId, source: signal.source, sourceRef: signal.sourceRef,
+        signalType: signal.signalType, subject: signal.subject,
+        payload: (signal.payload ?? {}) as Record<string, never>,
+        detectedAt: signal.detectedAt ?? new Date(), accountId: signal.accountId ?? null,
+      }],
+      skipDuplicates: true,
+    });
+    return rows[0] ? toSignal(rows[0] as Record<string, unknown>) : null;
   }
 
   async listSignals(workspaceId: string, filter: SignalFilter = {}): Promise<SignalRecord[]> {
@@ -148,6 +144,8 @@ export class PrismaSignalStore implements SignalStore {
         data: {
           workspaceId,
           leadNo,
+          subject: lead.subject ?? null, summary: lead.summary ?? null, contactId: lead.contactId ?? null,
+          nextFollowUpOn: lead.nextFollowUpOn ? new Date(lead.nextFollowUpOn) : null,
           companyName: lead.companyName,
           contactName: lead.contactName ?? null,
           accountId: lead.accountId,
@@ -176,19 +174,21 @@ export class PrismaSignalStore implements SignalStore {
   }
 
   async promoteToLead(workspaceId: string, signalId: string, lead: NewLead,
-    expected: { score: number | null; accountId: string | null }): Promise<LeadRecord | null> {
+    expected: { score: number | null; accountId: string | null; status?: SignalStatus }): Promise<LeadRecord | null> {
     const p = await getPrismaClient();
     return p.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey("lead_no")}::int, hashtext(${workspaceId})::int)`;
-      if (expected.score === null) return null;
+      if (expected.score === null && expected.status !== "new") return null;
       const moved = await tx.signal.updateMany({
-        where: { id: signalId, workspaceId, status: "scored", score: expected.score, accountId: expected.accountId },
+        where: { id: signalId, workspaceId, status: expected.status ?? "scored", score: expected.score, accountId: expected.accountId },
         data: { status: "promoted", updatedAt: new Date() },
       });
       if (moved.count !== 1) return null;
       const leadNo = await nextLeadNo(tx, workspaceId);
       const row = await tx.lead.create({ data: {
         workspaceId, leadNo,
+        subject: lead.subject ?? null, summary: lead.summary ?? null, contactId: lead.contactId ?? null,
+        nextFollowUpOn: lead.nextFollowUpOn ? new Date(lead.nextFollowUpOn) : null,
         companyName: lead.companyName, contactName: lead.contactName ?? null,
         accountId: expected.accountId, signalId, campaignId: lead.campaignId,
         score: expected.score, ownerSub: lead.ownerSub ?? null,
@@ -207,6 +207,10 @@ export class PrismaSignalStore implements SignalStore {
     workspaceId: string,
     id: string,
     patch: {
+      subject?: string | null;
+      summary?: string | null;
+      contactId?: string | null;
+      nextFollowUpOn?: string | null;
       companyName?: string;
       contactName?: string | null;
       accountId?: string | null;
@@ -215,9 +219,12 @@ export class PrismaSignalStore implements SignalStore {
       status?: LeadStatus;
       convertedOpportunityId?: string | null;
     },
+    expected?: LeadRecord,
   ): Promise<boolean> {
     const p = await getPrismaClient();
     const data: Record<string, unknown> = { ...patch, updatedAt: new Date() };
+
+    if (patch.nextFollowUpOn !== undefined) data.nextFollowUpOn = patch.nextFollowUpOn ? new Date(patch.nextFollowUpOn) : null;
 
     // signal_id and campaign_id are the attribution record. They are absent from
     // the patch type, and this catches anything that got past the type system.
@@ -228,7 +235,12 @@ export class PrismaSignalStore implements SignalStore {
       );
     }
 
-    const res = await p.lead.updateMany({ where: { id, workspaceId }, data });
+    const res = await p.lead.updateMany({ where: { id, workspaceId, ...(expected ? {
+      status: expected.status, accountId: expected.accountId, ownerSub: expected.ownerSub,
+      contactId: expected.contactId ?? null, subject: expected.subject ?? null, summary: expected.summary ?? null,
+      companyName: expected.companyName, contactName: expected.contactName,
+      nextFollowUpOn: expected.nextFollowUpOn ? new Date(expected.nextFollowUpOn) : null,
+    } : {}) }, data });
     return res.count > 0;
   }
 
@@ -306,6 +318,9 @@ function toSignal(r: Record<string, unknown>): SignalRecord {
 
 function toLead(r: Record<string, unknown>): LeadRecord {
   return {
+    subject: r.subject as string | null ?? null, summary: r.summary as string | null ?? null,
+    contactId: r.contactId as string | null ?? null,
+    nextFollowUpOn: r.nextFollowUpOn instanceof Date ? r.nextFollowUpOn.toISOString().slice(0, 10) : null,
     id: String(r.id),
     workspaceId: String(r.workspaceId),
     leadNo: String(r.leadNo),

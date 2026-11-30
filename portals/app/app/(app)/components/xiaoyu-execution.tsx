@@ -238,7 +238,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
           {forms.map(({ draft: d, form, save, publish: canPublish }) => (
               <div key={d.id} className="flex flex-wrap items-center gap-sm">
                 <span className="min-w-0 flex-1 truncate text-body">
-                  {readableText(String(form.fields.name ?? F[form.module]),{},F.referenceUnavailable)}
+                  {readableText(String(form.fields.name ?? form.fields.subject ?? form.fields.title ?? F[form.module]),{},F.referenceUnavailable)}
                 </span>
                 {save ? (
                   <Button
@@ -276,7 +276,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
                       disabled={pending || busy || !selectable(step)}
                       aria-label={
                         step.form
-                          ? readableText(String(step.form.fields.name ?? F[step.form.module]),{},F.referenceUnavailable)
+                          ? readableText(String(step.form.fields.name ?? step.form.fields.subject ?? step.form.fields.title ?? F[step.form.module]),{},F.referenceUnavailable)
                           : T[step.status]
                       }
                       onCheckedChange={(checked) => {
@@ -288,7 +288,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
                     />
                     <span className="min-w-0 flex-1 truncate">
                       {step.form
-                        ? readableText(String(step.form.fields.name ?? F[step.form.module]),{},F.referenceUnavailable)
+                        ? readableText(String(step.form.fields.name ?? step.form.fields.subject ?? step.form.fields.title ?? F[step.form.module]),{},F.referenceUnavailable)
                         : T[step.status]}{" "}
                       {"\u00b7"} {step.operation === "save" ? T.save : T.publish}
                     </span>

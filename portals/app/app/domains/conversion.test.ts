@@ -245,7 +245,7 @@ test("a lead in another workspace is not found", async () => {
   assert.equal(r.ok === false && r.violations[0].code, "not_found");
 });
 
-test("converting twice is refused - one piece of demand, one deal", async () => {
+test("repeating a conversion returns the existing opportunity", async () => {
   const signals = new InMemorySignalStore();
   const pipeline = new InMemoryPipelineStore();
   signals.seed({ leads: [lead()], signals: [signal()] });
@@ -254,10 +254,63 @@ test("converting twice is refused - one piece of demand, one deal", async () => 
   unwrap(await convertLeadToOpportunity(c, { requirement: "POS replacement", leadId: "lead_1" }));
   const second = await convertLeadToOpportunity(c, { requirement: "POS replacement", leadId: "lead_1" });
 
-  assert.equal(second.ok === false && second.violations[0].code, "lead_not_qualified");
+  assert.equal(second.ok, true);
+  assert.equal(unwrap(second).opportunity.id, (await signals.getLead(WS, "lead_1"))?.convertedOpportunityId);
   assert.equal(
     (await pipeline.listOpportunities(WS, { includeClosed: true })).length,
     1,
     "one piece of demand must not become two deals",
   );
+});
+
+
+test("concurrent conversion requests return one opportunity", async () => {
+  const signals = new InMemorySignalStore();
+  const pipeline = new InMemoryPipelineStore();
+  signals.seed({ leads: [lead()], signals: [signal()] });
+  const c = ctx("sales_rep", "pro", signals, pipeline);
+  const results = await Promise.all(Array.from({ length: 6 }, () => convertLeadToOpportunity(c, { leadId: "lead_1", requirement: "New service" })));
+  assert.equal(new Set(results.map(r => unwrap(r).opportunity.id)).size, 1);
+  assert.equal((await pipeline.listOpportunities(WS, { includeClosed: true })).length, 1);
+});
+
+test("lead writeback refusal rolls back the opportunity and permits a safe retry", async () => {
+  class FailingStore extends InMemorySignalStore {
+    failWrite = true;
+    override async updateLead(...args: Parameters<InMemorySignalStore["updateLead"]>) {
+      if (this.failWrite) return false;
+      return super.updateLead(...args);
+    }
+  }
+  const signals = new FailingStore();
+  const pipeline = new InMemoryPipelineStore();
+  signals.seed({ leads: [lead()], signals: [signal()] });
+  const c = ctx("sales_rep", "pro", signals, pipeline);
+  assert.equal((await convertLeadToOpportunity(c, { leadId: "lead_1", requirement: "New service" })).ok, false);
+  assert.equal((await pipeline.listOpportunities(WS, { includeClosed: true })).length, 0);
+  assert.equal((await signals.getLead(WS, "lead_1"))?.status, "qualified");
+  signals.failWrite = false;
+  assert.equal((await convertLeadToOpportunity(c, { leadId: "lead_1", requirement: "New service" })).ok, true);
+  assert.equal((await pipeline.listOpportunities(WS, { includeClosed: true })).length, 1);
+});
+
+test("a converted result cannot be read without conversion permission", async () => {
+  const signals = new InMemorySignalStore();
+  const pipeline = new InMemoryPipelineStore();
+  signals.seed({ leads: [lead()], signals: [signal()] });
+  unwrap(await convertLeadToOpportunity(ctx("sales_rep", "pro", signals, pipeline), { leadId: "lead_1", requirement: "Service" }));
+  const denied = await convertLeadToOpportunity(ctx("marketing_manager", "pro", signals, pipeline), { leadId: "lead_1", requirement: "Service" });
+  assert.equal(!denied.ok && denied.violations[0]?.code, "permission_denied");
+});
+
+test("two needs at one customer create distinct demand-named deals and replay safely", async () => {
+  const signals = new InMemorySignalStore(), pipeline = new InMemoryPipelineStore();
+  signals.seed({ leads: [lead({ id: "one", subject: "Platform upgrade" }), lead({ id: "two", subject: "Mobile field work" })], signals: [signal()] });
+  const c = ctx("sales_rep", "pro", signals, pipeline);
+  const one = unwrap(await convertLeadToOpportunity(c, { leadId: "one", requirement: "Review integrations" }));
+  const two = unwrap(await convertLeadToOpportunity(c, { leadId: "two", requirement: "Offline capture" }));
+  const retry = unwrap(await convertLeadToOpportunity(c, { leadId: "one", requirement: "Retry" }));
+  assert.equal(one.opportunity.name, "Platform upgrade"); assert.equal(two.opportunity.name, "Mobile field work");
+  assert.notEqual(one.opportunity.id, two.opportunity.id); assert.equal(retry.opportunity.id, one.opportunity.id);
+  assert.equal(one.opportunity.accountId, two.opportunity.accountId); assert.equal(one.opportunity.campaignId, "camp_1");
 });

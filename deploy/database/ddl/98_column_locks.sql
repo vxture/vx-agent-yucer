@@ -153,6 +153,8 @@ GRANT UPDATE (account_id, score, status, updated_at)
   ON yucer_pipeline.signal TO yucer_svc;
 
 -- lead: signal_id / campaign_id are the attribution record -> immutable.
+-- incr/0144 adds subject, summary, contact_id, next_follow_up_on and restates
+-- this grant in full. Keep the baseline grant valid before that increment.
 REVOKE UPDATE ON yucer_pipeline.lead FROM yucer_svc;
 GRANT UPDATE (company_name, contact_name, account_id, score, owner_sub, status,
               converted_opportunity_id, updated_at)

@@ -61,7 +61,7 @@ export async function actOnSignal(signalId: string, action: SignalAction): Promi
 
 export async function confirmSignalPromotion(signalId: string, companyName: string): Promise<SignalActionResult> {
   return mutate(async session => {
-    const result = await promoteSignal(ctxOf(session), signalId, { companyName });
+    const result = await promoteSignal(ctxOf(session), signalId, { companyName, manualConfirmed: true });
     return result.ok ? { ok: true, leadId: result.value.lead.id, leadNo: result.value.lead.leadNo }
       : { ok: false, error: result.violations[0]?.code ?? "denied" };
   });
@@ -104,7 +104,7 @@ export async function fetchSignalUpdates(): Promise<SignalActionResult> {
     if (!tenantId) return { ok: false, error: "not_authenticated" };
     const result = await runArdaSync({ workspaces: [{ workspaceId: session.workspaceId, tenantId }] });
     if (result.status === "disabled") return { ok: false, error: "signal_feed_disabled" };
-    if (result.failed || result.unmapped) return { ok: false, error: "signal_sync_failed", recorded: result.recorded, duplicates: result.duplicates };
+    if (result.status === "failed") return { ok: false, error: "signal_sync_failed", recorded: result.recorded, duplicates: result.duplicates };
     if (result.skipped) return { ok: false, error: "feature_not_in_tier" };
     return { ok: true, recorded: result.recorded, duplicates: result.duplicates };
   });

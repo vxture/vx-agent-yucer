@@ -18,7 +18,7 @@ import { denied } from "../pipeline/service";
 import { planMove } from "../catalog/lib/lifecycle";
 import { listProductReferences, listSolutionReferences } from "../catalog/service";
 import type { CatalogStore } from "../catalog/store";
-import { sumMoney, type Money } from "../shared/money";
+import { sumMoney, totalsByCurrency, type Money } from "../shared/money";
 import {
   canCompleteCampaign,
   executionProgress,
@@ -562,9 +562,11 @@ export interface CampaignReturn {
   attributedCount: number;
   wonCount: number;
   /** Total of everything attributed, open and closed. */
-  attributedAmount: Money;
+  attributedAmount: Money | null;
+  attributedAmounts: Money[];
   /** Total of the won subset. */
-  wonAmount: Money;
+  wonAmount: Money | null;
+  wonAmounts: Money[];
   /** wonAmount over budget, or null when no budget was set. */
   returnOnBudget: number | null;
 }
@@ -683,11 +685,11 @@ export async function removeExecution(
   if (!campaign) {
     return fail(violation("not_found", `campaign ${campaignId} was not found`, "campaignId"));
   }
-  if (campaign.status === "completed") {
+  if (campaign.status === "completed" || campaign.status === "cancelled") {
     return fail(
       violation(
         "campaign_completed",
-        "this campaign is complete; its executions are the record it was completed on",
+        "this campaign has ended; its execution history is retained",
         "status",
       ),
     );
@@ -869,16 +871,14 @@ export async function campaignReturn(
     .filter((m): m is Money => m != null);
 
   const allTotal = sumMoney(all, campaign.currency);
-  if (!allTotal.ok) return allTotal as RuleResult<CampaignReturn>;
   const wonTotal = sumMoney(won, campaign.currency);
-  if (!wonTotal.ok) return wonTotal as RuleResult<CampaignReturn>;
 
   // Return is measured against WON revenue, not against pipeline. A campaign
   // that generated a lot of unclosed pipeline has not returned anything yet, and
   // reporting it as if it had is how marketing spend gets justified twice.
   const budget = campaign.budgetAmount;
   const returnOnBudget =
-    budget && budget.amount > 0 ? wonTotal.value.amount / budget.amount : null;
+    budget && budget.amount > 0 && wonTotal.ok ? wonTotal.value.amount / budget.amount : null;
 
   return ok({
     campaign,
@@ -886,8 +886,10 @@ export async function campaignReturn(
     executions,
     attributedCount: attributed.length,
     wonCount: attributed.filter((o) => o.status === "won").length,
-    attributedAmount: allTotal.value,
-    wonAmount: wonTotal.value,
+    attributedAmount: allTotal.ok ? allTotal.value : null,
+    attributedAmounts: totalsByCurrency(all),
+    wonAmount: wonTotal.ok ? wonTotal.value : null,
+    wonAmounts: totalsByCurrency(won),
     returnOnBudget,
   });
 }

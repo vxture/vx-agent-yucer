@@ -107,13 +107,7 @@ test("arda never supplies the resolution half of the row", () => {
   assert.equal("status" in r.signals[0], false);
 });
 
-test("a malformed body yields nothing rather than throwing", () => {
-  for (const body of [null, {}, { facts: "nope" }, { facts: [] }]) {
-    const r = source.map(body, FETCHED);
-    assert.deepEqual(r.signals, []);
-    assert.equal(r.unmapped, 0);
-  }
-});
+
 
 test("a caller-held cursor is surfaced rather than swallowed", () => {
   // If arda turns out to require one, ADR-011's zero-DDL claim dies and a
@@ -178,4 +172,10 @@ test("a non-2xx from arda throws rather than reporting an empty quiet feed", asy
     () => s.fetchSignals({ workspaceId: "ws", tenantId: "tn" }, new Date(), 10),
     /503/,
   );
+});
+
+test("malformed envelopes fail rather than masquerading as an empty successful feed",()=>{
+  for(const bad of [null,[],{}, {facts:{}}, {facts:null}])assert.throws(()=>source.map(bad,FETCHED),/arda_invalid_response/);
+  const result=source.map({facts:[null,42,fact()]},FETCHED);
+  assert.equal(result.unmapped,2);assert.equal(result.signals.length,1);
 });

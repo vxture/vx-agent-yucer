@@ -298,6 +298,7 @@ export interface CommercialTermsPatch {
 }
 
 export interface PipelineStore {
+  conversionTransaction?<T>(work: () => Promise<T>): Promise<T>;
   listOpportunities(workspaceId: string, filter?: OpportunityFilter): Promise<OpportunityRecord[]>;
   /** Creates in `qualify` with the stage default probability. A deal cannot be
    * born mid-funnel: the stage machine is what moves it, and every move is
@@ -566,6 +567,18 @@ export interface DealExitRecord extends DealExit {
 }
 
 export class InMemoryPipelineStore implements PipelineStore {
+  private conversionTail: Promise<void> = Promise.resolve();
+  async conversionTransaction<T>(work: () => Promise<T>): Promise<T> {
+    const previous = this.conversionTail;
+    let release!: () => void;
+    this.conversionTail = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    const saved = { opportunities: structuredClone(this.opportunities), events: [...this.events], claims: [...this.claims], seq: this.seq };
+    try { return await work(); }
+    catch (error) { this.opportunities = saved.opportunities; this.events = saved.events; this.claims = saved.claims; this.seq = saved.seq; throw error; }
+    finally { release(); }
+  }
+
   private opportunities = new Map<string, OpportunityRecord>();
   private events: StageEventRecord[] = [];
   private exits: (DealExitRecord & { workspaceId: string; opportunityId: string })[] = [];

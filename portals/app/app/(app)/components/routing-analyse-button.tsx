@@ -1,8 +1,8 @@
 "use client";
 
+import { useAssistantVisibility } from "./assistant-visibility";
 import { PageActionButton } from "./page-header-actions";
 import { useMessages } from "../lib/i18n/provider";
-import { ROUTING_ANALYSE_EVENT } from "../lib/routing-signal";
 
 // 智能分配 - the copy of the button that sits in the page's title row (owner,
 // 2026-09-06: 智能分配按钮 = 分配页面标题行右侧 + 智能助手板块).
@@ -14,9 +14,10 @@ import { ROUTING_ANALYSE_EVENT } from "../lib/routing-signal";
 
 export function RoutingAnalyseButton() {
   const { ROUTING_TEXT } = useMessages();
+  const { openPageTools } = useAssistantVisibility();
   return (
     <PageActionButton
-      onClick={() => window.dispatchEvent(new CustomEvent(ROUTING_ANALYSE_EVENT))}
+      onClick={() => openPageTools("lead-routing")}
     >
       {ROUTING_TEXT.assignRun}
     </PageActionButton>

@@ -101,6 +101,6 @@ export interface ArdaFactSource {
    * with a deliberate overlap, so no cursor has to be persisted anywhere.
    */
   fetchSignals(ctx: ArdaContext, since: Date, limit: number): Promise<ArdaFetch>;
-  /** True when the plane is configured AND reachable. */
+  /** Configured only. Reachability is established by an actual fetch. */
   readonly configured: boolean;
 }
