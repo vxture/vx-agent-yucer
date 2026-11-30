@@ -858,3 +858,9 @@ Evidenceclosed,temporaryviewportcleared,pageattop,originaltabs/4060/4062preserve
 docs/signal-v155-release contains documentationonly closeout;complete itsPR
 without anotherapplicationtag.5manualprovenance gaps and prior network/replica/
 allrolelimits remain. Futureproductfixes need reviewedrelease direction.
+
+V155 log follow-up: command-specific DNS resolution restored API reads without
+systemDNS changes or TLS bypass. Actual runcompleted/success updated
+2026-11-30T10:50:39Z; downloaded logs contain verifyOK health200 at
+/private/tmp/yucer-v155-deploy.log. Product release/acceptance are complete;
+docs-only PR closeout remains, no additional application tag.

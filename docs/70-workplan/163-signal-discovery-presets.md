@@ -145,3 +145,5 @@ owner审批后已上线，health返回v0.1.155／08543070／production。GitHub�
 线上8项验收通过，共51条HTTP请求、业务写请求0：标题更新状态在“探查新信号”前；24张当前可见卡片的状态都在标题后，4条已有数值参考分同组显示；依据默认收起、展开原文链接正常；按钮左右各10px，1440px与390px无横向溢出或可见UUID。另展开真实“福建省地质测绘中心服务器3”双来源公告，保留GGZY与CCGP两个官方链接，无需新增采集或评分。证据`/private/tmp/yucer-v155-live-acceptance.json`、`/private/tmp/yucer-v155-live-multiple-originals.json`及对应截图。
 
 初轮验收脚本未将独立标签激活，鼠标输入未成功打开依据，产生一次无链接断言失败；激活标签、使用来源元信息定位并等待aria-expanded后通过。保留`/private/tmp/yucer-v155-live-acceptance-first-click.json`，没有为脚本问题修改应用。验收完成关闭依据、清除临时视口、页面回到顶部，原工作标签与4060／4062保留。历史5条人工来源仍待补证，连续网络／多副本／全角色证明沿用原限制；本轮不自动发布后续修正，也不为文档收尾再创建应用标签。
+
+日志补核已完成：GitHub API本机解析到198.18网段的地址时握手失败，使用单次请求的解析覆盖恢复读取，未修改系统DNS或绕过TLS校验。实际API确认运行completed／success，2026-11-30T10:50:39Z更新；完整部署日志包含`[deploy] verify OK (health 200)`，保存于`/private/tmp/yucer-v155-deploy.log`。
