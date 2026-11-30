@@ -2820,3 +2820,14 @@ model OfficialFeedState {
   @@map("official_feed_state")
   @@schema("yucer_pipeline")
 }
+
+model SignalDiscoveryProfile {
+  workspaceId String   @id @map("workspace_id") @db.Uuid
+  profile     Json
+  revision    Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("signal_discovery_profile")
+  @@schema("yucer_pipeline")
+}

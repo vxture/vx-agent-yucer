@@ -694,3 +694,32 @@ or unauthorized; its business tooltip carries source status/counts and denial,
 with a focusable wrapper for disabled controls. Detailed source drawer unchanged.
 Typecheck and diff pass; configured native4062 UI/tooltip verified,no separate
 unconfigured browser environment this round. No full tests/build/fetch/release.
+
+Signal discovery presets checkpoint (2026-11-29 America/Los_Angeles): owner requested
+three preset dimensions and deduplication, not release. Workplan163 extends local
+feat/signal-official-sf01 in/private/tmp/yucer-signal-source-analysis: configured
+customer top ranks/global focus or health threshold/all; explicit public segment
+terms for buyers outside a complete visible inventory; small weak discovery.
+One event appears once, original copies remain, conservative cross-source event
+key and native workspace promotion lock prevent duplicate leads. No full-project
+stage/package grouping or claim of per-customer external query coverage. Partial
+customer scope cannot assert new buyers. Public market terms augment collection;
+customer names/health remain local. Two chunks/job rotate by persisted attempt.
+0147 profile/CAS/column grants is local only;0146 also remains unshipped.
+Regular4315 total:3761pass/554skip/0fail; initial2guard failures fixed and retained.
+Fresh PG552pass; upgraded551pass then4overlapping final concurrency checks pass.
+Final typecheck and isolated86page build pass. Targeted rules/guards overlap,
+not additive. Existing symlink/tracing/pg-native limitations remain; no remote CI
+or independent image verified. Native4062 created one normal-worded key customer
+and one segment, saved/reloaded scope, human-confirmed exact customer match and
+showed1customer/1market/3pending exploration plus prior processed history. Raw6
+remain accessible. Local duplicate fixture7rows->6events with+1source evidence
+was removed. No new external scrape, model call or production write. 390px drawer
+initially clipped(-122),fixed and rechecked0..390;desktop/mobile noUUID/overflow.
+Local dev compilation stalled; saved/restored6signals and originalLEAD-00001,
+restarted only4062. Preview remains there; original4060/user tabs untouched.
+Keep/private/tmp/yucer-discovery-review-memory.json and logs/screenshots. Production
+unchangedv0.1.152/9ce93e86,DDL0145. No push/PR/merge/tag/deploy. Wait for visual review.
+Discovery cleanup: both task-only PG databases dropped after evidence capture;
+final app/deploy source matches the isolated build manifest;140table schema mirror,
+86page/77slot surface and docs/diff guards pass.4060and4062 remain listening.

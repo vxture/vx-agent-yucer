@@ -35,7 +35,7 @@ export async function readOfficialFeed(ctx: SignalContext, config = getOfficialF
   return summaries;
 }
 export interface DrainOptions {
-  config?: OfficialFeedConfig; store?: FeedStore; now?: () => Date; batchSize?: number;
+  config?: OfficialFeedConfig; store?: FeedStore; now?: () => Date; batchSize?: number; maxChunks?: number;
 }
 /** One bounded chunk per source/query. No network inside a DB transaction. */
 export async function drainOfficialFeed(ctx: SignalContext, adapters: readonly FeedAdapter[], options: DrainOptions = {}) {
@@ -45,11 +45,22 @@ export async function drainOfficialFeed(ctx: SignalContext, adapters: readonly F
   if (!can(ctx.holder, ctx.entitlement, "signal.feed.ingest", "data").allowed) return { ...ledger, skipped: 1 };
   // A job never grants itself customer access, account resolution or promotion.
   const known = new Set((await ctx.store.listSignals(ctx.workspaceId)).filter(s => config.sources.includes(s.source as "ccgp" | "ggzy")).map(s => s.source + ":" + s.sourceRef));
-  for (const source of config.sources) for (const keyword of config.keywords) {
+  // Persisted oldest-attempt order prevents a growing keyword list from
+  // monopolizing a worker. Interleave sources when attempts are equally old.
+  const candidates = [];
+  for (const keyword of config.keywords) for (const source of config.sources) {
     const key = { workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword) };
     await store.ensure(key, now());
+    const state = await store.read(key);
+    candidates.push({ source, keyword, key, attemptedAt: state?.attemptedAt?.getTime() ?? 0 });
+  }
+  candidates.sort((a, b) => a.attemptedAt - b.attemptedAt);
+  let chunks = 0;
+  for (const { source, keyword, key } of candidates) {
+    if (chunks >= Math.max(1, Math.min(4, options.maxChunks ?? 2))) break;
     const run = await store.claim(key, now());
     if (!run) continue;
+    chunks++;
     const token = run.leaseToken!;
     const adapter = adapters.find(a => a.source === source);
     try {

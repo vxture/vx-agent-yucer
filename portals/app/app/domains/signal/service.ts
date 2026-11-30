@@ -1,3 +1,4 @@
+import { discoveryEventKey } from "./lib/discovery";
 // D5 application service: the opportunity detective.
 //
 // This is the domain that makes the product more than a CRM: it does not wait
@@ -281,7 +282,12 @@ export async function promoteSignal(
     summary: [...(signalText(signal.payload, "summary", "abstract", "description", "brief") ?? "")].slice(0, 500).join("") || null,
     ownerSub: opts.ownerSub ?? ctx.sub,
   }, { score: signal.score, accountId: signal.accountId, status: signal.status });
-  if (!lead) return fail(violation("signal_changed", "signal changed; reload before promoting", "signalId"));
+  if (!lead) {
+    const eventKey = discoveryEventKey(signal);
+    if (!eventKey.startsWith("record:") && (await ctx.store.listSignals(ctx.workspaceId, { status: "promoted" })).some(peer => peer.id !== signalId && discoveryEventKey(peer) === eventKey))
+      return fail(violation("official_event_already_promoted", "another source copy already became a lead", "signalId"));
+    return fail(violation("signal_changed", "signal changed; reload before promoting", "signalId"));
+  }
 
   const updated = await ctx.store.getSignal(ctx.workspaceId, signalId);
   return ok({ lead, signal: updated! });

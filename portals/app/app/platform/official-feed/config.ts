@@ -1,3 +1,4 @@
+import type { DiscoveryProfile } from "../../domains/signal/lib/discovery";
 import { createHash } from "node:crypto";
 import { OFFICIAL_SOURCES, type OfficialSource } from "./types";
 
@@ -19,4 +20,13 @@ export function startCursor(checkpointAt: Date | null, now: Date) {
   const since = new Date((checkpointAt ?? now).getTime() - (checkpointAt ? 2 : 7) * 86400_000);
   const until = new Date(Math.min(now.getTime(), since.getTime() + 7 * 86400_000));
   return { since: since.toISOString(), until: until.toISOString(), page: 1, offset: 0, pending: [], pages: null, fingerprints: [] };
+}
+
+/** Public market terms augment the bootstrap pool; no customer names or health leave. */
+export function discoveryFeedConfig(base: OfficialFeedConfig, profile: DiscoveryProfile | null, switchOn = process.env.SIGNAL_OFFICIAL_FEED === "on"): OfficialFeedConfig {
+  if (!profile) return base;
+  const active = profile.customers.enabled || profile.markets.enabled || profile.expansion.enabled;
+  const terms = profile.markets.enabled ? profile.markets.selections.flatMap(m => m.keywords) : [];
+  const keywords = [...new Set([...base.keywords, ...terms])];
+  return { ...base, enabled: switchOn && active && keywords.length > 0, keywords };
 }

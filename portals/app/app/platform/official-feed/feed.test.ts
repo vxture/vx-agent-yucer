@@ -164,3 +164,12 @@ test("national notice fields retain unpunctuated IDs, original procurement IDs a
   assert.equal(correction.payload?.project_number, "WH-2026-752"); assert.equal(correction.payload?.deadline, null);
   assert.equal(plain('&ldquo;scope&rdquo; &amp; &#x4e2d;'), "\u201cscope\u201d & \u4e2d");
 });
+test("many public keywords are bounded per worker and fairly resume both sources", async () => {
+  const ctx = context(), store = new MemoryFeedStore(), a = new Adapter("ccgp", 0), b = new Adapter("ggzy", 0);
+  const many = { ...config, keywords: ["software", "encryption", "database"] };
+  const first = await drainOfficialFeed(ctx, [a, b], { config: many, store, now: () => NOW });
+  assert.equal(first.processed, 2); assert.equal(a.lists, 1); assert.equal(b.lists, 1);
+  const second = await drainOfficialFeed(ctx, [a, b], { config: many, store, now: () => new Date(NOW.getTime() + 60_000) });
+  assert.equal(second.processed, 2); assert.equal(a.lists, 2); assert.equal(b.lists, 2);
+  assert.equal((await readOfficialFeed(ctx, many, store)).filter(s => s.state === "empty").length, 4);
+});

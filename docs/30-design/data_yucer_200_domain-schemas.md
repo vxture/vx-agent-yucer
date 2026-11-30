@@ -235,3 +235,7 @@ DDL、Prisma、列锁及服务角色授权同步，升级／新库／重复应�
 ## SF-01 官方来源运行状态（0146）
 
 新增`yucer_pipeline.official_feed_state`，按工作区、固定来源和查询SHA256唯一。只保存分页／页内偏移／待处理公共公告、完成水位、最近尝试／成功、计数、退避与租约；不持有客户归属或可改事实。运行态白名单更新，workspace／source／query_key／id／created_at锚点不可改。业务证据仍归signal，提交证据与提交进度共享事务。原库无需事实回填，旧应用忽略此表。
+
+## SF-01 获取范围预置（0147）
+
+`yucer_pipeline.signal_discovery_profile`以workspace_id为不可变主键，保存三维筛选JSON与CAS修订号。配置经共用应用服务验证，只有工作区范围且具备signal.triage者可修改；客户与细分市场仍通过所属域服务读取。profile／revision／updated_at可更新，created_at及workspace_id不可改。旧应用忽略新表，存量信号与原始证据无需回填。

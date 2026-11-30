@@ -1,3 +1,4 @@
+import { discoveryEventKey } from "./lib/discovery";
 // D5 opportunity-detection persistence port.
 //
 // The signal table is SEMI-IMMUTABLE and the port says so in its method names:
@@ -316,6 +317,8 @@ export class InMemorySignalStore implements SignalStore {
     const signal = this.signals.get(signalId);
     if (!signal || signal.workspaceId !== workspaceId || signal.status !== (expected.status ?? "scored") ||
       (signal.score === null && expected.status !== "new") || signal.score !== expected.score || signal.accountId !== expected.accountId) return null;
+    const eventKey = discoveryEventKey(signal);
+    if (!eventKey.startsWith("record:") && [...this.signals.values()].some(peer => peer.workspaceId === workspaceId && peer.id !== signalId && peer.status === "promoted" && discoveryEventKey(peer) === eventKey)) return null;
     // Synchronous until the signal is reserved, so concurrent calls cannot win twice.
     signal.status = "promoted";
     try { return await this.createLead(workspaceId, lead); }
