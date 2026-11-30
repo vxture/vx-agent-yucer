@@ -179,3 +179,33 @@ test("many public keywords are bounded per worker and fairly resume both sources
   assert.equal(second.processed, 2); assert.equal(a.lists, 2); assert.equal(b.lists, 2);
   assert.equal((await readOfficialFeed(ctx, many, store)).filter(s => s.state === "empty").length, 4);
 });
+
+test("default acquisition skips award details and expired tenders, explicit opt-in records awards", async () => {
+  const run = async (noticeKinds?: readonly ("tender" | "award")[]) => {
+    const ctx = context(), state = new MemoryFeedStore();
+    const records = [{ ...stub(1), kind: "award" as const }, stub(2), stub(3)];
+    const downloaded: string[] = [];
+    const adapter: FeedAdapter = { source: "ccgp", async list() { return { total: 3, pages: 1, records }; },
+      async detail(s) { downloaded.push(s.ref); return { source: "ccgp", sourceRef: s.ref, subject: s.title, signalType: "tender", detectedAt: NOW,
+        payload: { notice_kind: s.kind, deadline: s.ref === "2" ? NOW.toISOString() : "2026-12-10T02:00:00Z" } }; } };
+    await drainOfficialFeed(ctx, [adapter], { config: { ...config, sources: ["ccgp"], noticeKinds }, store: state, now: () => NOW });
+    return { downloaded, rows: await ctx.store.listSignals(ctx.workspaceId) };
+  };
+  const defaults = await run();
+  assert.deepEqual(defaults.downloaded, ["2", "3"]);
+  assert.deepEqual(defaults.rows.map(r => r.sourceRef), ["3"]);
+  const awards = await run(["award"]);
+  assert.deepEqual(awards.downloaded, ["1"]);
+  assert.equal(awards.rows[0].payload.notice_kind, "award");
+  assert.equal(officialPromotionBlock(awards.rows[0], NOW), "official_notice_not_actionable");
+  assert.deepEqual((await run([])).downloaded, []);
+});
+test("notice selection changes and permutations have correct independent progress keys", () => {
+  assert.notEqual(queryKey("software"), queryKey("software", ["tender", "award"]));
+  assert.equal(queryKey("software", ["award", "tender"]), queryKey("software", ["tender", "award"]));
+});
+test("tender public notice expiry is extracted without treating award publicity as a tender", () => {
+  const html = '<p>\u516c\u793a\u622a\u6b62\u65f6\u95f4:2026-11-29 18:00:00</p><p>A sufficiently detailed procurement public notice with project scope and buyer evidence for reliable extraction.</p>';
+  assert.equal(evidenceSignal("ccgp", stub(), html, "software", NOW).payload?.deadline, "2026-11-29T18:00:00+08:00");
+  assert.equal(evidenceSignal("ccgp", { ...stub(), kind: "award" }, html, "software", NOW).payload?.deadline, null);
+});

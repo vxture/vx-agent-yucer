@@ -67,7 +67,9 @@ export function evidenceSignal(source: "ccgp" | "ggzy", stub: NoticeStub, html: 
   // Match the submission clause, never the document acquisition or sale dates.
   const submission = /(?:\u63d0\u4ea4\u6295\u6807\u6587\u4ef6\u622a\u6b62\u65f6\u95f4|\u54cd\u5e94\u6587\u4ef6\u63d0\u4ea4\u622a\u6b62\u65f6\u95f4|\u6295\u6807\u622a\u6b62\u65f6\u95f4|\u54cd\u5e94\u6587\u4ef6\u622a\u6b62\u65f6\u95f4)\s*[\uff1a:]?\s*(20\d{2}[^\u3002\uff1b]{5,55})/.exec(text)?.[1]
     ?? /\u5e76\u4e8e\s*(20\d{2}[^\u3002\uff1b]{5,55}?)(?:\u524d|\uff08\u5317\u4eac\u65f6\u95f4\uff09)/.exec(text)?.[1] ?? "";
-  const deadline = stub.kind === "tender" ? chinaTimestamp(submission) : null;
+  const tenderEnd = table.get("\u6295\u6807\u622a\u6b62\u65f6\u95f4") ?? table.get("\u63d0\u4ea4\u6295\u6807\u6587\u4ef6\u622a\u6b62\u65f6\u95f4")
+    ?? /(?:\u516c\u793a\u622a\u6b62\u65f6\u95f4|\u516c\u544a\u622a\u6b62\u65f6\u95f4)\s*[\uff1a:]?\s*(20\d{2}[^\u3002\uff1b]{5,55})/.exec(text)?.[1] ?? submission;
+  const deadline = stub.kind === "tender" ? chinaTimestamp(tenderEnd) : null;
   const summary = /(?:\u91c7\u8d2d\u9700\u6c42)\s*[\uff1a:]?\s*(.{10,500})/.exec(text)?.[1] ?? stub.summary ?? null;
   const amount = budgetCny(budgetText);
   const published = stub.publishedAt;

@@ -1,3 +1,4 @@
+import { DEFAULT_NOTICE_KINDS, noticeInScope } from "../../domains/signal/lib/official-notice";
 import type { NewSignal } from "../../domains/signal/store";
 import { ingestSignals, type SignalContext } from "../../domains/signal/service";
 import { can } from "../../authz/decide";
@@ -9,10 +10,10 @@ import { digest } from "./http";
 const HOUR = 3600_000;
 export async function prepareOfficialFeed(ctx: SignalContext, config = getOfficialFeedConfig(), store = getFeedStore(), now = new Date()) {
   if (!can(ctx.holder, ctx.entitlement, "signal.feed.ingest", "data").allowed) return { ok: false, error: "permission_denied" };
-  if (!config.enabled) return { ok: false, error: "signal_feed_disabled" };
+  if (!config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length) return { ok: false, error: "signal_feed_disabled" };
   let queued = false;
   for (const source of config.sources) for (const keyword of config.keywords) {
-    const key = { workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword) };
+    const key = { workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword, config.noticeKinds) };
     await store.ensure(key, now); await store.request(key, now);
     const row = await store.read(key);
     queued ||= row?.state === "queued" || row?.state === "running";
@@ -24,9 +25,9 @@ export async function readOfficialFeed(ctx: SignalContext, config = getOfficialF
   const summaries: SourceSummary[] = [];
   for (const source of config.sources) for (const keyword of config.keywords.length ? config.keywords : [""]) {
     const base = { source, keyword, recorded: 0, duplicates: 0, error: null, attemptedAt: null, succeededAt: null, checkpointAt: null, nextAttemptAt: null, page: null, pages: null };
-    if (!config.enabled) { summaries.push({ ...base, state: "disabled" }); continue; }
+    if (!config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length) { summaries.push({ ...base, state: "disabled" }); continue; }
     try {
-      const row = await store.read({ workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword) });
+      const row = await store.read({ workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword, config.noticeKinds) });
       summaries.push(row ? { ...base, state: row.state, recorded: row.recorded, duplicates: row.duplicates, error: row.error,
         attemptedAt: row.attemptedAt?.toISOString() ?? null, succeededAt: row.succeededAt?.toISOString() ?? null,
         checkpointAt: row.checkpointAt?.toISOString() ?? null, nextAttemptAt: row.nextAttemptAt.toISOString(), page: row.cursor?.page ?? null, pages: row.cursor?.pages ?? null } : { ...base, state: "unknown" });
@@ -40,8 +41,8 @@ export interface DrainOptions {
 /** One bounded chunk per source/query. No network inside a DB transaction. */
 export async function drainOfficialFeed(ctx: SignalContext, adapters: readonly FeedAdapter[], options: DrainOptions = {}) {
   const config = options.config ?? getOfficialFeedConfig(), store = options.store ?? getFeedStore(), now = options.now ?? (() => new Date());
-  const ledger = { disabled: !config.enabled, skipped: 0, processed: 0, recorded: 0, duplicates: 0, failed: 0 };
-  if (!config.enabled) return ledger;
+  const ledger = { disabled: !config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length, skipped: 0, processed: 0, recorded: 0, duplicates: 0, failed: 0 };
+  if (!config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length) return ledger;
   if (!can(ctx.holder, ctx.entitlement, "signal.feed.ingest", "data").allowed) return { ...ledger, skipped: 1 };
   // A job never grants itself customer access, account resolution or promotion.
   const known = new Set((await ctx.store.listSignals(ctx.workspaceId)).filter(s => config.sources.includes(s.source as "ccgp" | "ggzy")).map(s => s.source + ":" + s.sourceRef));
@@ -49,7 +50,7 @@ export async function drainOfficialFeed(ctx: SignalContext, adapters: readonly F
   // monopolizing a worker. Interleave sources when attempts are equally old.
   const candidates = [];
   for (const keyword of config.keywords) for (const source of config.sources) {
-    const key = { workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword) };
+    const key = { workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword, config.noticeKinds) };
     await store.ensure(key, now());
     const state = await store.read(key);
     candidates.push({ source, keyword, key, attemptedAt: state?.attemptedAt?.getTime() ?? 0 });
@@ -83,11 +84,12 @@ export async function drainOfficialFeed(ctx: SignalContext, adapters: readonly F
       const signals: NewSignal[] = []; let duplicates = 0;
       for (let i = cursor.offset; i < stop; i++) {
         const stub = cursor.pending[i];
+        if (!noticeInScope(stub.kind, null, config.noticeKinds, now())) continue;
         if (known.has(source + ":" + stub.ref)) { duplicates++; continue; }
         const signal = await adapter.detail(stub, keyword);
         // Adapter output cannot acquire resolution columns or another source identity.
         if (signal.source !== source || signal.sourceRef !== stub.ref || signal.accountId || !signal.detectedAt || !Number.isFinite(signal.detectedAt.getTime())) throw new SourceError("structure_changed");
-        signals.push(signal);
+        if (noticeInScope(signal.payload?.notice_kind, signal.payload?.deadline, config.noticeKinds, now())) signals.push(signal);
       }
       cursor.offset = stop;
       if (cursor.offset >= cursor.pending.length) {

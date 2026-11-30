@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, Checkbox, Drawer, Field, FieldLabel, Icon, Input, NativeSelect } from "@vxture/design-ui";
+import { DEFAULT_NOTICE_KINDS, DISCOVERY_NOTICE_KINDS } from "../../domains/signal/lib/official-notice";
 import type { DiscoveryProfile } from "../../domains/signal/lib/discovery";
 import type { SignalActionResult } from "../signal/actions";
 import { useMessages } from "../lib/i18n/provider";
@@ -40,11 +41,20 @@ export function SignalDiscoverySettings({ view, canFetch, onClose, onSave, onFet
   return <Drawer className="max-w-[100vw]" open width="md" title={D.title} onClose={() => { if (!busy) onClose(); }} footer={<>
     <Button size="xl" variant="ghost" disabled={busy} onClick={onClose}>{D.cancel}</Button>
     {view.canEdit ? <Button size="xl" variant="secondary" disabled={disabled} onClick={() => void submit(false)}>{D.save}</Button> : null}
-    <Button size="xl" disabled={busy || !canFetch || !view.available || !(profile.customers.enabled || profile.markets.enabled || profile.expansion.enabled)} onClick={() => void submit(true)}>{busy ? DS_LABELS.confirmPending : view.canEdit ? D.saveFetch : D.fetch}</Button>
+    <Button size="xl" disabled={busy || !canFetch || !view.available || !(profile.noticeKinds ?? DEFAULT_NOTICE_KINDS).length || !(profile.customers.enabled || profile.markets.enabled || profile.expansion.enabled)} onClick={() => void submit(true)}>{busy ? DS_LABELS.confirmPending : view.canEdit ? D.saveFetch : D.fetch}</Button>
   </>}><div className={styles.presets}>
     {!view.canEdit ? <p className={styles.note}>{D.readOnly}</p> : null}
     {!view.available || !view.accountsAvailable || !view.marketsAvailable || !view.focusAvailable || !view.inventoryComplete ? <p role="status" className="text-body-small text-warning-text">{D.unavailable}</p> : null}
     {error ? <p role="alert" className="text-body-small text-destructive">{errors[error] ?? ERR[error] ?? W.saveFailed}</p> : null}
+    <section className={styles.preset}>
+      <h3>{D.noticeTypes}</h3>
+      {DISCOVERY_NOTICE_KINDS.map(kind => <div key={kind} className={styles.market}><label>
+        <Checkbox checked={(profile.noticeKinds ?? DEFAULT_NOTICE_KINDS).includes(kind)} disabled={disabled}
+          onCheckedChange={v => setProfile(p => ({ ...p, noticeKinds: v === true ? [...(p.noticeKinds ?? DEFAULT_NOTICE_KINDS), kind] : (p.noticeKinds ?? DEFAULT_NOTICE_KINDS).filter(k => k !== kind) }))}/>
+        {D.noticeKinds[kind]}
+      </label></div>)}
+      <p className={styles.note}>{D.noticeHint}</p>
+    </section>
     <section className={styles.preset}><div className={styles.heading}><Icon name="users" size="sm"/><h3>{D.groups.account}</h3><Checkbox aria-label={`${D.enable} ${D.groups.account}`} checked={profile.customers.enabled} disabled={disabled || !view.accountsAvailable} onCheckedChange={v => change("customers", v === true)}/></div>
       <div className={styles.fields}><Field><FieldLabel>{D.preset}</FieldLabel><NativeSelect aria-label={D.preset} disabled={disabled || !profile.customers.enabled} value={profile.customers.preset} onChange={e => setProfile(p => ({ ...p, customers: { ...p.customers, preset: e.target.value as DiscoveryProfile["customers"]["preset"] } }))}>
         <option value="priority">{D.priority}</option><option value="health">{D.health}</option><option value="all">{D.all}</option>

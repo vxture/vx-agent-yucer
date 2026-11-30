@@ -6,3 +6,13 @@ export function officialPromotionBlock(signal: Pick<SignalRecord, "source" | "pa
   const deadline = typeof signal.payload.deadline === "string" ? Date.parse(signal.payload.deadline) : NaN;
   return Number.isFinite(deadline) && deadline < now.getTime() ? "official_notice_expired" : null;
 }
+
+export const DISCOVERY_NOTICE_KINDS = ["tender", "intention", "correction", "award", "termination", "other"] as const;
+export type DiscoveryNoticeKind = typeof DISCOVERY_NOTICE_KINDS[number];
+export const DEFAULT_NOTICE_KINDS: readonly DiscoveryNoticeKind[] = ["tender"];
+/** Apply the same scope to new acquisitions and retained official evidence. */
+export function noticeInScope(kind: unknown, deadline: unknown, kinds = DEFAULT_NOTICE_KINDS, now = new Date()): boolean {
+  if (!kinds.includes(kind as DiscoveryNoticeKind)) return false;
+  const end = typeof deadline === "string" ? Date.parse(deadline) : NaN;
+  return kind !== "tender" || !Number.isFinite(end) || end > now.getTime();
+}

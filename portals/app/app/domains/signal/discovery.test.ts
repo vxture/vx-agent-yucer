@@ -138,3 +138,20 @@ test("profile service rejects unrecognized markets and customer names used as pu
   assert.equal((await saveDiscoveryProfile(ctx, p, 0, store)).error, "discovery_invalid");
   assert.equal(await store.read("ws"), null);
 });
+
+test("old profiles inherit tender-only scope; invalid types fail and empty scope pauses acquisition", () => {
+  const old = profile(); delete old.noticeKinds;
+  assert.deepEqual(parseDiscoveryProfile(old)?.noticeKinds, ["tender"]);
+  for (const noticeKinds of [null, "award", ["unknown"], ["award", "award"]]) assert.equal(parseDiscoveryProfile({ ...old, noticeKinds }), null);
+  assert.deepEqual(parseDiscoveryProfile({ ...old, noticeKinds: [] })?.noticeKinds, []);
+  assert.equal(discoveryFeedConfig({ enabled: true, keywords: ["software"], sources: ["ccgp"] }, { ...old, noticeKinds: [] }, true).enabled, false);
+});
+test("retained award notices require opt-in while manual information types keep their flow", () => {
+  const tender = signal("tender"), award = signal("award", { payload: { ...tender.payload, notice_kind: "award" } });
+  const expired = signal("expired", { payload: { ...tender.payload, deadline: "2000-01-01T00:00:00Z" } });
+  const manual = signal("manual", { source: "manual", signalType: "hiring", payload: { company_name: "Top Ltd" } });
+  const rows = [tender, award, expired, manual];
+  assert.deepEqual(discoverSignals(rows, profile(), data()).events.map(e => e.record.id).sort(), ["manual", "tender"]);
+  assert.deepEqual(discoverSignals(rows, { ...profile(), noticeKinds: ["award"] }, data()).events.map(e => e.record.id).sort(), ["award", "manual"]);
+  assert.equal(rows.length, 4);
+});

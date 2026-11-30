@@ -100,6 +100,10 @@ const companyPlanningText = {
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
   SIGNAL_DISCOVERY_TEXT: {
+  "noticeTypes": "Notice types to acquire",
+  "noticeKinds": {"tender": "Tender notices and public notices (including documents)", "intention": "Procurement intentions and requirements", "correction": "Corrections and amendments", "award": "Award and transaction results", "termination": "Terminations and failed tenders", "other": "Other notices"},
+  "noticeHint": "Tender notices are selected by default. Known expired tenders are excluded; verify the original when the deadline is unknown. Other types are optional and cannot become new tender leads. Clear all types to pause official acquisition.",
+
   "title": "Acquisition scope",
   "groups": {
     "account": "Customer signals",
