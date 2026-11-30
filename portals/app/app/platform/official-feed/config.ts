@@ -15,7 +15,7 @@ export function getOfficialFeedConfig(env: Record<string, string | undefined> = 
   } catch { /* Invalid configuration fails closed; never fall back to all notices. */ }
   return { enabled: env.SIGNAL_OFFICIAL_FEED === "on" && keywords.length > 0, keywords, sources: OFFICIAL_SOURCES };
 }
-export const queryKey = (keyword: string, kinds = DEFAULT_NOTICE_KINDS) => createHash("sha256").update(JSON.stringify(["official-v2", keyword, "national-procurement", [...kinds].sort()])).digest("hex");
+export const queryKey = (keyword: string, kinds = DEFAULT_NOTICE_KINDS) => createHash("sha256").update(JSON.stringify(["official-v2", keyword, "national-procurement", [...kinds].sort((a, b) => a.localeCompare(b))])).digest("hex");
 export const chinaDay = (value: Date | string) => new Date(new Date(value).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
 export function startCursor(checkpointAt: Date | null, now: Date) {
   const since = new Date((checkpointAt ?? now).getTime() - (checkpointAt ? 2 : 7) * 86400_000);

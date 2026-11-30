@@ -22,19 +22,18 @@ export async function prepareOfficialFeed(ctx: SignalContext, config = getOffici
 }
 export async function readOfficialFeed(ctx: SignalContext, config = getOfficialFeedConfig(), store = getFeedStore()): Promise<SourceSummary[]> {
   if (!can(ctx.holder, ctx.entitlement, "signal.feed.ingest", "data").allowed) return [];
-  const summaries: SourceSummary[] = [];
-  for (const source of config.sources) for (const keyword of config.keywords.length ? config.keywords : [""]) {
+  return Promise.all(config.sources.flatMap(source => (config.keywords.length ? config.keywords : [""]).map(async (keyword): Promise<SourceSummary> => {
     const base = { source, keyword, recorded: 0, duplicates: 0, error: null, attemptedAt: null, succeededAt: null, checkpointAt: null, nextAttemptAt: null, page: null, pages: null };
-    if (!config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length) { summaries.push({ ...base, state: "disabled" }); continue; }
+    if (!config.enabled || !(config.noticeKinds ?? DEFAULT_NOTICE_KINDS).length) return { ...base, state: "disabled" };
     try {
       const row = await store.read({ workspaceId: ctx.workspaceId, source, queryKey: queryKey(keyword, config.noticeKinds) });
-      summaries.push(row ? { ...base, state: row.state, recorded: row.recorded, duplicates: row.duplicates, error: row.error,
+      return row ? { ...base, state: row.state, recorded: row.recorded, duplicates: row.duplicates, error: row.error,
         attemptedAt: row.attemptedAt?.toISOString() ?? null, succeededAt: row.succeededAt?.toISOString() ?? null,
-        checkpointAt: row.checkpointAt?.toISOString() ?? null, nextAttemptAt: row.nextAttemptAt.toISOString(), page: row.cursor?.page ?? null, pages: row.cursor?.pages ?? null } : { ...base, state: "unknown" });
-    } catch { summaries.push({ ...base, state: "unavailable" }); }
-  }
-  return summaries;
+        checkpointAt: row.checkpointAt?.toISOString() ?? null, nextAttemptAt: row.nextAttemptAt.toISOString(), page: row.cursor?.page ?? null, pages: row.cursor?.pages ?? null } : { ...base, state: "unknown" };
+    } catch { return { ...base, state: "unavailable" }; }
+  })));
 }
+
 export interface DrainOptions {
   config?: OfficialFeedConfig; store?: FeedStore; now?: () => Date; batchSize?: number; maxChunks?: number;
 }

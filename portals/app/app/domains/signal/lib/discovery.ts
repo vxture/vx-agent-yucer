@@ -37,7 +37,7 @@ export function parseDiscoveryProfile(raw: unknown): DiscoveryProfile | null {
   if (!c || !m || !e || [c.enabled, m.enabled, e.enabled].some(v => typeof v !== "boolean") ||
       !["priority", "health", "all"].includes(c.preset) || !Number.isInteger(c.minHealth) || c.minHealth < 0 || c.minHealth > 100 ||
       !Number.isInteger(e.limit) || e.limit < 1 || e.limit > 10 || !Array.isArray(m.selections) || m.selections.length > 10) return null;
-  const kinds = p.noticeKinds === undefined ? [...DEFAULT_NOTICE_KINDS] : p.noticeKinds;
+  const { noticeKinds: kinds = [...DEFAULT_NOTICE_KINDS] } = p;
   if (!Array.isArray(kinds) || kinds.some(k => !DISCOVERY_NOTICE_KINDS.includes(k)) || new Set(kinds).size !== kinds.length) return null;
   const selections: DiscoveryProfile["markets"]["selections"] = [];
   for (const s of m.selections) {

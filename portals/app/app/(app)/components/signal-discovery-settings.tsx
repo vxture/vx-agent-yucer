@@ -38,10 +38,13 @@ export function SignalDiscoverySettings({ view, canFetch, onClose, onSave, onFet
   };
   const selectedCount = !profile.customers.enabled ? 0 : profile.customers.preset === "all" ? view.customerTotal : profile.customers.preset === "priority" ? view.priorityCount : view.healthScores.filter(n => n !== null && n >= profile.customers.minHealth).length;
   const errors: Record<string, string> = { discovery_invalid: D.invalid, discovery_changed: D.changed, discovery_unavailable: D.unavailable, discovery_private_keyword: D.privateKeyword };
+  let fetchLabel = D.fetch;
+  if (view.canEdit) fetchLabel = D.saveFetch;
+  if (busy) fetchLabel = DS_LABELS.confirmPending;
   return <Drawer className="max-w-[100vw]" open width="md" title={D.title} onClose={() => { if (!busy) onClose(); }} footer={<>
     <Button size="xl" variant="ghost" disabled={busy} onClick={onClose}>{D.cancel}</Button>
     {view.canEdit ? <Button size="xl" variant="secondary" disabled={disabled} onClick={() => void submit(false)}>{D.save}</Button> : null}
-    <Button size="xl" disabled={busy || !canFetch || !view.available || !(profile.noticeKinds ?? DEFAULT_NOTICE_KINDS).length || !(profile.customers.enabled || profile.markets.enabled || profile.expansion.enabled)} onClick={() => void submit(true)}>{busy ? DS_LABELS.confirmPending : view.canEdit ? D.saveFetch : D.fetch}</Button>
+    <Button size="xl" disabled={busy || !canFetch || !view.available || !(profile.noticeKinds ?? DEFAULT_NOTICE_KINDS).length || !(profile.customers.enabled || profile.markets.enabled || profile.expansion.enabled)} onClick={() => void submit(true)}>{fetchLabel}</Button>
   </>}><div className={styles.presets}>
     {!view.canEdit ? <p className={styles.note}>{D.readOnly}</p> : null}
     {!view.available || !view.accountsAvailable || !view.marketsAvailable || !view.focusAvailable || !view.inventoryComplete ? <p role="status" className="text-body-small text-warning-text">{D.unavailable}</p> : null}
