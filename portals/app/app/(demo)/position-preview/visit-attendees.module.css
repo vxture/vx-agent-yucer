@@ -1,0 +1,99 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  white-space: normal;
+  text-align: left;
+}
+.selection {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--space-xs);
+  overflow-wrap: anywhere;
+}
+.personTag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.placeholder { color: var(--muted-foreground); }
+.choose {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+  color: var(--muted-foreground);
+  font-size: var(--body-small-font-size);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-width: calc(100vw - var(--space-xl));
+  max-height: var(--radix-popover-content-available-height);
+  padding: var(--space-md);
+  overflow-y: auto;
+}
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-height: 30dvh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding-block: var(--space-xs);
+  cursor: pointer;
+}
+.option > :first-child { flex-shrink: 0; }
+.identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-2xs);
+  overflow-wrap: anywhere;
+}
+.personName { font-size: var(--body-font-size); }
+.detail, .note {
+  font-size: var(--body-small-font-size);
+  line-height: var(--body-small-line-height);
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.addition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  border-top: 1px dashed var(--border);
+  padding-top: var(--space-sm);
+}
+.addTitle {
+  font-size: var(--label-font-size);
+  line-height: var(--label-line-height);
+  font-weight: var(--label-font-weight);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  font-size: var(--body-small-font-size);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}

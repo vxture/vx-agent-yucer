@@ -887,3 +887,17 @@ Original local full /copilot and /domain/position dock open/close/width verified
 34 focused regressions passed. Production unchanged; no release authorization
 for this bundle. PO-00 is ready for owner visual review; PO-01 onward not started.
 See specs38/design300/workplans164-165 for current scope and limitations.
+
+PO-00 visual review R2 (2026-11-30): owner rejected pill tabs and duplicated
+purpose/goal fields. Prototype now places tall divided phases on the header right,
+uses Visit preparation / Goals and expectations, attendee multiselect and local
+temporary additions, solo/partner collaboration, datetime/default60minutes, and
+per-goal optional one opportunity plus expected level/result. Background facts
+and people share a drawer; scripts/questions follow goals; materials use documents.
+Expectations full/mostly/partial/explore are depth, not probability; freeze before
+feedback, explore has no completion grade/total. Owner also clarified /copilot must
+follow conversation: formatted content uses typed blocks and versioned templates.
+Local explicit demonstrations change focus (all/goals/talk/materials); arbitrary
+input is retained only. Production intent/schema/model adapters remain future
+PO-02/04/06 work. Specs38/design300/workplan165 section6 record the update.
+Visual review continues locally; no release or production writes authorized.
