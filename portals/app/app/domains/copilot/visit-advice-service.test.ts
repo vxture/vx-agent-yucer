@@ -62,7 +62,9 @@ test("real advisor and fresh draft-only turn preserve metering, business sources
   const privateSession = await f.ctx.copilotStore.createSession(f.ctx.workspaceId, { actorSub: f.ctx.sub, subjectType: "account", subjectId: f.account.id });
   await f.ctx.copilotStore.appendMessage(f.ctx.workspaceId, { sessionId: privateSession.id, role: "user", content: "DO_NOT_SEND_PRIVATE_CHAT" });
   const request = { visitId: f.visit.visit.id, capability: "account.visit.prepare" };
-  const first = unwrap(await runVisitAdvice(f.ctx, request, f.deps)), second = unwrap(await runVisitAdvice(f.ctx, request, f.deps));
+  const first = unwrap(await runVisitAdvice(f.ctx, request, f.deps));
+  f.ctx.holder = { permissions: new Set([...f.ctx.holder.permissions].reverse()) };
+  const second = unwrap(await runVisitAdvice(f.ctx, request, f.deps));
   assert.equal(first.report.id, second.report.id); assert.equal(second.cached, true);
   assert.equal(f.requests.length, 1); assert.equal(f.charges.length, 1);
   assert.doesNotMatch(JSON.stringify(f.requests), /DO_NOT_SEND_PRIVATE_CHAT|PRIVATE MEMORY REFERENCE DATA/);
@@ -70,6 +72,48 @@ test("real advisor and fresh draft-only turn preserve metering, business sources
   assert.equal((await f.ctx.copilotStore.listProposals(f.ctx.workspaceId)).length, 0);
   assert.deepEqual(first.report.modelCodes, ["test-model"]);
   assert.equal(unwrap(await readVisitAdviceReport(f.ctx, first.report.id)).current, true);
+});
+
+test("source scope is empty before planning and comes only from actual feedback on an unprepared visit", async () => {
+  const f = await fixture();
+  let visit = unwrap(await createVisit(f.ctx, { requestId: randomUUID(), accountId: f.account.id, subject: "Unprepared follow-up" }));
+  const before = unwrap(await loadVisitAdviceSnapshot(f.ctx, visit.visit.id, "account.visit.prepare"));
+  assert.deepEqual(before.opportunityIds, []);
+  assert.deepEqual(before.input.opportunities, []);
+  assert.deepEqual(before.input.goals, []);
+  assert.deepEqual(before.input.feedback, []);
+  assert.equal(before.planRevisionId, null);
+  assert.equal(before.feedbackRevisionId, null);
+  assert.equal((await loadVisitAdviceSnapshot(f.ctx, visit.visit.id, "account.visit.review")).ok, false);
+  visit = unwrap(await recordVisitFeedback(f.ctx, visit.visit.id, { requestId: randomUUID(), revision: visit.visit.revision, occurredAt: new Date().toISOString(), channel: "visit", rawNote: RAW, attendees: f.plan.attendees, opportunityIds: [f.opportunity.id] }));
+  const after = unwrap(await loadVisitAdviceSnapshot(f.ctx, visit.visit.id, "account.visit.review"));
+  assert.deepEqual(after.opportunityIds, [f.opportunity.id]);
+  assert.deepEqual(after.input.opportunities.map(row => row.id), [f.opportunity.id]);
+  assert.deepEqual(after.input.feedback[0]!.opportunityIds, [f.opportunity.id]);
+  assert.deepEqual(after.input.goals, []);
+  assert.equal(after.planRevisionId, null);
+  assert.equal(after.feedbackRevisionId, visit.visit.latestFeedbackId);
+});
+
+test("planned and actual deal scopes are deduplicated in stable ID order regardless of entry order", async () => {
+  const f = await fixture();
+  const low = { ...f.opportunity, id: "00000000-0000-4000-8000-000000000001", name: "Equipment" };
+  const high = { ...f.opportunity, id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Knowledge", opportunityNo: "OPP-B" };
+  f.pipelineStore.seed([low, high]);
+  for (const opportunityIds of [[high.id, low.id], [low.id, high.id]]) {
+    const plan = { ...f.plan, opportunityIds, goals: opportunityIds.map(opportunityId => ({ ...f.plan.goals[0]!, id: randomUUID(), opportunityId })) };
+    let visit = unwrap(await createVisit(f.ctx, { requestId: randomUUID(), accountId: f.account.id, subject: "Ordered scope", plan }));
+    const before = unwrap(await loadVisitAdviceSnapshot(f.ctx, visit.visit.id, "account.visit.prepare"));
+    assert.deepEqual(before.opportunityIds, [low.id, high.id]);
+    assert.deepEqual(before.input.opportunities.map(row => row.id), [low.id, high.id]);
+    assert.deepEqual(before.input.feedback, []);
+    visit = unwrap(await confirmVisitPlan(f.ctx, visit.visit.id, { requestId: randomUUID(), revision: visit.visit.revision, planRevisionId: visit.visit.currentPlanId }));
+    visit = unwrap(await recordVisitFeedback(f.ctx, visit.visit.id, { requestId: randomUUID(), revision: visit.visit.revision, occurredAt: new Date().toISOString(), channel: "visit", rawNote: "Equipment: Buyer confirmed trial scope.\nKnowledge: Access approval remains unknown.", attendees: plan.attendees, opportunityIds: [...opportunityIds].reverse() }));
+    const after = unwrap(await loadVisitAdviceSnapshot(f.ctx, visit.visit.id, "account.visit.review"));
+    assert.deepEqual(after.opportunityIds, [low.id, high.id]);
+    assert.deepEqual(after.input.opportunities.map(row => row.id), [low.id, high.id]);
+    assert.equal(after.input.feedback.length, 2);
+  }
 });
 
 test("source changes during generation refuse persistence and do not lose formal feedback", async () => {

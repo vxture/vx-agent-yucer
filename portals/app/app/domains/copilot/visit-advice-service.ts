@@ -58,7 +58,7 @@ export async function runVisitAdvice(ctx: VisitAdviceContext, input: unknown, de
     const generated = value(await runAdvisor<{ content: VisitAdvice; modelCodes: string[] }>(copilot, {
       capability: cap, kind: cap === "account.visit.prepare" ? "meeting_pack" : "review_draft",
       subject: { type: "account", id: source.input.account.id },
-      input: { ruleVersion: VISIT_ADVICE_RULE_VERSION, sourceFingerprint: source.sourceFingerprint, actor: ctx.sub, permissions: [...ctx.holder.permissions].sort((a, b) => { if (a === b) return 0; return a < b ? -1 : 1; }), tenantId: ctx.tenantId, question },
+      input: { ruleVersion: VISIT_ADVICE_RULE_VERSION, sourceFingerprint: source.sourceFingerprint, actor: ctx.sub, permissions: [...ctx.holder.permissions].sort((a, b) => Number(a > b) - Number(a < b)), tenantId: ctx.tenantId, question },
       generate: async ({ runId, atlas }) => {
         const turn = await runCopilotTurn(copilot, {
           question, tenantId: ctx.tenantId, subjectToken: ctx.subjectToken,
@@ -146,7 +146,7 @@ export async function publishVisitAdvice(ctx: VisitAdviceContext, input: unknown
     demand(new Set(blockIds).size === blockIds.length, "visit_advice_invalid_selection", "blockIds");
     const initial = value(await readVisitAdviceReport(ctx, reportId));
     demand(can(ctx.holder, ctx.entitlement, "account.interaction.record", "data").allowed && canDecideProposal(ctx.holder, ctx.entitlement, initial.capability).allowed, "permission_denied");
-    const requestHash = visitSourceFingerprint({ reportId, targetOpportunityId, blockIds: [...blockIds].sort((a, b) => { if (a === b) return 0; return a < b ? -1 : 1; }) });
+    const requestHash = visitSourceFingerprint({ reportId, targetOpportunityId, blockIds: [...blockIds].sort((a, b) => Number(a > b) - Number(a < b)) });
     return ctx.reportStore.transaction(async () => {
       await ctx.reportStore.lock(ctx.workspaceId, initial.visitId, `${ctx.sub}:${requestId}`);
       const currentCtx = await fresh(ctx);
