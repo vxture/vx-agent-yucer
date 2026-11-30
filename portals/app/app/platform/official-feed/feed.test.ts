@@ -18,6 +18,12 @@ function context(tier = "enterprise"): SignalContext {
     entitlement: { tier } as SignalContext["entitlement"], store: new InMemorySignalStore() };
 }
 const stub = (i = 1): NoticeStub => ({ ref: String(i), url: `https://www.ccgp.gov.cn/cggg/zygg/gkzb/202611/t20261130_${i}.htm`, title: `Project ${i}`, publishedAt: "2026-11-30T10:00:00+08:00", precision: "second", kind: "tender" });
+test("HTML text extraction ignores executable content and comments without reconstructing tags", () => {
+  assert.equal(plain('<p title="a > b">Budget <strong>100</strong>&nbsp;CNY</p><!-- hidden --><p>Buyer</p><script>bad("<p>not evidence</p>")</script><style>p { display: none }</style>'), "Budget 100 CNY Buyer");
+  assert.equal(plain('<script>unclosed secret'), "");
+  assert.equal(plain('<scr<script>text</script>ipt>'), "textipt>");
+  assert.equal(plain('<table><tr><td>A</td><td>B</td></tr></table>&#x4e2d;&amp;&lt;literal&gt;'), "A B \u4e2d&<literal>");
+});
 class Adapter implements FeedAdapter {
   details = 0; lists = 0; failAt = -1;
   constructor(readonly source: "ccgp" | "ggzy", readonly count = 23) {}

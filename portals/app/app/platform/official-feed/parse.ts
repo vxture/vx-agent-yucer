@@ -1,12 +1,26 @@
 import { SourceError, type NoticeKind, type NoticeStub } from "./types";
 import { digest, officialUrl } from "./http";
 import type { NewSignal } from "../../domains/signal/store";
+import { Parser } from "htmlparser2";
 
+const TEXT_BLOCKS = new Set(["p", "div", "br", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "table"]);
+/** Extract display text with HTML parsing; the result is never trusted HTML. */
 export function plain(html: string): string {
-  return html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<\/?(?:p|div|br|tr|td|th|h[1-6]|li|blockquote|table)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, "")
-    .replace(/&#(x[0-9a-f]+|\d+);/gi, (_m, n: string) => { const v = n[0].toLowerCase() === "x" ? parseInt(n.slice(1), 16) : Number(n); return v > 0 && v <= 0x10ffff ? String.fromCodePoint(v) : ""; })
-    .replace(/&(nbsp|amp|lt|gt|quot|apos|ldquo|rdquo|lsquo|rsquo|ndash|mdash|hellip);/g, (_m, entity: string) => ({ nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", ldquo: "\u201c", rdquo: "\u201d", lsquo: "\u2018", rsquo: "\u2019", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026" })[entity]!)
-    .replace(/\s+/g, " ").trim();
+  const parts: string[] = [];
+  let hidden = false;
+  const parser = new Parser({
+    onopentag(name) {
+      if (name === "script" || name === "style") hidden = true;
+      if (TEXT_BLOCKS.has(name)) parts.push(" ");
+    },
+    ontext(text) { if (!hidden) parts.push(text); },
+    onclosetag(name) {
+      if (name === "script" || name === "style") hidden = false;
+      if (TEXT_BLOCKS.has(name)) parts.push(" ");
+    },
+  }, { decodeEntities: true });
+  parser.end(html);
+  return parts.join("").replace(/\s+/g, " ").trim();
 }
 export function classify(title: string): NoticeKind {
   if (/\u7ec8\u6b62|\u5e9f\u6807|\u6d41\u6807|\u53d6\u6d88|\u4e2d\u6b62/.test(title)) return "termination";
