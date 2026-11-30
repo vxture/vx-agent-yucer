@@ -221,7 +221,7 @@ export async function judgementFeed(
       // it needs to be USEFUL (contacts and their last-contact times) is
       // already in hand on this iteration.
       const plan =
-        a.tier === "strategic" ? await accountStore.getAccountPlan(ctx.workspaceId, a.id) : null;
+        a.tier === "strategic" ? await accountStore.getAccountPlan(ctx.workspaceId, a.id, now) : null;
 
       // Last contact with a DECISION MAKER, not with anyone. Computed from the
       // contacts already fetched: an account can be busy at working level for

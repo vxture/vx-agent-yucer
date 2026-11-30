@@ -1,3 +1,4 @@
+import { sameAccountPlanRange } from "../../domains/account/lib/account-plan-state";
 import { planningValidationContent } from "../../domains/planning/plan-validation-scope";
 import { listPlans } from "../../domains/strategy/service";
 import { currentStrategyPlans, type PlanRecord } from "../../domains/strategy/store";
@@ -195,13 +196,13 @@ export async function verifyPlanSources(
       b.sourceReadAt = unchanged?.sourceReadAt ?? new Date().toISOString();
     }
     if (b.sourcePlanId) {
-      const p = await s.stores
-        .account()
-        .getAccountPlan(s.workspaceId, b.accountId);
+      const matching = (await s.stores.account().listAccountPlans(s.workspaceId, b.accountId))
+        .filter(p => p.status === "active" && sameAccountPlanRange(p.period, b.period));
+      const p = matching.length === 1 && matching[0].id === b.sourcePlanId ? matching[0] : null;
       demand(
         p &&
           p.id === b.sourcePlanId &&
-          (p.period === b.period || `Y${p.period}` === b.period) &&
+          sameAccountPlanRange(p.period, b.period) &&
           p.status === "active" &&
           b.metric === "revenue" &&
           p.targetAmount !== null &&

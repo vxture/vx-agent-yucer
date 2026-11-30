@@ -18,7 +18,7 @@ export default async function EvidencePage({ params }: { params: Promise<{ id: s
   const ctx = { workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement };
   const account = await getAccountDetail({ ...ctx, store: session.stores.account() }, id);
   if (!account.ok) notFound();
-  const records = await listInteractions({ ...ctx, store: getFieldStore() }, { accountId: id });
+  const records = await listInteractions({ ...ctx, store: getFieldStore(), pipelineStore: session.stores.pipeline() }, { accountId: id });
   if (!records.ok) notFound();
   const evidence = records.value.find((record) => record.id === evidenceId);
   if (!evidence) notFound();

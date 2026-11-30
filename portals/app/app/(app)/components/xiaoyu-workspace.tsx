@@ -6,7 +6,6 @@ import { XiaoyuInputTools } from "./xiaoyu-input-tools";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ShellDock } from "@vxture/design-system";
 import {
   Banner, Button, Card, Collapsible, CollapsibleContent, CollapsibleTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger, Icon, Popover, PopoverContent, StatusBadge,
@@ -25,7 +24,7 @@ import { XiaoyuResearch } from "./xiaoyu-research";
 import { XiaoyuFormLinks } from "./xiaoyu-form-link";
 import { AssistantWidthToggle, useAssistantWidth } from "./assistant-width";
 import { useAssistantVisibility } from "./assistant-visibility";
-import { useDockSize } from "./use-dock-size";
+import { CollaborationFrame } from "./collaboration-frame";
 import { WorkspaceContent } from "./workspace-layout";
 import { AssistantMode } from "./assistant-mode";
 import styles from "./xiaoyu-workspace.module.css";
@@ -214,7 +213,7 @@ function FocusControl() {
   </div>;
 }
 
-function XiaoyuConversation({ full, showResults, labels, outputKey, controls, pageTools }: {
+export function XiaoyuConversation({ full, showResults, labels, outputKey, controls, pageTools }: {
   readonly full: boolean;
   readonly labels: Record<string,string>; readonly showResults: () => void;
   readonly outputKey: string;
@@ -342,8 +341,6 @@ export function XiaoyuSurface({ full = false, controls, pageTools, editor }: { r
   const labels=Object.values(catalogs)[0]?.labels??{};
   const { bundle, recoveryTaskId } = useXiaoyu();
   const [conversationOpen, setConversationOpen] = useState(true);
-  const dockRef = useRef<HTMLDivElement>(null);
-  useDockSize(dockRef, full);
   useEffect(() => {
     const open = () => { setConversationOpen(true); setMobile("chat"); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("#xiaoyu-full-input")?.focus()); };
     window.addEventListener("xiaoyu:open-conversation", open);
@@ -359,22 +356,15 @@ export function XiaoyuSurface({ full = false, controls, pageTools, editor }: { r
   const outputKey = recoveryTaskId ?? (hasOutput ? `${bundle?.task.id}:${drafts.join(",")}:${latest?.id ?? ""}:${lastTurn?.id ?? ""}:${boardJump}` : "");
   const closeControl = full ? <Button size="icon-xl" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={() => { setConversationOpen(false); setMobile("board"); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-assistant-dock-trigger] button")?.focus()); }}><Icon name="x" size="sm" /></Button> : controls;
   const conversation = <XiaoyuConversation labels={labels} full={full} controls={closeControl} pageTools={pageTools} outputKey={outputKey} showResults={() => { setBoardJump(i => i + 1); setMobile("board"); }} />;
-  const surfaceType = full ? "full" : "dock";
-  return <div className={styles[surfaceType]} data-xiaoyu-surface={surfaceType} data-task-id={bundle?.task.id ?? ""}
+  if (full) return <CollaborationFrame
+    board={<TaskBoard labels={labels} editor={editor} outputKey={outputKey} />}
+    conversation={conversation} width={width} mobileView={mobile} onMobileViewChange={setMobile}
+    conversationOpen={conversationOpen} onOpenConversation={() => setConversationOpen(true)}
+    labels={T} hasOutput={!!outputKey} taskId={bundle?.task.id} />;
+  return <div className={styles.dock} data-xiaoyu-surface="dock" data-task-id={bundle?.task.id ?? ""}
     data-conversation-width={width} data-conversation-open={conversationOpen}>
-    {full ? <div className={styles.mobileSwitch} role="group" aria-label={T.title}>
-      <Button size="md" variant={mobile === "chat" ? "secondary" : "ghost"} aria-pressed={mobile === "chat"} onClick={() => { setMobile("chat"); setConversationOpen(true); }}>
-        <Icon name="chat-circle" size="sm" />{T.conversation}
-      </Button>
-      <Button size="md" variant={mobile === "board" ? "secondary" : "ghost"} aria-pressed={mobile === "board"} onClick={() => setMobile("board")}>
-        <Icon name="clipboard" size="sm" />{T.boardLabel}{outputKey ? <span className={styles.resultDot} aria-hidden="true" /> : null}
-      </Button>
-    </div> : null}
     <div className={styles.panes} data-mobile-view={mobile}>
-      {full ? <WorkspaceContent canvas><TaskBoard labels={labels} editor={editor} outputKey={outputKey} />{!conversationOpen ? <Button variant="secondary" size="md" className={styles.reopenConversation} onClick={() => { setConversationOpen(true); setMobile("chat"); }}><Icon name="chat-circle" size="sm" />{T.name}</Button> : null}</WorkspaceContent> : null}
-      {full ? <div ref={dockRef} className={styles.conversationDock} data-pane-open={conversationOpen} aria-hidden={!conversationOpen} inert={!conversationOpen}>
-        <ShellDock mode={width} className={`${styles.conversationPane} shadow-none`}>{conversation}</ShellDock>
-      </div> : conversation}
+      {conversation}
     </div>
   </div>;
 }

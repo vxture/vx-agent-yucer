@@ -46,3 +46,4 @@ meta-rule section 4). New decisions append; IDs may skip.
 | ADR-043 | [默认销售角色只做初始化](ADR-043-default-sales-role-is-initialization.md) | accepted | 2026-11-18 |
 
 | ADR-044 | [战略编号独立于周期，存量旧号保留查询](ADR-044-strategy-number-aliases.md) | accepted | 2026-11-26 |
+| ADR-046 | [拜访归客户经营，按商机分配成果](ADR-046-visits-belong-to-account-operations.md) | proposed | 2026-11-30 |

@@ -55,7 +55,7 @@ export async function buildDealMeetingPackAction(input: { opportunityId: string;
   };
   const pipelineCtx = { ...base, store: session.stores.pipeline() };
   const accountCtx = { ...base, store: session.stores.account() };
-  const fieldCtx = { ...base, store: getFieldStore() };
+  const fieldCtx = { ...base, store: getFieldStore(), pipelineStore: session.stores.pipeline() };
   const deal = await getOpportunityDetail(pipelineCtx, input.opportunityId);
   if (!deal.ok) return { ok: false, error: deal.violations[0]?.code ?? "denied" };
   const o = deal.value;

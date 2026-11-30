@@ -1,3 +1,4 @@
+import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
 import { Section } from "../../components/help-section";
@@ -451,6 +452,7 @@ export default async function OpportunityDetailPage({
     holder: session.authz,
     entitlement: session.entitlement,
     store: getFieldStore(),
+    pipelineStore: session.stores.pipeline(),
   };
   const [interactions, commitments] = await Promise.all([
     listInteractions(fieldCtx, { opportunityId: id, limit: 50 }),
@@ -1454,6 +1456,7 @@ export default async function OpportunityDetailPage({
   );
   const workspacePreparation = (
     <>
+      <VisitEntry accountId={opportunity.accountId} opportunityId={id}/>
       <Section icon="clipboard" title={WX.preparationTitle} help={WX.preparationHint}>
         {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}

@@ -48,7 +48,7 @@ export async function situationFrameFor(session: AppSession, opportunityId: stri
     entitlement: session.entitlement,
   };
   const pipelineCtx = { ...base, store: session.stores.pipeline() };
-  const fieldCtx = { ...base, store: getFieldStore() };
+  const fieldCtx = { ...base, store: getFieldStore(), pipelineStore: session.stores.pipeline() };
   const accountCtx = { ...base, store: session.stores.account() };
   const deal = await getOpportunityDetail(pipelineCtx, opportunityId);
   // A closed deal has its 复盘底稿; the brief is about a deal still in play.

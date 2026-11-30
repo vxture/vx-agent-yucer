@@ -1,3 +1,5 @@
+import { VisitWorkspace } from "../components/visit-workspace/visit-workspace";
+import { copilotRoute } from "../lib/copilot-route";
 import { nativeTaskEditor } from "./native-editor";
 import { Banner } from "@vxture/design-ui";
 import { redirect } from "next/navigation";
@@ -9,16 +11,25 @@ import LegacyCopilotPage from "./legacy-page";
 import { WorkspaceContent } from "../components/workspace-layout";
 
 export const dynamic = "force-dynamic";
-type Query = { form?: string; task?: string; scope?: string; view?: string; account?: string; ask?: string; opportunity?: string; mode?: string; thread?: string };
+type Query = { visit?: string; form?: string; task?: string; scope?: string; view?: string; account?: string; ask?: string; opportunity?: string; mode?: string; thread?: string };
 export default async function CopilotPage({ searchParams }: { readonly searchParams: Promise<Query> }) {
   const query = await searchParams;
-  if (query.view === "judgements") {
+  const route = copilotRoute("/copilot", { get: key => query[key as keyof Query] ?? null });
+  if (route === "today") {
     const next = new URLSearchParams();
     if (query.task) next.set("task", query.task);
     if (query.scope === "mine" || query.scope === "all") next.set("scope", query.scope);
     redirect(`/copilot/today${next.size ? `?${next}` : ""}`);
   }
-  if (query.view === "proposals" || query.account || query.opportunity || query.thread || query.ask || query.mode) {
+  if (route === "visit" && query.visit) {
+    const session=await resolveAppSession();
+    if(!session)return null;
+    if(!can(session.authz,session.entitlement,"account.view","ui").allowed){
+      const {XIAOYU_TEXT:T}=await getMessages();return <WorkspaceContent><Banner tone="warning" title={T.accessChanged}/></WorkspaceContent>;
+    }
+    return <VisitWorkspace initialVisitId={query.visit} accountId={query.account} opportunityId={query.opportunity}/>;
+  }
+  if (route === "legacy") {
     return <WorkspaceContent><LegacyCopilotPage searchParams={Promise.resolve(query)} /></WorkspaceContent>;
   }
   const session = await resolveAppSession();

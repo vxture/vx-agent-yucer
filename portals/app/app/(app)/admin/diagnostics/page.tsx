@@ -74,6 +74,7 @@ export default async function DiagnosticsPage() {
         <nav aria-label={DIAGNOSTICS_TEXT.previewTitle} className="flex flex-wrap gap-sm">
           <Button asChild variant="secondary"><a href="/gate-screens" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.gatePreview}</a></Button>
           <Button asChild variant="secondary"><a href="/product-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.productPreview}</a></Button>
+          <Button asChild variant="secondary"><a href="/position-preview" target="_blank" rel="noopener noreferrer">{"\u9635\u5730\u7ecf\u8425 PO-00"}</a></Button>
           <Button asChild variant="secondary"><a href="/progression-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.progressionPreview}</a></Button>
           <Button asChild variant="secondary"><a href="/entitlement-matrix" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.matrixPreview}</a></Button>
         </nav>

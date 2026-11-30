@@ -58,6 +58,7 @@ import { Tag } from "./tag";
 import { PRODUCT_MARK_SRC } from "../lib/brand-assets";
 import { ASSISTANT_PANE_CLASS, isDossierRoute } from "../lib/sidebar-slot";
 import { contentWidthCookieName, type ContentWidth } from "../lib/content-width";
+import { copilotRoute } from "../lib/copilot-route";
 import { WorkspaceContent, WorkspaceLayoutProvider } from "./workspace-layout";
 import { useDockSize } from "./use-dock-size";
 import { FormAssistSlotProvider } from "./form-assist-slot";
@@ -260,8 +261,9 @@ export function AppShell({
   // The full workspace owns its conversation; all other supported pages
   // summon the shared task beside the current content without navigation.
   const workbench = nav.some(entry => entry.key === "copilot" && entry.state === "visible");
-  const legacyCopilot = pathname === "/copilot" && (params.get("view") === "proposals" || ["account", "opportunity", "thread", "ask", "mode"].some(key => !!params.get(key)));
-  const collaboration = pathname === "/copilot" && !legacyCopilot;
+  const route = copilotRoute(pathname, params);
+  const legacyCopilot = route === "legacy";
+  const collaboration = route === "workspace" || route === "visit";
   const assistantAvailable = !!workbench && !collaboration && !["admin", "upgrade"].includes(activeKey) &&
     (activeKey !== "copilot" || pathname === "/copilot/today" || legacyCopilot);
   useDockSize(dockRef, assistantAvailable);

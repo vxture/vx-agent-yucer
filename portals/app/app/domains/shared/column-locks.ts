@@ -20,6 +20,7 @@ import { fail, ok, violation, type RuleResult } from "./result";
 
 /** schema.table -> columns the service role may UPDATE. */
 export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
+  "yucer_field.visit": ["status", "revision", "current_plan_id", "confirmed_plan_id", "latest_feedback_id", "updated_at"],
   "yucer_pipeline.signal_discovery_profile": ["profile", "revision", "updated_at"],
   "yucer_pipeline.official_feed_state": ["state", "checkpoint_at", "cursor", "attempted_at", "succeeded_at", "next_attempt_at", "recorded", "duplicates", "failures", "error", "lease_token", "lease_until", "updated_at"],
   "yucer_agent.agent_execution_grant": ["revoked_at"],
@@ -443,6 +444,15 @@ export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
  * row, never an in-place edit.
  */
 export const APPEND_ONLY_TABLES: readonly string[] = [
+  "yucer_field.visit_plan_revision",
+  "yucer_field.visit_opportunity_scope",
+  "yucer_field.visit_feedback_revision",
+  "yucer_field.visit_feedback_scope",
+  "yucer_field.visit_command_receipt",
+  "yucer_field.visit_action",
+  "yucer_field.visit_action_result",
+  "yucer_field.visit_advice_report",
+  "yucer_field.visit_advice_publication",
   "yucer_core.account_cooperation_history",
   "yucer_gtm.plan_action_result",
   "yucer_agent.agent_execution_receipt",

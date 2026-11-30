@@ -2,6 +2,7 @@ import { sameCooperation, type CooperationAssertion } from "./lib/cooperation";
 import { AccountHierarchyError, planAccountRegistrationHierarchy, planAccountParent, type RegistrationHierarchy } from "./lib/parent";
 import type { ImportanceLevel, PriorityRule } from "./lib/importance";
 import { randomUUID } from "node:crypto";
+import { accountPlanHistoryOrder, accountPlanWrite, matchesAccountPlan, sameAccountPlanRange, selectAccountPlan, versionedAccountPlan } from "./lib/account-plan-state";
 // D4 account persistence port.
 //
 // One thing here differs from the pipeline port and is worth stating: the
@@ -154,12 +155,22 @@ export interface AccountPlanRecord {
   status: "active" | "closed";
   /** incr/0105. Why it was closed; optional, and null while it is active. */
   closeReason?: string | null;
+  /** Opaque compare-and-swap token, populated on every store read. */
+  revision?: string;
+  /** Decimal identity for CAS; numeric consumers keep targetAmount. */
+  targetAmountExact?: string | null;
+  updatedAt?: Date | string;
+  currency?: string;
+  chainGoal?: string | null;
+  targetLines?: string | null;
 }
+
+export interface AccountPlanTarget { id: string; period: string; revision: string }
 
 /** Shared operating fields on customer creation, designation and linking. */
 export type AccountPlanDraft = Pick<AccountPlanRecord,
   "period" | "targetAmount" | "contactCadenceDays" | "execCadenceDays">;
-export type AccountPlanWrite = Omit<AccountPlanRecord, "id" | "workspaceId" | "accountId">;
+export type AccountPlanWrite = Omit<AccountPlanRecord, "id" | "workspaceId" | "accountId" | "revision" | "targetAmountExact" | "updatedAt" | "currency" | "chainGoal" | "targetLines">;
 
 /**
  * A person at a customer: who they are, what they do there, how to reach them.
@@ -387,8 +398,11 @@ export interface AccountStore {
     patch: { buyingRole: DecisionRole; influence: number | null; isPrimary?: boolean; stance?: Stance | null },
   ): Promise<OpportunityContactRecord | null>;
   /** The live plan for one account, or null when it has none. */
-  getAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null>;
-  /** The newest plan in ANY status - what a close or a reopen acts on. */
+  getAccountPlan(workspaceId: string, accountId: string, now?: Date): Promise<AccountPlanRecord | null>;
+  listAccountPlans(workspaceId: string, accountId: string): Promise<AccountPlanRecord[]>;
+  getAccountPlanForPeriod(workspaceId: string, accountId: string, period: string): Promise<AccountPlanRecord | null>;
+  replaceAccountPlan(workspaceId: string, accountId: string, target: AccountPlanTarget, plan: AccountPlanWrite, reopenAt?: Date): Promise<boolean>;
+  /** Historical convenience only. Never a lifecycle mutation target. */
   latestAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null>;
   getAccount(workspaceId: string, id: string): Promise<AccountRecord | null>;
   /** Whitelisted columns only; the adapter checks against the column-lock mirror. */
@@ -423,6 +437,7 @@ export interface AccountStore {
     accountId: string,
     tier: AccountTier,
     plan?: AccountPlanWrite,
+    expectedTarget?: AccountPlanTarget | null,
   ): Promise<boolean>;
 
   /**
@@ -436,7 +451,7 @@ export interface AccountStore {
    */
   upsertAccountPlan(
     workspaceId: string,
-    plan: Omit<AccountPlanRecord, "id" | "workspaceId">,
+    plan: AccountPlanWrite & { accountId: string },
   ): Promise<AccountPlanRecord>;
 
   listContacts(workspaceId: string, accountId: string): Promise<ContactRecord[]>;
@@ -790,36 +805,64 @@ export class InMemoryAccountStore implements AccountStore {
     }));
   }
 
-  async getAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null> {
-    const p = this.plans.get(`${workspaceId}|${accountId}`);
-    return p && p.status === "active" ? p : null;
+  async listAccountPlans(workspaceId: string, accountId: string): Promise<AccountPlanRecord[]> {
+    return [...this.plans.values()].filter(p => p.workspaceId === workspaceId && p.accountId === accountId)
+      .map(versionedAccountPlan).sort(accountPlanHistoryOrder);
+  }
+
+  async getAccountPlan(workspaceId: string, accountId: string, now = new Date()): Promise<AccountPlanRecord | null> {
+    return selectAccountPlan(await this.listAccountPlans(workspaceId, accountId), now).plan;
+  }
+
+  async getAccountPlanForPeriod(workspaceId: string, accountId: string, period: string): Promise<AccountPlanRecord | null> {
+    const row = this.plans.get(`${workspaceId}|${accountId}|${period}`);
+    return row ? versionedAccountPlan(row) : null;
   }
 
   async latestAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null> {
-    return this.plans.get(`${workspaceId}|${accountId}`) ?? null;
+    return (await this.listAccountPlans(workspaceId, accountId))[0] ?? null;
   }
 
-  /** Demo/seed entry point; the real write path is the planning service. */
-  async upsertAccountPlan(
-    workspaceId: string,
-    plan: Omit<AccountPlanRecord, "id" | "workspaceId">,
-  ): Promise<AccountPlanRecord> {
-    // ONE KEY, the one getAccountPlan reads. This wrote under a colon while every
-    // read used a bar, so an upsert in memory never changed what a read returned
-    // - invisible until something upserted a plan that already existed.
-    const key = `${workspaceId}|${plan.accountId}`;
-    const existing = this.plans.get(key);
-    const row: AccountPlanRecord = {
-      id: existing?.id ?? `apl_${this.plans.size + 1}`,
-      workspaceId,
-      ...plan,
-    };
+  private planLocks = new Map<string, Promise<void>>();
+  private async withPlanLock<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const previous = this.planLocks.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const lock = new Promise<void>(resolve => { release = resolve; });
+    this.planLocks.set(key, lock);
+    await previous;
+    try { return await run(); }
+    finally { release(); if (this.planLocks.get(key) === lock) this.planLocks.delete(key); }
+  }
+
+  async replaceAccountPlan(workspaceId: string, accountId: string, target: AccountPlanTarget,
+    plan: AccountPlanWrite, reopenAt?: Date): Promise<boolean> {
+    return this.withPlanLock(`${workspaceId}|${accountId}`, async () => {
+      if (!(await this.getAccount(workspaceId, accountId))) return false;
+      const previous = await this.getAccountPlanForPeriod(workspaceId, accountId, target.period);
+      if (!matchesAccountPlan(previous, target) || plan.period !== target.period) return false;
+      if (reopenAt) {
+        const others = (await this.listAccountPlans(workspaceId, accountId)).filter(p => p.id !== target.id);
+        const active = selectAccountPlan(others, reopenAt);
+        if (active.plan || active.conflict) return false;
+      }
+      await this.upsertAccountPlan(workspaceId, { ...plan, accountId });
+      return true;
+    });
+  }
+
+  /** Raw seed/import entry point; application mutations compare a target first. */
+  async upsertAccountPlan(workspaceId: string, plan: AccountPlanWrite & { accountId: string }): Promise<AccountPlanRecord> {
+    const key = `${workspaceId}|${plan.accountId}|${plan.period}`;
+    const previous = this.plans.get(key);
+    const row = versionedAccountPlan({ ...previous, ...accountPlanWrite(plan),
+      id: previous?.id ?? randomUUID(), workspaceId, accountId: plan.accountId, targetAmountExact: undefined,
+      updatedAt: new Date(Math.max(Date.now(), previous?.updatedAt ? new Date(previous.updatedAt).getTime() + 1 : 0)) });
     this.plans.set(key, row);
-    return row;
+    return { ...row };
   }
 
   setAccountPlan(plan: AccountPlanRecord): void {
-    this.plans.set(`${plan.workspaceId}|${plan.accountId}`, plan);
+    this.plans.set(`${plan.workspaceId}|${plan.accountId}|${plan.period}`, versionedAccountPlan(plan));
   }
 
   private accounts = new Map<string, AccountRecord>();
@@ -847,7 +890,7 @@ export class InMemoryAccountStore implements AccountStore {
   }): void {
     for (const id of input.focusAccountIds ?? []) this.focusAccounts.add(id);
     this.snapshots.push(...(input.healthSnapshots ?? []));
-    for (const pl of input.plans ?? []) this.plans.set(`${pl.workspaceId}|${pl.accountId}`, pl);
+    for (const pl of input.plans ?? []) this.setAccountPlan(pl);
     this.industries.push(...(input.industries ?? []));
     for (const a of input.accounts ?? []) this.accounts.set(a.id, { ...a });
     this.contacts.push(...(input.contacts ?? []));
@@ -1000,29 +1043,35 @@ export class InMemoryAccountStore implements AccountStore {
       if (!rechecked.ok) throw new AccountHierarchyError(rechecked.violations[0]!.code);
     } catch (error) {
       this.accounts.delete(row.id);
-      this.plans.delete(`${workspaceId}|${row.id}`);
+      for (const [key, plan] of this.plans) if (plan.workspaceId === workspaceId && plan.accountId === row.id) this.plans.delete(key);
       throw error;
     }
     for (const child of childLinks) this.accounts.get(child.accountId)!.parentId = row.id;
     return this.hydrate(row);
   }
 
-  async saveAccountDesignation(workspaceId: string, accountId: string, tier: AccountTier, plan?: AccountPlanWrite): Promise<boolean> {
-    const account = this.accounts.get(accountId);
-    if (!account || account.workspaceId !== workspaceId) return false;
-    // A failed write restores the previous plan and leaves the tier intact.
-    const key = `${workspaceId}|${accountId}`;
-    const previous = this.plans.get(key);
-    try {
-      if (plan) await this.upsertAccountPlan(workspaceId, { ...plan, accountId });
-    } catch (error) {
-      if (previous) this.plans.set(key, previous);
-      else this.plans.delete(key);
-      throw error;
-    }
-    const level = this.importanceLevels.find((l) => l.workspaceId === workspaceId && l.subject === "account" && l.levelCode === tier);
-    Object.assign(account, { tier, tierLevelId: level?.id ?? null });
-    return true;
+  async saveAccountDesignation(workspaceId: string, accountId: string, tier: AccountTier,
+    plan?: AccountPlanWrite, expectedTarget?: AccountPlanTarget | null): Promise<boolean> {
+    return this.withPlanLock(`${workspaceId}|${accountId}`, async () => {
+      const account = this.accounts.get(accountId);
+      if (!account || account.workspaceId !== workspaceId) return false;
+      const key = plan ? `${workspaceId}|${accountId}|${plan.period}` : "";
+      const previous = this.plans.get(key);
+      if (plan) {
+        if (expectedTarget ? !matchesAccountPlan(previous ?? null, expectedTarget) : !!previous) return false;
+        if (!previous && (await this.listAccountPlans(workspaceId, accountId)).some(p => sameAccountPlanRange(p.period, plan.period))) return false;
+      }
+      try {
+        if (plan) await this.upsertAccountPlan(workspaceId, { ...plan, accountId });
+      } catch (error) {
+        if (previous) this.plans.set(key, previous);
+        else this.plans.delete(key);
+        throw error;
+      }
+      const level = this.importanceLevels.find(l => l.workspaceId === workspaceId && l.subject === "account" && l.levelCode === tier);
+      Object.assign(account, { tier, tierLevelId: level?.id ?? null });
+      return true;
+    });
   }
 
   async getAccount(workspaceId: string, id: string): Promise<AccountRecord | null> {

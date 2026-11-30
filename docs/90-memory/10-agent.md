@@ -50,6 +50,15 @@ For the PRODUCT, authority is here and is layered:
 
 ## Product release review preference
 
+Current instruction for the visit bundle (2026-11-30): the owner said the first
+section is essentially complete and explicitly directed optimization of the other
+stages and production release. Implementation, PR, merge and release preparation
+are authorized for this bundle; do not ask for the same release authorization
+again. Workplan 166 records actual scope, evidence and remaining work. The
+production Environment still requires the owner's personal GitHub approval.
+
+Historical instructions and release-specific authorizations follow.
+
 Owner instruction (2026-11-21): batch related product feedback instead of
 releasing once per question. Before an application release tag, stop at local
 preview, report the changes and any unresolved issues, and wait for the owner
@@ -864,3 +873,123 @@ systemDNS changes or TLS bypass. Actual runcompleted/success updated
 2026-11-30T10:50:39Z; downloaded logs contain verifyOK health200 at
 /private/tmp/yucer-v155-deploy.log. Product release/acceptance are complete;
 docs-only PR closeout remains, no additional application tag.
+
+
+## Position visit PO-00 review checkpoint (2026-11-30)
+
+Owner approved PO-00 only, then clarified reuse the existing production /copilot.
+Branch codex/position-visit-design, base a7b8948c; design commit7549bbee.
+PO-00 delivers development-only /position-preview on localhost4060, shared
+CollaborationFrame/actual composer, single/multiple/no-opportunity scenarios,
+local fixture state and boundary examples. No model, upload or business writes.
+Existing /copilot?task uses sustained tasks; account/opportunity queries still
+route legacy, so later integration needs an explicit bridge. /quote has lines
+and discount approvals, no independent quote entity/version. Do not claim otherwise.
+Isolated PG18.6 + all148increments + actual service-role Prisma/services reproduced
+#802: closed annual hides active quarter, reopen targets wrong period, closed edit
+silently reopens, multiple active/future-period lexical selection, memory-store
+parity gap. Documented in workplan165; repair belongs PO-01 and is not implemented.
+Three fixture paths and failure/retry/source/privacy/input persistence were checked
+in browser; 320/390 iframe dark/large text and keyboard verified. Top-level
+viewport override did not take, so do not claim native-phone acceptance.
+Original local full /copilot and /domain/position dock open/close/width verified,
+34 focused regressions passed. Production unchanged; no release authorization
+for this bundle. PO-00 is ready for owner visual review; PO-01 onward not started.
+See specs38/design300/workplans164-165 for current scope and limitations.
+
+PO-00 visual review R2 (2026-11-30): owner rejected pill tabs and duplicated
+purpose/goal fields. Prototype now places tall divided phases on the header right,
+uses Visit preparation / Goals and expectations, attendee multiselect and local
+temporary additions, solo/partner collaboration, datetime/default60minutes, and
+per-goal optional one opportunity plus expected level/result. Background facts
+and people share a drawer; scripts/questions follow goals; materials use documents.
+Expectations full/mostly/partial/explore are depth, not probability; freeze before
+feedback, explore has no completion grade/total. Owner also clarified /copilot must
+follow conversation: formatted content uses typed blocks and versioned templates.
+Local explicit demonstrations change focus (all/goals/talk/materials); arbitrary
+input is retained only. Production intent/schema/model adapters remain future
+PO-02/04/06 work. Specs38/design300/workplan165 section6 record the update.
+Visual review continues locally; no release or production writes authorized.
+
+Latest PO-00 visual correction (2026-11-30): owner moved ALL visit identity,
+status and five phases out of the generic workspace header. Generic header only
+shows Collaboration space at the existing56px. Latest follow-up supersedes the
+scrolling row in165 section8: business identity/phases now use a separate32px
+persistent row immediately below header, before the independently scrolling body.
+Desktop measurements56/32px,gap0; row held position after833px body scroll.
+Goals use one VisitGoalCard per stable goal id; owner then required one per row,
+so desktop and narrow now both use a single column. Wide1352px cards visually verified.
+goal and expected-result textareas, optional one project, L-arrow and expectation
+level beside its result. Narrow card header gives project its own full-width row.
+Desktop/390/320iframe no horizontal overflow; initial320select squeeze fixed and
+rechecked. Added/edited/removed one temporary fourth goal, original three kept;
+restored desktop top. Typecheck, diff and docs-numbering pass; read-only review
+found no material issue. No full suite/build/CI/native-phone or new dark/large
+acceptance this round. Local preview only, no commit/release. See165 section9.
+
+Latest PO-00 card visual steering: keep an independent Concrete goal01 title row
+with remove at right. Inside, first row is icon/light Goal description label,
+description textarea, project select, expectation select; second is icon/light
+Expected result label and result textarea. Equal label columns and text starts;
+textareas use quiet borders, selects muted background. One card per row remains.
+Owner explicitly wants visual iteration now, not further acceptance checking.
+Preview displayed; no new test/viewport acceptance claimed. See165 section10.
+
+PO-00 preparation layout follow-up: four separate section titles OUTSIDE cards:
+Visit arrangements, Goals and expectations, Goal analysis and communication
+preparation, Visit materials. Only their content is card-based: arrangement form,
+each goal, each goal preparation, each document. Add goal sits at section title
+right. Existing four atomic blocks/focus retained; background remains drawer.
+Seven preset guides now include two static focus points each, rendered before
+opening/questions/preparation. Edited goals still pending, no real AI inference.
+Owner wants visual iteration only; preview shown at desktop top, no new tests or
+acceptance/release claimed. See165 section11.
+
+Owner corrected the naming intent: preserve the four action-oriented headings,
+not generic feature categories. Visible names now use the owner's original four
+phrases exactly; section structure and atomic blocks unchanged. Do not rename them
+back to Visit arrangements / Goal analysis / Visit materials. Visual iteration only.
+
+Latest PO-00 typography steering: customer/topic/status moved OUT of persistent
+32px phases row into first preparation content card, opening the same background
+drawer. Persistent row has phases only, generic header56px unchanged. Use common
+sans typography: body/forms/goal text/result/analysis/material content14/400,
+section titles16/500, card titles14/500, metadata12/400 via DS semantic tokens.
+Attendee trigger/panel match the body baseline; four original action headings
+remain. Local visual iteration only; no new acceptance/test/release claims. See165s12.
+
+Latest phase steering supersedes separate32px row: phases now live at right of
+the existing56px workspace header, moderate width, strong active background/text
+and underline. All five labels have four Chinese characters; settlement label is
+now Results settlement, with no business-command change. Customer/topic/status
+stay in first preparation card. No separate phase row. Visual review only.
+
+Preparation card now uses two aligned leading labels matching goal-card columns:
+Visit topic with customer/topic/status/background entry; Visit arrangements with
+attendees,date/time,duration,then mode at the end. Removed per-control top labels,
+kept accessible names. Same card padding and label width; responsive wrapping.
+Local page displayed with header-right phases and this card; no new test claims.
+
+Latest visual comments applied: remove visible timezone note, mode NativeSelect at
+end, mode/project/expectation selects transparent with hover muted. Attendees show
+plain names and one plus trigger, existing selection/add popover retained. Date
+uses DS DatePicker plus DS time Input14px, same local datetime draft format. Agenda
+is an always-visible secondary heading and content card, no details collapse.
+Preview displayed, visual iteration only; no additional tests/acceptance/release.
+
+Avatar/icon visual follow-up: VisitPersonName reuses DS UserAvatar default, exact
+1lh width/height with no padding/border, used in selected list, picker and drawer
+contact names. Project selectors prefix the existing kanban icon; expectation uses
+full/medium/low bars or compass for explore, no probability/score changes. Prefixes
+are decorative; text names and transparent hover treatment retained. Local preview
+displayed, no new tests/acceptance/release claims.
+
+
+### 2026-11-30 拜访首轮正式版本推进
+
+用户最新明确要求其余四环节优化并上线，已授权真实实施与发布推进；工作跟踪见
+`docs/70-workplan/166-position-visit-first-release.md`。真实入口使用既有copilot与
+客户／商机页面，development-only的position-preview继续是交互稿。不能把本批
+标成全部PO-01至09或90%智能覆盖。原始反馈一次保存、追加更正、正式报告与私聊
+隔离、源权限模型前后重读，沉淀只按选择存业务资料。production仍须owner本人点
+GitHub审批。待发布完成补充SHA、版本和验收证据。

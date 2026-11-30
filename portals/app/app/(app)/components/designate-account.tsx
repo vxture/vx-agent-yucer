@@ -9,11 +9,12 @@ import {
   Field,
   FieldLabel,
   Input,
+  NativeSelect,
   useToast,
 } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import { TIER_ICON_SRC } from "./tag";
-import type { AccountTier, AccountPlanDraft } from "../../domains/account/store";
+import type { AccountTier, AccountPlanRecord, AccountPlanTarget } from "../../domains/account/store";
 
 // The existing designation drawer also edits operating information without a
 // tier change. Creation and association reuse the same domain fields and rule.
@@ -32,13 +33,18 @@ export interface DesignateAccountProps {
       targetAmount: number | null;
       contactCadenceDays: number;
       execCadenceDays: number;
+      expectedTarget?: AccountPlanTarget | null;
     };
   }) => Promise<{ ok: boolean; tier?: string; error?: string }>;
-  /** The customer's newest plan in any status; null = none yet. */
-  readonly plan?: AccountPlanDraft & { readonly status: "active" | "closed"; readonly closeReason: string | null } | null;
-  readonly onClosePlan?: (accountId: string, reason: string | null) => Promise<{ ok: boolean; error?: string }>;
-  readonly onReopenPlan?: (accountId: string) => Promise<{ ok: boolean; error?: string }>;
+  /** Current effective plan; history is a separate explicit selection. */
+  readonly plan?: AccountPlanRecord | null;
+  readonly history?: readonly AccountPlanRecord[];
+  readonly planConflict?: boolean;
+  readonly onClosePlan?: (accountId: string, reason: string | null, target: AccountPlanTarget) => Promise<{ ok: boolean; error?: string }>;
+  readonly onReopenPlan?: (accountId: string, target: AccountPlanTarget) => Promise<{ ok: boolean; error?: string }>;
 }
+
+const targetOf = (plan: AccountPlanRecord): AccountPlanTarget => ({ id: plan.id, period: plan.period, revision: plan.revision ?? "" });
 
 export function DesignateAccount({
   accountId,
@@ -48,12 +54,15 @@ export function DesignateAccount({
   onOpenChange,
   onDesignate,
   plan,
+  history = [],
+  planConflict = false,
   onClosePlan,
   onReopenPlan,
 }: DesignateAccountProps) {
   const { ACCOUNT_ERROR, DS_LABELS, POSITION_TEXT, ACCOUNT_OPERATING_TEXT } = useMessages();
   const [next, setNext] = useState<AccountTier>(tier as AccountTier);
   const [operating, setOperating] = useState(() => operatingValues(period, plan));
+  const [selectedPlan, setSelectedPlan] = useState<AccountPlanRecord | null>(plan ?? null);
   const [closeReason, setCloseReason] = useState("");
   const [pending, start] = useTransition();
   const { toast } = useToast();
@@ -70,6 +79,7 @@ export function DesignateAccount({
     if (!open) return;
     setNext(tier as AccountTier);
     setOperating(operatingValues(period, plan));
+    setSelectedPlan(plan ?? null);
     setCloseReason("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -78,7 +88,7 @@ export function DesignateAccount({
     start(async () => {
       const r = await op();
       if (!r.ok) {
-        toast({ tone: "danger", title: ACCOUNT_ERROR[r.error ?? "denied"] ?? r.error });
+        toast({ tone: "danger", title: ACCOUNT_ERROR[r.error ?? "denied"] ?? ACCOUNT_ERROR.denied });
         return;
       }
       toast({ tone: "success", title: done });
@@ -87,14 +97,18 @@ export function DesignateAccount({
 
   const submit = () =>
     start(async () => {
-      const invalid = operatingError(next, operating);
+      const invalid = operatingError(next, operating, selectedPlan?.period);
       if (invalid) {
         toast({ tone: "danger", title: ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied });
         return;
       }
-      const r = await onDesignate({ accountId, tier: next, plan: operatingPlan(next, operating) });
+      const draft = operatingPlan(next, operating, selectedPlan?.period);
+      const r = await onDesignate({ accountId, tier: next, plan: draft ? {
+        ...draft, expectedTarget: selectedPlan && draft.period === selectedPlan.period
+          ? targetOf(selectedPlan) : null,
+      } : undefined });
       if (!r.ok) {
-        toast({ tone: "danger", title: ACCOUNT_ERROR[r.error ?? "denied"] ?? r.error });
+        toast({ tone: "danger", title: ACCOUNT_ERROR[r.error ?? "denied"] ?? ACCOUNT_ERROR.denied });
         return;
       }
       toast({
@@ -126,48 +140,52 @@ export function DesignateAccount({
       }
     >
       <div className="gap-lg flex flex-col">
-          {plan && (onClosePlan || onReopenPlan) ? (
+          <Field>
+            <FieldLabel>{POSITION_TEXT.planCurrent}</FieldLabel>
+            <p className="text-body-small">
+              {planConflict ? ACCOUNT_ERROR.plan_conflict : plan ? POSITION_TEXT.planActive(plan.period) : POSITION_TEXT.planNoCurrent}
+            </p>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`account-plan-history-${accountId}`}>{POSITION_TEXT.planHistory}</FieldLabel>
+            <NativeSelect id={`account-plan-history-${accountId}`} value={selectedPlan?.id ?? ""} disabled={pending}
+              onChange={ev => {
+                const selected = history.find(p => p.id === ev.target.value) ?? null;
+                setSelectedPlan(selected);
+                setOperating(operatingValues(period, selected));
+                setCloseReason("");
+              }}>
+              <option value="">{POSITION_TEXT.planCreate}</option>
+              {history.map(p => <option key={p.id} value={p.id}>
+                {p.status === "active" ? POSITION_TEXT.planOpenPeriod(p.period) : POSITION_TEXT.planClosedAt(p.period)}
+              </option>)}
+            </NativeSelect>
+            <p className="text-muted-foreground text-body-small">{POSITION_TEXT.planEditHint}</p>
+          </Field>
+          {selectedPlan && (onClosePlan || onReopenPlan) ? (
             <Field>
               <FieldLabel>{POSITION_TEXT.planTitle}</FieldLabel>
               <div className="gap-xs flex flex-col">
                 <p className="text-body-small">
-                  {plan.status === "active" ? POSITION_TEXT.planActive(plan.period) : POSITION_TEXT.planClosedAt(plan.period)}
+                  {selectedPlan.status === "active" ? POSITION_TEXT.planOpenPeriod(selectedPlan.period) : POSITION_TEXT.planClosedAt(selectedPlan.period)}
                 </p>
-                {plan.status === "closed" && plan.closeReason ? (
-                  <p className="text-muted-foreground text-body-small">{POSITION_TEXT.planReason(plan.closeReason)}</p>
+                {selectedPlan.status === "closed" && selectedPlan.closeReason ? (
+                  <p className="text-muted-foreground text-body-small">{POSITION_TEXT.planReason(selectedPlan.closeReason)}</p>
                 ) : null}
-                {plan.status === "active" && onClosePlan ? (
+                {selectedPlan.status === "active" && onClosePlan ? (
                   <>
-                    <Input
-                      placeholder={POSITION_TEXT.planReasonLabel}
-                      aria-label={POSITION_TEXT.planReasonLabel}
-                      value={closeReason}
-                      onChange={(ev) => setCloseReason(ev.target.value)}
-                      disabled={pending}
-                    />
+                    <Input placeholder={POSITION_TEXT.planReasonLabel} aria-label={POSITION_TEXT.planReasonLabel}
+                      value={closeReason} onChange={ev => setCloseReason(ev.target.value)} disabled={pending} />
                     <p className="text-muted-foreground text-body-small">{POSITION_TEXT.planCloseHint}</p>
-                    <div>
-                      <Button
-                        variant="secondary"
-                        disabled={pending}
-                        onClick={() =>
-                          runPlan(
-                            () => onClosePlan(accountId, closeReason.trim() === "" ? null : closeReason.trim()),
-                            POSITION_TEXT.planClosed,
-                          )
-                        }
-                      >
-                        {POSITION_TEXT.planClose}
-                      </Button>
-                    </div>
+                    <div><Button variant="secondary" disabled={pending} onClick={() => runPlan(
+                      () => onClosePlan(accountId, closeReason.trim() || null, targetOf(selectedPlan)), POSITION_TEXT.planClosed,
+                    )}>{POSITION_TEXT.planClose}</Button></div>
                   </>
                 ) : null}
-                {plan.status === "closed" && onReopenPlan ? (
-                  <div>
-                    <Button variant="secondary" disabled={pending} onClick={() => runPlan(() => onReopenPlan(accountId), POSITION_TEXT.planReopened)}>
-                      {POSITION_TEXT.planReopen}
-                    </Button>
-                  </div>
+                {selectedPlan.status === "closed" && onReopenPlan ? (
+                  <div><Button variant="secondary" disabled={pending} onClick={() => runPlan(
+                    () => onReopenPlan(accountId, targetOf(selectedPlan)), POSITION_TEXT.planReopened,
+                  )}>{POSITION_TEXT.planReopen}</Button></div>
                 ) : null}
               </div>
             </Field>

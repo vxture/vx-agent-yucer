@@ -20,6 +20,8 @@ export const CAPABILITIES = [
   "deal.competition",
   "account.chain_map",
   "account.cadence",
+  "account.visit.prepare",
+  "account.visit.review",
   "signal.triage",
   "pricing.discount_approval",
   "delivery.payment_risk",
@@ -124,6 +126,16 @@ export const CAPABILITY_SPEC: Record<Capability, CapabilitySpec> = {
     // No interactions on purpose: this capability exists BECAUSE there are
     // none. Its evidence is the chain and the deals that are not moving.
     evidence: ["chain", "deals"],
+  },
+  "account.visit.prepare": {
+    feature: "account.manage",
+    profile: "drafting",
+    evidence: ["interactions", "commitments", "chain", "deals"],
+  },
+  "account.visit.review": {
+    feature: "account.manage",
+    profile: "drafting",
+    evidence: ["interactions", "commitments", "deals"],
   },
   "signal.triage": {
     feature: "signal.inbox",

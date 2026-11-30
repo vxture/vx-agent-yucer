@@ -1,3 +1,5 @@
+import { InMemoryVisitAdviceReportStore, type VisitAdviceReportStore } from "../copilot/visit-advice-store";
+import { PrismaVisitAdviceReportStore } from "../copilot/visit-advice-prisma-store";
 // Store factory for the domain layer.
 //
 // Same shape the contract surface already uses (provisioning, usage, authz): the
@@ -8,6 +10,8 @@
 // SERVER-ONLY, for the same reason authz/context.ts is: the Prisma adapters
 // reach the pg driver, which cannot be bundled for the browser.
 
+import { InMemoryVisitStore, type VisitStore } from "../account/visit-store";
+import { PrismaVisitStore } from "../account/visit-prisma-store";
 import { InMemoryTopicStore, type TopicStore } from "../judgement/topic-store";
 import { PrismaTopicStore } from "../judgement/topic-prisma-store";
 import { withSalesPlanTargets } from "../planning/effective-targets";
@@ -395,4 +399,18 @@ export async function ensurePlanningDemoData(
     run.catch(() => runs.delete(key));
   }
   await runs.get(key);
+}
+
+let visitOverride: VisitStore | null = null;
+export function getVisitStore(): VisitStore {
+  if (visitOverride) return visitOverride;
+  const memo = memoTable();
+  if (!memo.visit) memo.visit = prismaEnabled() ? new PrismaVisitStore() : new InMemoryVisitStore();
+  return memo.visit as VisitStore;
+}
+export function setVisitStore(next: VisitStore | null): void { visitOverride = next; memoTable().visit = undefined; }
+
+export function getVisitAdviceReportStore(): VisitAdviceReportStore {
+  const memo=memoTable();if(!memo.visitAdvice) memo.visitAdvice=prismaEnabled()?new PrismaVisitAdviceReportStore():new InMemoryVisitAdviceReportStore();
+  return memo.visitAdvice as VisitAdviceReportStore;
 }

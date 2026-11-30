@@ -269,7 +269,7 @@ test("getAccountPlan returns null when the account has no plan", { skip }, async
   }
 });
 
-test("getAccountPlan ignores a closed plan even when it is the newest", { skip }, async () => {
+test("getAccountPlan ignores a closed plan and expires an old active period", { skip }, async () => {
   await cleanup();
   try {
     await withPg(async (c) => {
@@ -281,11 +281,12 @@ test("getAccountPlan ignores a closed plan even when it is the newest", { skip }
       );
     });
 
-    const plan = await (await store()).getAccountPlan(WS, ACC);
+    const plan = await (await store()).getAccountPlan(WS, ACC, new Date("2026-02-01T00:00:00Z"));
     // `period DESC` alone would pick 2026Q4. The status filter is what makes
     // this the ACTIVE plan rather than the latest one.
     assert.equal(plan?.period, "2026Q1");
     assert.equal(plan?.status, "active");
+    assert.equal(await (await store()).getAccountPlan(WS, ACC, new Date("2026-11-30T00:00:00Z")), null, "an expired active period is history");
   } finally {
     await cleanup();
   }
@@ -305,12 +306,12 @@ test("latestAccountPlan reads any status; closing keeps the reason and reopening
     const s = await store();
     // The NEWEST plan is the closed Q4; the LIVE one is the older Q1.
     assert.equal((await s.latestAccountPlan(WS, ACC))?.period, "2026Q4");
-    const live = (await s.getAccountPlan(WS, ACC))!;
+    const live = (await s.getAccountPlan(WS, ACC, new Date("2026-02-01T00:00:00Z")))!;
     assert.equal(live.period, "2026Q1");
 
     const { id: _id, workspaceId: _ws, ...rest } = live;
     await s.upsertAccountPlan(WS, { ...rest, status: "closed", closeReason: "customer froze its budget" });
-    assert.equal(await s.getAccountPlan(WS, ACC), null, "nothing live is left");
+    assert.equal(await s.getAccountPlan(WS, ACC, new Date("2026-02-01T00:00:00Z")), null, "nothing live is left");
     const closed = (await s.latestAccountPlan(WS, ACC))!;
     assert.equal(closed.period, "2026Q4", "latest is still by period");
     // The reason is on the plan that was closed (Q1), and read back exactly.
@@ -329,7 +330,7 @@ test("latestAccountPlan reads any status; closing keeps the reason and reopening
   }
 });
 
-test("getAccountPlan takes the latest period among the active ones", { skip }, async () => {
+test("getAccountPlan selects the active period effective at the requested instant", { skip }, async () => {
   await cleanup();
   try {
     await withPg(async (c) => {
@@ -341,7 +342,7 @@ test("getAccountPlan takes the latest period among the active ones", { skip }, a
       );
     });
 
-    const plan = await (await store()).getAccountPlan(WS, ACC);
+    const plan = await (await store()).getAccountPlan(WS, ACC, new Date("2026-08-01T00:00:00Z"));
     assert.equal(plan?.period, "2026Q3");
     assert.equal(plan?.contactCadenceDays, 7, "the row read must be the one ordered to, not either one");
   } finally {

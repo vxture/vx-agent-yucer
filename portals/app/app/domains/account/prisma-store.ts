@@ -2,9 +2,10 @@ import { sameCooperation, type CooperationAssertion } from "./lib/cooperation";
 import { randomUUID } from "node:crypto";
 import { AccountHierarchyError, planAccountRegistrationHierarchy, planAccountParent } from "./lib/parent";
 import type { ImportanceLevel, PriorityRule } from "./lib/importance";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import type { HealthSnapshot } from "./lib/health-history";
 import { getPrismaClient } from "../../lib/db";
+import { accountPlanHistoryOrder, accountPlanWrite, matchesAccountPlan, sameAccountPlanRange, selectAccountPlan, versionedAccountPlan } from "./lib/account-plan-state";
 import { assertWritable } from "../shared/column-locks";
 import { isUniqueViolation, lockKey } from "../shared/allocate";
 import type { ContactDraft } from "./lib/contact";
@@ -27,6 +28,7 @@ import {
   nextAccountNo,
   type NewAccount,
   type AccountPlanWrite,
+  type AccountPlanTarget,
   type AccountFilter,
   type AccountPlanRecord,
   type AccountRecord,
@@ -1476,27 +1478,62 @@ export class PrismaAccountStore implements AccountStore {
     };
   }
 
-  async getAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null> {
+  async listAccountPlans(workspaceId: string, accountId: string): Promise<AccountPlanRecord[]> {
     const p = await this.client();
-    const r = (await p.accountPlan.findFirst({
-      where: { workspaceId, accountId, status: "active" },
-      orderBy: { period: "desc" },
-    })) as Record<string, unknown> | null;
-    return r ? toAccountPlan(r) : null;
+    const rows = await p.accountPlan.findMany({ where: { workspaceId, accountId } });
+    return rows.map(r => toAccountPlan(r as unknown as Record<string, unknown>)).sort(accountPlanHistoryOrder);
+  }
+
+  async getAccountPlan(workspaceId: string, accountId: string, now = new Date()): Promise<AccountPlanRecord | null> {
+    return selectAccountPlan(await this.listAccountPlans(workspaceId, accountId), now).plan;
+  }
+
+  async getAccountPlanForPeriod(workspaceId: string, accountId: string, period: string): Promise<AccountPlanRecord | null> {
+    const p = await this.client();
+    const row = await p.accountPlan.findUnique({ where: { workspaceId_accountId_period: { workspaceId, accountId, period } } });
+    return row ? toAccountPlan(row as unknown as Record<string, unknown>) : null;
   }
 
   async latestAccountPlan(workspaceId: string, accountId: string): Promise<AccountPlanRecord | null> {
-    const p = await this.client();
-    const r = (await p.accountPlan.findFirst({
-      where: { workspaceId, accountId },
-      orderBy: { period: "desc" },
-    })) as Record<string, unknown> | null;
-    return r ? toAccountPlan(r) : null;
+    return (await this.listAccountPlans(workspaceId, accountId))[0] ?? null;
   }
 
-  async saveAccountDesignation(workspaceId: string, accountId: string, tier: AccountTier, plan?: AccountPlanWrite): Promise<boolean> {
+  private async lockPlanAccount(tx: Prisma.TransactionClient, workspaceId: string, accountId: string): Promise<boolean> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM yucer_core.account
+      WHERE workspace_id = ${workspaceId}::uuid AND id = ${accountId}::uuid AND deleted_at IS NULL
+      FOR UPDATE`;
+    return rows.length > 0;
+  }
+
+  async replaceAccountPlan(workspaceId: string, accountId: string, target: AccountPlanTarget,
+    plan: AccountPlanWrite, reopenAt?: Date): Promise<boolean> {
     const p = await this.client();
-    return p.$transaction(async (tx) => {
+    return p.$transaction(async tx => {
+      if (!(await this.lockPlanAccount(tx, workspaceId, accountId))) return false;
+      const row = await tx.accountPlan.findUnique({ where: { workspaceId_accountId_period: { workspaceId, accountId, period: target.period } } });
+      if (!matchesAccountPlan(row ? toAccountPlan(row as unknown as Record<string, unknown>) : null, target) || plan.period !== target.period) return false;
+      if (reopenAt) {
+        const rows = await tx.accountPlan.findMany({ where: { workspaceId, accountId, id: { not: target.id } } });
+        const active = selectAccountPlan(rows.map(r => toAccountPlan(r as unknown as Record<string, unknown>)), reopenAt);
+        if (active.plan || active.conflict) return false;
+      }
+      await this.writeAccountPlan(tx, workspaceId, { ...plan, accountId });
+      return true;
+    });
+  }
+
+  async saveAccountDesignation(workspaceId: string, accountId: string, tier: AccountTier,
+    plan?: AccountPlanWrite, expectedTarget?: AccountPlanTarget | null): Promise<boolean> {
+    const p = await this.client();
+    return p.$transaction(async tx => {
+      if (!(await this.lockPlanAccount(tx, workspaceId, accountId))) return false;
+      if (plan) {
+        const rows = await tx.accountPlan.findMany({ where: { workspaceId, accountId } });
+        const previous = rows.find(r => r.period === plan.period);
+        if (expectedTarget ? !matchesAccountPlan(previous ? toAccountPlan(previous as unknown as Record<string, unknown>) : null, expectedTarget) : !!previous) return false;
+        if (!previous && rows.some(r => sameAccountPlanRange(r.period, plan.period))) return false;
+      }
       const level = await tx.importanceLevel.findFirst({ where: { workspaceId, subject: "account", levelCode: tier } });
       const data = { tier, tierLevelId: level?.id ?? null, updatedAt: new Date() };
       const guard = assertWritable(ACCOUNT_TABLE, data);
@@ -1508,29 +1545,25 @@ export class PrismaAccountStore implements AccountStore {
     });
   }
 
-  async upsertAccountPlan(
-    workspaceId: string,
-    plan: Omit<AccountPlanRecord, "id" | "workspaceId">,
-  ): Promise<AccountPlanRecord> {
-    return this.writeAccountPlan(await this.client(), workspaceId, plan);
+  async upsertAccountPlan(workspaceId: string, plan: AccountPlanWrite & { accountId: string }): Promise<AccountPlanRecord> {
+    const p = await this.client();
+    return p.$transaction(async tx => {
+      if (!(await this.lockPlanAccount(tx, workspaceId, plan.accountId))) throw new Error("account was not found");
+      return this.writeAccountPlan(tx, workspaceId, plan);
+    });
   }
 
   private async writeAccountPlan(
     p: Pick<PrismaClient, "accountPlan">,
     workspaceId: string,
-    plan: Omit<AccountPlanRecord, "id" | "workspaceId">,
+    plan: AccountPlanWrite & { accountId: string },
   ): Promise<AccountPlanRecord> {
-    const data = {
-      targetAmount: plan.targetAmount,
-      contactCadenceDays: plan.contactCadenceDays,
-      execCadenceDays: plan.execCadenceDays,
-      ownerSub: plan.ownerSub,
-      presalesSub: plan.presalesSub,
-      deliverySub: plan.deliverySub,
-      status: plan.status,
-      // Active carries no reason: designating or reopening clears one.
-      closeReason: plan.status === "closed" ? (plan.closeReason ?? null) : null,
-      updatedAt: new Date(),
+    const previous = await p.accountPlan.findUnique({ where: {
+      workspaceId_accountId_period: { workspaceId, accountId: plan.accountId, period: plan.period },
+    } });
+    const { period: _period, ...fields } = accountPlanWrite(plan);
+    const data = { ...fields,
+      updatedAt: new Date(Math.max(Date.now(), previous ? previous.updatedAt.getTime() + 1 : 0)),
     };
     // The update half only. account_id and period are the identity that was
     // matched on, so they are not among the columns a re-plan may move - which
@@ -1557,20 +1590,18 @@ export class PrismaAccountStore implements AccountStore {
 }
 
 function toAccountPlan(r: Record<string, unknown>): AccountPlanRecord {
-  return {
-    id: String(r.id),
-    workspaceId: String(r.workspaceId),
-    accountId: String(r.accountId),
-    period: String(r.period),
-    targetAmount: r.targetAmount === null ? null : Number(r.targetAmount),
-    contactCadenceDays: Number(r.contactCadenceDays),
-    execCadenceDays: Number(r.execCadenceDays),
-    ownerSub: (r.ownerSub as string | null) ?? null,
-    presalesSub: (r.presalesSub as string | null) ?? null,
-    deliverySub: (r.deliverySub as string | null) ?? null,
-    status: r.status as "active" | "closed",
-    closeReason: (r.closeReason as string | null | undefined) ?? null,
-  };
+  const decimal = r.targetAmount as { toFixed: (places: number) => string } | number | null;
+  return versionedAccountPlan({
+    id: String(r.id), workspaceId: String(r.workspaceId), accountId: String(r.accountId),
+    period: String(r.period), targetAmount: decimal == null ? null : Number(decimal),
+    targetAmountExact: decimal == null ? null : decimal.toFixed(2),
+    contactCadenceDays: Number(r.contactCadenceDays), execCadenceDays: Number(r.execCadenceDays),
+    ownerSub: (r.ownerSub as string | null) ?? null, presalesSub: (r.presalesSub as string | null) ?? null,
+    deliverySub: (r.deliverySub as string | null) ?? null, status: r.status as "active" | "closed",
+    closeReason: (r.closeReason as string | null) ?? null,
+    updatedAt: r.updatedAt as Date | undefined, currency: (r.currency as string) ?? "CNY",
+    chainGoal: (r.chainGoal as string | null) ?? null, targetLines: (r.targetLines as string | null) ?? null,
+  });
 }
 
 function toAccount(

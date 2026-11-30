@@ -14,6 +14,8 @@ const YC042: Record<string, string> = {
   "pricing.discount_approval": "free",
   "account.chain_map": "free",
   "account.cadence": "free",
+  "account.visit.prepare": "free",
+  "account.visit.review": "free",
   "account.upsell": "free",
   "account.consistency": "free",
   "deal.evidence": "free",
@@ -58,4 +60,14 @@ test("running needs copilot.use, deciding needs copilot.decide, both after the t
 test("an output with no capability is gated on the feature its caller names", () => {
   assert.equal(canAdviseOn(holder("copilot.use"), ent("free"), "account.manage", "ui").allowed, true);
   assert.equal(canAdviseOn(holder("copilot.use"), ent(null), "account.manage", "ui").reason, "no_product_access");
+});
+
+
+test("visit preparation and review retain account feature and copilot permission gates", () => {
+  for (const capability of ["account.visit.prepare", "account.visit.review"] as const) {
+    assert.equal(advisorFeature(capability), "account.manage");
+    assert.equal(canRunAdvisor(holder("copilot.use"), ent("free"), capability).allowed, true);
+    assert.equal(canRunAdvisor(holder(), ent("free"), capability).reason, "permission_denied");
+    assert.equal(canRunAdvisor(holder("copilot.use"), ent(null), capability).reason, "no_data_access");
+  }
 });
