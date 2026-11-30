@@ -12,14 +12,17 @@ import { Tag } from "../tag";
 import { useOptionalXiaoyuClient } from "../xiaoyu-provider";
 import { VisitPlanEditor } from "./preparation";
 import { VisitDateTime } from "./fields";
-import { VisitAttendees,VisitPersonName } from "./visit-attendees";
+import { VisitAttendees,VisitPersonName } from "../visit-ui/attendees";
 import { VisitAdviceContent,VisitRow,VisitSection,type AdviceView } from "./reports";
 import { visitFeedbackDraft,visitReportPlan,visitPreparationConfirmed,shanghaiInstant,shanghaiLocal,type VisitOptions,type VisitView } from "./contract";
 import { VisitTransport,VisitRevisionOrder,finishVisitPreparation } from "./client";
 import { V,PHASES,type VisitPhase } from "./copy";
-import styles from "./visit-workspace.module.css";
-import s from "./stages.module.css";
+import localStyles from "./visit-workspace.module.css";
+import commonStyles from "../visit-ui/preparation.module.css";
+import { mergeVisitStyles } from "../visit-ui/styles";
+import s from "../visit-ui/stages.module.css";
 import w from "../xiaoyu-workspace.module.css";
+const styles=mergeVisitStyles(commonStyles,localStyles);
 
 const emptyPlan=(opportunityId?:string):VisitPlanContent=>({schemaVersion:1,opportunityIds:opportunityId?[opportunityId]:[],goals:[{id:crypto.randomUUID(),text:"",expectedResult:"",opportunityId:opportunityId??null,expectation:"mostly"}],attendees:[],plannedAt:null,timeZone:"Asia/Shanghai",durationMinutes:60,mode:"solo",partners:[],location:null});
 function errorMessage(code:string){return /TOO_LARGE/.test(code)?V.tooLarge:/CONFLICT|PLAN_CHANGED/.test(code)?V.conflict:/SOURCE.*CHANGED|STALE/.test(code)?V.sourceChanged:/ACCESS|POLICY|NOT_ENTITLED|UNAVAILABLE_SCOPE|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE/.test(code)?V.accessDenied:/MODEL|ADVICE_INVALID|UNGROUNDED|EVIDENCE/.test(code)?V.modelError:/INVALID|INCOMPLETE|REQUIRED|OUTSIDE/.test(code)?V.invalid:V.error;}
@@ -88,7 +91,7 @@ export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonl
  async function record(){if(!visitId||!bundle||!actualAt||dirty)throw Error("VISIT_INVALID_INPUT");const b=await mutation<VisitView>(`/api/visits/${visitId}`,"recordFeedback",{revision:bundle.visit.revision,occurredAt:shanghaiInstant(actualAt),channel,rawNote:note,attendees:actualAttendees,memberSubs:actualMembers,opportunityIds:feedbackScope,correctsFeedbackId:bundle.visit.latestFeedbackId});feedbackDirtyRef.current=false;install(b);fillFeedback(b);setMaterial(null);setNotice(V.saved);await refreshReports(visitId);}
  async function readMaterial(file:File|undefined){if(!file)return;try{if(!/\.(txt|md)$/i.test(file.name)||file.size>24576)throw Error("file");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(text.length>8000||text.includes("\0"))throw Error("file");setMaterial({name:file.name,text});setDrawer("material");}catch{setError(V.fileError);}}
  const appendedMaterial=material?`${note}\n\n${V.materialLabel}: ${material.name}\n${material.text}`.trim():note;
- async function publish(){if(!report||!visitId||!report.current||!report.content.blocks.length&&!publishGeneral)throw Error("VISIT_INVALID_INPUT");await mutation(`/api/visits/${visitId}/advice`,"publish",{reportId:report.id,targetOpportunityId:publishTarget||null,blockIds:[...selected].sort()});await refreshReports(visitId);setSelected([]);setPublishGeneral(false);setNotice(V.published);}
+ async function publish(){if(!report||!visitId||!report.current||!report.content.blocks.length&&!publishGeneral)throw Error("VISIT_INVALID_INPUT");await mutation(`/api/visits/${visitId}/advice`,"publish",{reportId:report.id,targetOpportunityId:publishTarget||null,blockIds:[...selected].sort((a,b)=>a.localeCompare(b))});await refreshReports(visitId);setSelected([]);setPublishGeneral(false);setNotice(V.published);}
  const chooseAction=(statement:string,opp:string|null)=>{setActionText(statement);setActionOpportunity(opp??"");setPhase("action");};
  const people=options?[...options.contacts.map(c=>({id:c.id,name:c.name,detail:c.title??""})),...[...new Map([...(plan?.attendees??[]),...actualAttendees].filter(a=>a.externalName).map(a=>[a.externalName,a])).values()].map(a=>({id:`external:${a.externalName}`,name:a.externalName!,detail:a.roleAtTime??"",temporary:true}))]:[];
  const formDisabled=!write||!visitId||!!latestFeedback&&latestFeedback.createdBySub!==options?.sub;

@@ -8,9 +8,9 @@ import { isDeployedStage } from "../../lib/deploy-stage";
 
 export async function visitMembers(session: AppSession) {
   const roster = await readProductRoster(session.workspaceId, session.user.activeOrg);
-  if (roster !== null) return roster.map(m => ({sub:m.subject,name:m.displayName,status:"active"}));
+  if (roster !== null) return roster.map(m => ({sub:m.subject,name:m.displayName?.trim()||m.subject,status:"active"}));
   if (isDeployedStage()) throw Error("visit_member_directory_unavailable");
-  return (await getAuthzStore().listMembers(session.workspaceId)).filter(m=>m.status==="active").map(m=>({sub:m.sub,name:m.displayName,status:m.status}));
+  return (await getAuthzStore().listMembers(session.workspaceId)).filter(m=>m.status==="active").map(m=>({sub:m.sub,name:m.displayName?.trim()||m.sub,status:m.status}));
 }
 export function visitContext(session: AppSession): VisitContext {
   return {workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,
