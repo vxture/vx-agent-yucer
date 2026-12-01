@@ -1,39 +1,79 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { XiaoyuClient, pointerKey, requestedWorkspaceTask } from "../lib/xiaoyu-client";
+import { XiaoyuClient, pointerKey, type XiaoyuState } from "../lib/xiaoyu-client";
+import { XiaoyuConversationSessions } from "../lib/xiaoyu-conversation-sessions";
+import { conversationRoute } from "../lib/xiaoyu-conversation-route";
 import { routePageContext } from "../../domains/copilot/lib/page-context";
+import { UUID } from "../../domains/copilot/lib/task-contract";
 import { XiaoyuExecutionProvider } from "./xiaoyu-execution-provider";
 
 const Context = createContext<XiaoyuClient | null>(null);
 export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   readonly workspaceId: string; readonly actorSub: string; readonly enabled: boolean; readonly children: ReactNode;
 }) {
-  const router=useRouter();
+  const router = useRouter();
   const pathname = usePathname(), search = useSearchParams().toString();
-  const entryTask = useRef(requestedWorkspaceTask(pathname, search));
-  const [client] = useState(() => new XiaoyuClient(
-    (path, init) => fetch(path, init),
-    id => { try { const key = pointerKey(workspaceId, actorSub); if (id) sessionStorage.setItem(key, id); else sessionStorage.removeItem(key); } catch { /* Storage may be disabled. URLs still work. */ } },
-    {sync:async()=>{const pending:Promise<void>[]=[];window.dispatchEvent(new CustomEvent("xiaoyu:sync-forms",{detail:pending}));await Promise.all(pending);},open:href=>{window.dispatchEvent(new Event("xiaoyu:refresh-forms"));router.push(href);}},
-  ));
+  const visible = useRef<XiaoyuClient | null>(null);
+  const [sessions] = useState(() => new XiaoyuConversationSessions({
+    create: (remember, open) => {
+      const client = new XiaoyuClient((path, init) => fetch(path, init), remember, {
+        sync: async () => {
+          if (visible.current !== client) return;
+          const pending: Promise<void>[] = [];
+          window.dispatchEvent(new CustomEvent("xiaoyu:sync-forms", {detail: pending}));
+          await Promise.all(pending);
+        },
+        open: href => { if (visible.current === client) open(href); },
+      });
+      return client;
+    },
+    readPointer: scope => {
+      try {
+        const key = pointerKey(workspaceId, actorSub, scope);
+        let id = sessionStorage.getItem(key);
+        // The old workspace-wide pointer belongs only to the general workspace.
+        // Never infer a business module from a task's title or linked objects.
+        if (id === null && scope === "copilot") {
+          const legacy = pointerKey(workspaceId, actorSub);
+          id = sessionStorage.getItem(legacy);
+          sessionStorage.removeItem(legacy);
+          if (id && UUID.test(id)) sessionStorage.setItem(key, id);
+        }
+        return id && UUID.test(id) ? id : null;
+      } catch { return null; }
+    },
+    writePointer: (scope, id) => {
+      try {
+        const key = pointerKey(workspaceId, actorSub, scope);
+        if (id && UUID.test(id)) sessionStorage.setItem(key, id);
+        else sessionStorage.removeItem(key);
+      } catch { /* Private content is never written to browser storage. */ }
+    },
+    open: href => { window.dispatchEvent(new Event("xiaoyu:refresh-forms")); router.push(href); },
+  }));
+  // Resolve explicit task links only on navigation. Selecting a different task
+  // from history must not immediately reapply the URL on a client update.
+  const session = useMemo(() => sessions.get(conversationRoute(pathname, search)), [pathname, search, sessions]);
+  const client = session.client;
+  visible.current = enabled ? client : null;
+  useLayoutEffect(() => () => sessions.suspendAll(), [enabled, sessions]);
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    client.setPageContext(routePageContext(pathname, search));
+    void sessions.activate(session);
+    return () => sessions.deactivate(session);
+  }, [client, enabled, session, sessions]);
   useEffect(() => {
     if (!enabled) return;
-    let id: string | null = null;
-    try { id = sessionStorage.getItem(pointerKey(workspaceId, actorSub)); } catch { /* Optional pointer only. */ }
-    // An explicit recent-work link takes precedence over the last open task.
-    void client.start(entryTask.current ?? id);
-    const refresh = () => { if (document.visibilityState === "visible") void client.refresh(); };
+    const refresh = () => { if (document.visibilityState === "visible") void visible.current?.refresh(); };
     window.addEventListener("focus", refresh);
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void client.refresh(false); }, 30000);
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      const s = client.getSnapshot();
-      if (s.notesDirty || s.inputDirty || s.inputSaving) event.preventDefault();
-    };
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void visible.current?.refresh(false); }, 30000);
+    const beforeUnload = (event: BeforeUnloadEvent) => { if (sessions.hasUnsaved()) event.preventDefault(); };
     window.addEventListener("beforeunload", beforeUnload);
-    return () => { window.removeEventListener("focus", refresh); window.clearInterval(timer); window.removeEventListener("beforeunload", beforeUnload); client.suspend(); };
-  }, [client, workspaceId, actorSub, enabled]);
+    return () => { window.removeEventListener("focus", refresh); window.clearInterval(timer); window.removeEventListener("beforeunload", beforeUnload); };
+  }, [enabled, sessions]);
   useEffect(() => { if (enabled) client.setPageContext(routePageContext(pathname, search)); }, [client, enabled, pathname, search]);
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
   useEffect(() => {
@@ -41,20 +81,24 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
     const timer = window.setTimeout(() => { void client.persistInput(); }, 750);
     return () => window.clearTimeout(timer);
   }, [client, enabled, state.bundle?.task.id, state.input, state.inputDirty, state.busy, state.loading, state.pending]);
-  // React Strict Mode may replay effects. Abort rendering through the keyed
-  // provider/session boundary on identity changes, never recycle another scope.
+  // Only the conversation client changes on module navigation. Keep the entire
+  // business-page subtree mounted, including form inputs and list filters.
   return <Context.Provider value={enabled ? client : null}><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></Context.Provider>;
 }
 export function useOptionalXiaoyuClient() { return useContext(Context); }
 const emptySubscribe = () => () => {};
 const emptySnapshot = () => null;
+function visibleState(state: XiaoyuState): XiaoyuState {
+  return state.loading || state.revalidating ? {...state, tasks: [], bundle: null, recoveryTaskId: null, notes: "", input: "", pending: null, creation: null, error: state.loading ? null : state.error} : state;
+}
 export function useOptionalXiaoyu() {
   const client = useContext(Context);
-  return useSyncExternalStore(client?.subscribe ?? emptySubscribe, client?.getSnapshot ?? emptySnapshot, emptySnapshot);
+  const state = useSyncExternalStore(client?.subscribe ?? emptySubscribe, client?.getSnapshot ?? emptySnapshot, emptySnapshot);
+  return state ? visibleState(state) : null;
 }
 export function useXiaoyu() {
   const client = useContext(Context);
   if (!client) throw new Error("xiaoyu_not_available");
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
-  return { client, ...state };
+  return { client, ...visibleState(state) };
 }

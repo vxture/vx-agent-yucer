@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { InMemoryTaskStore } from "../../domains/copilot/task-store";
+import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
+import { XiaoyuClient, type TaskView } from "./xiaoyu-client";
+import { XiaoyuConversationSessions } from "./xiaoyu-conversation-sessions";
+
+async function fixture() {
+  const store = new InMemoryTaskStore(), scope = {workspaceId:"workspace-a",actorSub:"alice"};
+  const first = await store.create(scope,"Strategy discussion",TASK_RULE_VERSION,[],crypto.randomUUID());
+  const second = await store.create(scope,"Market discussion",TASK_RULE_VERSION,[],crypto.randomUUID());
+  const pointers = new Map<string,string>(), writes: {scope:string;id:string|null}[] = [], opens: string[] = [];
+  const calls: {client:number;url:string;method:string;body:Record<string,unknown>}[] = [];
+  const clients: XiaoyuClient[] = [];
+  let hook: ((call: typeof calls[number]) => Promise<Response | undefined>) | undefined;
+  async function bundle(id: string): Promise<TaskView> {
+    const value = await store.load(scope,id,true);
+    if (!value) throw Error("unknown_fixture_task");
+    return {...value,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}};
+  }
+  const sessions = new XiaoyuConversationSessions({
+    create: (remember,open) => {
+      const index = clients.length;
+      const client = new XiaoyuClient(async (url,init) => {
+        const method = init?.method ?? "GET", body = JSON.parse(String(init?.body ?? "{}")) as Record<string,unknown>;
+        const call = {client:index,url,method,body}; calls.push(call);
+        const override = await hook?.(call); if (override) return override;
+        if (url === "/api/copilot/tasks") {
+          if (method === "POST") return Response.json(await store.create(scope,String(body.goal),TASK_RULE_VERSION,[],String(body.requestId)));
+          return Response.json(await store.list(scope));
+        }
+        const id = url.split("/")[4]!;
+        if (method === "PATCH") {
+          await store.mutate(scope,id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,draft:{key:String(body.key),text:String(body.text),contractVersion:"private-notes/1"}});
+        }
+        return Response.json(await bundle(id));
+      },remember,{sync:async()=>{},open});
+      clients.push(client);
+      return client;
+    },
+    readPointer: key => pointers.get(key) ?? null,
+    writePointer: (key,id) => {writes.push({scope:key,id});if(id)pointers.set(key,id);else pointers.delete(key);},
+    open: href => opens.push(href),
+  });
+  return {sessions,store,scope,first,second,pointers,writes,opens,calls,clients,bundle,setHook:(next:typeof hook)=>{hook=next;}};
+}
+const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test("ordinary boards start blank independently and restore only their own opaque pointers", async () => {
+  const f = await fixture(); f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  await f.sessions.activate(strategy);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(segment.client.getSnapshot().bundle,null);
+  await f.sessions.activate(segment);
+  assert.equal(segment.client.getSnapshot().bundle,null);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(f.sessions.get({scope:"strategy"}),strategy);
+  await f.sessions.activate(strategy);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  assert.ok(!f.writes.some(write => write.scope === "segment" && write.id === f.first.id));
+});
+
+test("returning to a board revalidates and preserves its unsent input and dirty notes", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);f.pointers.set("segment",f.second.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  await f.sessions.activate(strategy);
+  strategy.client.setInput("Keep the unfinished strategy question");strategy.client.setNotes("Keep the unsaved strategy decision");
+  assert.equal(f.sessions.hasUnsaved(),true);
+  await f.sessions.activate(segment);
+  assert.equal(segment.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(segment.client.getSnapshot().input,"");assert.equal(segment.client.getSnapshot().notes,"");
+  const before = f.calls.length;
+  await f.sessions.activate(strategy);
+  assert.ok(f.calls.slice(before).some(call => call.url.endsWith(f.first.id) && call.method === "GET"));
+  assert.equal(strategy.client.getSnapshot().input,"Keep the unfinished strategy question");
+  assert.equal(strategy.client.getSnapshot().notes,"Keep the unsaved strategy decision");
+  assert.equal(strategy.client.getSnapshot().notesDirty,true);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+});
+
+test("unsent new-conversation input is separate for every board", async () => {
+  const f = await fixture(), strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  await f.sessions.activate(strategy);strategy.client.setInput("New strategy question");
+  await f.sessions.activate(segment);assert.equal(segment.client.getSnapshot().input,"");segment.client.setInput("New market question");
+  await f.sessions.activate(strategy);assert.equal(strategy.client.getSnapshot().input,"New strategy question");
+  await f.sessions.activate(segment);assert.equal(segment.client.getSnapshot().input,"New market question");
+  assert.equal(f.sessions.hasUnsaved(),true);
+  assert.equal(f.writes.length,0);
+});
+
+test("an explicit task bridge reuses the task's current client without changing another board default", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);f.pointers.set("segment",f.second.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  await f.sessions.activate(strategy);strategy.client.setNotes("Manual decision stays here");strategy.client.setInput("Draft question");
+  await f.sessions.activate(segment);
+  const bridge = f.sessions.get({scope:"segment",taskId:f.first.id,explicit:true});
+  assert.equal(bridge,strategy);await f.sessions.activate(bridge);
+  assert.equal(bridge.client.getSnapshot().notes,"Manual decision stays here");
+  assert.equal(bridge.client.getSnapshot().input,"Draft question");
+  assert.equal(f.pointers.get("segment"),f.second.id);
+  assert.equal(f.clients.length,2);
+});
+
+test("a new explicit bridge never replaces a destination board's pointer", async () => {
+  const f = await fixture();f.pointers.set("segment",f.second.id);
+  const bridge = f.sessions.get({scope:"segment",taskId:f.first.id,explicit:true});
+  await f.sessions.activate(bridge);
+  assert.equal(bridge.key,`task:${f.first.id}`);
+  assert.equal(bridge.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(f.writes.length,0);
+  const segment = f.sessions.get({scope:"segment"});await f.sessions.activate(segment);
+  assert.equal(segment.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(f.pointers.get("segment"),f.second.id);
+  assert.equal(f.sessions.get({scope:"copilot",taskId:f.first.id.toUpperCase(),explicit:true}),bridge);
+});
+
+test("reopening an explicit URL restores its task after that bridge selected another task", async () => {
+  const f = await fixture();
+  const first = f.sessions.get({scope:"copilot",taskId:f.first.id,explicit:true});await f.sessions.activate(first);
+  await first.client.select(f.second.id);
+  first.client.setNotes("Second task's unsaved note");
+  const reopened = f.sessions.get({scope:"copilot",taskId:f.first.id,explicit:true});
+  assert.notEqual(reopened,first);await f.sessions.activate(reopened);
+  assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(first.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(first.client.getSnapshot().notes,"Second task's unsaved note");
+  assert.equal(f.writes.length,0);
+});
+
+test("a denied explicit URL recovers in its stable bridge after permission or network recovery", async () => {
+  for (const [code,status] of [["COPILOT_TASK_ACCESS_DENIED",403],["UNAVAILABLE",503]] as const) {
+    const f=await fixture();
+    const before=await f.bundle(f.first.id);
+    await f.store.mutate(f.scope,f.first.id,before.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"conversation-input",text:"Saved task question",contractVersion:"private-notes/1"}});
+    f.setHook(async call=>call.url.endsWith(f.first.id)?Response.json({code},{status}):undefined);
+    const route={scope:"copilot",taskId:f.first.id,explicit:true};
+    const first=f.sessions.get(route);await f.sessions.activate(first);
+    assert.equal(first.client.getSnapshot().bundle,null);
+    const reads=f.calls.length;
+    assert.equal(f.sessions.get(route),first);await f.sessions.activate(first);
+    assert.equal(f.calls.length,reads);
+    const strategy=f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+    f.setHook(undefined);
+    const reopened=f.sessions.get(route);assert.equal(reopened,first);await f.sessions.activate(reopened);
+    assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+    assert.equal(reopened.client.getSnapshot().input,"Saved task question");
+    assert.ok(f.calls.slice(reads).some(call=>call.url.endsWith(f.first.id)));
+    assert.equal(f.writes.length,0);assert.ok(f.calls.every(call=>call.method==="GET"));
+  }
+});
+
+test("snapshot updates keep the current history selection until actual navigation resolves an explicit URL", async () => {
+  const f=await fixture(),route={scope:"copilot",taskId:f.first.id,explicit:true};
+  // The provider resolves get(route) once per navigation, not per snapshot.
+  const session=f.sessions.get(route);await f.sessions.activate(session);
+  await session.client.select(f.second.id);
+  session.client.setInput("Second task manual input");session.client.setNotes("Second task manual note");
+  await session.client.refresh();
+  assert.equal(session.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(session.client.getSnapshot().input,"Second task manual input");
+  const strategy=f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+  const reopened=f.sessions.get(route);assert.notEqual(reopened,session);await f.sessions.activate(reopened);
+  assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(session.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(session.client.getSnapshot().notes,"Second task manual note");
+  assert.equal(session.client.getSnapshot().notesDirty,true);
+  assert.equal(f.calls.filter(call=>call.method!=="GET").length,0);
+});
+
+test("failed explicit task reads keep one stable error session instead of creating clients on every render", async () => {
+  for (const [code,status] of [["COPILOT_TASK_ACCESS_DENIED",403],["COPILOT_TASK_NOT_FOUND",404],["UNAVAILABLE",503]] as const) {
+    const f = await fixture();
+    f.setHook(async call => call.url.endsWith(f.first.id) ? Response.json({code},{status}) : undefined);
+    const route = {scope:"copilot",taskId:f.first.id,explicit:true};
+    const session = f.sessions.get(route);await f.sessions.activate(session);
+    assert.equal(session.client.getSnapshot().bundle,null);
+    const requests = f.calls.length;
+    for (let render=0;render<5;render++) {
+      assert.equal(f.sessions.get(route),session);
+      await f.sessions.activate(session);
+    }
+    assert.equal(f.calls.length,requests);
+    assert.equal(f.clients.length,1);
+    assert.equal(f.writes.length,0);
+  }
+});
+
+test("a cleared bridge for a subsequently selected task does not capture the original explicit URL", async () => {
+  const f = await fixture(), route = {scope:"copilot",taskId:f.first.id,explicit:true};
+  const first = f.sessions.get(route);await f.sessions.activate(first);
+  await first.client.select(f.second.id);
+  f.setHook(async call => call.url.endsWith(f.second.id) ? Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status:403}) : undefined);
+  await first.client.refresh(false);
+  assert.equal(first.client.getSnapshot().bundle,null);
+  const reopened = f.sessions.get(route);assert.notEqual(reopened,first);
+  f.setHook(undefined);await f.sessions.activate(reopened);
+  assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+});
+
+test("a model result from a hidden board cannot navigate the foreground or automatically rerun", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});await f.sessions.activate(strategy);
+  let finish!: (response:Response)=>void;
+  f.setHook(async call => call.method === "POST" && call.url.endsWith("/turn") ? new Promise<Response>(resolve => {finish=resolve;}) : undefined);
+  strategy.client.setInput("Prepare this correction");const sending = strategy.client.send();
+  while (!finish) await tick();
+  await f.sessions.activate(segment);
+  assert.equal(f.sessions.isForeground(segment),true);assert.equal(f.sessions.isForegroundClient(strategy.client),false);
+  finish(Response.json({navigation:`/copilot?task=${f.first.id}`}));await sending;
+  assert.deepEqual(f.opens,[]);assert.equal(segment.client.getSnapshot().bundle,null);
+  await f.sessions.activate(strategy);
+  assert.equal(f.calls.filter(call => call.method === "POST" && call.url.endsWith("/turn")).length,1);
+});
+
+test("a foreground task may open its prepared editor", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+  f.setHook(async call => call.method === "POST" && call.url.endsWith("/turn") ? Response.json({navigation:`/copilot?task=${f.first.id}`}) : undefined);
+  strategy.client.setInput("Prepare this correction");await strategy.client.send();
+  assert.deepEqual(f.opens,[`/copilot?task=${f.first.id}`]);
+});
+
+test("late initial reads remain in their own board and activation starts each client only once", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  let finish!: (response:Response)=>void;
+  f.setHook(async call => call.client === 0 && call.url.endsWith(f.first.id) ? new Promise<Response>(resolve=>{finish=resolve;}) : undefined);
+  const loading = f.sessions.activate(strategy), sameLoading = f.sessions.activate(strategy);
+  assert.equal(loading,sameLoading);
+  while (!finish) await tick();
+  await f.sessions.activate(segment);
+  finish(Response.json(await f.bundle(f.first.id)));await loading;
+  assert.equal(segment.client.getSnapshot().bundle,null);assert.equal(f.sessions.isForeground(segment),true);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(f.calls.filter(call=>call.client===0 && call.url==="/api/copilot/tasks").length,1);
+});
+
+test("returning after source or permission revocation does not restore cached private content", async () => {
+  for (const [code,status] of [["COPILOT_TASK_SOURCE_CHANGED",409],["COPILOT_TASK_ACCESS_DENIED",403]] as const) {
+    const f = await fixture();f.pointers.set("strategy",f.first.id);
+    const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+    await f.sessions.activate(strategy);strategy.client.setInput("Private unsent question");strategy.client.setNotes("Private note");
+    await f.sessions.activate(segment);
+    f.setHook(async call => call.client===0 ? Response.json({code},{status}) : undefined);
+    await f.sessions.activate(strategy);
+    const state = strategy.client.getSnapshot();
+    assert.equal(state.bundle,null);assert.equal(state.input,"");assert.equal(state.notes,"");
+    assert.equal(state.recoveryTaskId,status===409 ? f.first.id : null);
+    assert.equal(segment.client.getSnapshot().bundle,null);
+  }
+});
+
+test("identity suspension clears every hidden draft and strict effect replay can start stable entries again", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});
+  await f.sessions.activate(strategy);strategy.client.setNotes("Secret note");strategy.client.setInput("Secret question");
+  await f.sessions.activate(segment);segment.client.setInput("Other secret question");
+  f.sessions.suspendAll();
+  for (const client of f.clients) {assert.equal(client.getSnapshot().bundle,null);assert.equal(client.getSnapshot().input,"");assert.equal(client.getSnapshot().notes,"");}
+  assert.equal(f.sessions.hasUnsaved(),false);assert.equal(f.sessions.isForeground(strategy),false);
+  assert.equal(f.sessions.get({scope:"strategy"}),strategy);
+  await f.sessions.activate(strategy);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(strategy.client.getSnapshot().notes,"");assert.equal(strategy.client.getSnapshot().input,"");
+  f.sessions.dispose();assert.notEqual(f.sessions.get({scope:"strategy"}),strategy);
+  assert.ok(f.writes.every(write=>write.id===null || /^[a-f0-9-]{36}$/.test(write.id)));
+});
+
+test("strict effect replay cancels a deferred initial start without late state or pointer writes", async () => {
+  const f = await fixture();f.pointers.set("strategy",f.first.id);
+  const strategy = f.sessions.get({scope:"strategy"});
+  const cancelled = f.sessions.activate(strategy);
+  f.sessions.suspendAll();
+  const replayed = f.sessions.activate(strategy);
+  await Promise.all([cancelled,replayed]);
+  assert.equal(strategy.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(f.calls.filter(call=>call.url==="/api/copilot/tasks").length,1);
+  assert.equal(f.writes.length,1);
+});
+
+test("deactivation suppresses navigation without clearing notes and invalid pointers never load tasks", async () => {
+  const f = await fixture();f.pointers.set("strategy","not-a-task");
+  const strategy = f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+  assert.equal(strategy.client.getSnapshot().bundle,null);assert.ok(f.calls.every(call=>call.url==="/api/copilot/tasks"));
+  strategy.client.setNotes("Unsaved local note");f.sessions.deactivate(strategy);
+  assert.equal(f.sessions.isForeground(strategy),false);assert.equal(strategy.client.getSnapshot().notes,"Unsaved local note");
+  assert.throws(()=>f.sessions.get({scope:"copilot",taskId:"invalid",explicit:true}),/invalid_conversation_task/);
+});
