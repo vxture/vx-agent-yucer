@@ -4,6 +4,7 @@ import { permissionsForRoles } from "../../authz/catalog";
 import { scopeAccountStore, scopePipelineStore } from "../../authz/scoped-stores";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
 import { InMemoryPipelineStore, type OpportunityRecord } from "../pipeline/store";
+import { money } from "../shared/money";
 import { readAccountOverview } from "./overview-read";
 import { InMemoryAccountStore, type AccountRecord, type ContactRecord } from "./store";
 
@@ -44,10 +45,10 @@ test("overview exposes ordered contact identity and visible open/total counts, i
   assert.deepEqual([...rows.keys()], ["a", "empty"]);
   assert.deepEqual(rows.get("a"), {
     contacts: { state: "ready", total: 3, first: { id: "first", name: "first", title: "Director", department: "Procurement", status: "active" } },
-    opportunities: { state: "ready", open: 1, total: 4 },
+    opportunities: { state: "ready", open: 1, total: 4, amounts: [], missingAmount: 1 },
   });
   assert.deepEqual(rows.get("empty"), {
-    contacts: { state: "ready", total: 0, first: null }, opportunities: { state: "ready", open: 0, total: 0 },
+    contacts: { state: "ready", total: 0, first: null }, opportunities: { state: "ready", open: 0, total: 0, amounts: [], missingAmount: 0 },
   });
   assert.equal(JSON.stringify([...rows]).includes("secret"), false);
 });
@@ -77,7 +78,7 @@ test("overview intersects requested ids with the scoped customer read before que
   const rows = await readAccountOverview(scoped, ["a", "private", "foreign", "missing"]);
   assert.deepEqual([...rows.keys()], ["a"]);
   assert.deepEqual(contacted, ["a"]);
-  assert.deepEqual(rows.get("a")?.opportunities, { state: "ready", open: 1, total: 4 });
+  assert.deepEqual(rows.get("a")?.opportunities, { state: "ready", open: 1, total: 4, amounts: [], missingAmount: 1 });
   assert.equal((await readAccountOverview({ ...scoped, workspaceId: "missing-workspace" }, ["a"])).size, 0);
 });
 
@@ -112,7 +113,7 @@ test("independent contact and pipeline failures preserve the successfully read s
   first.store.listContactSummaries = async () => { throw Error("roster source unavailable"); };
   const noContacts = (await readAccountOverview(first.ctx, ["a"])).get("a")!;
   assert.deepEqual(noContacts.contacts, { state: "unavailable" });
-  assert.deepEqual(noContacts.opportunities, { state: "ready", open: 1, total: 4 });
+  assert.deepEqual(noContacts.opportunities, { state: "ready", open: 1, total: 4, amounts: [], missingAmount: 1 });
   const second = fixture();
   second.pipeline.listOpportunities = async () => { throw Error("pipeline source unavailable"); };
   const noPipeline = (await readAccountOverview(second.ctx, ["a"])).get("a")!;
@@ -134,4 +135,34 @@ test("empty or wholly unauthorized requests never query the aggregate sources", 
   pipeline.listOpportunities = async () => { throw Error("aggregate should not be queried"); };
   assert.equal((await readAccountOverview(ctx, [])).size, 0);
   assert.equal((await readAccountOverview(ctx, ["missing", "foreign"])).size, 0);
+});
+
+test("open opportunity amounts retain currency, use cent arithmetic and distinguish unknown from genuine zero", async () => {
+  const { ctx, pipeline } = fixture();
+  pipeline.seed([
+    { ...opportunity("cny-one", "a"), amount: money(0.1, "CNY") },
+    { ...opportunity("cny-two", "a"), amount: money(0.2, "CNY") },
+    { ...opportunity("usd", "a"), amount: money(120, "USD") },
+    { ...opportunity("zero", "a"), amount: money(0, "EUR") },
+    { ...opportunity("unknown", "a"), amount: null },
+    { ...opportunity("closed-won", "a", "won"), amount: money(100000, "CNY") },
+    { ...opportunity("closed-lost", "a", "lost"), amount: money(100000, "USD") },
+    { ...opportunity("closed-abandoned", "a", "abandoned"), amount: money(100000, "EUR") },
+    { ...opportunity("foreign-amount", "a", "open", "other-workspace"), amount: money(100000, "CNY") },
+  ]);
+  const result = (await readAccountOverview(ctx, ["a", "empty"])).get("a")!.opportunities;
+  assert.deepEqual(result, { state: "ready", open: 6, total: 12, amounts: [money(0.3, "CNY"), money(0, "EUR"), money(120, "USD")], missingAmount: 2 });
+});
+
+test("open opportunity monetary totals cannot include hidden same-customer deals", async () => {
+  const { ctx, store, pipeline } = fixture();
+  pipeline.seed([
+    { ...opportunity("readable-amount", "a"), amount: money(30, "USD") },
+    { ...opportunity("hidden-amount", "a", "open", WS, "other"), amount: money(100000, "USD") },
+    { ...opportunity("hidden-unknown", "a", "open", WS, "other"), amount: null },
+  ]);
+  const scope = { kind: "own", sub: "rep", accountIds: [] } as const;
+  const scoped = { ...ctx, store: scopeAccountStore(store, scope), pipeline: scopePipelineStore(pipeline, scope) };
+  assert.deepEqual((await readAccountOverview(scoped, ["a"])).get("a")?.opportunities,
+    { state: "ready", open: 2, total: 5, amounts: [money(30, "USD")], missingAmount: 1 });
 });

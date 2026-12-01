@@ -1,11 +1,14 @@
 import { listPipeline } from "../pipeline/service";
 import type { PipelineStore } from "../pipeline/store";
+import { totalsByCurrency, type Money } from "../shared/money";
 import { contactSummaries, type ContactRosterSummary } from "./contact-read";
 import { listAccounts, type AccountContext } from "./service";
 
 export type AccountOverviewSummary = {
   contacts: ContactRosterSummary;
-  opportunities: { state: "unavailable" } | { state: "ready"; open: number; total: number };
+  opportunities: { state: "unavailable" } | {
+    state: "ready"; open: number; total: number; amounts: Money[]; missingAmount: number;
+  };
 };
 
 /** Only authorized customers and lightweight summaries cross this read boundary.
@@ -38,15 +41,24 @@ export async function readAccountOverview(
     }
   }
   if (opportunities.status === "fulfilled" && opportunities.value.ok) {
+    const amounts = new Map<string, Money[]>(ids.map(id => [id, []]));
     for (const summary of summaries.values()) {
-      summary.opportunities = { state: "ready", open: 0, total: 0 };
+      summary.opportunities = { state: "ready", open: 0, total: 0, amounts: [], missingAmount: 0 };
     }
     for (const opportunity of opportunities.value.value) {
       if (opportunity.workspaceId !== ctx.workspaceId) continue;
       const summary = summaries.get(opportunity.accountId)?.opportunities;
       if (summary?.state !== "ready") continue;
       summary.total += 1;
-      if (opportunity.status === "open") summary.open += 1;
+      if (opportunity.status === "open") {
+        summary.open += 1;
+        if (opportunity.amount == null) summary.missingAmount += 1;
+        else amounts.get(opportunity.accountId)!.push(opportunity.amount);
+      }
+    }
+    for (const [id, values] of amounts) {
+      const summary = summaries.get(id)!.opportunities;
+      if (summary.state === "ready") summary.amounts = totalsByCurrency(values);
     }
   }
   return summaries;

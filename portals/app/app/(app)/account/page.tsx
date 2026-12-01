@@ -17,6 +17,7 @@ import {
 import { accountLevelBadges } from "../../domains/account/lib/importance";
 import { readAccountOverviewCommitments } from "../../domains/account/overview-commitments";
 import { readAccountOverview } from "../../domains/account/overview-read";
+import { readAccountOverviewRecency } from "../../domains/account/overview-recency";
 import { AccountTable } from "../components/account-table";
 import { accountFootprintAction, deleteAccountAction } from "./actions";
 import { OverdueCommitments } from "../components/overdue-commitments";
@@ -84,12 +85,13 @@ export default async function AccountPage() {
   // 状态标签, derived from the facts (YC-021 L5): three workspace reads for
   // the whole roster. A failed read leaves the tags off, never the stale column.
   const ids = result.value.map(account => account.id);
-  const [statusRead, overview] = await Promise.all([
+  const [statusRead, overview, recentContactOf] = await Promise.all([
     accountStatuses(
       { ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline(), delivery: getDeliveryStore() },
       ids, now,
     ).catch(() => null),
     readAccountOverview({ ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline() }, ids),
+    readAccountOverviewRecency({ ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline(), field: getFieldStore() }, ids, now),
   ]);
 
   // Names live on the account row, not on the commitment - an overdue promise
@@ -174,6 +176,8 @@ export default async function AccountPage() {
         <AccountTable
           rows={result.value}
           overview={overview}
+          recentContactOf={recentContactOf}
+          asOf={now.toISOString()}
           levelOf={scheme.ok ? accountLevelBadges(result.value, scheme.value.account) : undefined}
           statusOf={statusRead?.ok ? statusRead.value : null}
           buyerUnreachable={

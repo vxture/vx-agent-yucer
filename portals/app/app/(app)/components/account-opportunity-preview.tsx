@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button, Drawer, Icon } from "@vxture/design-ui";
+import { Button, Drawer, Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import type { AccountOverviewSummary } from "../../domains/account/overview-read";
 import { loadAccountOpportunities } from "../account/overview-actions";
 import { ACCOUNT_OPPORTUNITY_COPY } from "../lib/account-overview-copy";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { MemberName } from "../lib/member-names";
+import { compactParts } from "../lib/view-model";
+import { BusinessTooltipContent } from "./business-tooltip";
+import styles from "./account-overview.module.css";
 import { collectionDrawerWidth } from "./collection-layout";
 import { Tag } from "./tag";
 
@@ -16,15 +19,30 @@ type Reply = Awaited<ReturnType<typeof loadAccountOpportunities>>;
 export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
   accountId: string; summary?: AccountOverviewSummary["opportunities"];
 }>) {
-  const text = ACCOUNT_OPPORTUNITY_COPY[useLocale()];
+  const locale = useLocale();
+  const text = ACCOUNT_OPPORTUNITY_COPY[locale];
   const [open, setOpen] = useState(false);
   if (summary?.state !== "ready") return <span className="text-body text-muted-foreground">{text.unavailable}</span>;
+  const amount = summary.amounts[0];
+  const parts = amount ? compactParts(amount.amount, amount.currency, locale) : null;
+  const formattedAmount = summary.amounts.length > 1 ? text.multipleCurrencies : parts
+    ? `${parts.figure}${parts.unit}${amount.currency === "CNY" && locale === "zh-CN" ? "" : ` ${amount.currency}`}`
+    : summary.missingAmount > 0 ? text.amountUnknown : "-";
   return <>
-    <Button variant="ghost" size="md" data-control-size="preserve" className="max-w-full justify-start gap-xs text-body" onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)}>
-      <Icon name="kanban" size="sm" aria-hidden="true" />
-      <span className="whitespace-nowrap">{text.open} <span className="tabular-nums">{summary.open}</span></span>
-      <span className="whitespace-nowrap text-body-small text-muted-foreground">{text.total(summary.total)}</span>
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.opportunityTrigger} onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)}>
+        <span className={styles.opportunityNumbers}><Icon name="kanban" size="sm" aria-hidden="true" />
+          <span>{text.open} <span className="tabular-nums">{summary.open}</span></span>
+          <span className="text-body-small text-muted-foreground">{text.total(summary.total)}</span>
+        </span>
+        <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}{formattedAmount}{summary.missingAmount > 0 && parts ? " *" : ""}</span>
+      </Button></TooltipTrigger>
+      <BusinessTooltipContent collisionPadding={16}>
+        <p>{text.amountBasis}</p>
+        {summary.amounts.map(item => <p key={item.currency} className="tabular-nums">{new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(item.amount)} {item.currency}</p>)}
+        {summary.missingAmount > 0 ? <p>{text.missingAmount(summary.missingAmount)}</p> : null}
+      </BusinessTooltipContent>
+    </Tooltip>
     {open ? <OpportunityDrawer accountId={accountId} onClose={() => setOpen(false)} /> : null}
   </>;
 }

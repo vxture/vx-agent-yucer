@@ -1424,6 +1424,8 @@
     }
   ],
   "preservedControls": {
+    "(app)/components/account-condition.tsx": "Customer status is a two-by-two business readout. The attention icon follows the body text line-height and opens explanatory tooltip content without increasing the row height.",
+    "(app)/components/contact-preview.tsx": "CM-01 customer contact identity and roster rows use body typography, inline count circles and natural two-line content height. These business previews retain the DS overlay and keyboard primitives without compressing names and roles into operation-control heights.",
     "(app)/components/account-opportunity-preview.tsx": "CM-01 owner-approved customer overview uses the DS body typography for actionable opportunity counts, matching contact names; it is a business readout opening a drawer, not a secondary operation label.",
     "(app)/attainment/forecast-workbench.tsx": "Owner-reviewed forecast project choices display multiple lines of evidence and ownership; content sets height above a DS control minimum rather than clipping into an operation button.",
     "(app)/components/market-offering-card.tsx": "Owner-reviewed card headings are business navigation, retaining the DS heading role and content-driven height rather than the secondary action typography.",

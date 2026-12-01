@@ -18,17 +18,21 @@
 .identityFacts > span { overflow-wrap: anywhere; }
 .location { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 .location > svg { flex-shrink: 0; }
-.contacts { display: flex; min-width: 0; flex-direction: column; align-items: start; gap: var(--space-2xs); }
-.contacts > button[data-slot="button"] { max-width: 100%; height: auto; min-height: var(--space-control-md); justify-content: start; margin-inline-start: calc(-1 * var(--space-sm)); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.contacts { display: flex; min-width: 0; align-items: center; }
 .secondary { max-width: 100%; color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); overflow-wrap: anywhere; }
 .muted { color: var(--muted-foreground); }
 .owner { display: flex; min-width: 0; align-items: center; font-size: var(--body-font-size); line-height: var(--body-line-height); }
 .opportunities { font-size: var(--body-font-size); line-height: var(--body-line-height); }
-.condition { display: flex; flex-direction: column; align-items: start; gap: var(--space-xs); }
-.conditionTags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
-.health { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); white-space: nowrap; }
-.attention { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--warning-text); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
-.attention > svg { flex-shrink: 0; }
+.opportunityTrigger { height: auto; max-width: 100%; min-height: var(--space-control-md); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-xs); font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); }
+.opportunityNumbers { display: flex; align-items: center; justify-content: center; gap: var(--space-xs); white-space: nowrap; }
+.condition { display: grid; width: max-content; max-width: 100%; grid-template-columns: minmax(0, max-content) max-content; align-items: center; justify-items: center; gap: var(--space-xs) var(--space-sm); }
+.statusValue, .health { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.recency { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); white-space: nowrap; }
+.attentionIcon { width: 1lh; height: 1lh; min-width: 0; padding: 0; color: var(--muted-foreground); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.attentionIcon[data-attention] { color: var(--warning-text); }
+.conditionPanel { max-width: calc(100dvw - 2 * var(--space-md)); max-height: calc(100dvh - 2 * var(--space-md)); overflow-y: auto; white-space: normal; overflow-wrap: anywhere; }
+.table .contacts, .table .owner { justify-content: center; }
+.table .condition { margin-inline: auto; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; gap: var(--space-md); }
 .card { min-width: 0; padding: var(--space-lg); border: var(--border-width-thin) solid var(--border); border-radius: var(--radius-lg); background: var(--card); font-family: var(--body-font-family); font-size: var(--body-font-size); line-height: var(--body-line-height); }

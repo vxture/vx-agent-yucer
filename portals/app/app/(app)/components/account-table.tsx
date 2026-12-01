@@ -22,13 +22,14 @@ import { FilterSlot, PaginationFooter, SearchSlot, useTableSort } from "./table-
 import { filterAccounts, type HealthBand } from "../lib/account-list-filter";
 import type { AccountRecord } from "../../domains/account/store";
 import type { AccountOverviewSummary } from "../../domains/account/overview-read";
+import type { AccountOverviewRecency } from "../../domains/account/overview-recency";
 import { ContactPreview } from "./contact-preview";
 import { AccountOpportunityPreview } from "./account-opportunity-preview";
+import { AccountCondition } from "./account-condition";
 import { recomputeAccountHealth } from "../account/actions";
-import { healthTone } from "../lib/view-model";
 
 import { useMessages } from "../lib/i18n/provider";
-import { LevelMedal, Tag } from "./tag";
+import { LevelMedal } from "./tag";
 import { AccountDeleteDialog, type AccountDeleteProps } from "./account-delete-dialog";
 import styles from "./account-overview.module.css";
 // The account list's table.
@@ -77,6 +78,8 @@ export interface AccountTableProps {
   readonly remove?: AccountDeleteProps;
   /** Authorized aggregates; an absent read is unknown, never a zero. */
   readonly overview?: ReadonlyMap<string, AccountOverviewSummary>;
+  readonly recentContactOf?: ReadonlyMap<string, AccountOverviewRecency>;
+  readonly asOf: string;
   /** 客户级别 per account (name + medal), resolved on the page from the
    *  importance scheme - the same source as the customer page's 级别 coin.
    *  Absent = no badge and no 级别 filter, never a guessed level. */
@@ -94,28 +97,18 @@ export function AccountTable({
   rows,
   canRecompute = true,
   overview,
+  recentContactOf,
+  asOf,
   buyerUnreachable,
   statusOf,
   levelOf,
   canDelete = false,
   remove,
 }: AccountTableProps) {
-  const { ACCOUNT_DELETE_TEXT, ACCOUNT_STATUS_LABEL, ACCOUNT_TEXT, ACCOUNT_OVERVIEW_TEXT: O, DATA_TABLE_LABELS, DS_LABELS, TABLE_TOOLBAR_TEXT } =
+  const { ACCOUNT_DELETE_TEXT, ACCOUNT_TEXT, ACCOUNT_OVERVIEW_TEXT: O, DATA_TABLE_LABELS, DS_LABELS, TABLE_TOOLBAR_TEXT } =
     useMessages();
   const [deleting, setDeleting] = useState<AccountRecord | null>(null);
   const props = { remove, canDelete };
-  const statusLabel = (id: string) => {
-    const s = statusOf?.get(id);
-    return s ? (ACCOUNT_STATUS_LABEL[s] ?? s) : null;
-  };
-  const statusTag = (id: string) => {
-    const label = statusLabel(id);
-    return label ? (
-      <Tag tone={statusOf?.get(id) === "churned" ? "danger" : "neutral"} dot>
-        {label}
-      </Tag>
-    ) : null;
-  };
   const router = useRouter();
   const { toast } = useToast();
   const [view, setView] = useState<FilterBarView>("list");
@@ -230,17 +223,8 @@ export function AccountTable({
 
   function contacts(row: AccountRecord) {
     const summary = overview?.get(row.id)?.contacts;
-    if (!summary || summary.state === "unavailable") {
-      return <div className={styles.contacts}><span className={styles.muted}>{O.contactsUnavailable}</span></div>;
-    }
-    if (summary.total === 0) {
-      return <div className={styles.contacts}><span className={styles.muted}>{O.noContacts}</span></div>;
-    }
-    const first = summary.first;
-    const role = first ? [first.department, first.title].filter(Boolean).join(" / ") : "";
     return <div className={styles.contacts}>
-      <ContactPreview accountId={row.id} summary={summary}/>
-      {role ? <span className={styles.secondary}>{role}</span> : null}
+      <ContactPreview accountId={row.id} summary={summary ?? { state: "unavailable" }} layout="overview"/>
     </div>;
   }
 
@@ -251,25 +235,17 @@ export function AccountTable({
   }
 
   function condition(row: AccountRecord) {
-    return <div className={styles.condition}>
-      <div className={styles.conditionTags}>
-        {statusLabel(row.id) ? statusTag(row.id) : <span className={styles.muted}>{O.statusUnavailable}</span>}
-        <span className={styles.health}>
-          <span>{O.health}</span>
-          {row.healthScore === null ? <span>{ACCOUNT_TEXT.unscored}</span> : <Tag tone={healthTone(row.healthScore)}>{row.healthScore}</Tag>}
-        </span>
-      </div>
-      {buyerUnreachable?.has(row.id) ? <span className={styles.attention}><Icon name="warning" size="xs" aria-hidden="true"/>{ACCOUNT_TEXT.buyerUnreachable}</span> : null}
-    </div>;
+    return <AccountCondition status={statusOf?.get(row.id)} score={row.healthScore}
+      buyerUnreachable={buyerUnreachable?.has(row.id) ?? false} recency={recentContactOf?.get(row.id)} asOf={asOf}/>;
   }
 
   const columns: readonly DataTableColumn<AccountRecord>[] = [
     { id: "name", sortable: true, align: "left", header: ACCOUNT_TEXT.columnName, cell: identity },
-    { id: "contacts", align: "left", width: "lg", header: O.columnContacts, cell: contacts },
-    { id: "opportunities", align: "left", width: "md", header: O.columnOpportunities,
+    { id: "contacts", align: "center", width: "lg", header: O.columnContacts, cell: contacts },
+    { id: "opportunities", align: "center", width: "md", header: O.columnOpportunities,
       cell: row => <div className={styles.opportunities}><AccountOpportunityPreview accountId={row.id} summary={overview?.get(row.id)?.opportunities}/></div> },
-    { id: "owner", align: "left", width: "sm", header: ACCOUNT_TEXT.columnOwner, cell: owner },
-    { id: "condition", align: "left", width: "lg", header: O.columnCondition, cell: condition },
+    { id: "owner", align: "center", width: "sm", header: ACCOUNT_TEXT.columnOwner, cell: owner },
+    { id: "condition", align: "center", width: "lg", header: O.columnCondition, cell: condition },
   ];
 
   return (

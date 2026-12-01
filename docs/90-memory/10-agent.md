@@ -6,8 +6,10 @@ and task batches. Workplan169, spec39 and design310 define CM-00 through CM-05.
 CM-00 is documented; CM-01 is implemented locally on
 codex/account-management-overview with contact identities/counts, open/total
 opportunity counts and drilldowns, consistent list/cards and honest industry
-display. CM-02 taxonomy, CM-03 follow-up/actions and CM-04 grounded assistance
-remain unimplemented. Local preview is /account on port4060, using synthetic
+display. The owner then requested centered columns, count circles, opportunity
+amounts, recent-contact dates and compact status/tooltip details. Those are now
+locally implemented; CM-03 has only the recent-contact date slice, while next
+actions, CM-02 taxonomy and CM-04 grounded assistance remain unimplemented. Local preview is /account on port4060, using synthetic
 development data only. No PR, release tag, production change or new DDL in this batch.
 The owner must review the concrete preview before any new release direction.
 Local checks:74 targeted service tests,9 page-surface tests and1 isolated
