@@ -25,7 +25,7 @@ import type { AccountOverviewSummary } from "../../domains/account/overview-read
 import type { AccountOverviewRecency } from "../../domains/account/overview-recency";
 import { ContactPreview } from "./contact-preview";
 import { AccountOpportunityPreview } from "./account-opportunity-preview";
-import { AccountCondition } from "./account-condition";
+import { AccountCondition, AccountStatus } from "./account-condition";
 import { recomputeAccountHealth } from "../account/actions";
 
 import { useMessages } from "../lib/i18n/provider";
@@ -212,6 +212,7 @@ export function AccountTable({
       <div className={styles.nameRow}>
         {level ? <LevelMedal medal={level.medal} label={ACCOUNT_TEXT.levelOf(level.name)} /> : null}
         <Link href={`/account/${row.id}`} className={styles.name}>{row.name}</Link>
+        <AccountStatus status={statusOf?.get(row.id)} score={row.healthScore}/>
       </div>
       <div className={styles.identityFacts}>
         <span>{row.accountNo}</span>

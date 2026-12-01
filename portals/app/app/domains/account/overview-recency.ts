@@ -3,9 +3,11 @@ import { listPipeline } from "../pipeline/service";
 import type { PipelineStore } from "../pipeline/store";
 import { listInteractions } from "./field-service";
 import type { FieldStore } from "./field-store";
+import type { ContactRecencyPolicy } from "./lib/contact-recency-policy";
 import { listAccounts, type AccountContext } from "./service";
 
-export type AccountOverviewRecency = { state: "unavailable" } | { state: "ready"; at: string | null };
+export type AccountRecencyBands = Pick<ContactRecencyPolicy, "quietDays" | "staleDays">;
+export type AccountOverviewRecency = { state: "unavailable" } | { state: "ready"; at: string | null; bands: AccountRecencyBands | null };
 
 /** Latest actual, authorized interaction. Planned visits and edited master data
  *  cannot masquerade as customer contact, and corrections supersede originals. */
@@ -39,12 +41,16 @@ export async function readAccountOverviewRecency(
   // deal-restricted. Never revive a superseded date to fill the visible gap.
   const corrected = new Set(accountRows.flatMap(row => row.correctsInteractionId ? [`${row.accountId}:${row.correctsInteractionId}`] : []));
   const rows = accountRows.filter(row => !row.opportunityId || opportunityAccounts.get(row.opportunityId) === row.accountId);
+  // Like chainRecency(), this consumer is already gated by account.view.
+  // A policy read failure preserves the date but leaves its reminder tone unknown.
+  const policy = await ctx.field.getContactRecencyPolicy(ctx.workspaceId).catch(() => null);
+  const bands = policy ? { quietDays: policy.quietDays, staleDays: policy.staleDays } : null;
   const latest = new Map<string, Date>();
   for (const row of rows) {
     if (corrected.has(`${row.accountId}:${row.id}`) || row.occurredAt.getTime() > now.getTime() || !Number.isFinite(row.occurredAt.getTime())) continue;
     const previous = latest.get(row.accountId);
     if (!previous || row.occurredAt.getTime() > previous.getTime()) latest.set(row.accountId, row.occurredAt);
   }
-  for (const id of summaries.keys()) summaries.set(id, { state: "ready", at: latest.get(id)?.toISOString() ?? null });
+  for (const id of summaries.keys()) summaries.set(id, { state: "ready", at: latest.get(id)?.toISOString() ?? null, bands });
   return summaries;
 }

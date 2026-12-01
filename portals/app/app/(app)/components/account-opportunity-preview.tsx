@@ -31,11 +31,14 @@ export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
   return <>
     <Tooltip>
       <TooltipTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.opportunityTrigger} onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)}>
-        <span className={styles.opportunityNumbers}><Icon name="kanban" size="sm" aria-hidden="true" />
-          <span>{text.open} <span className="tabular-nums">{summary.open}</span></span>
+        <span className={styles.opportunityIcon}><Icon name="kanban" size="sm" aria-hidden="true" /></span>
+        <span className={styles.opportunityDetails}>
+        <span className={styles.opportunityNumbers}>
+          <span>{text.open} <span className={`${styles.opportunityValue} tabular-nums`}>{summary.open}</span></span>
           <span className="text-body-small text-muted-foreground">{text.total(summary.total)}</span>
         </span>
-        <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}{formattedAmount}{summary.missingAmount > 0 && parts ? " *" : ""}</span>
+        <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}<span className={summary.amounts.length === 1 && parts ? styles.opportunityValue : undefined}>{formattedAmount}</span>{summary.missingAmount > 0 && parts ? " *" : ""}</span>
+        </span>
       </Button></TooltipTrigger>
       <BusinessTooltipContent collisionPadding={16}>
         <p>{text.amountBasis}</p>

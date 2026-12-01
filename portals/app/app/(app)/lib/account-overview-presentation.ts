@@ -1,3 +1,5 @@
+import type { AccountRecencyBands } from "../../domains/account/overview-recency";
+
 /** Product activity dates use the same business calendar as visit records. */
 export function contactCalendarDays(at: string | null, asOf: string): number | null {
   if (!at) return null;
@@ -9,4 +11,12 @@ export function contactCalendarDays(at: string | null, asOf: string): number | n
     return Date.UTC(value("year"), value("month") - 1, value("day"));
   };
   return Math.round((day(now) - day(happened)) / 86_400_000);
+}
+
+/** Reminder bands follow the workspace policy; missing facts stay neutral. */
+export function contactRecencyTone(days: number | null, bands: AccountRecencyBands | null): "neutral" | "success" | "warning" | "danger" {
+  if (days === null || !bands) return "neutral";
+  if (days > bands.staleDays) return "danger";
+  if (days > bands.quietDays) return "warning";
+  return "success";
 }

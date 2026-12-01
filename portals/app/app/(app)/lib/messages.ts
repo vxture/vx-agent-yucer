@@ -5420,7 +5420,7 @@ export const ACCOUNT_OVERVIEW_TEXT = {
   overdueCommitments: (n: number) => `${n} \u9879\u627f\u8bfa\u903e\u671f`,
   columnContacts: "\u8054\u7cfb\u4eba",
   columnOpportunities: "\u5546\u673a",
-  columnCondition: "\u72b6\u6001\u4e0e\u5173\u6ce8",
+  columnCondition: "\u8ddf\u8fdb\u4e0e\u5173\u6ce8",
   industry: "\u884c\u4e1a",
   health: "\u5065\u5eb7\u5ea6",
   noContacts: "0 \u4eba \u00b7 \u672a\u767b\u8bb0\u8054\u7cfb\u4eba",

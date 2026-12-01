@@ -6267,7 +6267,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     overdueCommitments: (n: number) => `${n} overdue promises`,
     columnContacts: "Contacts",
     columnOpportunities: "Opportunities",
-    columnCondition: "Status and attention",
+    columnCondition: "Follow-up and attention",
     industry: "Industry",
     health: "Health",
     noContacts: "0 people - no contacts registered",
