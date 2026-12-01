@@ -130,9 +130,10 @@ function TaskExecution({ client, state, taskId, children }: {
     } finally {
       if (mounted.current && !request.signal.aborted) {
         await refresh();
-        if (!mounted.current || request.signal.aborted || writing.current !== request) return;
-        window.dispatchEvent(new Event("yucer:business-updated"));
-        setPending(false);
+        if (mounted.current && !request.signal.aborted && writing.current === request) {
+          window.dispatchEvent(new Event("yucer:business-updated"));
+          setPending(false);
+        }
       }
       if (writing.current === request) writing.current = null;
     }
@@ -152,9 +153,10 @@ function TaskExecution({ client, state, taskId, children }: {
     } finally {
       if (mounted.current && !request.signal.aborted) {
         await refresh();
-        if (!mounted.current || request.signal.aborted || writing.current !== request) return;
-        window.dispatchEvent(new Event("yucer:business-updated"));
-        setPending(false);
+        if (mounted.current && !request.signal.aborted && writing.current === request) {
+          window.dispatchEvent(new Event("yucer:business-updated"));
+          setPending(false);
+        }
       }
       if (writing.current === request) writing.current = null;
     }
