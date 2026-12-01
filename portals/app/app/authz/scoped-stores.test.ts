@@ -231,7 +231,7 @@ for (const port of PORTS) {
       // Composite review reads check a visible parent or filter before limit;
       // the dedicated review-scope test below covers their ordered behavior.
       if (port.name === "PipelineStore" && ["getWinLossReview", "listWinLossReviews", "listUnreviewedClosed"].includes(m)) continue;
-      if (port.name === "AccountStore" && ["listCooperationHistory", "appendCooperationHistory", "listFocusAccountIds", "setFocusAccounts"].includes(m)) continue;
+      if (port.name === "AccountStore" && ["listCooperationHistory", "appendCooperationHistory", "listFocusAccountIds", "setFocusAccounts", "listContactSummaries"].includes(m)) continue;
       const wrapped = port.wrap(proxy as never, MINE) as Record<
         string,
         (...a: readonly unknown[]) => Promise<unknown>
@@ -336,4 +336,19 @@ test("global focus membership follows visible customers and rejects mixed-scope 
   await scoped.setFocusAccounts(WS,["acc_mine"],false);
   assert.deepEqual(await scoped.listFocusAccountIds(WS),[]);
   assert.deepEqual(await inner.listFocusAccountIds(WS),["acc_theirs"]);
+});
+
+test("batch contact summaries authorize customer ids before reaching the inner roster read", async () => {
+  const inner = new InMemoryAccountStore();
+  inner.seed({ accounts: [account({ id: "acc_mine", ownerSub: "usr_me" }), account({ id: "acc_theirs" })] });
+  let requested: readonly string[] = [];
+  inner.listContactSummaries = async (_ws, ids) => { requested = ids; return new Map(ids.map(id => [id, []])); };
+  const scoped = scopeAccountStore(inner, MINE);
+  assert.deepEqual([...await scoped.listContactSummaries(WS, ["acc_mine", "acc_theirs", "missing", "acc_mine"])], [["acc_mine", []]]);
+  assert.deepEqual(requested, ["acc_mine"]);
+  requested = [];
+  assert.deepEqual([...await scoped.listContactSummaries(WS, ["acc_theirs"])], []);
+  assert.deepEqual([...await scoped.listContactSummaries("another-workspace", ["acc_mine"])], []);
+  assert.deepEqual([...await scoped.listContactSummaries(WS, [])], []);
+  assert.deepEqual(requested, []);
 });

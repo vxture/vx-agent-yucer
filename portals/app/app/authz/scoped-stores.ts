@@ -289,6 +289,17 @@ class ScopedAccountStore implements AccountStore {
     return canSeeRow(this.scope, { ownerSub: row.ownerSub, accountId: row.id }) ? row : null;
   }
 
+  async listContactSummaries(
+    workspaceId: string,
+    accountIds: readonly string[],
+  ): ReturnType<AccountStore["listContactSummaries"]> {
+    if (accountIds.length === 0) return new Map();
+    const wanted = new Set(accountIds);
+    const visible = (await this.listAccounts(workspaceId)).filter(row => wanted.has(row.id));
+    if (visible.length === 0) return new Map();
+    return this.inner.listContactSummaries(workspaceId, visible.map(row => row.id));
+  }
+
   // --- pass-through ---------------------------------------------------------
   // Everything below is reached THROUGH an account: a plan, a contact, a
   // relation and a health input all name an accountId, and the caller reached

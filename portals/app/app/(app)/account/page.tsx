@@ -3,7 +3,6 @@ import { ModuleHeadline } from "../components/module-headline";
 import { can } from "../../authz/decide";
 import { resolveAppSession } from "../lib/session";
 import {
-  getAccountStore,
   getDeliveryStore,
   getFieldStore,
   getPlanningStore,
@@ -16,10 +15,10 @@ import {
   workspaceCompleteness,
 } from "../../domains/account/service";
 import { accountLevelBadges } from "../../domains/account/lib/importance";
-import { listCommitments } from "../../domains/account/field-service";
+import { readAccountOverviewCommitments } from "../../domains/account/overview-commitments";
+import { readAccountOverview } from "../../domains/account/overview-read";
 import { AccountTable } from "../components/account-table";
 import { accountFootprintAction, deleteAccountAction } from "./actions";
-import { listSegments } from "../../domains/strategy/service";
 import { OverdueCommitments } from "../components/overdue-commitments";
 
 import { getMessages } from "../lib/i18n/server";
@@ -35,7 +34,7 @@ import { loadFailureText } from "../lib/load-failure";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const { ACCOUNT_TEXT, ACCOUNT_BASICS_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
+  const { ACCOUNT_TEXT, ACCOUNT_OVERVIEW_TEXT, ACCOUNT_BASICS_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Unreachable: (app)/layout.tsx already renders the shared SignIn
@@ -50,17 +49,9 @@ export default async function AccountPage() {
   };
 
   const now = new Date();
-  const [result, overdue, segments, feed, completeness, scheme] = await Promise.all([
+  const [result, overdue, feed, completeness, scheme] = await Promise.all([
     listAccounts({ ...ctx, store: session.stores.account() }),
-    listCommitments(
-      { ...ctx, store: getFieldStore() },
-      { overdueAt: now, limit: 20 },
-    ),
-    // D1's definitions, read across the domain boundary to turn segment codes
-    // into names. Gated separately (strategy.segment.view) - a member without
-    // it sees the raw codes, which is the honest degradation: the reference on
-    // the account is theirs to see, the definition is not.
-    listSegments({ ...ctx, store: getStrategyStore() }),
+    readAccountOverviewCommitments({ ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline(), field: getFieldStore() }, now),
     // The SAME memoised feed the shell and the home screen read: which
     // accounts have no reachable economic buyer. It was a count on a board
     // card, which said the workspace had a problem without saying which
@@ -92,15 +83,20 @@ export default async function AccountPage() {
 
   // 状态标签, derived from the facts (YC-021 L5): three workspace reads for
   // the whole roster. A failed read leaves the tags off, never the stale column.
-  const statusRead = await accountStatuses(
-    { ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline(), delivery: getDeliveryStore() },
-    result.value.map((a) => a.id),
-    now,
-  ).catch(() => null);
+  const ids = result.value.map(account => account.id);
+  const [statusRead, overview] = await Promise.all([
+    accountStatuses(
+      { ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline(), delivery: getDeliveryStore() },
+      ids, now,
+    ).catch(() => null),
+    readAccountOverview({ ...ctx, store: session.stores.account(), pipeline: session.stores.pipeline() }, ids),
+  ]);
 
   // Names live on the account row, not on the commitment - an overdue promise
   // that shows a UUID is one nobody chases.
   const names = new Map(result.value.map((a) => [a.id, a.name]));
+  // The source has rechecked customer, deal and whole interaction visibility.
+  const visibleOverdue = overdue.ok ? overdue.value.filter(row => names.has(row.accountId)) : [];
 
   // Said in the headline rather than per row: the list is ordered sickest-first,
   // and a reader who does not know that reads the top of it as "most important
@@ -108,7 +104,7 @@ export default async function AccountPage() {
   const atRisk = result.value.filter(
     (a) => a.healthScore !== null && a.healthScore < 60,
   ).length;
-  const overdueCount = overdue.ok ? overdue.value.length : 0;
+  const overdueCount = visibleOverdue.length;
   const completableCount = completeness.ok
     ? new Set(completeness.value.map((r) => r.accountId)).size
     : 0;
@@ -140,7 +136,7 @@ export default async function AccountPage() {
               <StatusBadge tone="warning">{ACCOUNT_TEXT.tagAtRisk(atRisk)}</StatusBadge>
             ) : null}
             {overdueCount > 0 ? (
-              <StatusBadge tone="danger">{ACCOUNT_TEXT.tagOverdue(overdueCount)}</StatusBadge>
+              <StatusBadge tone="danger">{ACCOUNT_OVERVIEW_TEXT.overdueCommitments(overdueCount)}</StatusBadge>
             ) : null}
             {completableCount > 0 ? (
               <StatusBadge tone="info">
@@ -157,7 +153,7 @@ export default async function AccountPage() {
       {overdue.ok ? (
         <OverdueCommitments
           now={now}
-          rows={overdue.value.map((c) => ({
+          rows={visibleOverdue.map((c) => ({
             id: c.id,
             accountId: c.accountId,
             accountName: names.get(c.accountId) ?? c.accountId,
@@ -177,15 +173,11 @@ export default async function AccountPage() {
             reason. */}
         <AccountTable
           rows={result.value}
+          overview={overview}
           levelOf={scheme.ok ? accountLevelBadges(result.value, scheme.value.account) : undefined}
           statusOf={statusRead?.ok ? statusRead.value : null}
           buyerUnreachable={
-            new Set(feed.ok ? feed.value.unreachableAccountIds : [])
-          }
-          segmentNames={
-            segments.ok
-              ? new Map(segments.value.map((g) => [g.id, g.name]))
-              : undefined
+            new Set(feed.ok ? feed.value.unreachableAccountIds.filter(id => names.has(id)) : [])
           }
           canRecompute={
             can(session.authz, session.entitlement, "account.upsert", "ui")

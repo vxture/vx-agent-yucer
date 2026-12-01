@@ -32,6 +32,7 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 
 | `design_yucer_290_recon-collaboration.md` | RC-E页面理解、原生表单／集中补填、确认回执与真实来源状态；本地预览 |
 | `design_yucer_300_position-visit-workspace.md` | 阵地经营：客户／多商机拜访业务模型、协作工作板、准备与成效复盘、材料／成果确认、布局及权限验收；PO-00原型待审阅，业务未实施 |
+| `design_yucer_310_account-management-overview.md` | 客户管理主页的信息分组、两视图、授权聚合、行业字典及协作接续；CM-00设计和CM-01本地实施 |
 
 ## Subdirectories
 

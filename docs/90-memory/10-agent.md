@@ -1,12 +1,30 @@
 # Agent entry point
 
-Current release checkpoint (2026-11-30 America/Los_Angeles): workplan168 is
-deployed as v0.1.160 / 5be2daf6 after the owner's explicit release direction
-and personal production approval. Signed-in production module isolation,
-history and unsent-draft navigation checks passed after reload recovery.
-Occasional nginx 429 and loading errors remain under separate platform edge
-investigation; do not mark them fixed. This is a docs-only closeout, with no
-additional application release, DDL, dependency or configuration change.
+Current work checkpoint (2026-12-01 America/Los_Angeles): the owner approved
+the customer-management overview direction and requested design, implementation
+and task batches. Workplan169, spec39 and design310 define CM-00 through CM-05.
+CM-00 is documented; CM-01 is implemented locally on
+codex/account-management-overview with contact identities/counts, open/total
+opportunity counts and drilldowns, consistent list/cards and honest industry
+display. CM-02 taxonomy, CM-03 follow-up/actions and CM-04 grounded assistance
+remain unimplemented. Local preview is /account on port4060, using synthetic
+development data only. No PR, release tag, production change or new DDL in this batch.
+The owner must review the concrete preview before any new release direction.
+Local checks:74 targeted service tests,9 page-surface tests and1 isolated
+PostgreSQL18.6 integration test passed; final types and production build passed
+(88 pages). Runtime preview covered list/cards, drilldowns,14px controls and
+320/390px dark/large text. Evidence: /private/tmp/yucer-account-overview/.
+
+Production application remains v0.1.160 / 5be2daf6. The earlier nginx429
+investigation is now resolved by platform PR770 at 63166aa1, configuration run
+46617746130, personally approved by stonesmoker on 2026-12-01 at 01:41:38 PST.
+The shared concurrency rejection was corrected to 128 per clientIP/host and
+256 per clientIP across hosts; request-rate settings are unchanged. Same
+master/container, new workers, config hash and health verified; finite signed-in
+home/strategy/segment navigation checks observed no429. No long-term/load claim;
+the existing React418 hydration warning remains outside that edge change.
+Evidence: /private/tmp/yucer-edge429-release/edge429-final-closeout.json.
+The workplan168 acceptance text below records the earlier pre-fix state.
 
 Start here if you are an AI agent working in this repo.
 

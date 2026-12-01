@@ -13,6 +13,7 @@ import type { IndustryDraft } from "./lib/industry-vocab";
 import type { CustomerTypeDraft } from "./lib/customer-type";
 import type { CustomerSizeDraft } from "./lib/customer-size";
 import type { CustomerNatureDraft } from "./lib/customer-nature";
+import type { ContactSummary } from "./contact-read";
 import {
   DEFAULT_MARKET_SCOPE,
   frameMembers,
@@ -634,6 +635,28 @@ export class PrismaAccountStore implements AccountStore {
       const person = byId.get(l.personId);
       return person ? [toContact(person, l as unknown as Record<string, unknown>)] : [];
     });
+  }
+
+  async listContactSummaries(workspaceId: string, accountIds: readonly string[]): Promise<Map<string, ContactSummary[]>> {
+    const grouped = new Map<string, ContactSummary[]>(accountIds.map(id => [id, []]));
+    if (grouped.size === 0) return grouped;
+    const p = await this.client();
+    const links = await p.personAffiliation.findMany({
+      where: { workspaceId, accountId: { in: [...grouped.keys()] }, endedAt: null },
+      select: { personId: true, accountId: true, title: true, department: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    });
+    if (links.length === 0) return grouped;
+    const people = await p.person.findMany({
+      where: { workspaceId, id: { in: [...new Set(links.map(link => link.personId))] }, deletedAt: null },
+      select: { id: true, name: true, status: true },
+    });
+    const byId = new Map(people.map(person => [person.id, person]));
+    for (const link of links) {
+      const person = byId.get(link.personId);
+      if (person) grouped.get(link.accountId)?.push({ id: person.id, name: person.name, status: person.status, title: link.title, department: link.department });
+    }
+    return grouped;
   }
 
   async upsertContact(

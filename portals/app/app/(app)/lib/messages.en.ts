@@ -17,7 +17,7 @@ import type { RenewalRiskBasis, RenewalRiskLevel } from "../../domains/delivery/
 // Each override is TYPE-CHECKED against its Chinese counterpart, so a renamed
 // key breaks the build and a function cannot quietly change its arity.
 //
-// COVERAGE, 2026-11-26: 250 of the 253 constants in messages.ts. Three are not
+// COVERAGE, 2026-12-01: 251 of the 254 constants in messages.ts. Three are not
 // here, and none of the three is merely overdue:
 //
 //   PINNED TO zh-CN BY CONSTRUCTION - PREVIEW_FIXTURES, PREVIEW_TEXT. They
@@ -6263,6 +6263,17 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
 
   // --- /account -----------------------------------------------------------
 
+  ACCOUNT_OVERVIEW_TEXT: {
+    overdueCommitments: (n: number) => `${n} overdue promises`,
+    columnContacts: "Contacts",
+    columnOpportunities: "Opportunities",
+    columnCondition: "Status and attention",
+    industry: "Industry",
+    health: "Health",
+    noContacts: "0 people - no contacts registered",
+    contactsUnavailable: "Contacts unavailable",
+    statusUnavailable: "Status unavailable",
+  },
   ACCOUNT_TEXT: {
     tagTotal: (n: number) => `${n} customers`,
     tagAtRisk: (n: number) => `${n} at risk`,

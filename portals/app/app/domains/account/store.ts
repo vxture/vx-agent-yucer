@@ -31,6 +31,7 @@ import type { IndustryDraft } from "./lib/industry-vocab";
 import type { CustomerTypeDraft } from "./lib/customer-type";
 import type { CustomerSizeDraft } from "./lib/customer-size";
 import type { CustomerNatureDraft } from "./lib/customer-nature";
+import type { ContactSummary } from "./contact-read";
 
 export interface AccountRecord {
   id: string;
@@ -455,6 +456,9 @@ export interface AccountStore {
   ): Promise<AccountPlanRecord>;
 
   listContacts(workspaceId: string, accountId: string): Promise<ContactRecord[]>;
+  /** Current rosters in one batch, without private contact channels. Every
+   *  requested account has an entry, including an empty roster. */
+  listContactSummaries(workspaceId: string, accountIds: readonly string[]): Promise<Map<string, ContactSummary[]>>;
   /**
    * Create a contact, or edit one by id.
    *
@@ -1299,6 +1303,17 @@ export class InMemoryAccountStore implements AccountStore {
     return this.contacts
       .filter((c) => c.workspaceId === workspaceId && c.accountId === accountId)
       .sort(by(asc((c: ContactRecord) => c.sortOrder)));
+  }
+
+  async listContactSummaries(workspaceId: string, accountIds: readonly string[]): Promise<Map<string, ContactSummary[]>> {
+    const grouped = new Map<string, ContactSummary[]>(accountIds.map(id => [id, []]));
+    const rows = this.contacts
+      .filter(row => row.workspaceId === workspaceId && grouped.has(row.accountId))
+      .sort(by(asc((row: ContactRecord) => row.sortOrder)));
+    for (const { accountId, id, name, title, department, status } of rows) {
+      grouped.get(accountId)!.push({ id, name, title, department, status });
+    }
+    return grouped;
   }
 
   async upsertContact(

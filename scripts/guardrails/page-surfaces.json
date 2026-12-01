@@ -1424,6 +1424,7 @@
     }
   ],
   "preservedControls": {
+    "(app)/components/account-opportunity-preview.tsx": "CM-01 owner-approved customer overview uses the DS body typography for actionable opportunity counts, matching contact names; it is a business readout opening a drawer, not a secondary operation label.",
     "(app)/attainment/forecast-workbench.tsx": "Owner-reviewed forecast project choices display multiple lines of evidence and ownership; content sets height above a DS control minimum rather than clipping into an operation button.",
     "(app)/components/market-offering-card.tsx": "Owner-reviewed card headings are business navigation, retaining the DS heading role and content-driven height rather than the secondary action typography.",
     "(app)/components/product-roster.tsx": "The product title opens its price history and inherits the table title typography; it is a business reference, not a secondary operation control.",

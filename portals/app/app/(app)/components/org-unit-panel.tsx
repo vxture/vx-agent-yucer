@@ -228,9 +228,8 @@ export function OrgUnitPanel({
         {/* 外放五项 (owner, 2026-09-24: 除了行业，区域，性质，类型，上级单位，五个
             外放，其他全部收紧更多) - everything else, the ICP fit included,
             is one click away under 更多资料. */}
-        {industry || region || customerNatureName || customerTypeName || parentName ? (
-          <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
-            {industry ? <InfoRow label={ACCOUNT_TEXT.orgUnitIndustry}>{industry}</InfoRow> : null}
+        <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
+            <InfoRow label={ACCOUNT_TEXT.orgUnitIndustry}>{industry?.trim() || "-"}</InfoRow>
             {region ? <InfoRow label={ACCOUNT_TEXT.orgUnitRegion}>{region}</InfoRow> : null}
             {customerNatureName ? <InfoRow label={ACCOUNT_TEXT.orgUnitNature}>{customerNatureName}</InfoRow> : null}
             {customerTypeName ? <InfoRow label={ACCOUNT_TEXT.orgUnitType}>{customerTypeName}</InfoRow> : null}
@@ -239,8 +238,7 @@ export function OrgUnitPanel({
                 <Link href={`/account/${parentId}`} className="hover:underline">{parentName}</Link>
               </InfoRow>
             ) : null}
-          </div>
-        ) : null}
+        </div>
         <Collapsible open={moreOpen} onOpenChange={setMoreOpen}>
           <CollapsibleTrigger data-control-kind="operation" data-control-size="compact" className="text-muted-foreground hover:text-foreground flex items-center gap-2xs text-body-small">
             <Icon name={moreOpen ? "chevron-down" : "chevron-right"} size="xs" />

@@ -3,18 +3,15 @@ import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import { DataTable, FilterBar, ActionMenu } from "./business-controls";
 
-import { MemberName, useMemberName } from "../lib/member-names";
+import { MemberName } from "../lib/member-names";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   EmptyState,
   Input,
-  ListCard,
-  ListCardGrid,
   NativeSelect,
-  StatusBadge,
-  TableTitleCell,
+  Icon,
   useListPagination,
   useToast,
   type DataTableColumn,
@@ -24,12 +21,16 @@ import {
 import { FilterSlot, PaginationFooter, SearchSlot, useTableSort } from "./table-fittings";
 import { filterAccounts, type HealthBand } from "../lib/account-list-filter";
 import type { AccountRecord } from "../../domains/account/store";
+import type { AccountOverviewSummary } from "../../domains/account/overview-read";
+import { ContactPreview } from "./contact-preview";
+import { AccountOpportunityPreview } from "./account-opportunity-preview";
 import { recomputeAccountHealth } from "../account/actions";
 import { healthTone } from "../lib/view-model";
 
 import { useMessages } from "../lib/i18n/provider";
 import { LevelMedal, Tag } from "./tag";
 import { AccountDeleteDialog, type AccountDeleteProps } from "./account-delete-dialog";
+import styles from "./account-overview.module.css";
 // The account list's table.
 //
 // It lives in a CLIENT component because DataTableColumn.cell is a function,
@@ -74,8 +75,8 @@ export interface AccountTableProps {
    *  with the viewer teaches nobody what the product can do). */
   readonly canDelete?: boolean;
   readonly remove?: AccountDeleteProps;
-  /** Display names resolved by market UUID. */
-  readonly segmentNames?: ReadonlyMap<string, string>;
+  /** Authorized aggregates; an absent read is unknown, never a zero. */
+  readonly overview?: ReadonlyMap<string, AccountOverviewSummary>;
   /** 客户级别 per account (name + medal), resolved on the page from the
    *  importance scheme - the same source as the customer page's 级别 coin.
    *  Absent = no badge and no 级别 filter, never a guessed level. */
@@ -92,14 +93,14 @@ const SORT_ON = {
 export function AccountTable({
   rows,
   canRecompute = true,
-  segmentNames,
+  overview,
   buyerUnreachable,
   statusOf,
   levelOf,
   canDelete = false,
   remove,
 }: AccountTableProps) {
-  const { ACCOUNT_DELETE_TEXT, ACCOUNT_STATUS_LABEL, ACCOUNT_TEXT, DATA_TABLE_LABELS, DS_LABELS, TABLE_TOOLBAR_TEXT } =
+  const { ACCOUNT_DELETE_TEXT, ACCOUNT_STATUS_LABEL, ACCOUNT_TEXT, ACCOUNT_OVERVIEW_TEXT: O, DATA_TABLE_LABELS, DS_LABELS, TABLE_TOOLBAR_TEXT } =
     useMessages();
   const [deleting, setDeleting] = useState<AccountRecord | null>(null);
   const props = { remove, canDelete };
@@ -211,103 +212,64 @@ export function AccountTable({
     );
   }
 
+  function identity(row: AccountRecord) {
+    const level = levelOf?.get(row.id);
+    const location = [...new Set([row.province, row.region].filter(Boolean))].join(" / ");
+    return <div className={styles.identity}>
+      <div className={styles.nameRow}>
+        {level ? <LevelMedal medal={level.medal} label={ACCOUNT_TEXT.levelOf(level.name)} /> : null}
+        <Link href={`/account/${row.id}`} className={styles.name}>{row.name}</Link>
+      </div>
+      <div className={styles.identityFacts}>
+        <span>{row.accountNo}</span>
+        <span aria-label={O.industry}>{row.industry?.trim() || "-"}</span>
+        {location ? <span className={styles.location}><Icon name="map-pin" size="xs" aria-hidden="true"/>{location}</span> : null}
+      </div>
+    </div>;
+  }
+
+  function contacts(row: AccountRecord) {
+    const summary = overview?.get(row.id)?.contacts;
+    if (!summary || summary.state === "unavailable") {
+      return <div className={styles.contacts}><span className={styles.muted}>{O.contactsUnavailable}</span></div>;
+    }
+    if (summary.total === 0) {
+      return <div className={styles.contacts}><span className={styles.muted}>{O.noContacts}</span></div>;
+    }
+    const first = summary.first;
+    const role = first ? [first.department, first.title].filter(Boolean).join(" / ") : "";
+    return <div className={styles.contacts}>
+      <ContactPreview accountId={row.id} summary={summary}/>
+      {role ? <span className={styles.secondary}>{role}</span> : null}
+    </div>;
+  }
+
+  function owner(row: AccountRecord) {
+    return <div className={styles.owner}>
+      {row.ownerSub ? <MemberName sub={row.ownerSub}/> : <span className={styles.muted}>{ACCOUNT_TEXT.ownerNone}</span>}
+    </div>;
+  }
+
+  function condition(row: AccountRecord) {
+    return <div className={styles.condition}>
+      <div className={styles.conditionTags}>
+        {statusLabel(row.id) ? statusTag(row.id) : <span className={styles.muted}>{O.statusUnavailable}</span>}
+        <span className={styles.health}>
+          <span>{O.health}</span>
+          {row.healthScore === null ? <span>{ACCOUNT_TEXT.unscored}</span> : <Tag tone={healthTone(row.healthScore)}>{row.healthScore}</Tag>}
+        </span>
+      </div>
+      {buyerUnreachable?.has(row.id) ? <span className={styles.attention}><Icon name="warning" size="xs" aria-hidden="true"/>{ACCOUNT_TEXT.buyerUnreachable}</span> : null}
+    </div>;
+  }
+
   const columns: readonly DataTableColumn<AccountRecord>[] = [
-    {
-      // EVERY COLUMN IS "auto" HERE, deliberately, and that is a departure
-      // from the DS's default advice worth stating. Its width grades are
-      // MINIMUMS meant to make six different tables agree with each other; on
-      // this five-column table the smallest grade measured ~157px, so grading
-      // industry and owner pushed them PAST the customer name and left the
-      // title the narrowest column on the table at 136px, behind two columns
-      // holding "零售" and a subject id. Auto distribution reads better here
-      // because the name is the only column whose content actually varies.
-      id: "name",
-  sortable: true,
-      header: ACCOUNT_TEXT.columnName,
-      // A link rather than an onRowClick handler: navigable, middle-clickable
-      // and shareable in a way a click handler is not.
-      cell: (row) => (
-        <span className="flex min-w-0 items-center gap-sm">
-          {levelOf?.get(row.id) ? (
-            <LevelMedal medal={levelOf.get(row.id)!.medal} label={ACCOUNT_TEXT.levelOf(levelOf.get(row.id)!.name)} />
-          ) : null}
-        <TableTitleCell
-          className="min-w-0"
-          title={
-            <Link href={`/account/${row.id}`} className="no-underline transition-colors hover:text-primary-text focus-visible:text-primary-text">
-              {row.name}
-            </Link>
-          }
-          tooltip={row.name}
-          titleSuffix={
-            buyerUnreachable?.has(row.id) ? (
-              <StatusBadge tone="warning">{ACCOUNT_TEXT.buyerUnreachable}</StatusBadge>
-            ) : undefined
-          }
-          description={row.accountNo}
-        />
-        </span>
-      ),
-    },
-    {
-      // INDUSTRY OVER SEGMENT: both answer "what kind of customer is this",
-      // one from the outside world and one from our own cut of it, and they
-      // are read together or not at all.
-      //
-      // The D1 cut is read-only here on purpose: D4 references the segment,
-      // D1 owns it, and the place to change a definition is /strategy.
-      id: "industry",
-      header: ACCOUNT_TEXT.columnIndustrySegment,
-      cell: (row) => (
-        <span className="inline-flex items-center gap-sm whitespace-nowrap">
-          <span>{row.industry ?? "-"}</span>
-          <span className="text-muted-foreground">
-            {row.segmentId
-              ? (segmentNames?.get(row.segmentId) ?? "-")
-              : "-"}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: "owner",
-      header: ACCOUNT_TEXT.columnOwner,
-      // The raw subject, marked as one. There is no display name on the record
-      // to resolve it against, and this file's own sibling says why that
-      // matters - "an overdue promise that shows a UUID is one nobody chases".
-      // Until the directory lands, the honest rendering is a monospaced id that
-      // LOOKS like an id, rather than a machine string dressed as a person and
-      // given the second-widest column on the table.
-      cell: (row) =>
-        row.ownerSub ? (
-          <span className="text-body-small">
-            <MemberName sub={row.ownerSub} />
-          </span>
-        ) : (
-          <span className="text-muted-foreground text-body-small">
-            {ACCOUNT_TEXT.ownerNone}
-          </span>
-        ),
-    },
-    {
-      // HEALTH OVER STATUS: both are the customer's CONDITION - one derived and
-      // one declared - and a score means something different above "churned"
-      // than above "active". Keep the short readings paired on one line.
-      id: "health",
-      header: ACCOUNT_TEXT.columnHealthStatus,
-      cell: (row) => (
-        <span className="inline-flex items-center gap-sm whitespace-nowrap">
-          {row.healthScore == null ? (
-            <Tag>{ACCOUNT_TEXT.unscored}</Tag>
-          ) : (
-            <Tag tone={healthTone(row.healthScore)}>
-              {row.healthScore}
-            </Tag>
-          )}
-          {statusTag(row.id)}
-        </span>
-      ),
-    },
+    { id: "name", sortable: true, align: "left", header: ACCOUNT_TEXT.columnName, cell: identity },
+    { id: "contacts", align: "left", width: "lg", header: O.columnContacts, cell: contacts },
+    { id: "opportunities", align: "left", width: "md", header: O.columnOpportunities,
+      cell: row => <div className={styles.opportunities}><AccountOpportunityPreview accountId={row.id} summary={overview?.get(row.id)?.opportunities}/></div> },
+    { id: "owner", align: "left", width: "sm", header: ACCOUNT_TEXT.columnOwner, cell: owner },
+    { id: "condition", align: "left", width: "lg", header: O.columnCondition, cell: condition },
   ];
 
   return (
@@ -373,6 +335,7 @@ export function AccountTable({
           <EmptyState title={rows.length ? TABLE_TOOLBAR_TEXT.noMatch : ACCOUNT_TEXT.emptyTitle} description={rows.length ? TABLE_TOOLBAR_TEXT.noMatchWhy : ACCOUNT_TEXT.emptyDescription} />
         ) : view === "list" ? (
           <DataTable
+            className={styles.table}
             labels={DATA_TABLE_LABELS}
             indexStart={pagination.indexStart}
             columns={columns}
@@ -386,37 +349,17 @@ export function AccountTable({
             rowActions={actions}
           />
         ) : (
-          <ListCardGrid className="p-md">
-            {pagination.pageRows.map((row) => (
-              <ListCard
-                key={row.id}
-                title={
-                  <Link href={`/account/${row.id}`} className="no-underline transition-colors hover:text-primary-text focus-visible:text-primary-text">
-                    {row.name}
-                  </Link>
-                }
-                description={row.accountNo}
-                status={
-                  row.healthScore == null ? (
-                    <Tag>
-                      {ACCOUNT_TEXT.unscored}
-                    </Tag>
-                  ) : (
-                    <Tag tone={healthTone(row.healthScore)}>
-                      {row.healthScore}
-                    </Tag>
-                  )
-                }
-                actions={actions(row)}
-                meta={
-                  <>
-                    <span>{row.industry ?? "-"}</span>
-                    {statusLabel(row.id) ? <span>{statusLabel(row.id)}</span> : null}
-                  </>
-                }
-              />
-            ))}
-          </ListCardGrid>
+          <div className={styles.cards}>
+            {pagination.pageRows.map(row => <article key={row.id} className={styles.card}>
+              <header className={styles.cardHeader}>{identity(row)}{actions(row)}</header>
+              <dl className={styles.cardFields}>
+                <div><dt>{O.columnContacts}</dt><dd>{contacts(row)}</dd></div>
+                <div><dt>{O.columnOpportunities}</dt><dd><AccountOpportunityPreview accountId={row.id} summary={overview?.get(row.id)?.opportunities}/></dd></div>
+                <div><dt>{ACCOUNT_TEXT.columnOwner}</dt><dd>{owner(row)}</dd></div>
+                <div><dt>{O.columnCondition}</dt><dd>{condition(row)}</dd></div>
+              </dl>
+            </article>)}
+          </div>
         )}
       {visible.length > 0 ? (
         <PaginationFooter pagination={pagination} total={rows.length} filteredTotal={filtering ? visible.length : undefined} />
