@@ -1,7 +1,7 @@
 import { can } from "../../authz/decide";
 import { autopilotAuthorized } from "../../authz/gate";
 import { createHash } from "node:crypto";
-import type { Prisma, AgentExecutionStep } from "@prisma/client";
+import type { Prisma, AgentExecutionStep, AgentExecutionGrant } from "@prisma/client";
 import {
   getPrismaClient,
   prismaEnabled,
@@ -368,6 +368,117 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
     })),
   };
 }
+async function validateStep(
+  step: AgentExecutionStep,
+  grant: AgentExecutionGrant, b: Awaited<ReturnType<typeof bundle>>, live: TaskContext, used: number,
+) {
+  demand(b.task.status === "active", "task_not_active");
+  demand(b.drafts.some(d => d.id === step.draftId), "form_changed");
+  demand(grant.ruleVersion === EXECUTION_RULE_VERSION, "rule_changed");
+  const form = formOf(step), operation = step.operation as "save" | "publish";
+  demand(can(live.holder, live.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
+  if (!grant.confirmedIds.includes(step.id)) demand(autopilotAuthorized({ entitlement: live.entitlement, held: live.holder.permissions, workspaceOptIn: true }).allowed, "permission_denied");
+  executionAllowed({ mode: grant.mode as AutonomyMode, risk: executionRisk(form, operation), confirmed: grant.confirmedIds.includes(step.id),
+    expiresAt: grant.expiresAt, revokedAt: grant.revokedAt, stepExpiresAt: step.expiresAt, used, budget: grant.maxActions, now: new Date() });
+  for (const ref of form.sources) {
+    const source = await live.source(ref);
+    demand(source && source.version === ref.version, "source_changed");
+  }
+  const prepared = await live.business?.prepare(form);
+  demand(prepared, "business_adapter_unavailable");
+  // The user's confirmation never follows a silently normalized replacement.
+  demand(digest(json(prepared)) === step.payloadHash, "proposal_changed");
+  return { form, operation };
+}
+async function writeReceipt(ctx: ExecutionContext, taskId: string, step: AgentExecutionStep, grantId: string,
+  form: BusinessForm, operation: "save" | "publish", live: TaskContext, exactTarget = false) {
+  const object = await ctx.write(form, operation, step.id);
+  if (exactTarget) demand(object.kind === form.module && object.id === form.targetId, "execution_target_changed");
+  const source = await live.source(object);
+  demand(source, "receipt_source_unavailable");
+  const href = object.kind === "lead" ? `/lead?focus=${object.id}`
+    : object.kind === "campaign" ? `/campaign?focus=${object.id}`
+    : object.kind === "execution" ? `/campaign/new?execution=${object.id}`
+    : object.kind === "sales_plan" ? `/planning?year=${form.fields.year}`
+    : object.kind === "solution" ? `/solution/${object.id}` : `/${object.kind}/${object.id}`;
+  return (await getPrismaClient()).agentExecutionReceipt.create({ data: {
+    ...scope(ctx, taskId), stepId: step.id, grantId, ruleVersion: EXECUTION_RULE_VERSION,
+    result: json({ object, version: source!.version, operation, href }),
+  } });
+}
+
+/** Distinct existing targets share a preflight, never a relaxed source check.
+ * All original sources and exact payloads must validate before the first write.
+ * Non-batch shapes retain the existing per-step execution and partial recovery. */
+export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: string, grantId: string) {
+  demand(UUID.test(grantId), "invalid_execution_request");
+  await fresh(ctx, taskId);
+  const owned = scope(ctx, taskId);
+  let affectedIds: string[] = [];
+  try {
+    const receipts = await withDomainTransaction(async () => {
+      const db = await getPrismaClient();
+      await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${owned.workspaceId}::uuid AND actor_sub=${owned.actorSub} FOR UPDATE`;
+      const grant = await db.agentExecutionGrant.findFirst({ where: { ...owned, id: grantId, sessionHash: ctx.sessionHash } });
+      demand(grant, "grant_unavailable");
+      if (!grant) throw Error("grant_unavailable");
+      if (grant.stepIds.length < 2 || grant.stepIds.length > 20 || !grant.stepIds.every(id => grant.confirmedIds.includes(id))) return null;
+      await db.$queryRaw`SELECT id FROM yucer_agent.agent_execution_grant WHERE id=${grant.id}::uuid FOR UPDATE`;
+      const rows = await db.agentExecutionStep.findMany({ where: { ...owned, id: { in: grant.stepIds } } });
+      demand(rows.length === grant.stepIds.length, "not_found");
+      const steps = grant.stepIds.map(id => rows.find(step => step.id === id)!);
+      const forms = steps.map(formOf);
+      const targets = forms.map(form => `${form.module}:${form.targetId}`);
+      if (steps.some(step => step.operation !== "save") || forms.some(form => form.targetId === null) || new Set(targets).size !== targets.length) return null;
+      affectedIds = steps.map(step => step.id);
+      // Advance the locked row so a concurrent Serializable execution restarts
+      // rather than missing a batch receipt committed while it waited.
+      await db.agentTask.updateMany({ where: { id: taskId, workspaceId: owned.workspaceId, actorSub: owned.actorSub }, data: { updatedAt: new Date() } });
+      const previous = await db.agentExecutionReceipt.findMany({ where: { ...owned, stepId: { in: grant.stepIds } } });
+      if (previous.length) {
+        demand(previous.length === steps.length && previous.every(receipt => receipt.grantId === grantId), "batch_incomplete");
+        const ordered = steps.map(step => previous.find(receipt => receipt.stepId === step.id)!);
+        for (const receipt of ordered) await validReceipt(ctx, taskId, receipt.result);
+        return ordered;
+      }
+      const live = await fresh(ctx, taskId);
+      const locked: TaskContext = { ...live, refresh: async () => locked };
+      const b = await bundle({ ...ctx, task: locked }, taskId);
+      // Task-wide provenance may contain every target read in the turn. Actual
+      // prepared form relations may not depend on another target this batch edits.
+      for (const form of forms) demand(!form.sources.some(source =>
+        `${source.kind}:${source.id}` !== `${form.module}:${form.targetId}` && targets.includes(`${source.kind}:${source.id}`)), "unsupported_batch_dependency");
+      const used = await db.agentExecutionReceipt.count({ where: { grantId } });
+      const prepared = [];
+      for (const [index, step] of steps.entries()) prepared.push(await validateStep(step, grant, b, live, used + index));
+      const completed = [];
+      for (const [index, step] of steps.entries()) {
+        const { form, operation } = prepared[index]!;
+        completed.push(await writeReceipt(ctx, taskId, step, grantId, form, operation, live, true));
+      }
+      // A later write may not invalidate an earlier receipt inside this batch.
+      for (const receipt of completed) {
+        const result = receipt.result as unknown as BusinessReceipt;
+        demand((await live.source(result.object))?.version === result.version, "receipt_source_changed");
+      }
+      return completed;
+    });
+    if (receipts) for (const receipt of receipts) {
+      await validReceipt(ctx, taskId, receipt.result);
+      await recordAuditEvent({ workspaceId: owned.workspaceId, actorId: owned.actorSub, objectType: "xiaoyu_execution", objectId: receipt.id,
+        taskId, action: EXECUTION_RULE_VERSION, outcome: "success" });
+    }
+    return receipts;
+  } catch (error) {
+    if (affectedIds.length) {
+      const code = error instanceof Error && /^[a-z_]{1,64}$/.test(error.message) ? error.message : "execution_interrupted";
+      await (await getPrismaClient()).agentExecutionStep.updateMany({ where: { ...owned, id: { in: affectedIds } }, data: { lastError: code, attemptedAt: new Date() } });
+      for (const stepId of affectedIds) await recordAuditEvent({ workspaceId: owned.workspaceId, actorId: owned.actorSub, objectType: "xiaoyu_execution",
+        objectId: stepId, taskId, action: EXECUTION_RULE_VERSION, outcome: "denied" });
+    }
+    throw error;
+  }
+}
 /** Persisted steps can be resumed after a lost HTTP response. No effect is
  * inferred from text and no completed request is blindly sent again. */
 export async function executeStep(
@@ -429,71 +540,9 @@ export async function executeStep(
       // again immediately before calling the original domain service.
       const locked: TaskContext = { ...live, refresh: async () => locked };
       const b = await bundle({ ...ctx, task: locked }, taskId);
-      demand(b.task.status === "active", "task_not_active");
-      demand(
-        b.drafts.some((d) => d.id === step.draftId),
-        "form_changed",
-      );
-      demand(grant.ruleVersion === EXECUTION_RULE_VERSION, "rule_changed");
-      const form = formOf(step),
-        operation = step.operation as "save" | "publish";
-      demand(
-        can(live.holder, live.entitlement, "copilot.action.decide", "data")
-          .allowed,
-        "permission_denied",
-      );
-      if (!grant.confirmedIds.includes(step.id))
-        demand(
-          autopilotAuthorized({
-            entitlement: live.entitlement,
-            held: live.holder.permissions,
-            workspaceOptIn: true,
-          }).allowed,
-          "permission_denied",
-        );
-      executionAllowed({
-        mode: grant.mode as AutonomyMode,
-        risk: executionRisk(form, operation),
-        confirmed: grant.confirmedIds.includes(step.id),
-        expiresAt: grant.expiresAt,
-        revokedAt: grant.revokedAt,
-        stepExpiresAt: step.expiresAt,
-        used: await db.agentExecutionReceipt.count({
-          where: { grantId: grant.id },
-        }),
-        budget: grant.maxActions,
-        now: new Date(),
-      });
-      for (const ref of form.sources) {
-        const source = await live.source(ref);
-        demand(source && source.version === ref.version, "source_changed");
-      }
-      const prepared = await live.business?.prepare(form);
-      demand(prepared, "business_adapter_unavailable");
-      // Do not accept a silent normalization as the user's old confirmation.
-      demand(digest(json(prepared)) === step.payloadHash, "proposal_changed");
-      const object = await ctx.write(form, operation, step.id);
-      const source = await live.source(object);
-      demand(source, "receipt_source_unavailable");
-      const href =
-        object.kind === "lead" ? `/lead?focus=${object.id}`
-        : object.kind === "campaign" ? `/campaign?focus=${object.id}`
-        : object.kind === "execution" ? `/campaign/new?execution=${object.id}`
-        :
-        object.kind === "sales_plan"
-          ? `/planning?year=${form.fields.year}`
-          : object.kind === "solution"
-            ? `/solution/${object.id}`
-            : `/${object.kind}/${object.id}`;
-      return db.agentExecutionReceipt.create({
-        data: {
-          ...owned,
-          stepId: step.id,
-          grantId: grant.id,
-          ruleVersion: EXECUTION_RULE_VERSION,
-          result: json({ object, version: source!.version, operation, href }),
-        },
-      });
+      const { form, operation } = await validateStep(step, grant, b, live,
+        await db.agentExecutionReceipt.count({ where: { grantId: grant.id } }));
+      return writeReceipt(ctx, taskId, step, grant.id, form, operation, live);
     });
     await validReceipt(ctx, taskId, receipt.result);
     await recordAuditEvent({
@@ -536,16 +585,24 @@ export async function continueExecution(
   ctx: ExecutionContext,
   taskId: string,
   receiptId: string,
+  receiptIds?: string[],
 ) {
   demand(UUID.test(receiptId), "invalid_execution_request");
+  if (receiptIds !== undefined) demand(Array.isArray(receiptIds) && receiptIds.length > 0 && receiptIds.length <= 20
+    && receiptIds.every(id => typeof id === "string" && UUID.test(id)), "invalid_execution_request");
+  const anchor = receiptId.toLowerCase();
+  const ids = receiptIds ? receiptIds.map(id => id.toLowerCase()).sort((a, b) => a.localeCompare(b, "en")) : [anchor];
+  demand(new Set(ids).size === ids.length && ids.includes(anchor), "invalid_execution_request");
   const live = await fresh(ctx, taskId),
     db = await getPrismaClient();
-  const receipt = await db.agentExecutionReceipt.findFirst({
-    where: { ...scope(ctx, taskId), id: receiptId },
+  const rows = await db.agentExecutionReceipt.findMany({
+    where: { ...scope(ctx, taskId), id: { in: ids } },
   });
-  demand(receipt, "not_found");
-  if (!receipt) throw Error("not_found");
-  const result = await validReceipt(ctx, taskId, receipt.result);
+  demand(rows.length === ids.length, "not_found");
+  const receipts = ids.map(id => rows.find(receipt => receipt.id === id)!);
+  const results: BusinessReceipt[] = [];
+  for (const receipt of receipts) results.push(await validReceipt(ctx, taskId, receipt.result));
+  const result = results[ids.indexOf(anchor)]!;
   const previous = await live.store.load(
     { workspaceId: live.workspaceId, actorSub: live.sub },
     taskId,
@@ -558,22 +615,21 @@ export async function continueExecution(
     demand(source, "source_unavailable");
     if (source) references.push({ ...source, role: old.role });
   }
-  if (
-    !references.some(
-      (r) => r.id === result.object.id && r.kind === result.object.kind,
-    )
-  )
-    references.push({
-      ...result.object,
-      version: result.version,
-      role: "target" as const,
-    });
+  for (const completed of results) if (!references.some(r => r.id === completed.object.id && r.kind === completed.object.kind))
+    references.push({ ...completed.object, version: completed.version, role: "target" as const });
+  demand(references.length <= 100, "task_source_limit");
+  for (const completed of results) demand(references.some(reference => reference.id === completed.object.id
+    && reference.kind === completed.object.kind && reference.version === completed.version), "receipt_source_changed");
+  // Multiple receipts get one deterministic identity, independent of order or
+  // anchor. Singletons keep their original UUID with either API shape.
+  const hash = ids.length > 1 ? digest({ taskId: taskId.toLowerCase(), receiptIds: ids }) : null;
+  const requestId = hash ? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}` : anchor;
   const next = await live.store.create(
     { workspaceId: live.workspaceId, actorSub: live.sub },
     previous.task.goal,
     TASK_RULE_VERSION,
     references,
-    receipt.id,
+    requestId,
   );
   const all = await live.store.load(
     { workspaceId: live.workspaceId, actorSub: live.sub },
@@ -593,6 +649,7 @@ export async function continueExecution(
             sourceTaskId: taskId,
             receiptId,
             completed: result,
+            ...(receiptIds ? { receiptIds: ids, completedResults: results } : {}),
             historicalContentCopied: false,
             grantsCopied: false,
           }),
@@ -603,6 +660,7 @@ export async function continueExecution(
     taskId: next.id,
     sourceTaskId: taskId,
     receiptId,
+    ...(receiptIds ? { receiptIds: ids } : {}),
     grantsCopied: false,
   };
 }

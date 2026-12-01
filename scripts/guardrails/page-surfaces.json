@@ -1249,6 +1249,22 @@
       }
     },
     {
+      "route": "/handoff-preview",
+      "file": "(demo)/handoff-preview/page.tsx",
+      "kind": "development",
+      "entry": {
+        "file": "(app)/admin/diagnostics/page.tsx",
+        "needle": "href=\"/handoff-preview\""
+      },
+      "reason": "Isolated assistant handoff interaction fixtures, development only; no business or model services.",
+      "sample": "/handoff-preview",
+      "workspaceLayout": {
+        "title": "\u5c0f\u807f\u786e\u8ba4\u4ea4\u63a5\u9884\u89c8",
+        "mode": "standalone",
+        "group": "\u8bca\u65ad\u4e0e\u9884\u89c8"
+      }
+    },
+    {
       "route": "/position-preview",
       "file": "(demo)/position-preview/page.tsx",
       "kind": "development",

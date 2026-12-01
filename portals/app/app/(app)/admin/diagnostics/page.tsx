@@ -75,6 +75,7 @@ export default async function DiagnosticsPage() {
           <Button asChild variant="secondary"><a href="/gate-screens" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.gatePreview}</a></Button>
           <Button asChild variant="secondary"><a href="/product-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.productPreview}</a></Button>
           <Button asChild variant="secondary"><a href="/position-preview" target="_blank" rel="noopener noreferrer">{"\u9635\u5730\u7ecf\u8425 PO-00"}</a></Button>
+          <Button asChild variant="secondary"><a href="/handoff-preview" target="_blank" rel="noopener noreferrer">{"\u5c0f\u807f\u786e\u8ba4\u4ea4\u63a5"}</a></Button>
           <Button asChild variant="secondary"><a href="/progression-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.progressionPreview}</a></Button>
           <Button asChild variant="secondary"><a href="/entitlement-matrix" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.matrixPreview}</a></Button>
         </nav>

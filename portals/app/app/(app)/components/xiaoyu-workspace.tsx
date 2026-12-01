@@ -22,6 +22,8 @@ import { ConfirmDestructive } from "./confirm-destructive";
 import { XiaoyuTopics } from "./xiaoyu-topics";
 import { XiaoyuResearch } from "./xiaoyu-research";
 import { XiaoyuFormLinks } from "./xiaoyu-form-link";
+import { useXiaoyuExecution } from "./xiaoyu-execution-provider";
+import { XiaoyuHandoff } from "./xiaoyu-handoff";
 import { AssistantWidthToggle, useAssistantWidth } from "./assistant-width";
 import { useAssistantVisibility } from "./assistant-visibility";
 import { CollaborationFrame } from "./collaboration-frame";
@@ -158,6 +160,7 @@ function TaskActivity() {
 function ConversationHistory() {
   const { XIAOYU_TEXT: T } = useMessages();
   const { client, bundle, tasks, busy, loading, notesDirty } = useXiaoyu();
+  const executionPending = useXiaoyuExecution()?.pending;
   const [open, setOpen] = useState(false);
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
@@ -169,7 +172,7 @@ function ConversationHistory() {
       <h3 className="mb-xs text-label">{T.history}</h3>
       {tasks.length ? <nav className="flex flex-col gap-2xs" aria-label={T.history}>
         {tasks.map(row => <Button key={row.id} variant={bundle?.task.id === row.id ? "secondary" : "ghost"} size="md"
-          data-control-size="preserve" className={styles.taskButton} disabled={busy || loading || notesDirty}
+          data-control-size="preserve" className={styles.taskButton} disabled={busy || loading || notesDirty || executionPending}
           aria-current={bundle?.task.id === row.id ? "true" : undefined}
           onClick={() => { setOpen(false); void client.select(row.id); }}>
           <span className="min-w-0">
@@ -198,7 +201,7 @@ function FocusControl() {
   const label = focus.mode === "none" ? T.noFocus : focus.mode === "manual" ? T.linkedFocus : moduleLabel;
   return <div className={styles.pageContext} data-xiaoyu-focus>
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="md" className="min-w-0 max-w-full text-muted-foreground" aria-label={`${T.focus}: ${label}`}>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="md" className={styles.focusTrigger} aria-label={`${T.focus}: ${label}`}>
         <Icon name="map-pin" size="sm" /><span className="truncate">{label}</span><Icon name="chevron-down" size="xs" />
       </Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="sm">
@@ -225,6 +228,8 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const panel = useAssistantVisibility();
   const s = useXiaoyu();
   const { client, bundle, busy, loading, notesDirty } = s;
+  const execution = useXiaoyuExecution();
+  const executionPending = execution?.pending ?? false;
   const [showNotes, setShowNotes] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [interrupt, setInterrupt] = useState(false);
@@ -232,7 +237,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const ended = task?.status === "completed" || task?.status === "cancelled";
   const paused = task?.status === "paused" || bundle?.ruleChanged;
   const running = bundle?.turns.find(t => t.status === "running");
-  const frozen = busy || loading || !!running;
+  const frozen = busy || loading || !!running || executionPending;
   const hasMessages = !!bundle?.messages.length;
   const latestTurn = bundle?.turns.at(-1);
   const failedTurn = !busy && latestTurn?.status === "failed" ? latestTurn : null;
@@ -245,7 +250,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <span className="min-w-0 flex-1" />
       <span className={styles.widthControl}><AssistantWidthToggle wide={width === "wide"} onToggle={toggle} /></span>
       <Button size="icon-xl" variant="secondary" className={styles.newChat} aria-label={T.newChat} title={T.newChat}
-        disabled={busy || loading || notesDirty} onClick={client.newTask}>
+        disabled={busy || loading || notesDirty || executionPending} onClick={client.newTask}>
         <Icon name="plus" size="sm" />
       </Button>
       <ConversationHistory />
@@ -297,7 +302,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         {full && outputKey && !busy && !s.error ? <Button variant="ghost" size="md" className="self-start" onClick={showResults}>
           <Icon name="clipboard" size="sm" />{T.viewResults}
         </Button> : null}
-        {s.error ? <Banner tone="warning" title={errorText(s.error, T)} /> : null}
+        {s.error && !(execution?.view.allSaved && /SOURCE_CHANGED/i.test(s.error)) ? <Banner tone="warning" title={errorText(s.error, T)} /> : null}
         {failedTurn && !s.error && !s.pending ? <Banner tone="warning" title={errorText(failedTurn.errorCode ?? "MODEL_FAILED", T)} /> : null}
         {failedQuestion && !s.pending && !s.input && !frozen && !ended && !paused ? <Button size="xl" variant="secondary" data-control-emphasis="primary" className="self-start"
           onClick={() => client.setInput(failedQuestion)}>{T.restoreQuestion}</Button> : null}
@@ -318,6 +323,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         <Button size="md" className="self-end" disabled={!notesDirty || frozen || ended} onClick={() => void client.saveNotes()}>{T.saveNotes}</Button>
       </Card> : null}
     </div>
+    <XiaoyuHandoff />
     <div className={styles.composer}>
       {notesDirty ? <output className="text-body-small text-warning-text">{T.notesUnsaved}</output> : null}
       {ended ? <p className="text-body-small text-muted-foreground">{T.readOnly}</p> : null}
@@ -325,7 +331,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         disabled={frozen || notesDirty} onClick={() => void client.change({ action: "resume", checkpointId: bundle?.checkpoint?.id })}>{T.resume}</Button> : null}
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
-        disabled={loading || !!s.creation || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
+        disabled={loading || executionPending || !!s.creation || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

@@ -96,13 +96,14 @@
 .taskStage:is([data-stage="failed"], [data-stage="interrupted"]) { color: var(--warning-muted-foreground); }
 @media (max-width: 39.999rem) { .sceneLinkLabel { display: none; } .taskType { display: none; } .taskName { border-left: 0; } }
 
+.chatHeader, .pageContext { padding-inline: var(--space-md); }
+
 .chatHeader {
   display: flex;
   align-items: center;
   gap: var(--space-2xs);
   height: var(--spacing-header-lg);
   min-height: var(--spacing-header-lg);
-  padding-inline: var(--space-md);
 }
 
 .boardScroll {
@@ -141,9 +142,18 @@
   align-items: center;
   gap: var(--space-xs);
   min-height: var(--space-control-xl);
-  padding-inline: var(--space-md);
   color: var(--muted-foreground);
   font-size: var(--text-body-small);
+}
+
+/* Keep the focus icon on the title rail without losing button hit padding. */
+.pageContext .focusTrigger {
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--space-xs);
+  padding-inline: var(--space-sm);
+  margin-inline-start: calc(-1 * (var(--space-sm) + var(--border-width-thin)));
+  color: var(--muted-foreground);
 }
 
 .agentMark, .agentMarkLarge {
