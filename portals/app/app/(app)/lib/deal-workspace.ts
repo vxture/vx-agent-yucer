@@ -16,6 +16,7 @@ const HASH_VIEWS: Readonly<Record<string, DealWorkspaceLocation>> = {
   "deal-roster": { view: "business", step: "prepare" },
   "deal-history": { view: "business", step: "prepare" },
   verdict: { view: "analysis", step: "prepare" },
+  "deal-review": { view: "analysis", step: "prepare" },
 };
 const HASH_ALIASES: Readonly<Record<string, string>> = { quote: "deal-roster", "change-history": "deal-commitments" };
 

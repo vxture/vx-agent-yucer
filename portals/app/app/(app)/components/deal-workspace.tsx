@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { NativeSelect, Tabs, TabsContent, TabsTrigger } from "@vxture/design-ui";
 import { TabsList } from "./business-controls";
+import { DealCommandSummary } from "./deal-command-summary";
 import { useLocale } from "../lib/i18n/provider";
 import {
   dealWorkspaceFromLocation, dealWorkspaceHashTarget, dealWorkspaceHref, normalizedDealWorkspaceAnchor,
@@ -28,10 +29,11 @@ type Selection = DealWorkspaceLocation & { hash: string; scroll: "none" | "top" 
 
 // Mount a section on its first visit, then keep its unsaved editors mounted.
 // Native history changes the working context without another server render.
-export function DealWorkspace({ opportunityId, initialView, initialStep, children, discovery, plan, competition, prepare, feedback, history, business }: {
+export function DealWorkspace({ opportunityId, initialView, initialStep, summary, children, discovery, plan, competition, prepare, feedback, history, business }: {
   readonly opportunityId: string;
   readonly initialView: WorkspaceView;
   readonly initialStep: WorkspaceStep;
+  readonly summary: Omit<ComponentProps<typeof DealCommandSummary>, "navigation">;
   readonly children: ReactNode;
   readonly discovery?: ReactNode;
   readonly plan: ReactNode;
@@ -123,14 +125,14 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, childre
   const panels = { analysis: children, discovery, plan, competition, business };
   const steps = { prepare, feedback, history };
   return <Tabs ref={root} value={selection.view} onValueChange={value => navigate(value as WorkspaceView)} className={styles.root}>
-    <div className={styles.navigation} data-control-size="preserve">
+    <DealCommandSummary {...summary} navigation={<div className={styles.navigation} data-control-size="preserve">
       <TabsList aria-label={text.views} className={styles.primaryTabs}>
         {WORKSPACE_VIEWS.map(key => <TabsTrigger key={key} value={key}>{text[key]}</TabsTrigger>)}
       </TabsList>
       <div className={styles.compact}><NativeSelect aria-label={text.views} value={selection.view} onChange={event => navigate(event.target.value as WorkspaceView)}>
         {WORKSPACE_VIEWS.map(key => <option key={key} value={key}>{text[key]}</option>)}
       </NativeSelect></div>
-    </div>
+    </div>}/>
     {WORKSPACE_VIEWS.map(key => visited.has(key) ? <TabsContent key={key} value={key} forceMount hidden={selection.view !== key} inert={selection.view !== key} className={styles.panel}>
       {key === "progress" ? <Tabs value={selection.step} onValueChange={value => navigate("progress", value as WorkspaceStep)} className={styles.followup}>
         <div className={styles.stepHeader}>

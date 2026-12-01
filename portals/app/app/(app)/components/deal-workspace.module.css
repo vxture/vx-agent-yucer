@@ -9,15 +9,10 @@
 }
 
 .navigation {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
   display: flex;
   min-width: 0;
   align-items: center;
-  padding-block: var(--space-xs);
-  border-block-end: var(--border-width-thin) dashed var(--border);
-  background: var(--background);
+  max-width: 100%;
 }
 
 .root .primaryTabs,
@@ -33,7 +28,7 @@
 .root .stepTabs > [role="tab"] {
   height: 100%;
   border-inline-end: var(--border-width-thin) dashed var(--border);
-  padding-inline: var(--space-md);
+  padding-inline: var(--space-sm);
   font-size: var(--body-font-size);
   line-height: var(--body-line-height);
   font-weight: var(--body-font-weight);
@@ -76,9 +71,9 @@
 .stepNavigation { min-width: 0; max-width: 100%; }
 .root .stepTabs > [role="tab"] { padding-inline: var(--space-sm); }
 
-@container (width < 44rem) {
+@container (width < 76rem) {
   .root .primaryTabs { display: none; }
-  .compact { display: block; width: min(100%, 16rem); }
+  .compact { display: block; width: min(100%, 10rem); }
 }
 
 @container (width < 27rem) {

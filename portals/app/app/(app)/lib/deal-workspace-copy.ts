@@ -1,5 +1,9 @@
 export const DEAL_WORKSPACE_COPY = {
   "zh-CN": {
+    "commercial": "\u4ea4\u6613\u6982\u51b5",
+    "stageDays": "\u672c\u9636\u6bb5\u505c\u7559",
+    "outcome": "\u5546\u673a\u7ed3\u5c40",
+    "closedSummary": "\u67e5\u770b\u7ed3\u5c40\u4e0e\u590d\u76d8",
     "stage": "\u5f53\u524d\u9636\u6bb5",
     "notApplicable": "\u5df2\u7ed3\u675f",
     "amount": "\u5546\u673a\u91d1\u989d",
@@ -13,7 +17,7 @@ export const DEAL_WORKSPACE_COPY = {
     "criteria": "\u9636\u6bb5\u51c6\u5907",
     "evidence": "\u8d2d\u4e70\u4f9d\u636e",
     "promises": "\u5f85\u5151\u73b0\u627f\u8bfa",
-    "next": "\u6700\u8fd1\u5f85\u529e",
+    "next": "\u4e0b\u4e00\u6b65\u884c\u52a8",
     "noNext": "\u8fd8\u6ca1\u6709\u7ea6\u5b9a\u4e0b\u4e00\u6b65\uff0c\u53ef\u5148\u8bb0\u5f55\u8ddf\u8fdb\u6216\u51c6\u5907\u62dc\u8bbf\u3002",
     "account": "\u5173\u8054\u5ba2\u6237",
     "open": "\u8fdb\u884c\u4e2d",
@@ -35,6 +39,10 @@ export const DEAL_WORKSPACE_COPY = {
     "closedNote": "\u672c\u5546\u673a\u5df2\u7ed3\u675f\uff0c\u4ee5\u4e0b\u4fdd\u7559\u7ed3\u5c40\u3001\u4e8b\u5b9e\u4f9d\u636e\u4e0e\u590d\u76d8\uff1b\u5982\u9700\u7ee7\u7eed\u63a8\u8fdb\uff0c\u53ef\u4ece\u64cd\u4f5c\u83dc\u5355\u91cd\u5f00\u3002"
   },
   "en-US": {
+    "commercial": "Deal overview",
+    "stageDays": "Time in stage",
+    "outcome": "Opportunity outcome",
+    "closedSummary": "View outcome and review",
     "stage": "Current stage",
     "notApplicable": "Closed",
     "amount": "Opportunity value",
@@ -48,7 +56,7 @@ export const DEAL_WORKSPACE_COPY = {
     "criteria": "Stage readiness",
     "evidence": "Buying evidence",
     "promises": "Open commitments",
-    "next": "Next commitment",
+    "next": "Next action",
     "noNext": "No next step has been agreed. Record a follow-up or prepare a visit.",
     "account": "Customer",
     "open": "Open",

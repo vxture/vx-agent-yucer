@@ -36,7 +36,7 @@ test("legacy progress-plan links open the independent plan and legacy visit link
 test("old panel anchors reveal the correct main section and timeline step", () => {
   const expected = {
     reasons: "discovery", process: "discovery", "buying-roles-panel": "discovery", progress: "plan", "deal-commitments": "plan",
-    competition: "competition", comms: "progress", "deal-roster": "business", "deal-history": "business", verdict: "analysis",
+    competition: "competition", comms: "progress", "deal-roster": "business", "deal-history": "business", verdict: "analysis", "deal-review": "analysis",
   } as const;
   for (const [hash, view] of Object.entries(expected)) {
     const actual = dealWorkspaceFromLocation("?view=business&step=feedback", `#${hash}`);

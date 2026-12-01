@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
-import { DealCommandSummary } from "../../components/deal-command-summary";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
 import { DEAL_WORKSPACE_COPY } from "../../lib/deal-workspace-copy";
 import { dealActivity } from "../../lib/deal-activity";
@@ -1460,7 +1459,7 @@ export default async function OpportunityDetailPage({
 
 
   const overviewPanel = <>
-    {closedDeal ? (
+    {closedDeal ? (<div id="deal-review">
               <DealReview
                 draft={draft}
                 onNarrate={draftReviewNarrative}
@@ -1488,7 +1487,7 @@ export default async function OpportunityDetailPage({
                 }))}
                 onRecord={recordReview}
               />
-            ) : null}
+            </div>) : null}
     <DealPanel
               id="verdict"
               icon="target"
@@ -1542,7 +1541,7 @@ export default async function OpportunityDetailPage({
               id="reasons"
               icon="lightbulb"
               title={DEAL_SCORE_TEXT.factor.value}
-              tags={dimTag("value")}
+              tags={<>{dimTag("value")}<Tag tone="neutral">{DT.evidence} {evidence.ok ? `${reasonRows.filter(row => row.statement).length} / ${reasonRows.length}` : DT.unavailable}</Tag></>}
               summary={evidence.ok ? reasonsSummary : DT.unavailable}
               editHint={canRecordEvidence ? PANEL_MENU_TEXT.noEntryHere : PANEL_MENU_TEXT.noEditRight}
             >
@@ -1668,7 +1667,10 @@ export default async function OpportunityDetailPage({
                 <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} />
               ) : null}
             </DealPanel>
-    <Section id="deal-commitments" icon="calendar" title={DT.commitments}>
+    <Section id="deal-commitments" icon="calendar" title={DT.commitments} action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
+      <span>{DT.promises} {commitments.ok ? openCommitments.length : DT.unavailable}</span>
+      {commitments.ok && overdueCommitments.length ? <Tag tone="danger">{overdueCommitments.length} {DT.overdue}</Tag> : null}
+    </span>}>
       {commitments.ok ? (<div className="flex flex-col gap-sm">
                       {commitmentItems.length > 0 ? (
                         <AdvisorFinding items={commitmentItems} onAdjudicate={adjudicateProposals} />
@@ -1733,7 +1735,7 @@ export default async function OpportunityDetailPage({
               id="comms"
               icon="chat-dots"
               title={DEAL_SCORE_TEXT.factor.engagement}
-              tags={dimTag("engagement")}
+              tags={<>{dimTag("engagement")}<Tag tone="neutral">{DT.last} {!interactions.ok ? DT.unavailable : lastTouch ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(lastTouch) : DT.never}</Tag></>}
               summary={
                 lastTouch
                   ? DEAL_PAGE_TEXT.commsSummary(
@@ -1922,24 +1924,22 @@ export default async function OpportunityDetailPage({
               />
             </div>
 
-            <DealCommandSummary name={opportunity.name} number={opportunity.opportunityNo}
-              customer={account.ok ? { name: accountName, href: `/account/${encodeURIComponent(opportunity.accountId)}` } : undefined}
-              status={<Tag tone={opportunity.status === "won" ? "success" : opportunity.status === "lost" ? "danger" : opportunity.status === "abandoned" ? "neutral" : "info"}>{DT[opportunity.status]}</Tag>}
-              actions={<DealWorkspaceActions opportunityId={id} accountId={opportunity.accountId} open={opportunity.status === "open"}
-                linesHref={linesHref} canRecord={canRecordInteraction && account.ok} canAsk={canAsk} canVisit={canRecordInteraction && canAsk && account.ok} canViewAccount={account.ok}/>}
-              facts={[
-                { label: DT.stage, value: <span className="inline-flex flex-wrap items-center gap-xs"><Tag tone={STAGE_TONE[opportunity.stage] ?? "neutral"}>{stageText}</Tag>{daysInStage !== null ? <span className="text-body-small text-muted-foreground">{daysInStage} {DT.days}</span> : null}</span>, href: "#progress" },
-                { label: DT.amount, value: formatMoney(amountValue, opportunity.currency) },
-                { label: closedDeal ? DT.closed : DT.close, value: closeDate ?? DT.none },
-                { label: DT.owner, value: opportunity.ownerSub ? <MemberName sub={opportunity.ownerSub}/> : DT.none },
-                { label: DT.last, value: !interactions.ok ? DT.unavailable : lastTouch ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(lastTouch) : DT.never, href: "#comms" },
-                { label: DT.criteria, value: closedDeal ? DT.notApplicable : exitCheck ? `${exitCheck.met} / ${exitCheck.total}` : DT.unavailable, href: "#progress" },
-                { label: DT.evidence, value: filledSlots ? `${filledSlots.size} / ${REASON_SLOTS.length + PROCESS_SLOTS.length}` : DT.unavailable, href: "#reasons" },
-                { label: DT.promises, value: !commitments.ok ? DT.unavailable : <span>{openCommitments.length}{overdueCommitments.length ? <span className="ml-xs text-destructive-text">{overdueCommitments.length} {DT.overdue}</span> : null}</span>, href: "#deal-commitments" },
-              ]}
-              next={{ label: DT.next, statement: !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? (closedDeal ? DT.closedNote : DT.noNext), href: "#deal-commitments", detail: nextCommitment ? `${DIRECTION_LABEL[nextCommitment.direction]} / ${nextCommitment.dueAt.toISOString().slice(0, 10)}` : undefined }}
-            />
             <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step}
+              summary={{
+                name: opportunity.name, number: opportunity.opportunityNo,
+                customer: account.ok ? { name: accountName, href: `/account/${encodeURIComponent(opportunity.accountId)}` } : undefined,
+                owner: <span className="inline-flex items-center gap-xs" aria-label={DT.owner}>{opportunity.ownerSub ? <MemberName sub={opportunity.ownerSub}/> : DT.none}</span>,
+                status: <Tag tone={opportunity.status === "won" ? "success" : opportunity.status === "lost" ? "danger" : opportunity.status === "abandoned" ? "neutral" : "info"}>{DT[opportunity.status]}</Tag>,
+                actions: <DealWorkspaceActions opportunityId={id} accountId={opportunity.accountId} open={opportunity.status === "open"}
+                  linesHref={linesHref} canRecord={canRecordInteraction && account.ok} canAsk={canAsk} canVisit={canRecordInteraction && canAsk && account.ok} canViewAccount={account.ok}/>,
+                facts: [
+                  { label: DT.commercial, value: formatMoney(amountValue, opportunity.currency), detail: `${closedDeal ? DT.closed : DT.close} ${closeDate ?? DT.none}` },
+                  { label: DT.stage, value: <Tag tone={STAGE_TONE[opportunity.stage] ?? "neutral"}>{stageText}</Tag>, href: "#progress", detail: daysInStage !== null ? `${DT.stageDays} ${daysInStage} ${DT.days}` : undefined },
+                ],
+                next: { label: closedDeal ? DT.outcome : DT.next, statement: closedDeal ? DT.closedSummary : !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? DT.noNext,
+                  href: closedDeal ? "#deal-review" : nextCommitment || !commitments.ok ? "#deal-commitments" : "#comms",
+                  detail: !closedDeal && nextCommitment ? <span className="inline-flex flex-wrap items-center gap-sm"><span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>{overdueCommitments.length ? <span className="text-destructive-text">{overdueCommitments.length} {DT.overdue}</span> : null}</span> : undefined },
+              }}
               discovery={discoveryPanels} plan={workspacePlan} competition={competitionPanel} business={businessPanels}
               prepare={workspacePreparation} feedback={workspaceFeedback} history={workspaceHistory}>
               {overviewPanel}
