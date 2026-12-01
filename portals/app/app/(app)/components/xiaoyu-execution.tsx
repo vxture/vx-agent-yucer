@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {readableText} from "../../domains/copilot/lib/form-review";
 import {
@@ -19,38 +19,12 @@ import {
 import { needsExecutionConfirmation } from "../../domains/copilot/execution-policy";
 import type {
   AutonomyMode,
-  OperationRisk,
 } from "../../domains/copilot/lib/autonomy";
-import type { BusinessReceipt } from "../../domains/copilot/execution-domain";
-type Step = {
-  lastError?:string|null;
-  risk?: OperationRisk;
-  id: string;
-  draftId: string;
-  operation: "save" | "publish";
-  status: "pending" | "failed" | "succeeded" | "result_unavailable" | "proposal_unavailable";
-  form?: BusinessForm;
-};
-type Receipt = { id: string; stepId: string; result: BusinessReceipt };
-type Grant = {
-  id: string;
-  stepIds: string[];
-  confirmedIds: string[];
-  mode: AutonomyMode;
-  expiresAt: string;
-  revokedAt: string | null;
-  remainingActions: number;
-};
-type State = { canPrepare: boolean; steps: Step[]; receipts: Receipt[]; grants: Grant[] };
+import { useXiaoyuExecution, type ExecutionStep as Step, type ExecutionReceipt as Receipt } from "./xiaoyu-execution-provider";
 type Selection = { ids: string[]; confirmed: boolean };
-type ReadError = "unavailable" | "denied";
 const emptySelection: Selection = { ids: [], confirmed: false };
 function selectable(step: Step) {
   return !!step.form && (step.status === "pending" || step.status === "failed");
-}
-function readFailure(status: number, code?: string): ReadError {
-  return [401, 403, 404].includes(status) || /_SOURCE_(?:CHANGED|UNAVAILABLE)$/.test(code ?? "")
-    ? "denied" : "unavailable";
 }
 type DraftReceipts = ReadonlyMap<string, Receipt>;
 type DraftRenderer = { renderDrafts: (saved: DraftReceipts) => ReactNode };
@@ -63,103 +37,20 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
   const { bundle, recoveryTaskId, busy, notesDirty, client } = useXiaoyu(),
     { XIAOYU_EXECUTION: T, XIAOYU_FORMS: F } = useMessages();
   const taskId = bundle?.task.id ?? recoveryTaskId;
-  const [data, setData] = useState<State | null>(null),
-    [selection, setSelection] = useState<Selection>(emptySelection),
+  const execution = useXiaoyuExecution()!;
+  const { data, readError, pending, outcome, refresh, work, selectedStep } = execution;
+  const [selection, setSelection] = useState<Selection>(emptySelection),
     [mode, setMode] = useState<AutonomyMode>("ask_always"),
-    [pending, setPending] = useState(false),
-    [readError, setReadError] = useState<ReadError | null>(null),
-    [outcome, setOutcome] = useState<"partial" | "unconfirmed" | null>(null),
     [publish, setPublish] = useState<string | null>(null);
-  const path = `/api/copilot/tasks/${taskId}/execution`;
-  const reading = useRef<AbortController | null>(null);
-  const writing = useRef<AbortController | null>(null);
-
-  const refresh = useCallback(async (autoSelect?: string) => {
-    reading.current?.abort();
-    const request = new AbortController();
-    reading.current = request;
-    let failure: ReadError = "unavailable";
-    try {
-      const response = await fetch(path, { cache: "no-store", signal: request.signal });
-      const next = await response.json().catch(() => null);
-      if (!response.ok) {
-        failure = readFailure(response.status, next?.code);
-        throw Error("execution_read_failed");
-      }
-      if (request.signal.aborted) return;
-      const state = next as State;
-      const eligible = new Set(state.steps.filter(selectable).map((s) => s.id));
-      setData(state);
-      setReadError(null);
-      setSelection((old) => {
-        const ids = old.ids.filter((id) => eligible.has(id));
-        if (autoSelect && eligible.has(autoSelect) && !ids.includes(autoSelect)) ids.push(autoSelect);
-        return ids.length === old.ids.length && ids.every((id, i) => id === old.ids[i])
-          ? old : { ids, confirmed: false };
-      });
-    } catch {
-      if (request.signal.aborted) return;
-      setData(null);
-      setSelection(emptySelection);
-      setPublish(null);
-      setReadError(failure);
-    }
-  }, [path]);
-
-  useEffect(() => () => {
-    reading.current?.abort();
-    writing.current?.abort();
-  }, []);
-  const refreshOnBundle = useEffectEvent(() => {
-    if (!writing.current && !busy) void refresh();
-  });
   useEffect(() => {
-    // A model turn can create proposals without changing the task ID. The
-    // provider also refreshes the current bundle when the tab is visible.
-    refreshOnBundle();
-  }, [bundle]);
-
-  async function work(action: (post: <T>(input: object) => Promise<T>) => Promise<{
-    autoSelect?: string; outcome?: "partial";
-  } | void>) {
-    if (writing.current || !data || busy) return;
-    const request = new AbortController();
-    writing.current = request;
-    reading.current?.abort();
-    setPending(true);
-    setOutcome(null);
-    let autoSelect: string | undefined;
-    try {
-      const result = await action(async <T,>(input: object): Promise<T> => {
-        request.signal.throwIfAborted();
-        const response = await fetch(path, {
-          method: "POST",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input),
-          signal: request.signal,
-        });
-        if (!response.ok) throw Error("execution_request_failed");
-        const value = await response.json();
-        if ((input as {action?:string}).action === "execute") window.dispatchEvent(new Event("yucer:business-updated"));
-        request.signal.throwIfAborted();
-        return value as T;
-      });
-      if (request.signal.aborted) return;
-      autoSelect = result?.autoSelect;
-      if (result?.outcome) setOutcome(result.outcome);
-    } catch {
-      if (!request.signal.aborted) setOutcome("unconfirmed");
-    } finally {
-      if (!request.signal.aborted) {
-        // A lost response is reconciled exclusively with a read of persisted
-        // receipts. Never resend a write just to learn what happened.
-        await refresh(autoSelect);
-        if (!request.signal.aborted) setPending(false);
-      }
-      writing.current = null;
-    }
-  }
+    const eligible = new Set(data?.steps.filter(selectable).map(step => step.id));
+    setSelection(old => {
+      const ids = old.ids.filter(id => eligible.has(id));
+      if (selectedStep && eligible.has(selectedStep) && !ids.includes(selectedStep)) ids.push(selectedStep);
+      return ids.length === old.ids.length && ids.every((id, index) => id === old.ids[index]) ? old : {ids, confirmed: false};
+    });
+  }, [data, selectedStep]);
+  useEffect(() => { if (readError) setPublish(null); }, [readError]);
   function prepare(key: string, draftId: string, operation: "save" | "publish") {
     setSelection((old) => ({ ...old, confirmed: false }));
     return work(async (post) => {
@@ -179,9 +70,8 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
   const steps = data?.steps ?? [];
   const receipts = new Map(data?.receipts.map((r) => [r.stepId, r]));
   const saved = new Map<string, Receipt>();
-  for (const step of steps) {
-    const receipt = receipts.get(step.id);
-    if (receipt && step.operation === "save") saved.set(step.draftId, receipt);
+  for (const item of execution.view.items) {
+    if (item.status === "saved" && item.receipt) saved.set(item.draftId, item.receipt);
   }
   const forms = (data?.canPrepare ? drafts : []).flatMap((draft) => {
     let form: BusinessForm;
@@ -213,7 +103,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
   const publishDraft = drafts.find((d) => d.id === publish);
   return (
     <>
-      {readError === "denied" ? null : renderDrafts(saved)}
+      {readError || (data !== null && !data.canPrepare) ? null : renderDrafts(saved)}
       {forms.length || steps.length || hint ? <Card className="@container gap-sm p-md">
         <div className="flex flex-wrap items-center gap-sm">
           <h3 className="text-label">{T.title}</h3>
@@ -222,7 +112,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
             size="md"
             variant="ghost"
             disabled={pending || busy}
-            onClick={() => { setOutcome(null); void refresh(); }}
+            onClick={() => { void refresh(); }}
           >
             {T.refresh}
           </Button>
@@ -305,7 +195,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
                       <Button
                         size="md"
                         variant="secondary"
-                        disabled={pending || busy || notesDirty}
+                        disabled={pending || busy || notesDirty || (!!bundle && !execution.view.allSaved)}
                         onClick={() =>
                           void work(async (post) => {
                             const next = await post<{ taskId: string }>({

@@ -13,6 +13,7 @@ import {
   proposeExecution,
   grantExecution,
   executeStep,
+  executeConfirmedSaveBatch,
   readExecutions,
   revokeExecution,
   type ExecutionContext,
@@ -23,7 +24,7 @@ import { businessBindings } from "../../api/copilot/tasks/business";
 import { readTaskSource } from "../../api/copilot/tasks/context";
 import { getAccountStore } from "../shared/registry";
 import type { AppSession } from "../../(app)/lib/session";
-import type { TaskContext } from "./task-service";
+import { readPrivateTask, type TaskContext } from "./task-service";
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(
   fn: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>,
@@ -175,8 +176,10 @@ test(
         1,
       );
       const next = await continueExecution(f.ctx, f.record.id, receipt.id),
-        replayed = await continueExecution(f.ctx, f.record.id, receipt.id);
+        replayed = await continueExecution(f.ctx, f.record.id, receipt.id),
+        explicit = await continueExecution(f.ctx, f.record.id, receipt.id, [receipt.id]);
       assert.equal(next.taskId, replayed.taskId);
+      assert.equal(next.taskId, explicit.taskId);
       assert.notEqual(next.taskId, f.record.id);
       const phase = await f.store.load(f.scope, next.taskId, true);
       assert.equal(phase!.messages.length, 0);
@@ -503,6 +506,181 @@ test("ten customers share one exact-snapshot grant; retries recover original UUI
  assert.equal(new Set(receipts.map(r=>r.id)).size,10);
  assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].count,"10");
  const results=await readExecutions(f.ctx,f.record.id);assert.equal(results.receipts.length,10);assert.ok(results.receipts.every(r=>(r.result as {object:{kind:string}}).object.kind==="account"));
+}));
+
+async function existingBatch(f: Awaited<ReturnType<typeof setup>>, authorize = true, executionContext = f.ctx) {
+  const ids = [randomUUID(), randomUUID()];
+  await f.pg.query("INSERT INTO yucer_gtm.market_segment(id,workspace_id,segment_code,name,criteria) VALUES($1,$3,$4,'Original A','{}'),($2,$3,$5,'Original B','{}')", [...ids, f.session.workspaceId, `BATCH-${ids[0]}`, `BATCH-${ids[1]}`]);
+  const sources = await Promise.all(ids.map(async id => (await f.ctx.task.source({ kind: "segment", id }))!));
+  const record = await f.store.create(f.scope, "Correct both existing markets", TASK_RULE_VERSION, sources.map(source => ({ ...source, role: "target" as const })), randomUUID());
+  const steps = [];
+  for (const [index, id] of ids.entries()) {
+    const form = await f.ctx.task.business!.prepare(mergeForm(null, "segment", id, { name: `Reviewed ${index === 0 ? "A" : "B"}` }));
+    // Real model turns preserve every source read in the turn on their drafts.
+    form.sources = [...form.sources, ...sources].filter((source, index, rows) => rows.findIndex(row => row.kind === source.kind && row.id === source.id) === index);
+    const b = (await f.store.load(f.scope, record.id, true))!, key = `edit_${index}`;
+    await f.store.mutate(f.scope, record.id, b.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key, text: JSON.stringify(form), contractVersion: "business-form/1" } });
+    const draft = (await f.store.load(f.scope, record.id, true))!.drafts.find(draft => draft.key === key)!;
+    steps.push(await proposeExecution(executionContext, record.id, { key, draftId: draft.id, operation: "save" }));
+  }
+  const stepIds = steps.map(step => step.id);
+  const grant = authorize ? await grantExecution(f.ctx, record.id, { stepIds, confirmedIds: stepIds, mode: "ask_always", maxActions: 2 }) : null;
+  return { ids, sources, record, steps, stepIds, grant };
+}
+async function batchNames(f: Awaited<ReturnType<typeof setup>>, ids: string[]) {
+  return (await f.pg.query("SELECT name FROM yucer_gtm.market_segment WHERE id=ANY($1::uuid[]) ORDER BY array_position($1::uuid[],id)", [ids])).rows.map(row => row.name);
+}
+
+test("one HTTP confirmed grant atomically saves two existing targets despite the old task source versions", { skip }, () => fixture(async f => {
+  const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
+  const batch = await existingBatch(f, false);
+  const response = await executionHttp(new Request("http://localhost/api/copilot/tasks/test/execution", { method: "POST", body: JSON.stringify({ action: "grant", stepIds: batch.stepIds, confirmedIds: batch.stepIds, mode: "ask_always", maxActions: 2 }) }), batch.record.id, async () => f.ctx);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.state, "succeeded");
+  assert.equal(result.completed.length, 2);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Reviewed A", "Reviewed B"]);
+  const read = await readExecutions(f.ctx, batch.record.id);
+  assert.equal(read.receipts.length, 2);
+  assert.deepEqual(read.steps.map(step => step.status), ["succeeded", "succeeded"]);
+  assert.equal(read.grants[0]!.remainingActions, 0);
+  assert.equal((await readPrivateTask(f.ctx.task, batch.record.id)).ok, false, "old provenance stays historical");
+  assert.deepEqual((await f.store.load(f.scope, batch.record.id))!.references.map(({ kind, id, version }) => ({ kind, id, version })), batch.sources);
+}));
+
+test("a later target write failure rolls back all earlier batch writes and receipts", { skip }, () => fixture(async f => {
+  const batch = await existingBatch(f), written: string[] = [];
+  const ctx = { ...f.ctx, write: async (...args: Parameters<ExecutionContext["write"]>) => {
+    written.push(args[2]);
+    const object = await f.ctx.write(...args);
+    if (args[2] === batch.steps[1]!.id) throw Error("batch_second_write_failed");
+    return object;
+  } };
+  await assert.rejects(executeConfirmedSaveBatch(ctx, batch.record.id, batch.grant!.id), /batch_second_write_failed/);
+  assert.deepEqual(written, batch.stepIds);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Original A", "Original B"]);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [batch.record.id])).rows[0].n, 0);
+  assert.equal((await readExecutions(f.ctx, batch.record.id)).grants[0]!.remainingActions, 2);
+  const state = await readExecutions(f.ctx, batch.record.id);
+  assert.ok(state.steps.every(step => step.status === "failed" && step.lastError === "batch_second_write_failed"));
+}));
+
+test("either externally changed existing target blocks every batch write before execution", { skip }, () => fixture(async f => {
+  for (const changedIndex of [0, 1]) {
+    const batch = await existingBatch(f);
+    await f.pg.query("UPDATE yucer_gtm.market_segment SET name='Later human change' WHERE id=$1", [batch.ids[changedIndex]]);
+    let writes = 0;
+    await assert.rejects(executeConfirmedSaveBatch({ ...f.ctx, write: async (...args) => { writes++; return f.ctx.write(...args); } }, batch.record.id, batch.grant!.id), /source_changed/);
+    assert.equal(writes, 0);
+    assert.deepEqual(await batchNames(f, batch.ids), changedIndex === 0 ? ["Later human change", "Original B"] : ["Original A", "Later human change"]);
+    assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [batch.record.id])).rows[0].n, 0);
+  }
+}));
+
+test("lost batch responses and concurrent retries return the same grant receipts without duplicate writes", { skip }, () => fixture(async f => {
+  const batch = await existingBatch(f);
+  let writes = 0;
+  const ctx = { ...f.ctx, write: async (...args: Parameters<ExecutionContext["write"]>) => { writes++; return f.ctx.write(...args); } };
+  const [first, concurrent] = await Promise.all([executeConfirmedSaveBatch(ctx, batch.record.id, batch.grant!.id), executeConfirmedSaveBatch(ctx, batch.record.id, batch.grant!.id)]);
+  assert.ok(first && concurrent);
+  assert.deepEqual(concurrent.map(receipt => receipt.id), first.map(receipt => receipt.id));
+  const recovered = await readExecutions(f.ctx, batch.record.id);
+  assert.deepEqual(recovered.receipts.map(receipt => receipt.id), first.map(receipt => receipt.id));
+  const replay = await executeConfirmedSaveBatch(ctx, batch.record.id, batch.grant!.id);
+  assert.deepEqual(replay!.map(receipt => receipt.id), first.map(receipt => receipt.id));
+  assert.equal(writes, 2);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [batch.record.id])).rows[0].n, 2);
+}));
+
+test("prepared cross-target dependencies reject the whole batch without changing either target", { skip }, () => fixture(async f => {
+  const business = f.ctx.task.business!;
+  const task: TaskContext = { ...f.ctx.task, business: { ...business, prepare: async form => {
+    const prepared = await business.prepare(form);
+    // A real relationship adapter would retain this dependency in its payload.
+    const sources = form.sources.filter(source => source.kind === "segment" && source.id !== form.targetId);
+    return { ...prepared, sources: [...prepared.sources, ...sources] };
+  } } };
+  task.refresh = async () => task;
+  const ctx = { ...f.ctx, task };
+  const batch = await existingBatch(f, true, ctx);
+  let writes = 0;
+  await assert.rejects(executeConfirmedSaveBatch({ ...ctx, write: async (...args) => { writes++; return f.ctx.write(...args); } }, batch.record.id, batch.grant!.id), /unsupported_batch_dependency/);
+  assert.equal(writes, 0);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Original A", "Original B"]);
+  const state = await readExecutions(ctx, batch.record.id);
+  assert.equal(state.receipts.length, 0);
+  assert.ok(state.steps.every(step => step.status === "failed" && step.lastError === "unsupported_batch_dependency"));
+}));
+
+test("batch budget and permissions are checked for every step before the first native write", { skip }, () => fixture(async f => {
+  for (const boundary of ["budget", "permission", "revoked"] as const) {
+    const batch = await existingBatch(f, false);
+    const grant = await grantExecution(f.ctx, batch.record.id, { stepIds: batch.stepIds, confirmedIds: batch.stepIds, mode: "ask_always", maxActions: boundary === "budget" ? 1 : 2 });
+    if (boundary === "revoked") await revokeExecution(f.ctx, batch.record.id, grant.id);
+    const task = boundary === "permission" ? { ...f.ctx.task, holder: { permissions: new Set([...f.ctx.task.holder.permissions].filter(permission => permission !== "copilot.decide")) } } : f.ctx.task;
+    const ctx = { ...f.ctx, task: { ...task, refresh: async () => task } };
+    let writes = 0;
+    await assert.rejects(executeConfirmedSaveBatch({ ...ctx, write: async (...args) => { writes++; return f.ctx.write(...args); } }, batch.record.id, grant.id), new RegExp(boundary === "budget" ? "execution_budget_exhausted" : boundary === "permission" ? "permission_denied" : "grant_revoked"));
+    assert.equal(writes, 0);
+    assert.deepEqual(await batchNames(f, batch.ids), ["Original A", "Original B"]);
+    assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [batch.record.id])).rows[0].n, 0);
+  }
+}));
+
+test("multi-receipt continuation links every created result and is idempotent for reordered IDs and anchors", { skip }, () => fixture(async f => {
+  const first = await executeStep(f.ctx, f.record.id, { stepId: f.step.id, grantId: f.grant.id });
+  const current = (await f.store.load(f.scope, f.record.id, true))!;
+  const form = await f.ctx.task.business!.prepare(mergeForm(null, "segment", null, { name: "Second created market", priority: 2, status: "active", criteria: {} }));
+  await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "other", text: JSON.stringify(form), contractVersion: "business-form/1" } });
+  const draft = (await f.store.load(f.scope, f.record.id, true))!.drafts.find(draft => draft.key === "other")!;
+  const step = await proposeExecution(f.ctx, f.record.id, { key: draft.key, draftId: draft.id, operation: "save" });
+  const grant = await grantExecution(f.ctx, f.record.id, { stepIds: [step.id], confirmedIds: [step.id], mode: "ask_always" });
+  const second = await executeStep(f.ctx, f.record.id, { stepId: step.id, grantId: grant.id });
+  const explicitSingle = await continueExecution(f.ctx, f.record.id, second.id, [second.id]);
+  assert.equal((await continueExecution(f.ctx, f.record.id, second.id)).taskId, explicitSingle.taskId);
+  const receiptIds = [first.id, second.id];
+  const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
+  const response = await executionHttp(new Request("http://localhost/api/copilot/tasks/test/execution", { method: "POST", body: JSON.stringify({ action: "continue", receiptId: second.id, receiptIds }) }), f.record.id, async () => f.ctx);
+  assert.equal(response.status, 200);
+  const next = await response.json();
+  const replay = await continueExecution(f.ctx, f.record.id, first.id, [...receiptIds].reverse());
+  assert.equal(replay.taskId, next.taskId);
+  assert.equal((await continueExecution(f.ctx, f.record.id.toUpperCase(), first.id.toUpperCase(), receiptIds.map(id => id.toUpperCase()))).taskId, next.taskId);
+  const b = (await f.store.load(f.scope, next.taskId, true))!;
+  const results = [first, second].map(receipt => receipt.result as unknown as { object: { kind: string; id: string }; version: string });
+  assert.ok(results.every(result => b.references.some(reference => reference.id === result.object.id && reference.kind === result.object.kind && reference.version === result.version && reference.role === "target")));
+  const handoff = JSON.parse(b.drafts.find(draft => draft.key === "execution-receipt")!.text);
+  assert.deepEqual(handoff.receiptIds, [...receiptIds].sort((a, b) => a.localeCompare(b, "en")));
+  assert.equal(handoff.completed.object.id, results[1]!.object.id);
+  assert.equal(handoff.completedResults.length, 2);
+  assert.equal(handoff.grantsCopied, false);
+  assert.equal((await readExecutions(f.ctx, next.taskId)).grants.length, 0);
+  for (const invalid of [[], [first.id, first.id], [first.id, first.id.toUpperCase()], [second.id], ["bad"], Array.from({ length: 21 }, () => randomUUID())])
+    await assert.rejects(continueExecution(f.ctx, f.record.id, first.id, invalid), /invalid_execution_request/);
+  const count = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_task WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n;
+  await assert.rejects(continueExecution(f.ctx, f.record.id, first.id, [first.id, randomUUID()]), /not_found/);
+  const other = await f.store.create(f.scope, "Another private task", TASK_RULE_VERSION, [], randomUUID());
+  await assert.rejects(continueExecution(f.ctx, other.id, first.id, receiptIds), /not_found/);
+  await f.pg.query("UPDATE yucer_gtm.market_segment SET name='Later change' WHERE id=$1", [results[1]!.object.id]);
+  await assert.rejects(continueExecution(f.ctx, f.record.id, first.id, receiptIds), /receipt_source_changed/);
+  const hiddenTask: TaskContext = { ...f.ctx.task, source: async object => object.id === results[1]!.object.id ? null : f.ctx.task.source(object) };
+  hiddenTask.refresh = async () => hiddenTask;
+  await assert.rejects(continueExecution({ ...f.ctx, task: hiddenTask }, f.record.id, first.id, receiptIds), /receipt_source_changed/);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_task WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n, count + 1, "invalid sets did not create a continuation task");
+}));
+
+test("continuation cannot exceed the task's hundred-source closure with newly saved results", { skip }, () => fixture(async f => {
+  const receipt = await executeStep(f.ctx, f.record.id, { stepId: f.step.id, grantId: f.grant.id });
+  const ids = Array.from({ length: 100 }, () => randomUUID());
+  await f.pg.query("INSERT INTO yucer_gtm.market_segment(id,workspace_id,segment_code,name) SELECT id,$1,'CAP-'||id::text,'Scoped source '||id::text FROM unnest($2::uuid[]) AS id", [f.session.workspaceId, ids]);
+  const references = [];
+  for (const id of ids) references.push({ ...(await f.ctx.task.source({ kind: "segment", id }))!, role: "context" as const });
+  const current = (await f.store.load(f.scope, f.record.id, true))!;
+  await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION, references });
+  assert.equal((await f.store.load(f.scope, f.record.id))!.references.length, 100);
+  const count = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_task WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n;
+  await assert.rejects(continueExecution(f.ctx, f.record.id, receipt.id, [receipt.id]), /task_source_limit/);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_task WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n, count);
 }));
 
 

@@ -1,0 +1,20 @@
+.page { height: 100dvh; display: flex; flex-direction: column; background: var(--background); color: var(--foreground); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.header { display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) var(--space-lg);border-bottom:var(--border-width-thin) solid var(--border); }
+.header > span:first-child { display:flex;align-items:center;gap:var(--space-sm);font-weight:var(--label-font-weight); }
+.header > span:nth-child(2) {color:var(--muted-foreground);font-size:var(--body-small-font-size);}
+.header > button {margin-left:auto;}
+.layout {display:grid;grid-template-columns:minmax(0,1fr) 28rem;flex:1;min-height:0;}
+.board {padding:var(--space-xl);display:flex;flex-direction:column;gap:var(--space-lg);overflow:auto;}
+.board h1 {font-size:var(--heading-2-font-size);font-weight:var(--heading-2-font-weight);}
+.comparison {display:flex;align-items:center;gap:var(--space-lg);}
+.comparison > div {flex:1;min-width:0;}
+.comparison span {color:var(--muted-foreground);font-size:var(--body-small-font-size);}
+.comparison p {margin-top:var(--space-xs);}
+.chat {display:flex;flex-direction:column;min-height:0;min-width:0;border-left:var(--border-width-thin) solid var(--border);container-type:inline-size;}
+.messages {flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--space-lg);padding:var(--space-lg);}
+.user {align-self:flex-end;background:var(--primary-muted);border-radius:var(--radius-md);padding:var(--space-sm) var(--space-md);}
+.reply {display:flex;gap:var(--space-sm);align-items:flex-start;}
+.reply > svg {flex-shrink:0;color:var(--primary);margin-top:var(--space-2xs);}
+.messageHint {font-size:var(--body-small-font-size);color:var(--muted-foreground);padding-left:var(--space-lg);}
+.examples {display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;}
+@media (max-width:55rem) {.layout {grid-template-columns:minmax(0,1fr);} .board {display:none;} .chat {border-left:0;} .header > span:nth-child(2) {display:none;}}

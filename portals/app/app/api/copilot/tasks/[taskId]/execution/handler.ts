@@ -1,5 +1,5 @@
 import {
-  continueExecution, proposeExecution, grantExecution, executeStep, readExecutions, revokeExecution, type ExecutionContext,
+  continueExecution, proposeExecution, grantExecution, executeStep, executeConfirmedSaveBatch, readExecutions, revokeExecution, type ExecutionContext,
 } from "../../../../../domains/copilot/execution-service";
 import { violationEnvelope } from "../../../../../platform/envelope";
 import { privateRequest, readTaskBody } from "../../http";
@@ -66,6 +66,8 @@ async function mutate(request: Request, taskId: string, resolve: () => Promise<E
       result = await proposeExecution(ctx, taskId, input);
     else if (action === "grant") {
       const grant = await grantExecution(ctx, taskId, input);
+      const batch = await executeConfirmedSaveBatch(ctx, taskId, grant.id);
+      if (batch) return Response.json({ grant, completed: batch, state: "succeeded" }, { headers: { "Cache-Control": "private, no-store" } });
       const completed = [];
       for (const stepId of grant.stepIds) {
         try {
@@ -82,10 +84,11 @@ async function mutate(request: Request, taskId: string, resolve: () => Promise<E
       result = { grant, completed, state: "succeeded" };
     } else if (
       action === "continue" &&
-      Object.keys(input).length === 1 &&
-      typeof input.receiptId === "string"
+      Object.keys(input).every(key => ["receiptId", "receiptIds"].includes(key)) &&
+      typeof input.receiptId === "string" &&
+      (input.receiptIds === undefined || Array.isArray(input.receiptIds))
     )
-      result = await continueExecution(ctx, taskId, input.receiptId);
+      result = await continueExecution(ctx, taskId, input.receiptId, input.receiptIds as string[] | undefined);
     else if (action === "execute")
       result = await executeStep(ctx, taskId, input);
     else if (

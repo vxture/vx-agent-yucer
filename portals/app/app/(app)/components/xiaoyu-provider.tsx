@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { XiaoyuClient, pointerKey, requestedWorkspaceTask } from "../lib/xiaoyu-client";
 import { routePageContext } from "../../domains/copilot/lib/page-context";
+import { XiaoyuExecutionProvider } from "./xiaoyu-execution-provider";
 
 const Context = createContext<XiaoyuClient | null>(null);
 export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
@@ -42,7 +43,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   }, [client, enabled, state.bundle?.task.id, state.input, state.inputDirty, state.busy, state.loading, state.pending]);
   // React Strict Mode may replay effects. Abort rendering through the keyed
   // provider/session boundary on identity changes, never recycle another scope.
-  return <Context.Provider value={enabled ? client : null}>{children}</Context.Provider>;
+  return <Context.Provider value={enabled ? client : null}><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></Context.Provider>;
 }
 export function useOptionalXiaoyuClient() { return useContext(Context); }
 const emptySubscribe = () => () => {};

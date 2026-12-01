@@ -1036,3 +1036,54 @@ main Sonar 全绿。v158 GHCR 两标签有实际 manifest／config 读取与摘�
 仅按推送及生产主机拉取日志取证，两类证据不得混称。具体 digest、健康响应、
 CI／发布回执见 workplan166 和 `/private/tmp/yucer-po01-visits-1m0euu4u/`。
 本次仅做 docs-only 收尾，不再发布应用版本。
+
+
+Xiaoyu confirmation handoff local checkpoint (2026-11-30 America/Los_Angeles):
+owner reported two prepared corrections had an inconspicuous handoff and wanted
+accept/revise/saved-check actions. Branch codex/assistant-focus-alignment now
+preserves the prior discussion-focus/header icon alignment and adds a persistent
+14px confirmation card above the composer, precise before/after review,
+ask_always exact-version save, stable formKey queue, per-draft real receipts,
+read-only focus/visible polling and explicit feedback revision. Board and chat
+share one execution state/write owner. Invalidated sources expose only known
+opaque draft identities, never cached form bodies; incomplete work stays pending.
+Confirmed independent existing-target saves now preflight all original sources,
+permissions, grants and payloads in one Serializable transaction; a later failure
+rolls back business writes and receipts together. Actual prepared cross-target
+dependencies are refused. Explicit multi-receipt continuation carries all fresh
+results into one idempotent next task with no copied grant and a100-source cap;
+legacy and explicit singleton continuation share one identity. TruePG18/service
+role execution18/18 passed (zero skips), plus53 client/projection/controller,
+14 i18n/copy/DS,66 existing domain/wiring and3 HTTP checks; typecheck and page
+inventory passed. DB evidence:
+/private/tmp/yucer-po01-visits-1m0euu4u/handoff-execution-final-v2.log.
+Development-only /handoff-preview shares actual card/review atoms but simulates
+business outcomes; browser verified desktop and390px state transitions,14px type,
+no horizontal overflow, viewport restored. Native original-page direct saves are
+not yet linked to task receipts; never infer save success from "I saved", names
+or model text. NoDDL/config/dependency changes, commit/push/PR/tag/deploy or
+production writes. Production remainsv0.1.158. Workplan167 records scope and
+limitations; await explicit reviewed release direction before publishing.
+
+Handoff release direction (2026-11-30 America/Los_Angeles): owner subsequently
+said "proceed to production release" after the completed local preview and
+limitations report. This explicitly authorizes workplan167 plus the reviewed
+discussion-focus/header alignment through PR, required checks, merge and app
+release. NoDDL/config/dependency changes; do not repeat production DB init.
+Production Environment approval remains an owner-only GitHub action; never
+approve it through APIs or the browser. Root continues through exact-SHA CI,
+real Sonar results, registry provenance and live health/browser verification.
+
+Release preflight fixed a proposal-only retry trap: explicit acceptance may
+re-fetch idempotent proposals after a lost proposal response; attempted snapshots
+lock only immediately before grant, and unknown grant responses stay read-only.
+Controller16/16 passed. Independent static11, supplyPython29 andNode19 checks
+passed at /private/tmp/yucer-handoff-release-checks-xqampgu_/. No gate or coverage
+exclusions changed. Exact PR analysis is still required.
+
+Handoff PR854 preflight: first head a9088d7d built and passedCodeQL/static/leaks,
+but OSV blocked pre-existing cross-spawn7.0.6 CriticalGHSA-ghv9-86vm-4v8m.
+Apply narrow7.x pnpm override, regenerate lockfile with pnpm (resolved7.1.2),
+no OSV exception/gate edits. UnitCI also caught a duplicate type/value import
+and stale87-page assertion; consolidate import and update actual inventory88.
+Final head must rerun all required checks; do not reuse first-head green jobs.
