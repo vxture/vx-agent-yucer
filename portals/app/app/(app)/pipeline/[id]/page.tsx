@@ -1120,16 +1120,8 @@ export default async function OpportunityDetailPage({
     // state_roles / approve_discount are dimension items; adjudicate is 栏3's.
   }
   actionItems.sort((x, y) => x.rank - y.rank || y.weight - x.weight);
-  const DIMENSION_PANEL: Record<string, string> = {
-    value: "reasons",
-    consensus: "process",
-    competition: "competition",
-    engagement: "comms",
-    progress: "progress",
-  };
   const assessmentCards = score.dimensions.map((d) => ({
     id: d.dimension,
-    href: `#${DIMENSION_PANEL[d.dimension]}`,
     label: DEAL_SCORE_TEXT.factor[d.dimension] ?? d.dimension,
     note: gapText(d.gap, d.score !== null),
     value: d.score === null ? "—" : String(d.score),
@@ -1464,8 +1456,17 @@ export default async function OpportunityDetailPage({
 
 
   const overviewPanel = <>
-    <Section icon="lightbulb" title={DT.needBrief} action={<Button size="default" variant="ghost" asChild><Link href="#reasons">{DT.viewNeeds}</Link></Button>}>
+    <Section icon="lightbulb" title={DT.needBrief}>
       <p className="whitespace-pre-wrap text-body">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</p>
+      <dl className="flex min-w-0 flex-wrap gap-x-lg gap-y-xs text-body-small">
+        <div className="inline-flex flex-wrap gap-xs"><dt className="text-muted-foreground">{DT.amount}</dt><dd>{formatMoney(amountValue, opportunity.currency)}</dd></div>
+        <div className="inline-flex flex-wrap gap-xs"><dt className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</dt><dd>{closeDate ?? DT.none}</dd></div>
+      </dl>
+      {!closedDeal && commitments.ok && nextCommitment ? <dl className="flex min-w-0 flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
+        <dt className="text-muted-foreground">{DT.next}</dt><dd className="min-w-0 whitespace-pre-wrap">{nextCommitment.statement}</dd>
+        <dd className="text-body-small text-muted-foreground">{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</dd>
+        {overdueCommitments.length ? <dd className="text-body-small text-destructive-text">{overdueCommitments.length} {DT.overdue}</dd> : null}
+      </dl> : null}
     </Section>
     {closedDeal ? (<div id="deal-review">
               <DealReview
@@ -1960,15 +1961,9 @@ export default async function OpportunityDetailPage({
                 customer: account.ok ? { name: accountName, href: `/account/${encodeURIComponent(opportunity.accountId)}` } : undefined,
                 owner: <span className="inline-flex items-center gap-xs" aria-label={DT.owner}>{opportunity.ownerSub ? <MemberName sub={opportunity.ownerSub}/> : DT.none}</span>,
                 status: <Tag tone={opportunity.status === "won" ? "success" : opportunity.status === "lost" ? "danger" : opportunity.status === "abandoned" ? "neutral" : "info"}>{DT[opportunity.status]}</Tag>,
+                stage: <span className="inline-flex items-center" aria-label={DT.stage}><Tag tone={STAGE_TONE[opportunity.stage] ?? "neutral"}>{stageText}</Tag></span>,
                 actions: <DealWorkspaceActions opportunityId={id} accountId={opportunity.accountId} open={opportunity.status === "open"}
                   linesHref={linesHref} canRecord={canRecordInteraction && account.ok} canAsk={canAsk} canVisit={canRecordInteraction && canAsk && account.ok} canViewAccount={account.ok}/>,
-                facts: [
-                  { label: DT.commercial, value: formatMoney(amountValue, opportunity.currency), detail: `${closedDeal ? DT.closed : DT.close} ${closeDate ?? DT.none}` },
-                  { label: DT.stage, value: <Tag tone={STAGE_TONE[opportunity.stage] ?? "neutral"}>{stageText}</Tag>, href: "#progress", detail: daysInStage !== null ? `${DT.stageDays} ${daysInStage} ${DT.days}` : undefined },
-                ],
-                next: { label: closedDeal ? DT.outcome : DT.next, statement: closedDeal ? DT.closedSummary : !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? DT.noNext,
-                  href: closedDeal ? "#deal-review" : nextCommitment || !commitments.ok ? "#deal-commitments" : "#comms",
-                  detail: !closedDeal && nextCommitment ? <span className="inline-flex flex-wrap items-center gap-sm"><span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>{overdueCommitments.length ? <span className="text-destructive-text">{overdueCommitments.length} {DT.overdue}</span> : null}</span> : !closedDeal && commitments.ok ? DT.nextSource : undefined },
               }}
               discovery={<>{discoveryPanels}{solutionPanel}</>} strategy={<>{decisionPanels}{competitionPanel}</>} business={businessPanels}
               progress={<>{workspacePlan}{workspacePreparation}{workspaceHistory}</>} feedback={workspaceFeedback}>

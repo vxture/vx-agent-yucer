@@ -7,24 +7,7 @@
 .context a { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--primary-text); }
 .owner { display: inline-flex; align-items: center; border-inline-start: var(--border-width-thin) solid var(--border); padding-inline-start: var(--space-sm); }
 .controls { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: center; justify-content: flex-end; gap: var(--space-md); }
-.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); margin: 0; border: var(--border-width-thin) solid var(--border); border-radius: var(--radius-md); background: var(--card); }
-.fact { display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); border-inline-end: var(--border-width-thin) solid var(--border); }
-.fact:last-child { border-inline-end: 0; }
-.fact dt { color: var(--muted-foreground); font-size: var(--body-small-font-size); font-weight: var(--body-font-weight); }
-.fact dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: var(--label-font-weight); }
-.fact dd a { color: var(--primary-text); }
-.fact .detail { font-size: var(--body-small-font-size); font-weight: var(--body-font-weight); color: var(--muted-foreground); }
-.detail a { color: inherit; }
-.next { background: var(--primary-muted); border-start-end-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
-.next dd a { display: flex; align-items: start; gap: var(--space-xs); text-decoration: none; color: var(--foreground); }
-.next dd a > svg { flex-shrink: 0; height: 1lh; color: var(--primary-text); }
-.next dd a:hover { color: var(--primary-text); }
-.next dd a:focus-visible { outline: var(--border-width-medium) solid var(--ring); outline-offset: var(--space-2xs); }
 @container (width < 48rem) {
   .titleRow { align-items: start; }
   .controls { flex: 1 1 100%; justify-content: space-between; gap: var(--space-sm); }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fact:nth-child(2) { border-inline-end: 0; }
-  .next { grid-column: 1 / -1; border-block-start: var(--border-width-thin) solid var(--border); border-start-end-radius: 0; border-end-start-radius: var(--radius-md); }
 }
-@container (width < 24rem) { .fact { padding: var(--space-sm); } }

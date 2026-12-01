@@ -1,5 +1,15 @@
 # Agent entry point
 
+Latest visual steering after the five-area implementation: remove the persistent
+three-summary strip that separated title navigation from its panel. Stage is
+now a read-only tag beside the opportunity title/status; amount/close date and
+an existing real next commitment are compact overview-only facts. Stage detail,
+commitments and commercial terms stay in their owning areas. Five dimension
+assessment cards no longer navigate (caller href removed; shared FactorCards
+and customer health unaffected); redundant objective-to-needs link removed.
+Local browser observed overview/needs panels and a noninteractive assessment;
+types/diff passed. Visual-only follow-up, no repeat full build or release.
+
 Latest opportunity implementation (2026-12-01 America/Los_Angeles): owner
 explicitly said to begin the approved five-area design. Local code now has
 overview/needs-solution/decision-strategy/progression-collaboration/commercial-
