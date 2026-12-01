@@ -214,7 +214,7 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button size="icon-xl" variant="ghost" onClick={() => void load("manual")} disabled={loading || pending} title={T.refreshHint} aria-label={T.refresh}><Icon name="refresh" size="sm" className={loading ? "animate-spin" : undefined} /></Button>
+          <Button size="icon-default" variant="ghost" onClick={() => void load("manual")} disabled={loading || pending} title={T.refreshHint} aria-label={T.refresh}><Icon name="refresh" size="sm" className={loading ? "animate-spin" : undefined} /></Button>
         </div>
       </header> : <div className="flex flex-wrap items-center gap-sm">
         {!compact ? <><Icon name="sparkles" size="sm" /><h2 className="text-heading-3">{T.title}</h2></> : null}
@@ -232,7 +232,7 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
           </Select>
         </span>
         <Button
-          size="icon-xl"
+          size="icon-default"
           variant="ghost"
           onClick={() => void load("manual")} disabled={loading || pending} title={T.refreshHint}
           aria-label={T.refresh}
@@ -322,7 +322,7 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="icon-xl" variant="ghost" aria-label={T.moreActions}>
+                  <Button size="icon-default" variant="ghost" aria-label={T.moreActions}>
                     <Icon name="more-vertical" size="sm" />
                   </Button>
                 </DropdownMenuTrigger>

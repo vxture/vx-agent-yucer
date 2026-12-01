@@ -13,7 +13,7 @@ export function SegmentChoices({ id, label, options, values, disabled, onChange 
   return <div className="flex min-w-0 flex-col gap-sm">
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button id={id} type="button" variant="outline" size="xl" className="w-full justify-between font-normal" disabled={disabled} aria-label={label}>
+        <Button id={id} type="button" variant="outline" size="default" className="w-full justify-between font-normal" disabled={disabled} aria-label={label}>
           <span className="min-w-0 truncate">{values.length ? values.join(" / ") : T.notLimited}</span><Icon name="chevron-down" size="sm" className="shrink-0 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>

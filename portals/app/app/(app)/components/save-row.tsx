@@ -22,7 +22,7 @@ export interface SaveRowProps {
 export function SaveRow({ action, label, savedLabel, disabled, onSave, drawerAction }: SaveRowProps) {
   return (
     <>
-      <Button size={drawerAction ? "xl" : undefined} data-control-kind={drawerAction ? "drawer-action" : undefined} disabled={disabled || action.pending} onClick={onSave}>
+      <Button size={drawerAction ? "default" : undefined} data-control-kind={drawerAction ? "drawer-action" : undefined} disabled={disabled || action.pending} onClick={onSave}>
         {label}
       </Button>
       {action.err ? <StatusBadge tone="danger">{action.err}</StatusBadge> : null}

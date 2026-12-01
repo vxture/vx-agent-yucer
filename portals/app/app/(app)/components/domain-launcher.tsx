@@ -226,7 +226,7 @@ export function DomainLauncher({
       // A row that is absent instead would answer "does this product do
       // quoting" with "no" rather than "yes, not yet".
       <ShellPanelRow
-        className="h-control-2xl"
+        className="h-control-lg"
         key={`planned-${m.key}`}
         icon={m.icon}
         label={moduleName(PLANNED_MODULE_LABEL[m.key] ?? m.key)}
@@ -236,7 +236,7 @@ export function DomainLauncher({
     ) : m.kind === "section" ? (
       // A LIVE LINK, not a greyed row. It is built; it simply shares a page.
       <ShellPanelRow
-        className="h-control-2xl"
+        className="h-control-lg"
         key={`section-${m.key}`}
         icon={m.icon}
         label={moduleName(PLANNED_MODULE_LABEL[m.key] ?? m.key)}
@@ -260,7 +260,7 @@ export function DomainLauncher({
       // destination. navigation.ts's rule still holds: an entitlement gap is
       // shown "with an upgrade path".
       <ShellPanelRow
-        className="h-control-2xl"
+        className="h-control-lg"
         key={m.key}
         icon={m.icon}
         label={moduleLabel(m.key)}
@@ -291,7 +291,7 @@ export function DomainLauncher({
       // destination differs from every other row in the panel is the one row
       // worth marking.
       <ShellPanelRow
-        className="h-control-2xl"
+        className="h-control-lg"
         key={m.key}
         icon={m.icon}
         label={moduleLabel(m.key, true)}
@@ -310,7 +310,7 @@ export function DomainLauncher({
       // takes the width the module names need. Turned off through the DS prop
       // rather than hidden with CSS.
       <ShellPanelRow
-        className="h-control-2xl"
+        className="h-control-lg"
         key={m.key}
         icon={m.icon}
         label={moduleLabel(m.key, true)}
@@ -336,7 +336,7 @@ export function DomainLauncher({
         {...(href ? { href, linkComponent: Link, onClick: closePanel } : {})}
         active={d.key === here}
         chevron={false}
-        className="h-control-2xl text-muted-foreground [&>span[aria-hidden=true]:empty]:hidden"
+        className="h-control-lg text-muted-foreground [&>span[aria-hidden=true]:empty]:hidden"
       />
     );
   };

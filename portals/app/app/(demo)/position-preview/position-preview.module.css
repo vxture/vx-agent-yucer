@@ -53,7 +53,7 @@
 @media(max-width:400px) { .entryBar > span { display:none; } }
 
 /* Visit-specific context stays in the compact first row of the workboard. */
-.visitIdentity { display:flex; align-items:center; gap:var(--space-md); width:100%; height:auto; min-height:var(--space-control-xl); padding:var(--space-xs) var(--space-sm); border-radius:var(--radius-sm); text-align:left; white-space:normal; }
+.visitIdentity { display:flex; align-items:center; gap:var(--space-md); width:100%; height:auto; min-height:var(--space-control-md); padding:var(--space-xs) var(--space-sm); border-radius:var(--radius-sm); text-align:left; white-space:normal; }
 .visitIdentityCopy { display:flex; align-items:baseline; flex-wrap:wrap; gap:var(--space-xs) var(--space-lg); min-width:0; flex:1; overflow-wrap:anywhere; }
 .visitIdentityCopy strong { font-size:var(--body-font-size); font-weight:var(--label-font-weight); }
 .visitIdentityCopy > span { font-size:var(--body-font-size); font-weight:var(--body-font-weight); color:var(--muted-foreground); }

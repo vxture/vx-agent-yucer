@@ -370,7 +370,7 @@ export function ProposalQueue({
             // A null decider on an executed row is the autopilot marker, not
             // missing data - it is how the record says no human signed for this.
             row.status === "executed" && !row.decidedBySub ? (
-              <StatusBadge size="sm" tone="warning">
+              <StatusBadge size="default" tone="warning">
                 {PROPOSAL_TEXT.autopilotMarker}
               </StatusBadge>
             ) : row.decidedBySub ? (

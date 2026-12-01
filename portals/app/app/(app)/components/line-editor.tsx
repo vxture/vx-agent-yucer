@@ -237,9 +237,9 @@ export function LineEditor({
               cell: (r: EditorLine) => (
                 <span className="inline-flex items-center justify-end gap-xs">
                   {!r.needsApproval ? null : r.approved ? (
-                    <StatusBadge size="sm" tone="success">{OPPORTUNITY_TEXT.lineApproved}</StatusBadge>
+                    <StatusBadge size="default" tone="success">{OPPORTUNITY_TEXT.lineApproved}</StatusBadge>
                   ) : (
-                    <StatusBadge size="sm" tone="warning">{OPPORTUNITY_TEXT.lineAwaiting}</StatusBadge>
+                    <StatusBadge size="default" tone="warning">{OPPORTUNITY_TEXT.lineAwaiting}</StatusBadge>
                   )}
                   <span className={r.needsApproval && !r.approved ? "text-(color:--warning-text)" : undefined}>
                     {formatMoney(r.unitPrice, currency)}

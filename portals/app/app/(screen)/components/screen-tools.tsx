@@ -60,7 +60,7 @@ export function ScreenTools() {
         title={isFull ? SCREEN_TEXT.exitFullscreen : SCREEN_TEXT.enterFullscreen}
         aria-label={isFull ? SCREEN_TEXT.exitFullscreen : SCREEN_TEXT.enterFullscreen}
       >
-        <Icon name={isFull ? "minimize" : "maximize"} />
+        <Icon name={isFull ? "minimize" : "maximize"} size="md" />
       </button>
 
       <button data-control-kind="operation" data-control-size="regular"
@@ -70,7 +70,7 @@ export function ScreenTools() {
         title={SCREEN_TEXT.switchLocale(other)}
         aria-label={SCREEN_TEXT.switchLocale(other)}
       >
-        <Icon name="globe" />
+        <Icon name="globe" size="md" />
       </button>
 
       {/* A PLACEHOLDER, AND IT SAYS SO. `disabled` is the DS's third row state
@@ -84,7 +84,7 @@ export function ScreenTools() {
         title={SCREEN_TEXT.settingsSoon}
         aria-label={SCREEN_TEXT.settingsSoon}
       >
-        <Icon name="settings" />
+        <Icon name="settings" size="md" />
       </button>
     </div>
   );

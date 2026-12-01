@@ -113,7 +113,7 @@ function ProjectRow({
           </time>
         </div>
         <Button
-          size="xl"
+          size="default"
           variant="ghost"
           className="text-body-small"
           aria-expanded={expanded}
@@ -154,7 +154,7 @@ function ProjectRow({
             <div className="flex items-center gap-sm">
               <Button
                 asChild
-                size="xl"
+                size="default"
                 variant="ghost"
                 className="text-body-small"
               >

@@ -203,14 +203,14 @@
 .resource > dt {
   display: flex;
   flex-shrink: 0;
-  min-height: var(--space-control-md);
+  min-height: var(--space-control-xs);
   align-items: center;
   gap: var(--space-xs);
   padding-inline: var(--space-xs);
 }
 .resource > dd, .metric > dd { display: flex; min-width: 0; overflow-wrap: anywhere; }
 .resource > dd {
-  min-height: var(--space-control-md);
+  min-height: var(--space-control-xs);
   align-items: center;
   padding-inline: var(--space-xs);
 }

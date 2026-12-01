@@ -33,6 +33,7 @@
     "lint:ports": "node scripts/guardrails/check-port-consistency.mjs --strict",
     "lint:envelope": "node scripts/guardrails/check-error-envelope.mjs --strict",
     "lint:sca": "node scripts/guardrails/check-sca-consistency.mjs --strict",
+    "lint:design-pins": "node scripts/guardrails/check-design-pins.mjs",
     "lint:page-surfaces": "node scripts/guardrails/check-page-surfaces.mjs"
   }
 }

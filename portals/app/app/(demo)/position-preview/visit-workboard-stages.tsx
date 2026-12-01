@@ -96,7 +96,7 @@ export function VisitFeedbackStage({ actualWhen, note, recorded, recordedWhen, r
         <p className={styles.meta}>{T.privacy}</p>
         <div className={styles.actions}>
           <Button size="md" variant="ghost" disabled={pending} onClick={onLoad}>{T.load}</Button>
-          <Button size="xl" disabled={pending || !canAct || !note.trim() || !actualWhen} onClick={onRecord}>{T.record}</Button>
+          <Button size="default" disabled={pending || !canAct || !note.trim() || !actualWhen} onClick={onRecord}>{T.record}</Button>
         </div>
       </div>
     </StageSection>
@@ -119,7 +119,7 @@ export function VisitFeedbackStage({ actualWhen, note, recorded, recordedWhen, r
       <div className={styles.card}>
         <ReadonlyRow icon="calendar" label={COPY.happenedAt}><p>{recordedWhen.replace("T", " ")}</p></ReadonlyRow>
         <ReadonlyRow icon="target" label={COPY.preparationBaseline}><p>{baseline ? `${T.baseline} P${baseline.revision}: ${goalSummary(baseline.goals)}` : T.noBaseline}</p></ReadonlyRow>
-        <div className={styles.actions}><Button size="xl" onClick={onAnalyse}>{T.analyse}<Icon name="arrow-right" size="sm"/></Button></div>
+        <div className={styles.actions}><Button size="default" onClick={onAnalyse}>{T.analyse}<Icon name="arrow-right" size="sm"/></Button></div>
       </div>
     </StageSection> : null}
   </div>;
@@ -166,7 +166,7 @@ export function VisitReviewStage({ c, baseline, validAnalysis, recorded, isExamp
       <StageSection title={T.businessReport} icon="file-text">
         <div className={styles.card}>
           <p>{limited ? T.unknown : c.business}</p>
-          <div className={styles.actions}><Button size="xl" disabled={limited} onClick={onSettle}>{T.settleTitle}<Icon name="arrow-right" size="sm"/></Button></div>
+          <div className={styles.actions}><Button size="default" disabled={limited} onClick={onSettle}>{T.settleTitle}<Icon name="arrow-right" size="sm"/></Button></div>
         </div>
       </StageSection>
     </> : <StageSection title={T.notAnalysed} icon="scales">
@@ -174,7 +174,7 @@ export function VisitReviewStage({ c, baseline, validAnalysis, recorded, isExamp
         <p>{mode === "model" ? T.analyseFail : recorded && !isExample ? T.custom : T.notRecorded}</p>
         <div className={styles.actions}>
           {mode === "model" ? <Button size="md" variant="secondary" onClick={onRetry}>{T.retry}</Button> : null}
-          <Button size="xl" disabled={!recorded || mode === "changed"} onClick={onAnalyse}>{T.analyse}</Button>
+          <Button size="default" disabled={!recorded || mode === "changed"} onClick={onAnalyse}>{T.analyse}</Button>
         </div>
       </div>
     </StageSection>}
@@ -211,8 +211,8 @@ export function VisitSettlementStage({ canSettle, items, selected, receipts, pen
           <div className={styles.actions}><Button size="md" variant="ghost" onClick={e => onDifference(item.id, e.currentTarget)}><Icon name="book-open" size="xs"/>{T.difference}</Button></div>
         </article>)}</div>
         <div className={styles.actions}>
-          <Button size="xl" variant="secondary" onClick={onAction}>{T.actionTitle}</Button>
-          <Button size="xl" disabled={pending || !selected.length} onClick={onApply}>{T.apply}</Button>
+          <Button size="default" variant="secondary" onClick={onAction}>{T.actionTitle}</Button>
+          <Button size="default" disabled={pending || !selected.length} onClick={onApply}>{T.apply}</Button>
         </div>
       </> : <div className={styles.card}><EmptyState title={T.nothing}/></div>}
     </StageSection>
@@ -238,8 +238,8 @@ export function VisitActionStage({ c, hasAction, done, nextRound, canAct, onDone
         <ReadonlyRow icon="check-circle" label={COPY.completionEvidence}><p>{COPY.completionEvidenceText}</p></ReadonlyRow>
         {done ? <div className={styles.result}><span className={styles.resultLabel}><Icon name="check-circle" size="sm"/>{COPY.sampleResult}</span><p>{COPY.resultText}</p></div> : null}
         <div className={styles.actions}>
-          <Button size="xl" variant="secondary" disabled={!canAct} onClick={onNextVisit}>{T.nextVisit}</Button>
-          {!done ? <Button size="xl" disabled={!canAct} onClick={onDone}>{T.markDone}</Button> : null}
+          <Button size="default" variant="secondary" disabled={!canAct} onClick={onNextVisit}>{T.nextVisit}</Button>
+          {!done ? <Button size="default" disabled={!canAct} onClick={onDone}>{T.markDone}</Button> : null}
         </div>
       </article> : <div className={styles.card}><EmptyState title={T.nothing}/></div>}
     </StageSection>

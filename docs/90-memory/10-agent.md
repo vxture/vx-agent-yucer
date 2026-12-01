@@ -182,6 +182,15 @@ reviewed v0.1.145 bundle only, not subsequent fixes or releases.
 
 ## Product design and DS boundary
 
+Owner instruction (2026-12-01): fetch the latest official DS for this change,
+then pin exact versions. This upgrade selects design-system 17.0.0, its matching
+design-ui 14.0.0 and transitive design-tokens 6.0.0. Future DS upgrades require
+an explicit user instruction; ordinary UI work, package maintenance and previous
+upgrade/release approvals do not authorize another DS bump. This supersedes the
+old `latest` / unlocked rule. Keep one UI instance and exact manifest + lockfile
+agreement. Migration and validation evidence belongs in workplan 170; package
+installation alone is not visual acceptance or production deployment.
+
 Owner clarification (2026-11-28): DS governs shared framework components,
 foundational controls, accessibility, themes and tokens. Product-specific design
 must be restored through reusable business components and scoped CSS. Do not

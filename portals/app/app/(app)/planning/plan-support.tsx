@@ -698,7 +698,7 @@ export function PlanSupport({
                   {T.budgetNote}
                 </FieldLabel>
                 <Textarea
-                  rows={1} className="min-h-control-xl field-sizing-content"
+                  rows={1} className="min-h-control-md field-sizing-content"
                   id="plan-budget-note"
                   disabled={sourceLoading}
                   value={note}
@@ -708,7 +708,7 @@ export function PlanSupport({
               </Field>
               <Button
                 className="justify-self-start"
-                size="xl"
+                size="default"
                 variant="secondary"
                 disabled={!accountId || sourceLoading}
                 onClick={() => readBudget(accountId)}
@@ -794,7 +794,7 @@ export function PlanSupport({
                       {T.objective}
                     </FieldLabel>
                     <Textarea
-                      rows={1} className="min-h-control-xl field-sizing-content"
+                      rows={1} className="min-h-control-md field-sizing-content"
                       id="plan-objective"
                       value={objective}
                       onChange={(e) => setObjective(e.target.value)}
@@ -819,11 +819,11 @@ export function PlanSupport({
             </p>
           ) : null}
           <div data-wide className={styles.drawerFooter}>
-            <Button data-control-kind="drawer-action" size="xl" variant="secondary" onClick={close}>
+            <Button data-control-kind="drawer-action" size="default" variant="secondary" onClick={close}>
               {T.cancel}
             </Button>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               disabled={disabled || sourceLoading || !edit}
               onClick={apply}
             >

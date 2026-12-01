@@ -1171,11 +1171,11 @@ function NativePlanningVersionPanel({
       </Drawer>
       <Drawer open={manageHandoff} onClose={() => setManageHandoff(false)} width="md" className="max-w-full" title={C.editTitle} description={`Y${year}`} closeLabel={C.cancel}
         footer={<div className="flex flex-wrap justify-end gap-sm pb-3xl">
-          <Button size="xl" variant="secondary" onClick={() => setManageHandoff(false)}>{C.cancel}</Button>
+          <Button size="default" variant="secondary" onClick={() => setManageHandoff(false)}>{C.cancel}</Button>
           {state.draft?.content.releaseScope === "regions" ? <>
-            <Button size="xl" variant="secondary" disabled={pending || dirty} onClick={() => { if (choose(state.draft!.id, true)) { setManageHandoff(false); setPanel("version"); } }}>{C.versionManagement}</Button>
-            <Button size="xl" disabled={pending || dirty} onClick={() => { if (choose(state.draft!.id, true)) setManageHandoff(false); }}>{C.continueRegion}</Button>
-          </> : <Button size="xl" disabled={pending || dirty} onClick={() => {
+            <Button size="default" variant="secondary" disabled={pending || dirty} onClick={() => { if (choose(state.draft!.id, true)) { setManageHandoff(false); setPanel("version"); } }}>{C.versionManagement}</Button>
+            <Button size="default" disabled={pending || dirty} onClick={() => { if (choose(state.draft!.id, true)) setManageHandoff(false); }}>{C.continueRegion}</Button>
+          </> : <Button size="default" disabled={pending || dirty} onClick={() => {
             if (state.draft) {
               if (!choose(state.draft.id, true)) return;
               setHandoffRequest(value => value + 1);
@@ -1214,7 +1214,7 @@ function NativePlanningVersionPanel({
                 value={reason}
                 maxLength={8000}
                 rows={1}
-                className="min-h-control-xl field-sizing-content"
+                className="min-h-control-md field-sizing-content"
                 disabled={pending}
                 onChange={(e) => setReason(e.target.value)}
               />
@@ -1253,7 +1253,7 @@ function NativePlanningVersionPanel({
                   </Field>
                 ) : null}
                 <Button data-control-kind="drawer-action"
-                  size="xl"
+                  size="default"
                   disabled={
                     pending ||
                     dirty ||
@@ -1267,7 +1267,7 @@ function NativePlanningVersionPanel({
                   {publishLabel}
                 </Button>
                 <Button data-control-kind="drawer-action"
-                  size="xl"
+                  size="default"
                   variant="ghost"
                   disabled={pending}
                   onClick={() => confirmVersion("discard")}
@@ -1283,7 +1283,7 @@ function NativePlanningVersionPanel({
             ) : null}
             {state.scheduled ? (
               <Button data-control-kind="drawer-action"
-                size="xl"
+                size="default"
                 variant="secondary"
                 disabled={pending || !reason.trim()}
                 onClick={() => confirmVersion("cancel")}
@@ -1293,7 +1293,7 @@ function NativePlanningVersionPanel({
             ) : null}
             {revision?.state === "sealed" && !state.draft ? (
               <Button data-control-kind="drawer-action"
-                size="xl"
+                size="default"
                 variant="secondary"
                 disabled={pending}
                 onClick={() =>
@@ -1332,7 +1332,7 @@ function NativePlanningVersionPanel({
                   ))}
                 </NativeSelect>
                 <Button data-control-kind="drawer-action"
-                  size="xl"
+                  size="default"
                   variant="secondary"
                   disabled={
                     pending ||
@@ -1356,7 +1356,7 @@ function NativePlanningVersionPanel({
                   {T.lock}
                 </Button>
                 <Button data-control-kind="drawer-action"
-                  size="xl"
+                  size="default"
                   variant="ghost"
                   disabled={pending || !reason.trim()}
                   onClick={() => confirmVersion("close")}
@@ -1536,7 +1536,7 @@ function NativePlanningVersionPanel({
           ) : null}
           <div className={deploymentStyles.drawerFooter}>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               variant="secondary"
               disabled={pending}
               onClick={cancelConfirm}
@@ -1544,7 +1544,7 @@ function NativePlanningVersionPanel({
               {T.cancel}
             </Button>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               disabled={
                 pending ||
                 (confirm === "release" && managedLegacyIds.length > 0 && !adopt)

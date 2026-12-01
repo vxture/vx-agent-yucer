@@ -4,6 +4,7 @@ import {
   Card,
   EmptyState,
   Icon,
+  NativeSelect,
   Section,
   SegmentedControl,
 } from "@vxture/design-system";
@@ -21,6 +22,7 @@ import { BusinessLink, Discuss, Hint, Owner } from "./widgets";
 import { moneyScale } from "./format";
 import { attainmentPageHref } from "../lib/attainment-pages";
 import styles from "./workspace.module.css";
+import choiceStyles from "../components/inline-view-switch.module.css";
 
 export function RegionalDiagnosis({
   data,
@@ -83,13 +85,31 @@ export function RegionalDiagnosis({
   ];
   return (
     <Section
+      className={styles.diagnosisSection}
       level={3}
-      title={T.diagnosis}
+      title={<span className="flex min-w-0 flex-wrap items-center gap-sm">
+        <span>{T.diagnosis}</span>
+        {!ended && data.deals && data.accounts ? <span className="text-body-small font-normal text-muted-foreground">
+          {issues.length} {T.projectCount} {"\u00b7"} {groups.length} {T.accountsUnit}
+        </span> : null}
+      </span>}
       icon="search"
       action={
+        <div className={styles.diagnosisActions} data-control-size="preserve">
+        {!ended && data.deals && data.accounts ? <><span className={styles.diagnosisChoices}><SegmentedControl
+          className={choiceStyles.switch}
+          size="md"
+          value={filter}
+          onChange={setFilter}
+          items={dimensions}
+          ariaLabel={T.status}
+        /></span><NativeSelect wrapperClassName={styles.diagnosisSelect} value={filter} onChange={event => setFilter(event.target.value)} aria-label={T.status}>
+          {dimensions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </NativeSelect></> : null}
         <BusinessLink href={attainmentPageHref("forecast", data.period, scope)}>
           {T.forecast}
         </BusinessLink>
+        </div>
       }
     >
       {ended ? (
@@ -122,19 +142,6 @@ export function RegionalDiagnosis({
                   : `${format(row.commit.value)} ${units.label}`}
               </p>
             </div>
-          </div>
-          <div className={styles.diagnosisToolbar} data-control-size="preserve">
-            <span className="text-body-small text-muted-foreground">
-              {issues.length} {T.projectCount} {"\u00b7"} {groups.length}{" "}
-              {T.accountsUnit}
-            </span>
-            <SegmentedControl
-              size="md"
-              value={filter}
-              onChange={setFilter}
-              items={dimensions}
-              ariaLabel={T.status}
-            />
           </div>
           {visible.length ? (
             visible.map((g) => (

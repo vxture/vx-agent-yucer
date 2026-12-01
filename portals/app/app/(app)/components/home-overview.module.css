@@ -29,7 +29,7 @@
 .statLabel > svg { color: var(--home-accent); flex-shrink: 0; }
 .statValue { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-xs); padding-left: var(--space-lg); font-size: var(--display-xs-font-size); line-height: var(--display-xs-line-height); font-weight: var(--display-xs-font-weight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .statDetail { padding-left: var(--space-lg); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); color: var(--muted-foreground); }
-.source { position: absolute; top: var(--space-md); right: var(--space-md); display: grid; place-items: center; width: var(--space-control-xl); height: var(--space-control-xl); border-radius: var(--radius-md); color: var(--muted-foreground); transition: color var(--transition-duration-base) var(--ease-standard), background-color var(--transition-duration-base) var(--ease-standard); }
+.source { position: absolute; top: var(--space-md); right: var(--space-md); display: grid; place-items: center; width: var(--space-control-md); height: var(--space-control-md); border-radius: var(--radius-md); color: var(--muted-foreground); transition: color var(--transition-duration-base) var(--ease-standard), background-color var(--transition-duration-base) var(--ease-standard); }
 .source:hover { background: var(--accent); color: var(--primary-text); }
 .lower { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-md); }
 .section { position: relative; gap: var(--space-lg); padding: var(--space-lg); min-width: 0; }

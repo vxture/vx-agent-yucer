@@ -1,0 +1,7 @@
+.navigation { min-width: 0; max-inline-size: max(6rem, calc(100cqi - 10rem)); }
+.expanded { max-width: 100%; }
+.compact { display: none; width: 9rem; max-width: 100%; }
+@container (width < 40rem) {
+  .expanded { display: none; }
+  .compact { display: inline-flex; }
+}

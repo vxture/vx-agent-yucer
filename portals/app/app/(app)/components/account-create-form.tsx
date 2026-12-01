@@ -217,8 +217,8 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
       <Separator />
       <AccountOperatingFields tier={tier} onTierChange={setTier} values={operating} onChange={setOperating} disabled={busy} />
       <div className="flex justify-end gap-sm border-t border-dashed border-border pt-lg">
-        <Button size="xl" variant="secondary" disabled={busy} onClick={() => router.push("/account")}>{B.createCancel}</Button>
-        <Button size="xl" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{T.reviewSubmit}</Button>
+        <Button size="default" variant="secondary" disabled={busy} onClick={() => router.push("/account")}>{B.createCancel}</Button>
+        <Button size="default" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{T.reviewSubmit}</Button>
       </div>
     </Card>
     <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={T.confirmTitle}

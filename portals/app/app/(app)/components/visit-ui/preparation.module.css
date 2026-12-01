@@ -82,13 +82,13 @@
 .goalDescriptionRow, .goalResultRow { display:grid; column-gap:var(--space-sm); row-gap:var(--space-sm); align-items:start; min-width:0; }
 .goalDescriptionRow { grid-template-columns:6.5rem minmax(0,1fr) 12rem 8.5rem; }
 .goalResultRow { grid-template-columns:6.5rem minmax(0,1fr); }
-.goalFieldLabel { display:flex; align-items:center; gap:var(--space-sm); min-height:var(--space-control-xl); white-space:nowrap; font-size:var(--body-font-size); font-weight:var(--body-font-weight); color:var(--muted-foreground); }
+.goalFieldLabel { display:flex; align-items:center; gap:var(--space-sm); min-height:var(--space-control-md); white-space:nowrap; font-size:var(--body-font-size); font-weight:var(--body-font-weight); color:var(--muted-foreground); }
 .goalFieldLabel > svg { color:var(--primary-text); flex-shrink:0; }
 .goalProject select, .goalExpectation select { white-space:nowrap; text-overflow:ellipsis; }
-.iconSelect { position:relative; min-width:0; height:var(--space-control-xl); }
+.iconSelect { position:relative; min-width:0; height:var(--space-control-md); }
 .iconSelect > .selectIcon { position:absolute; left:var(--space-sm); top:50%; transform:translateY(-50%); width:1rem; height:1rem; color:var(--muted-foreground); pointer-events:none; z-index:1; }
 .iconSelect .selectWithIcon { padding-inline-start:var(--space-xl); }
-.goalCard .goalText, .goalCard .expectedText { min-height:var(--space-control-xl); min-width:0; resize:none; field-sizing:content; border-color:transparent; border-radius:var(--radius-sm); background:transparent; box-shadow:none; }
+.goalCard .goalText, .goalCard .expectedText { min-height:var(--space-control-md); min-width:0; resize:none; field-sizing:content; border-color:transparent; border-radius:var(--radius-sm); background:transparent; box-shadow:none; }
 .goalCard .goalText:hover, .goalCard .expectedText:hover { background:var(--muted); }
 .goalCard .goalText:focus, .goalCard .expectedText:focus { background:var(--background); border-color:var(--ring); }
 .goalCard .goalText, .goalCard .expectedText { font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--body-font-weight); color:var(--foreground); }

@@ -88,7 +88,7 @@
   flex-wrap: nowrap;
 }
 
-.taskIdentity { display: flex; min-width: 0; height: var(--space-control-xl); align-items: center; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--muted); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
+.taskIdentity { display: flex; min-width: 0; height: var(--space-control-md); align-items: center; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--muted); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
 .taskType, .taskName, .taskStage { padding-inline: var(--space-sm); }
 .taskType, .taskStage { flex-shrink: 0; color: var(--muted-foreground); white-space: nowrap; }
 .taskName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--label-font-weight); border-inline: 1px solid var(--border); color: var(--foreground); }
@@ -141,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: var(--space-control-xl);
+  min-height: var(--space-control-md);
   color: var(--muted-foreground);
   font-size: var(--text-body-small);
 }
@@ -160,7 +160,7 @@
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: var(--space-control-xl);
+  width: var(--space-control-md);
   aspect-ratio: 1;
   border-radius: 35%;
   color: var(--primary);
@@ -168,12 +168,12 @@
 }
 
 .agentMarkLarge {
-  width: calc(var(--space-control-xl) + var(--space-md));
+  width: calc(var(--space-control-md) + var(--space-md));
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
-.reply { display: grid; grid-template-columns: var(--space-control-xl) minmax(0, 1fr); column-gap: var(--space-sm); align-items: start; min-width: 0; }
+.reply { display: grid; grid-template-columns: var(--space-control-md) minmax(0, 1fr); column-gap: var(--space-sm); align-items: start; min-width: 0; }
 .reply > .agentMark { grid-column: 1; grid-row: 1; }
 .replyContent, .replyContent > [data-xiaoyu-rich-content] { display: contents; }
 .replyContent > :not([data-xiaoyu-rich-content]), .replyContent > [data-xiaoyu-rich-content] > * { grid-column: 2; min-width: 0; }
@@ -201,7 +201,7 @@
 .taskButton {
   width: 100%;
   height: auto;
-  min-height: var(--space-control-xl);
+  min-height: var(--space-control-md);
   padding-block: var(--space-xs);
   justify-content: flex-start;
   white-space: normal;
@@ -231,7 +231,7 @@
   .todayStatLong { display: none; }
   .todayStatShort, .scopeIcon { display: inline; }
   .todayStat { padding-inline: var(--space-2xs); gap: var(--space-2xs); }
-  .todayActions .scopeTrigger { width: var(--space-control-xl); padding-inline: var(--space-xs); }
+  .todayActions .scopeTrigger { width: var(--space-control-md); padding-inline: var(--space-xs); }
   .todayActions .scopeTrigger > span, .todayActions .scopeTrigger > svg:last-child { display: none; }
 }
 

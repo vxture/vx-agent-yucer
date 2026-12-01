@@ -9,14 +9,9 @@ import { Tabs, TabsTrigger } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 // The page's top-level filter: which period everything below is reported for.
 //
-// TABS, NOT SegmentedControl, and the reason is measurable rather than taste.
-// Both are the DS's "groove plus slider" shape, but SegmentedControl fills its
-// groove with surface-3 - oklch(98.5%) - and this control sits on a white card,
-// so the groove rendered at about 1.5% contrast and the whole thing read as
-// four loose words with one highlighted. TabsList uses bg-accent, which is an
-// actually visible recess. Tabs is also the right meaning: this switches which
-// DATA the page is showing, which is what a tab does; a segmented control is a
-// toggle inside a toolbar.
+// A page-level dataset selector, kept beside the period and scope context.
+// The shared business TabsList supplies compact navigation without a full
+// width track; this selector does not belong to an individual card's title.
 //
 // IT WRITES TO THE URL, not to component state. A forecast is a thing people
 // send each other - "look at Q4" has to survive being pasted into a message,

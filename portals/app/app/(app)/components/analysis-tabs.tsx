@@ -4,10 +4,12 @@ import { Section } from "./help-section";
 import { TabsList } from "./business-controls";
 
 import { useState, type ReactNode } from "react";
-import { Tabs, TabsContent, TabsTrigger, type IconName } from "@vxture/design-ui";
+import { NativeSelect, Tabs, TabsContent, TabsTrigger, type IconName } from "@vxture/design-ui";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection, type PanelAction } from "./collapsible-section";
 import { useAccountEdit } from "./account-edit-context";
+import { useLocale } from "../lib/i18n/provider";
+import styles from "./analysis-tabs.module.css";
 
 // 分析板块的图表切换 - owner ruling, 2026-09-06 (多张图改为 tab 切换，位置放在
 // 标题栏右侧).
@@ -76,6 +78,7 @@ export function AnalysisTabs({
   readonly collapsible?: { readonly summary: string };
 }) {
   const [active, setActive] = useState(defaultKey ?? tabs[0]?.key ?? "");
+  const navigationLabel = useLocale() === "zh-CN" ? "\u677f\u5757\u5185\u5bb9" : "Section content";
 
   // tone="raised" - 设计图是全面card化 (owner, 2026-09-20; 理由见
   // components/org-unit-panel.tsx 同名注释).
@@ -94,32 +97,23 @@ export function AnalysisTabs({
         }
       : undefined;
 
-  const triggers =
-    tabs.length > 1 ? (
-      // ACROSS THE CARD (owner, 2026-09-24: 整体清单考虑横向拉通 - 现在只占半边,
-      // 样式很重但右侧很空). Full width, every tab an equal share (the
-      // prototype's tab bar, YC-026), on a lighter ground than the DS's
-      // default block so the strip reads as navigation, not as a slab.
-      <TabsList className="bg-muted/50 w-full">
-        {tabs.map((t) => (
-          <TabsTrigger key={t.key} value={t.key} className="group/tab flex-1 gap-2xs">
-            {t.label}
-            {t.count !== undefined ? (
-              <span className="bg-muted text-muted-foreground group-data-[state=active]/tab:bg-primary group-data-[state=active]/tab:text-primary-foreground rounded-full px-2xs text-label-small leading-snug tabular-nums">
-                {t.count}
-              </span>
-            ) : null}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    ) : undefined;
-  // THE STRIP IS THE BODY'S FIRST ROW, not the header's action slot (polish,
-  // 2026-09-24). Six tabs need ~700px; beside the title, its layer labels,
-  // the ⋮ and the fold toggle in a ~600px card they ran over the title and
-  // pushed the ⋮ out of the card. Folded, the body goes and the strip with it.
+  // Panel navigation sits before its own actions. A compact selector keeps
+  // the title and action controls usable when the panel is narrow.
+  const triggers = tabs.length > 1 ? <span className={styles.navigation}>
+    <TabsList aria-label={typeof title === "string" ? title : navigationLabel} className={styles.expanded}>
+      {tabs.map(tab => <TabsTrigger key={tab.key} value={tab.key} className="group/tab gap-2xs">
+        {tab.label}
+        {tab.count !== undefined ? <span className="text-muted-foreground group-data-[state=active]/tab:text-primary-text text-label-small leading-snug tabular-nums">{tab.count}</span> : null}
+      </TabsTrigger>)}
+    </TabsList>
+    <span className={styles.compact}>
+      <NativeSelect aria-label={typeof title === "string" ? title : navigationLabel} value={active} onChange={event => setActive(event.target.value)} className="max-w-full w-full">
+        {tabs.map(tab => <option key={tab.key} value={tab.key}>{tab.label}{tab.count === undefined ? "" : ` ${tab.count}`}</option>)}
+      </NativeSelect>
+    </span>
+  </span> : undefined;
   const body = (
     <div className="flex flex-col gap-md">
-      {triggers ? <div className="w-full overflow-x-auto">{triggers}</div> : null}
       {summary}
       {tabs.map((t) => (
         <TabsContent key={t.key} value={t.key}>
@@ -130,7 +124,7 @@ export function AnalysisTabs({
   );
 
   return (
-    <Tabs value={active} onValueChange={setActive}>
+    <Tabs value={active} onValueChange={setActive} className={styles.root}>
       {collapsible ? (
         // The tab strip only makes sense while open: openAction hides it
         // with the body, and the fold toggle stays.
@@ -143,6 +137,7 @@ export function AnalysisTabs({
           help={description}
           summary={collapsible.summary}
           menu={menu}
+          openAction={triggers}
         >
           {body}
         </CollapsibleSection>
@@ -154,6 +149,7 @@ export function AnalysisTabs({
           icon={icon}
           title={title}
           help={description}
+          action={triggers}
         >
           {body}
         </Section>

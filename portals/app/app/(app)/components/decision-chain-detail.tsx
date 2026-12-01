@@ -28,6 +28,7 @@ import { LinkContacts, type LinkContactsProps } from "./link-contacts";
 import { Tag } from "./tag";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import viewStyles from "./inline-view-switch.module.css";
 
 // 决策角色 -> 图标 (owner, 2026-09-21: 决策角色在名称后用 tag(icon+文字) 体现).
 // 全部走中性色(Tag 默认 tone="neutral") - 这一行已经有一个真正带颜色语义的
@@ -265,6 +266,8 @@ export function DecisionChainDetail({
         action={
           <span className="gap-sm flex items-center">
             <SegmentedControl
+              className={viewStyles.switch}
+              ariaLabel={CHAIN_TEXT.title}
               items={[
                 { value: "table", label: CHAIN_TEXT.viewTable },
                 { value: "graph", label: CHAIN_TEXT.viewGraph },

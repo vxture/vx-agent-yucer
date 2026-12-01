@@ -1462,7 +1462,7 @@ export default async function OpportunityDetailPage({
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}
           <div className="flex flex-wrap items-center gap-sm">
             <DealMeetingButton opportunityId={id} people={meetingChoices} onBuild={buildDealMeetingPackAction} />
-            <Button size="xl" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
+            <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
           </div>
         </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}
       </Section>
@@ -1475,7 +1475,7 @@ export default async function OpportunityDetailPage({
     <>
       <p className="text-body-small text-muted-foreground">{WX.feedbackHint}</p>
       {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
-      <Button size="xl" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
+      <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
     </>
   );
   const workspaceHistory = <Section icon="clock-counter-clockwise" title={WX.history} help={WX.historyHint}>{workspaceTimeline(true)}</Section>;

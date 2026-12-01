@@ -138,7 +138,7 @@ export function PlanAssumptions({
                               id={`prerequisite-${group}-${i}`}
                               value={item}
                               rows={1}
-                              className="min-h-control-xl field-sizing-content"
+                              className="min-h-control-md field-sizing-content"
                               aria-invalid={
                                 content.assumptions.length > 8000 || undefined
                               }
@@ -195,7 +195,7 @@ export function PlanAssumptions({
                   value={content[field]}
                   maxLength={8000}
                   rows={1}
-                  className="min-h-control-xl field-sizing-content"
+                  className="min-h-control-md field-sizing-content"
                   disabled={disabled}
                   onChange={(e) =>
                     edit({ ...content, [field]: e.target.value })

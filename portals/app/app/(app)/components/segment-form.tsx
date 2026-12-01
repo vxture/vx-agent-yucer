@@ -130,7 +130,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
         {canAssist ? <>
           <form className="flex items-end gap-sm" onSubmit={event => { event.preventDefault(); void send(); }}>
             <Field className="min-w-0 flex-1"><FieldLabel htmlFor={`${id}-assist`} className="sr-only">{T.assist}</FieldLabel><Input id={`${id}-assist`} placeholder={T.assistExample} value={text} maxLength={4000} disabled={busy} onChange={event => setText(event.target.value)} /></Field>
-            <Button size="xl" type="submit" disabled={busy || !text.trim()}><Icon name={assisting ? "spinner" : "magic-wand"} size="sm" className={assisting ? "animate-spin" : undefined} />{assistError ? T.retry : messages.length ? T.send : T.begin}</Button>
+            <Button size="default" type="submit" disabled={busy || !text.trim()}><Icon name={assisting ? "spinner" : "magic-wand"} size="sm" className={assisting ? "animate-spin" : undefined} />{assistError ? T.retry : messages.length ? T.send : T.begin}</Button>
           </form>
           <p className="text-right text-body-small tabular-nums text-muted-foreground">{text.length}/4000</p>
           {!slot ? <div className="flex max-h-48 flex-col gap-sm overflow-y-auto">{messages.map((message, i) => <AssistantMessage key={i} role={message.role}>{message.text}</AssistantMessage>)}{feedback}</div> : null}
@@ -174,8 +174,8 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
             }} />
         </fieldset>
         <div className="flex items-center justify-end gap-sm border-t border-dashed border-border pt-lg">
-          <Button type="button" size="xl" variant="secondary" disabled={busy} asChild><a href={returnTo}>{T.cancel}</a></Button>
-          <Button type="submit" size="xl" disabled={busy || !ready}>{T.save}</Button>
+          <Button type="button" size="default" variant="secondary" disabled={busy} asChild><a href={returnTo}>{T.cancel}</a></Button>
+          <Button type="submit" size="default" disabled={busy || !ready}>{T.save}</Button>
         </div>
         {submit.err ? <Banner tone="danger" title={submit.err} /> : null}
       </form>

@@ -259,7 +259,7 @@ export async function AttainmentOverview({
               ? `${T.none} · V${plan.scheduled.version} ${T.effectiveAt} ${new Date(plan.scheduled.effectiveAt).toLocaleString(locale, { timeZone: "UTC" })} UTC`
               : T.none}
           </span>
-          <Button asChild size="xl" variant="outline">
+          <Button asChild size="default" variant="outline">
             <Link
               href={planningHref(
                 plan.year,

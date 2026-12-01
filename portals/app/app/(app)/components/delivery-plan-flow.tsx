@@ -151,7 +151,7 @@ export function DeliveryPlanFlow({ nodes }: { readonly nodes: readonly PlanNode[
                   上线" - not a separate fact stacked above it. */}
               <div className="flex min-w-0 items-center gap-2xs">
                 <span
-                  className={`flex size-control-sm shrink-0 items-center justify-center rounded-full border text-label-small tabular-nums ${look.marker}`}
+                  className={`flex size-badge-sm shrink-0 items-center justify-center rounded-full border text-label-small tabular-nums ${look.marker}`}
                   title={DELIVERY_TEXT.milestoneStatusLabel[n.status] ?? n.status}
                 >
                   {look.icon ? <Icon name={look.icon} size="sm" /> : n.sequence}

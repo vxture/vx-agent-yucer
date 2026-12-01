@@ -121,7 +121,7 @@ export function ForecastWorkbench({
           </span>
           <NativeSelect
             wrapperClassName={styles.compactSelect}
-            className="h-control-md min-h-control-md text-body-small"
+            className="h-control-xs min-h-control-xs text-body-small"
             aria-label={T.status}
             value={filter}
             onChange={(e) => {
@@ -288,7 +288,7 @@ export function ForecastWorkbench({
                   <footer className={styles.workbenchActions}>
                     {canApply && focus.suggested && !focus.agrees && (
                       <Button
-                        size="xl"
+                        size="default"
                         variant="secondary"
                         className="text-body-small"
                         disabled={pending}
@@ -314,7 +314,7 @@ export function ForecastWorkbench({
                     )}
                     <Button
                       asChild
-                      size="xl"
+                      size="default"
                       variant="ghost"
                       className="text-body-small"
                     >

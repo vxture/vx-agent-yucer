@@ -59,7 +59,7 @@ export function DealMeetingButton({
 
   return (
     <>
-      <Button size="xl" variant="outline" onClick={() => setOpen(true)}>
+      <Button size="default" variant="outline" onClick={() => setOpen(true)}>
         {T.open}
       </Button>
       <Drawer
@@ -72,11 +72,11 @@ export function DealMeetingButton({
         footer={
           <div className="gap-sm flex items-center justify-end">
             {result ? (
-              <Button data-control-kind="drawer-action" size="xl" variant="secondary" onClick={() => setResult(null)}>
+              <Button data-control-kind="drawer-action" size="default" variant="secondary" onClick={() => setResult(null)}>
                 {T.repick}
               </Button>
             ) : (
-              <Button data-control-kind="drawer-action" size="xl" disabled={pending || chosen.size === 0} onClick={build}>
+              <Button data-control-kind="drawer-action" size="default" disabled={pending || chosen.size === 0} onClick={build}>
                 {pending ? T.building : T.build}
               </Button>
             )}

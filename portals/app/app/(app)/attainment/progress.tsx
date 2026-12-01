@@ -31,6 +31,7 @@ import {
   loadAttainmentPlan,
 } from "./board";
 import { AttainmentEvidenceTabs } from "../components/attainment-evidence-tabs";
+import styles from "./workspace.module.css";
 
 export async function AttainmentProgress({
   selection,
@@ -202,7 +203,7 @@ export async function AttainmentProgress({
           </p>
         ) : null}
         <div>
-          <Button asChild size="xl" variant="outline">
+          <Button asChild size="default" variant="outline">
             <Link
               href={attainmentHref({
                 period: selection.period,
@@ -216,9 +217,9 @@ export async function AttainmentProgress({
           </Button>
         </div>
       </Section> : null}
-      <Section icon="folder" title={D.evidence} help={D.evidenceHelp}>
-        <AttainmentEvidenceTabs period={selection.period} scope={selection.selection} planRevision={selection.planRevision} value={selection.evidence}
-          counts={{ open: slice.open.length, won: slice.won.length, undated: slice.undatedDeals.length }}/>
+      <Section className={styles.evidenceSection} icon="folder" title={D.evidence} help={D.evidenceHelp}
+        action={<AttainmentEvidenceTabs period={selection.period} scope={selection.selection} planRevision={selection.planRevision} value={selection.evidence}
+          counts={{ open: slice.open.length, won: slice.won.length, undated: slice.undatedDeals.length }}/> }>
         {selection.evidence === "undated" ? <p className="text-body text-warning-text">{D.undatedHint}</p> : null}
         {selection.evidence === "won" && totals ? <p className="text-body">{D.won}: <span className="font-medium tabular-nums">{money(totals.closedAmount.amount)}</span></p> : null}
         <AttainmentDealTable rows={rows} />
@@ -226,7 +227,7 @@ export async function AttainmentProgress({
       {selection.evidence === "open" ? <Collapsible>
         <div className="flex items-center gap-xs">
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="xl">
+            <Button variant="ghost" size="default">
               <Icon name="package" size="sm" />
               {T.composition}
               <Icon name="chevron-down" size="sm" />

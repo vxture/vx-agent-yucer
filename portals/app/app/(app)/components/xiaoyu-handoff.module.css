@@ -12,7 +12,7 @@
   container-type: inline-size;
 }
 .heading { display: flex; align-items: flex-start; gap: var(--space-sm); }
-.mark { display: inline-grid; place-items: center; flex-shrink: 0; width: var(--space-control-lg); height: var(--space-control-lg); background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-sm); }
+.mark { display: inline-grid; place-items: center; flex-shrink: 0; width: var(--space-control-sm); height: var(--space-control-sm); background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-sm); }
 .headingText { flex: 1; min-width: 0; }
 .headingText h3 { font-size: var(--body-font-size); font-weight: var(--label-font-weight); line-height: var(--body-line-height); }
 .headingText p { margin-top: var(--space-2xs); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); color: var(--muted-foreground); }

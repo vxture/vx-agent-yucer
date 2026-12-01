@@ -368,7 +368,7 @@ export async function AttainmentForecastView({
                   <TableCell><Discuss context={`${T.reportChanges}; ${period}; ${r.label}; ${T.reportedValue} ${r.before ?? T.unknown}; ${T.current} ${r.now ?? T.unknown}; ${selected.currency}; ${T.reportAt} ${selected.snapshotAt.toISOString()}; ${T.reportFrozenHelp}`} /></TableCell>
                 </TableRow>
               ))}
-              <TableRow><TableCell>{comparisons.length + 1}</TableCell><TableCell>{T.verifyCommitted}</TableCell><TableCell><Numeric value={selected.commitAmount.amount} currency={selected.currency} /></TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.verifyIndividually}</TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.reportFrozenHelp}</TableCell><TableCell><Button asChild size="xl" variant="ghost" className="text-body-small"><Link href={attainmentPageHref("forecast", period, selectionScope)}>{T.checkEvidence}</Link></Button></TableCell></TableRow>
+              <TableRow><TableCell>{comparisons.length + 1}</TableCell><TableCell>{T.verifyCommitted}</TableCell><TableCell><Numeric value={selected.commitAmount.amount} currency={selected.currency} /></TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.verifyIndividually}</TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.reportFrozenHelp}</TableCell><TableCell><Button asChild size="default" variant="ghost" className="text-body-small"><Link href={attainmentPageHref("forecast", period, selectionScope)}>{T.checkEvidence}</Link></Button></TableCell></TableRow>
             </TableBody>
           </Table>
           <p className="mt-md text-body-small text-muted-foreground">

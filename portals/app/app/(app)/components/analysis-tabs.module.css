@@ -1,0 +1,16 @@
+.root { min-width: 0; container-type: inline-size; }
+.navigation { display: block; min-width: 0; max-inline-size: max(7rem, calc(100cqi - 14rem)); }
+.root > section > div:first-child :is(h2, h3) > span { min-width: 0; white-space: normal; }
+.expanded { max-width: 100%; }
+.compact { display: none; width: 11rem; max-width: 100%; }
+.compact select, .compact option { white-space: nowrap; }
+@container (width < 40rem) {
+  .expanded { display: none; }
+  .compact { display: block; }
+}
+/* At phone minimums the header remains one group, with a clear second
+ * control row instead of squeezing a four-character title into one column. */
+@container (width < 22rem) {
+  .root > section > div:first-child:has([role="tablist"], select) { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .root > section > div:first-child:has([role="tablist"], select) > div:last-child { grid-column: 1 / -1; grid-row: 2; justify-self: end; margin-block-start: var(--space-xs); }
+}

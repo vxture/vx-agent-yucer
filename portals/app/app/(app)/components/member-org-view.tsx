@@ -406,16 +406,16 @@ export function MemberOrgView({ view, inactive, canManage, roster, roleOptions, 
           <span className="text-muted-foreground text-body-small">{MEMBER_TEXT.orgExpandTo}</span>
           <ButtonGroup>
             {levels.map((lvl) => (
-              <Button key={lvl} variant="secondary" size="lg" onClick={() => { setCollapsed(collapseFromDepth(branches, lvl)); pagination.resetPage(); }}>
+              <Button key={lvl} variant="secondary" size="default" onClick={() => { setCollapsed(collapseFromDepth(branches, lvl)); pagination.resetPage(); }}>
                 {MEMBER_TEXT.orgLevelLabel(lvl)}
               </Button>
             ))}
-            <Button variant="secondary" size="lg" onClick={() => { setCollapsed(new Set(branches.map((b) => b.id))); pagination.resetPage(); }}>
+            <Button variant="secondary" size="default" onClick={() => { setCollapsed(new Set(branches.map((b) => b.id))); pagination.resetPage(); }}>
               {MEMBER_TEXT.orgCollapseAll}
             </Button>
           </ButtonGroup>
           {canManage ? (
-            <Button variant="secondary" size="lg" onClick={() => open({ kind: "place", unitId: units[0]?.id ?? null, mode: "add", unitName: "" })}>{MEMBER_TEXT.orgAdd}</Button>
+            <Button variant="secondary" size="default" onClick={() => open({ kind: "place", unitId: units[0]?.id ?? null, mode: "add", unitName: "" })}>{MEMBER_TEXT.orgAdd}</Button>
           ) : null}
         </>}
       />

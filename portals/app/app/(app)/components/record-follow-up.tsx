@@ -178,7 +178,7 @@ export function RecordFollowUp({
 
       <Label htmlFor="fu-channel">{FIELD_TEXT.recordChannel}</Label>
       <NativeSelect
-        className="h-control-xl"
+        className="h-control-md"
         id="fu-channel"
         value={channel}
         onChange={(e) => setChannel(e.target.value)}
@@ -194,7 +194,7 @@ export function RecordFollowUp({
       <Label htmlFor="fu-when">{FIELD_TEXT.recordWhen}</Label>
       <Input
         id="fu-when"
-        className="h-control-xl"
+        className="h-control-md"
         type="datetime-local"
         value={occurredAt}
         onChange={(e) => setOccurredAt(e.target.value)}
@@ -208,7 +208,7 @@ export function RecordFollowUp({
           <div className="min-w-[14rem] flex-1">
             <Label htmlFor={`cm-st-${i}`}>{FIELD_TEXT.commitStatement}</Label>
             <Input
-              className="h-control-xl"
+              className="h-control-md"
               id={`cm-st-${i}`}
               value={p.statement}
               onChange={(e) =>
@@ -220,7 +220,7 @@ export function RecordFollowUp({
           <div>
             <Label htmlFor={`cm-dir-${i}`}>{FIELD_TEXT.commitDirection}</Label>
             <NativeSelect
-              className="h-control-xl"
+              className="h-control-md"
               id={`cm-dir-${i}`}
               value={p.direction}
               onChange={(e) =>
@@ -235,7 +235,7 @@ export function RecordFollowUp({
           <div>
             <Label htmlFor={`cm-due-${i}`}>{FIELD_TEXT.commitDue}</Label>
             <Input
-              className="h-control-xl"
+              className="h-control-md"
               id={`cm-due-${i}`}
               type="date"
               value={p.dueAt}
@@ -259,7 +259,7 @@ export function RecordFollowUp({
       <div className="flex flex-wrap items-center gap-sm">
         <Button
           variant="secondary"
-          size="xl"
+          size="default"
           disabled={pending}
           onClick={() =>
             setPromises([...promises, { direction: "they_owe", statement: "", dueAt: "" }])
@@ -268,7 +268,7 @@ export function RecordFollowUp({
           {FIELD_TEXT.commitAdd}
         </Button>
         <Button
-          size="xl"
+          size="default"
           onClick={submit}
           disabled={
             pending ||

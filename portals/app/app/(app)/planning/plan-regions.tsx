@@ -74,7 +74,7 @@ export function PlanRegions({ content, onSelect, edit = null, editing = false, d
       {rows.map(r => <DeploymentCard key={r.id} icon="map-pin" title={r.name} onOpen={() => onSelect(r.id)} disabled={disabled} tags={status(r)} actions={actions(r)}
         meta={<><span>{r.code}</span><span>Y{content.year}</span></>} footer={r.included ? <>
           <div className="flex flex-wrap items-center gap-x-md gap-y-sm text-body-small text-muted-foreground"><span>{W.deployedCustomers} {r.customers} {W.customerUnit}</span><span>{T.people} {r.people} {T.personUnit}</span><span>{T.actions} {r.actions} {W.actionUnit}</span>
-            <Button size="xl" variant="ghost" className="ml-auto" onClick={() => toggle(r.id)} aria-expanded={expanded.includes(r.id)}>{expanded.includes(r.id) ? T.collapsePeriods : T.periodTargets}</Button>
+            <Button size="default" variant="ghost" className="ml-auto" onClick={() => toggle(r.id)} aria-expanded={expanded.includes(r.id)}>{expanded.includes(r.id) ? T.collapsePeriods : T.periodTargets}</Button>
           </div>
           {expanded.includes(r.id) ? <PlanTargetLedger content={content} scope={`territory:${r.id}`} edit={canEdit} disabled={disabled} lockedPeriods={lockedPeriods} periodsOnly open onOpenChange={() => toggle(r.id)}/> : null}
         </> : undefined}>

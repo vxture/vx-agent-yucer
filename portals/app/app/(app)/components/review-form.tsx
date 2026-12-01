@@ -46,7 +46,7 @@ export function ReviewForm({ opportunityId, status, review, reasons, knownRivals
     {draft ? <ReviewDraftSections draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
       onNarrate={pending ? undefined : onNarrate} onAdoptReason={pending ? undefined : id => setReason(id)}/> : <p className="text-muted-foreground">{T.noDraft}</p>}
     <div className="grid grid-cols-1 gap-md @xl:grid-cols-3">
-      <Field><FieldLabel>{T.readonly}</FieldLabel><div className="flex min-h-control-xl items-center">{outcome}</div></Field>
+      <Field><FieldLabel>{T.readonly}</FieldLabel><div className="flex min-h-control-md items-center">{outcome}</div></Field>
       <Field><FieldLabel htmlFor={`reason-${opportunityId}`}>{W.reasonLabel}</FieldLabel>
         <NativeSelect id={`reason-${opportunityId}`} value={reason} onChange={e => setReason(e.target.value)} disabled={pending}>
           <option value="">{W.reasonNone}</option>{hasOldReason ? <option value={reason}>{reasons.find(r => r.id === reason)?.name ?? T.unknownReason}</option> : null}
@@ -59,13 +59,13 @@ export function ReviewForm({ opportunityId, status, review, reasons, knownRivals
       </Field>
     </div>
     <Field><FieldLabel htmlFor={`lessons-${opportunityId}`}>{W.lessonsLabel}</FieldLabel>
-      <Textarea id={`lessons-${opportunityId}`} value={lessons} onChange={e => setLessons(e.target.value)} maxLength={4000} rows={2} className="min-h-control-xl field-sizing-content" placeholder={T.lessonsHint} disabled={pending}/>
+      <Textarea id={`lessons-${opportunityId}`} value={lessons} onChange={e => setLessons(e.target.value)} maxLength={4000} rows={2} className="min-h-control-md field-sizing-content" placeholder={T.lessonsHint} disabled={pending}/>
       <span className="text-right text-body-small text-muted-foreground">{lessons.length}/4000</span>
     </Field>
     {error ? <p role="alert" className="text-danger-text">{error}</p> : null}
     <div className={styles.drawerFooter}>
-      {onCancel ? <Button variant="outline" size="xl" onClick={() => { if (!dirty || window.confirm(T.leave)) onCancel(); }} disabled={pending}>{W.cancel}</Button> : null}
-      <Button size="xl" onClick={submit} disabled={pending}>{pending ? DS_LABELS.confirmPending : W.save}</Button>
+      {onCancel ? <Button variant="outline" size="default" onClick={() => { if (!dirty || window.confirm(T.leave)) onCancel(); }} disabled={pending}>{W.cancel}</Button> : null}
+      <Button size="default" onClick={submit} disabled={pending}>{pending ? DS_LABELS.confirmPending : W.save}</Button>
     </div>
   </div>;
 }

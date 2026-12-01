@@ -170,7 +170,7 @@ export function Discuss({
     <span className="inline-flex items-center gap-xs">
       <Button
         variant="ghost"
-        size="xl"
+        size="default"
         className="text-body-small"
         disabled={conversation?.loading}
         onClick={() => {
@@ -223,7 +223,7 @@ export function Owner({
     members.find((m) => m.sub === sub)?.name || (sub ? T.noName : T.noOwner);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-xs text-body-small" title={name}>
-      <UserAvatar className="size-control-md shrink-0" alt={name} />
+      <UserAvatar className="size-control-xs shrink-0" alt={name} />
       <span className="truncate">{name}</span>
     </span>
   );

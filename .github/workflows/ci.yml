@@ -108,6 +108,11 @@ jobs:
       - name: Docs numbering guardrail (strict)
         run: node scripts/guardrails/check-docs-numbering.mjs --strict
 
+      - name: Exact design dependency pins and shared runtime
+        run: |
+          node scripts/guardrails/check-design-pins.mjs
+          node --test scripts/guardrails/check-design-pins.test.mjs
+
       - name: Existing increments are immutable (TD-028)
         env:
           DDL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

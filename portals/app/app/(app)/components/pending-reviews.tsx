@@ -213,13 +213,13 @@ function ReviewPreview({ row, filter, canPlan, onSaved, onDirtyChange }: Preview
   const { WINLOSS_WORKSPACE_TEXT: T } = useMessages();
   const { data, loading, failed, retry } = useReviewDetail(row.id);
   if (loading) return <p className="text-body text-muted-foreground">{T.loading}</p>;
-  if (failed || !data) return <div className="flex flex-col gap-md"><p role="alert">{T.failed}</p><Button size="xl" onClick={retry}>{T.retry}</Button></div>;
+  if (failed || !data) return <div className="flex flex-col gap-md"><p role="alert">{T.failed}</p><Button size="default" onClick={retry}>{T.retry}</Button></div>;
   const links = relatedLinks(row, filter, canPlan, T);
   return <div className="@container flex flex-col gap-lg pb-[var(--vx-content-bottom-inset)] text-body" data-review-preview>
     <div className="flex flex-wrap items-center gap-sm"><Outcome value={data.status as WinLossRow["outcome"]}/><ReviewState row={row}/><span className="tabular-nums">{formatMoney(row.amount,row.currency)}</span></div>
     {row.stale ? <p className="text-warning-text">{T.staleHelp}</p> : null}
     <ReviewContents data={data} row={row} onSaved={onSaved} onDirtyChange={onDirtyChange}/>
-    <div className="flex flex-wrap gap-sm border-t border-border pt-md"><Button asChild size="xl" variant="outline"><Link className={businessLinks.link} href={`/pipeline/${encodeURIComponent(row.id)}#deal-review`}><Icon name="external-link" size="sm"/>{T.evidence}</Link></Button></div>
+    <div className="flex flex-wrap gap-sm border-t border-border pt-md"><Button asChild size="default" variant="outline"><Link className={businessLinks.link} href={`/pipeline/${encodeURIComponent(row.id)}#deal-review`}><Icon name="external-link" size="sm"/>{T.evidence}</Link></Button></div>
     <div className="flex flex-col gap-sm border-t border-border pt-md"><h3 className="flex items-center gap-sm font-medium"><Icon name="link" size="sm"/>{T.source}<TitleHelp topic={T.source}>{T.sourceHelp}</TitleHelp></h3><div className="flex flex-wrap gap-md">{links.map(link => <Link className={LINK} key={link.href} href={link.href}>{link.label}</Link>)}</div></div>
   </div>;
 }
@@ -247,7 +247,7 @@ function ReviewRecordView({ data, record, row, onEdit }: Readonly<{ data: Review
       <dt className="text-muted-foreground">{T.closed}:</dt><dd>{row.closedAt?.slice(0,10) ?? T.undated}</dd>
     </dl>
     <p className="whitespace-pre-wrap break-words">{record.lessons ?? "-"}</p>
-    {data.canRecord ? <Button size="xl" variant="outline" onClick={onEdit}>{T.edit}</Button> : null}
+    {data.canRecord ? <Button size="default" variant="outline" onClick={onEdit}>{T.edit}</Button> : null}
     {data.draft ? <ReviewDraftSections draft={data.draft} opportunityId={row.id} reasonName={new Map(data.reasons.map(reason => [reason.id, reason.name]))} onNarrate={data.canNarrate ? draftReviewNarrative : undefined}/> : <p className="text-muted-foreground">{T.noDraft}</p>}
   </>;
 }

@@ -57,7 +57,7 @@ export function HomeOverviewView({ data }: { readonly data: HomeOverview }) {
         <h1 className={styles.title}>{T.headlines[headline]}</h1>
         <p className="text-body text-muted-foreground">{T.subtitle}</p>
         <div className="flex flex-wrap items-center gap-md">
-          {data.canAsk ? <Button asChild size="xl"><Link href="/copilot/today"><Icon name="lightbulb" size="sm" />{T.today}<Icon name="arrow-right" size="sm" /></Link></Button> : <Button size="xl" disabled><Icon name="lightbulb" size="sm" />{T.today}</Button>}
+          {data.canAsk ? <Button asChild size="default"><Link href="/copilot/today"><Icon name="lightbulb" size="sm" />{T.today}<Icon name="arrow-right" size="sm" /></Link></Button> : <Button size="default" disabled><Icon name="lightbulb" size="sm" />{T.today}</Button>}
           <span className="text-body-small text-muted-foreground">{data.scope === "workspace" ? T.scopeWorkspace : T.scopeVisible}</span>
         </div>
       </div>
@@ -95,7 +95,7 @@ export function HomeOverviewView({ data }: { readonly data: HomeOverview }) {
       </Card>
       <Card surface="soft" className={`${styles.section} ${styles.changes}`}>
         <div className={styles.sectionHeader}><h2 className={styles.sectionTitle}><Icon name="lightbulb" size="sm" />{T.changesTitle}</h2>
-          {data.canAsk ? <Button asChild size="xl" variant="ghost" data-control-size="preserve"><Link href="/copilot/today">{T.today}<Icon name="arrow-right" size="sm" /></Link></Button> : null}
+          {data.canAsk ? <Button asChild size="default" variant="ghost" data-control-size="preserve"><Link href="/copilot/today">{T.today}<Icon name="arrow-right" size="sm" /></Link></Button> : null}
         </div>
         {data.changes.state === "ready" ? data.changes.findings.length ? <ul className={styles.findings}>{data.changes.findings.map(finding => <li key={finding.id} data-urgency={finding.urgency}><Link href={finding.href} title={`${finding.claim} \u00b7 ${finding.subjectType === "opportunity" ? T.openOpportunity : finding.subjectType === "team" ? T.openPlanning : T.openAccount}`}>
           <span className={styles.findingClaim}>{finding.claim}</span><Icon name="arrow-right" size="sm" />

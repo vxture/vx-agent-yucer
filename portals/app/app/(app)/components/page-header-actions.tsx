@@ -35,7 +35,7 @@ export function PageActionButton({
   return <Button
     {...props}
     className={className ? `${styles.pageActionButton} ${className}` : styles.pageActionButton}
-    size="xl"
+    size="default"
     variant={intent === "primary" ? "default" : "outline"}
   />;
 }

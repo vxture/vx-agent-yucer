@@ -239,7 +239,7 @@ export function NewProductForm({
           </CardContent></Card>
             <div className="flex flex-wrap items-center justify-end gap-sm">
               <Button asChild size="md" variant="secondary"><Link href="/catalog">{CATALOG_TEXT.cancelProductEdit}</Link></Button>
-              <Button size="xl"
+              <Button size="default"
                 disabled={busy || !ready}
                 onClick={() =>
                   submit.run(
@@ -449,7 +449,7 @@ export function NewSolutionForm({
                     <FieldLabel htmlFor={`sol-product-${i}`}>{CATALOG_TEXT.solutionProduct}</FieldLabel>
                     <NativeSelect
                       id={`sol-product-${i}`}
-                      className="h-control-xl"
+                      className="h-control-md"
                       value={it.productId}
                       onChange={(e) => patch(i, { productId: e.target.value })}
                     >
@@ -474,7 +474,7 @@ export function NewSolutionForm({
                     <FieldLabel htmlFor={`sol-quantity-${i}`}>{CATALOG_TEXT.solutionQuantity}{it.productId ? ` / ${units.find(u => u.id === products.find(p => p.id === it.productId)?.unitId)?.name ?? "-"}` : ""}</FieldLabel>
                     <Input
                       id={`sol-quantity-${i}`}
-                      className="h-control-xl"
+                      className="h-control-md"
                       type="number"
                       min={0.01}
                       max={SOLUTION_QUANTITY_MAX}
@@ -490,7 +490,7 @@ export function NewSolutionForm({
                     <FieldLabel htmlFor={`sol-optional-${i}`}>{CATALOG_TEXT.colOptional}</FieldLabel>
                     <NativeSelect
                       id={`sol-optional-${i}`}
-                      className="h-control-xl"
+                      className="h-control-md"
                       value={it.optional ? "optional" : "standard"}
                       onChange={(e) => patch(i, { optional: e.target.value === "optional" })}
                     >
@@ -516,7 +516,7 @@ export function NewSolutionForm({
                 ) : null}
                 <Field>
                   <FieldLabel htmlFor={`sol-note-${i}`}>{CATALOG_TEXT.colItemNote}</FieldLabel>
-                  <Input aria-invalid={catalogTextTooLong("note", it.note, initial?.items.find(row => row.productId === it.productId)?.note) || undefined} id={`sol-note-${i}`} className="h-control-xl" value={it.note} onChange={(e) => patch(i, { note: e.target.value })} />
+                  <Input aria-invalid={catalogTextTooLong("note", it.note, initial?.items.find(row => row.productId === it.productId)?.note) || undefined} id={`sol-note-${i}`} className="h-control-md" value={it.note} onChange={(e) => patch(i, { note: e.target.value })} />
                   <CatalogTextCount field="note" value={it.note} previous={initial?.items.find(row => row.productId === it.productId)?.note}/>
                   <FieldDescription>{CATALOG_TEXT.itemNoteHint}</FieldDescription>
                 </Field>
@@ -534,7 +534,7 @@ export function NewSolutionForm({
             </Section>
             <div className="flex flex-wrap items-center gap-md">
               <Button
-                size="xl"
+                size="default"
                 variant="secondary"
                 onClick={() => {
                   edits.touch("items"); setItems([...items, { productId: "", quantity: "1", optional: false, note: "" }]);
@@ -543,7 +543,7 @@ export function NewSolutionForm({
                 {CATALOG_TEXT.addItem}
               </Button>
               <Button
-                size="xl"
+                size="default"
                 disabled={busy || !ready}
                 onClick={() =>
                   submit.run(

@@ -86,7 +86,7 @@ export function AssistantComposer({ id, value, onChange, onSend, disabled, sendD
       }} />
     <div className="flex items-center justify-end gap-xs">
       {extra}
-      <Button type="submit" size="icon-xl" disabled={disabled || sendDisabled || busy || !value.trim()} aria-label={T.send} title={T.send}>
+      <Button type="submit" size="icon-default" disabled={disabled || sendDisabled || busy || !value.trim()} aria-label={T.send} title={T.send}>
         <Icon name={busy ? "spinner" : "arrow-up"} size="sm" className={busy ? "animate-spin" : undefined} />
       </Button>
     </div>

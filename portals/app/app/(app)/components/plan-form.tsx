@@ -270,7 +270,7 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
           </Section>
           <StrategyGoals value={result} onChange={setResult} issues={issues} currency={currency}/>
           <Section id="target-markets" title={T.targetMarketsTitle} icon="target" help={T.relationMarketsHint}
-            action={<Button type="button" size="xl" variant="secondary" disabled={submit.pending || marketOptions === null} onClick={() => setRelationTask({kind:"markets"})}>{T.linkMarketAction}</Button>}>
+            action={<Button type="button" size="default" variant="secondary" disabled={submit.pending || marketOptions === null} onClick={() => setRelationTask({kind:"markets"})}>{T.linkMarketAction}</Button>}>
             {requiredError("markets")}
             <StrategyMarketCards markets={marketOptions === null ? null : targets.map(t => ({ ...t,
               criteria: initial?.targetMarkets.find(m => m.segmentId === t.segmentId)?.criteria ?? marketOptions.find(m => m.id === t.segmentId)?.criteria,
@@ -282,7 +282,7 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
             }))} actions={m => <Button type="button" size="md" variant="ghost" disabled={submit.pending} onClick={()=>setRelationTask({kind:"market",segmentId:m.segmentId})}>{T.marketSettings}</Button>}/>
           </Section>
           <Section id="primary-solutions" title={T.productSolutionsTitle} icon="squares-four" help={T.sharedSolutionsHint}
-            action={<Button type="button" size="xl" variant="secondary" disabled={submit.pending || ((solutionOptions === null || solutionIds === undefined) && (productOptions === null || productIds === undefined))} onClick={() => setRelationTask({kind:"solutions"})}>{T.linkSolutions}</Button>}>
+            action={<Button type="button" size="default" variant="secondary" disabled={submit.pending || ((solutionOptions === null || solutionIds === undefined) && (productOptions === null || productIds === undefined))} onClick={() => setRelationTask({kind:"solutions"})}>{T.linkSolutions}</Button>}>
             <StrategySolutionCards products={productOptions === null || productIds === undefined || targets.some(t => t.productIds === undefined) ? null
               : productOptions.filter(p => productIds.includes(p.id) || targets.some(t => t.productIds?.includes(p.id)))} sharedProductIds={productIds} solutions={solutionOptions === null || solutionIds === undefined || targets.some(t => t.solutionIds === undefined) ? null
               : solutionOptions.filter(s => solutionIds.includes(s.id) || targets.some(t => t.solutionIds?.includes(s.id)))} markets={targets} sharedIds={solutionIds}/>
@@ -294,10 +294,10 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
               targets={targets} sharedSolutionIds={solutionIds} sharedProductIds={productIds} productOptions={productOptions} marketOptions={marketOptions} solutionOptions={solutionOptions}
               onSave={saveRelations} onClose={() => setRelationTask(null)}/> : null}
             <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-sm border-t border-dashed border-border bg-background/95 py-lg" data-strategy-save-bar>
-              <Button asChild size="xl" variant="secondary" disabled={submit.pending || assisting}><Link href={initial ? `/strategy/${initial.id}` : "/strategy"}>{R.cancel}</Link></Button>
+              <Button asChild size="default" variant="secondary" disabled={submit.pending || assisting}><Link href={initial ? `/strategy/${initial.id}` : "/strategy"}>{R.cancel}</Link></Button>
               <Button type="button" variant="secondary" size="md" onClick={()=>setChecking(true)} disabled={submit.pending || assisting}>{R.check}</Button>
               <Button
-                size="xl"
+                size="default"
                 disabled={submit.pending || assisting || !ready}
                 onClick={() => {
                   setReasonTouched(true);

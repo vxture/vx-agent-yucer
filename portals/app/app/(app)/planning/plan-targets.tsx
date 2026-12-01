@@ -625,7 +625,7 @@ export function PlanTargetLedger({
               <Textarea
                 id="plan-target-note"
                 rows={1}
-                className="min-h-control-xl field-sizing-content"
+                className="min-h-control-md field-sizing-content"
                 maxLength={8000}
                 value={note.value}
                 disabled={disabled || !edit}
@@ -634,14 +634,14 @@ export function PlanTargetLedger({
             </Field>
             <div className={deploymentStyles.drawerFooter}>
               <Button data-control-kind="drawer-action"
-                size="xl"
+                size="default"
                 variant="secondary"
                 onClick={closeNote}
               >
                 {T.cancel}
               </Button>
               <Button data-control-kind="drawer-action"
-                size="xl"
+                size="default"
                 disabled={disabled || !edit}
                 onClick={() => {
                   edit?.({
@@ -726,7 +726,7 @@ function MetricSelection({
               ).map((preset) => (
                 <Button
                   key={preset}
-                  size="xl"
+                  size="default"
                   variant="secondary"
                   disabled={disabled}
                   onClick={() => choosePreset(preset)}
@@ -770,14 +770,14 @@ function MetricSelection({
           </div>
           <div className={deploymentStyles.drawerFooter}>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               variant="secondary"
               onClick={() => setOpen(false)}
             >
               {T.cancel}
             </Button>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               disabled={disabled || !selected.length}
               onClick={() => {
                 let next = content;

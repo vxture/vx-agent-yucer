@@ -361,7 +361,7 @@ export function AgeingPolicyConfig({
                     <Input
                       type="number"
                       inputMode="numeric"
-                      className="h-control-md w-16 text-center [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                      className="h-control-xs w-16 text-center [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
                       value={r.value}
                       disabled={pending || !canWrite}
                       aria-invalid={rowInvalid[i]}

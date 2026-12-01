@@ -523,7 +523,7 @@ function ProbabilityLine({ row, stageDefinitions }: { readonly row: PipelineRow;
     <Tooltip>
       <TooltipTrigger asChild>
         <span>
-          <StatusBadge size="sm" tone="info">
+          <StatusBadge size="default" tone="info">
             {PIPELINE_TEXT.probabilityOverridden(p.value)}
           </StatusBadge>
         </span>

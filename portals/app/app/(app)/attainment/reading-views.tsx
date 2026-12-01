@@ -509,7 +509,7 @@ export function PersonalReading({
   return (
     <>
       <SummaryMetrics data={data} row={row} personal />
-      {first && periodPhase(data.period, data.observedAt) !== "ended" && <div className={styles.diagnosisLead}><Icon name="lightbulb" size="sm" className="text-primary-text" /><div><strong className="font-medium">{T.prioritize} {first.account.name}: {T[dealDiagnosis(first.deal, data.observedAt, data.review?.[first.deal.id]).kind]}</strong><p className="mt-xs text-body-small text-muted-foreground">{first.deal.name}</p></div><Button size="xl" variant="ghost" className="ml-auto text-body-small" onClick={() => document.querySelector("[data-personal-diagnosis]")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}><Icon name="arrow-down" size="sm" />{T.viewNext}</Button></div>}
+      {first && periodPhase(data.period, data.observedAt) !== "ended" && <div className={styles.diagnosisLead}><Icon name="lightbulb" size="sm" className="text-primary-text" /><div><strong className="font-medium">{T.prioritize} {first.account.name}: {T[dealDiagnosis(first.deal, data.observedAt, data.review?.[first.deal.id]).kind]}</strong><p className="mt-xs text-body-small text-muted-foreground">{first.deal.name}</p></div><Button size="default" variant="ghost" className="ml-auto text-body-small" onClick={() => document.querySelector("[data-personal-diagnosis]")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}><Icon name="arrow-down" size="sm" />{T.viewNext}</Button></div>}
       <ProjectDiagnosis data={data} scope={scope} personal filter={filter} />
     </>
   );

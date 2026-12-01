@@ -61,12 +61,12 @@ export function FilterBar({
   );
 }
 
-// 32px group with its 4px inset leaves a 24px interactive tab.
+// Compact content navigation retains the DS tab and keyboard semantics.
 export function TabsList({
   className,
   ...props
 }: ComponentProps<typeof DSTabsList>) {
-  return <DSTabsList {...props} className={cn("h-control-xl", className)} />;
+  return <DSTabsList {...props} className={cn("h-control-md", styles.tabsNavigation, className)} />;
 }
 
 // Open page titles share the native DS divider, padding and 32px action row.

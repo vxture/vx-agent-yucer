@@ -164,7 +164,7 @@ function ConversationHistory() {
   const [open, setOpen] = useState(false);
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
-      <Button size="icon-xl" variant="ghost" aria-label={T.history} title={T.history} data-assistant-history>
+      <Button size="icon-default" variant="ghost" aria-label={T.history} title={T.history} data-assistant-history>
         <Icon name="list" size="sm" />
       </Button>
     </PopoverTrigger>
@@ -249,14 +249,14 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <AssistantMode placement="header" />
       <span className="min-w-0 flex-1" />
       <span className={styles.widthControl}><AssistantWidthToggle wide={width === "wide"} onToggle={toggle} /></span>
-      <Button size="icon-xl" variant="secondary" className={styles.newChat} aria-label={T.newChat} title={T.newChat}
+      <Button size="icon-default" variant="secondary" className={styles.newChat} aria-label={T.newChat} title={T.newChat}
         disabled={busy || loading || notesDirty || executionPending} onClick={client.newTask}>
         <Icon name="plus" size="sm" />
       </Button>
       <ConversationHistory />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-xl" variant="ghost" aria-label={T.moreActions} title={T.moreActions} data-assistant-more><Icon name="more-vertical" size="sm" /></Button>
+          <Button size="icon-default" variant="ghost" aria-label={T.moreActions} title={T.moreActions} data-assistant-more><Icon name="more-vertical" size="sm" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" width="sm">
           {!full ? <DropdownMenuItem asChild><Link href={workspaceHref(task?.id)} data-assistant-workbench><Icon name="squares-four" size="sm" />{T.full}</Link></DropdownMenuItem> : null}
@@ -281,7 +281,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
           </> : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {controls ?? <Button size="icon-xl" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={panel.close}><Icon name="x" size="sm" /></Button>}
+      {controls ?? <Button size="icon-default" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={panel.close}><Icon name="x" size="sm" /></Button>}
     </header>
     <FocusControl />
     <div className={styles.chatBody}>
@@ -304,7 +304,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         </Button> : null}
         {s.error && !(execution?.view.allSaved && /SOURCE_CHANGED/i.test(s.error)) ? <Banner tone="warning" title={errorText(s.error, T)} /> : null}
         {failedTurn && !s.error && !s.pending ? <Banner tone="warning" title={errorText(failedTurn.errorCode ?? "MODEL_FAILED", T)} /> : null}
-        {failedQuestion && !s.pending && !s.input && !frozen && !ended && !paused ? <Button size="xl" variant="secondary" data-control-emphasis="primary" className="self-start"
+        {failedQuestion && !s.pending && !s.input && !frozen && !ended && !paused ? <Button size="default" variant="secondary" data-control-emphasis="primary" className="self-start"
           onClick={() => client.setInput(failedQuestion)}>{T.restoreQuestion}</Button> : null}
         {bundle?.ruleChanged ? <Banner tone="warning" title={T.ruleChanged} /> : null}
         {(s.pending || s.creation) && !busy ? <Banner tone="warning" title={bundle?.turns.some(t => t.requestId === s.pending?.requestId && t.status !== "running") ? T.failed : T.unknown} /> : null}
@@ -360,7 +360,7 @@ export function XiaoyuSurface({ full = false, controls, pageTools, editor }: { r
   const lastTurn = bundle?.turns.at(-1);
   const hasOutput = !!bundle;
   const outputKey = recoveryTaskId ?? (hasOutput ? `${bundle?.task.id}:${drafts.join(",")}:${latest?.id ?? ""}:${lastTurn?.id ?? ""}:${boardJump}` : "");
-  const closeControl = full ? <Button size="icon-xl" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={() => { setConversationOpen(false); setMobile("board"); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-assistant-dock-trigger] button")?.focus()); }}><Icon name="x" size="sm" /></Button> : controls;
+  const closeControl = full ? <Button size="icon-default" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={() => { setConversationOpen(false); setMobile("board"); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-assistant-dock-trigger] button")?.focus()); }}><Icon name="x" size="sm" /></Button> : controls;
   const conversation = <XiaoyuConversation labels={labels} full={full} controls={closeControl} pageTools={pageTools} outputKey={outputKey} showResults={() => { setBoardJump(i => i + 1); setMobile("board"); }} />;
   if (full) return <CollaborationFrame
     board={<TaskBoard labels={labels} editor={editor} outputKey={outputKey} />}
