@@ -239,14 +239,18 @@ export class XiaoyuClient {
   }
   /** Returning to a board rechecks access before its cached conversation is
    * revealed. Private unsent input and dirty notes remain bound to this client. */
-  async revalidate() {
+  async revalidate(fallbackTaskId?: string | null) {
     if (!this.active || this.state.loading) return;
+    // A denied explicit link keeps its stable view session after the private
+    // pointer is cleared. Retrying that link may read its task again; never
+    // replace an actual selection or persist an unverified pointer here.
+    if (!this.selectedId && !this.state.recoveryTaskId && fallbackTaskId && UUID.test(fallbackTaskId)) this.selectedId = fallbackTaskId.toLowerCase();
     const id = this.selectedId ?? this.state.recoveryTaskId, generation = this.generation;
     this.update({ loading: true, revalidating: true });
     try {
       if (id) {
         const bundle = await this.request<TaskView>(`/${id}`);
-        if (generation === this.generation && (!this.state.bundle || bundle.task.revision >= this.state.bundle.task.revision)) this.accept(bundle, true);
+        if (generation === this.generation && (!this.state.bundle || bundle.task.revision >= this.state.bundle.task.revision)) this.accept(bundle, true, !this.state.bundle && !this.state.inputDirty);
       }
       if (generation === this.generation) { await this.refreshList(); if (!id) this.update({revalidating:false}); }
     } catch (error) { if (generation === this.generation) this.fail(error, revoked(error)); }

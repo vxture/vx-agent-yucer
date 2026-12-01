@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { XiaoyuClient, pointerKey, type XiaoyuState } from "../lib/xiaoyu-client";
 import { XiaoyuConversationSessions } from "../lib/xiaoyu-conversation-sessions";
@@ -53,8 +53,10 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
     },
     open: href => { window.dispatchEvent(new Event("xiaoyu:refresh-forms")); router.push(href); },
   }));
-  const route = conversationRoute(pathname, search);
-  const session = sessions.get(route), client = session.client;
+  // Resolve explicit task links only on navigation. Selecting a different task
+  // from history must not immediately reapply the URL on a client update.
+  const session = useMemo(() => sessions.get(conversationRoute(pathname, search)), [pathname, search, sessions]);
+  const client = session.client;
   visible.current = enabled ? client : null;
   useLayoutEffect(() => () => sessions.suspendAll(), [enabled, sessions]);
   useLayoutEffect(() => {

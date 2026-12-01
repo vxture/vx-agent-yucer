@@ -104,7 +104,9 @@ export class XiaoyuConversationSessions {
     if (entry.refreshing) return entry.refreshing;
     // Re-read server authorization before restoring a parked conversation.
     // XiaoyuClient preserves unsent input and dirty notes during this read.
-    const refresh = entry.session.client.revalidate().finally(() => { if (entry.refreshing === refresh) entry.refreshing = null; });
+    const state = entry.session.client.getSnapshot();
+    const retryExplicit = entry.scope === null && state.error && !state.bundle && entry.lastTaskId === entry.explicitId ? entry.explicitId : null;
+    const refresh = entry.session.client.revalidate(retryExplicit).finally(() => { if (entry.refreshing === refresh) entry.refreshing = null; });
     entry.refreshing = refresh;
     return refresh;
   }

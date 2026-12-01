@@ -129,6 +129,46 @@ test("reopening an explicit URL restores its task after that bridge selected ano
   assert.equal(f.writes.length,0);
 });
 
+test("a denied explicit URL recovers in its stable bridge after permission or network recovery", async () => {
+  for (const [code,status] of [["COPILOT_TASK_ACCESS_DENIED",403],["UNAVAILABLE",503]] as const) {
+    const f=await fixture();
+    const before=await f.bundle(f.first.id);
+    await f.store.mutate(f.scope,f.first.id,before.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"conversation-input",text:"Saved task question",contractVersion:"private-notes/1"}});
+    f.setHook(async call=>call.url.endsWith(f.first.id)?Response.json({code},{status}):undefined);
+    const route={scope:"copilot",taskId:f.first.id,explicit:true};
+    const first=f.sessions.get(route);await f.sessions.activate(first);
+    assert.equal(first.client.getSnapshot().bundle,null);
+    const reads=f.calls.length;
+    assert.equal(f.sessions.get(route),first);await f.sessions.activate(first);
+    assert.equal(f.calls.length,reads);
+    const strategy=f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+    f.setHook(undefined);
+    const reopened=f.sessions.get(route);assert.equal(reopened,first);await f.sessions.activate(reopened);
+    assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+    assert.equal(reopened.client.getSnapshot().input,"Saved task question");
+    assert.ok(f.calls.slice(reads).some(call=>call.url.endsWith(f.first.id)));
+    assert.equal(f.writes.length,0);assert.ok(f.calls.every(call=>call.method==="GET"));
+  }
+});
+
+test("snapshot updates keep the current history selection until actual navigation resolves an explicit URL", async () => {
+  const f=await fixture(),route={scope:"copilot",taskId:f.first.id,explicit:true};
+  // The provider resolves get(route) once per navigation, not per snapshot.
+  const session=f.sessions.get(route);await f.sessions.activate(session);
+  await session.client.select(f.second.id);
+  session.client.setInput("Second task manual input");session.client.setNotes("Second task manual note");
+  await session.client.refresh();
+  assert.equal(session.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(session.client.getSnapshot().input,"Second task manual input");
+  const strategy=f.sessions.get({scope:"strategy"});await f.sessions.activate(strategy);
+  const reopened=f.sessions.get(route);assert.notEqual(reopened,session);await f.sessions.activate(reopened);
+  assert.equal(reopened.client.getSnapshot().bundle?.task.id,f.first.id);
+  assert.equal(session.client.getSnapshot().bundle?.task.id,f.second.id);
+  assert.equal(session.client.getSnapshot().notes,"Second task manual note");
+  assert.equal(session.client.getSnapshot().notesDirty,true);
+  assert.equal(f.calls.filter(call=>call.method!=="GET").length,0);
+});
+
 test("failed explicit task reads keep one stable error session instead of creating clients on every render", async () => {
   for (const [code,status] of [["COPILOT_TASK_ACCESS_DENIED",403],["COPILOT_TASK_NOT_FOUND",404],["UNAVAILABLE",503]] as const) {
     const f = await fixture();

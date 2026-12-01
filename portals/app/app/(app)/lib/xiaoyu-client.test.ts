@@ -215,3 +215,32 @@ test("a transient module revalidation failure keeps private drafts hidden until 
   assert.equal(f.client.getSnapshot().revalidating,false);assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
   assert.equal(f.client.getSnapshot().input,"Keep pending text");assert.equal(f.client.getSnapshot().notes,"Keep pending note");
 });
+
+test("a denied explicit task can be read again without remembering an unverified pointer or writing", async () => {
+  const f=await fixture();
+  const before=await f.bundle();
+  await f.store.mutate(f.scope,f.task.id,before.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:COMPOSER_DRAFT_KEY,text:"Saved private task input",contractVersion:"private-notes/1"}});
+  f.setHook(async url=>url.endsWith(f.task.id)?Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status:403}):undefined);
+  await f.client.start(f.task.id);
+  assert.equal(f.client.getSnapshot().bundle,null);assert.equal(f.pointers.at(-1),null);
+  f.setHook(async url=>url.endsWith(f.task.id)?Response.json({code:"UNAVAILABLE"},{status:503}):undefined);
+  await f.client.revalidate(f.task.id);
+  assert.equal(f.client.getSnapshot().revalidating,true);assert.equal(f.pointers.at(-1),null);
+  f.setHook(undefined);await f.client.refresh();
+  assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
+  assert.equal(f.client.getSnapshot().input,"Saved private task input");
+  assert.equal(f.pointers.at(-1),f.task.id);
+  assert.ok(f.calls.every(call=>call.method==="GET"));
+});
+
+test("an explicit retry preserves dirty local text and never supersedes an actual selection", async () => {
+  const f=await fixture();await f.client.start(null);
+  f.client.setInput("Keep this manual question");f.client.setNotes("Keep this manual note");
+  await f.client.revalidate(f.task.id);
+  assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
+  assert.equal(f.client.getSnapshot().input,"Keep this manual question");
+  assert.equal(f.client.getSnapshot().notes,"Keep this manual note");assert.equal(f.client.getSnapshot().notesDirty,true);
+  await f.client.revalidate(crypto.randomUUID());
+  assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
+  assert.ok(f.calls.every(call=>call.method==="GET"));
+});
