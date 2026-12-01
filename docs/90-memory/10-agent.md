@@ -1,12 +1,12 @@
 # Agent entry point
 
-Module conversation release direction (2026-11-30 America/Los_Angeles): after
-the completed local fix/preview report, the owner explicitly said "proceed to
-production release" for workplan168. This authorizes its PR, exact-SHA checks,
-squash merge and one application release. No DDL, dependency or configuration
-changes; do not repeat production DB init. Production approval remains an
-owner-only GitHub action. Earlier preview-only entries below are superseded
-for this reviewed module conversation bundle only.
+Current release checkpoint (2026-11-30 America/Los_Angeles): workplan168 is
+deployed as v0.1.160 / 5be2daf6 after the owner's explicit release direction
+and personal production approval. Signed-in production module isolation,
+history and unsent-draft navigation checks passed after reload recovery.
+Occasional nginx 429 and loading errors remain under separate platform edge
+investigation; do not mark them fixed. This is a docs-only closeout, with no
+additional application release, DDL, dependency or configuration change.
 
 Start here if you are an AI agent working in this repo.
 
@@ -59,38 +59,56 @@ For the PRODUCT, authority is here and is layered:
 ## Product release review preference
 
 Current production state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
-`v0.1.159`, commit `f46c5bbf979ea98050c2f4ef0f5a8a7024a4869b`, is deployed.
-PR #854 merged the visible Xiaoyu confirmation handoff, reviewed exact-version
-saves, atomic independent existing-target batches, multi-result continuation and
-discussion-focus/header icon alignment. A narrow pnpm override upgraded the
-pre-existing Critical cross-spawn advisory from7.0.6 to7.1.2; no security gate
-or exception was relaxed. NoDDL or deployment configuration change; production
-DB init was not repeated (0148/0149 remain applied from the prior visit release).
-Owner stonesmoker personally approved production run46578567087; deploy job
-completed successfully at2026-12-01T06:14:56Z /2026-11-30 22:14:56 PST.
-Independent health at06:17:33.918Z is yucer-app/yucer/v0.1.159/f46c5bbf/production,
-buildTime2026-12-01T04:50:12Z. GHCR two-tag manifest/config digests were directly
-verified; ACR push and actual host pull were verified through logs, not a direct
-ACR registry read. Both identify manifest52c726bcf10f0ee4409ed1f15f5143991998d163db18ad112d9bccc5a96fc9ea.
+`v0.1.160`, commit `5be2daf6d1ae56d87edbe8441a10ad804e36e8c7`, is deployed.
+PR #856 gives each business module and domain home its own Xiaoyu conversation,
+retains history and unsent drafts, and preserves explicit task/native-form
+handoffs without overwriting the destination module's default conversation.
+Hidden late results cannot navigate the foreground module or sync its forms.
+No DDL, dependency or deployment configuration changes; production DB init was
+not repeated (0148/0149 remain applied from the earlier visit release).
 
-Final PR head62e6ebbaceab7f694825b955084823dad6030aa2 passed six required
-checks, CodeQL and actual Sonar gateOK: new coverage98.4%, duplicate0%, new
-BUG/vulnerability/hotspot0, all three ratingsA,35CODE_SMELL retained. Exact main
-CI46577917146,CodeQL46577917223,secret-scan46577917177 succeeded. Unit4448:
-3878pass/570database-condition skips/0fail; independentDB572/572,zero skips.
-Main Sonar revision matchesf46c5bbf but historical gate remainsERROR E/C under
-previous_version2026-08-15; same5BUG/11vulnerabilities as13c14913 baseline,
-no new or removed issue keys. Never report main Sonar as all green.
+Owner stonesmoker personally approved production run 46597362698; deployment
+completed at 2026-12-01T07:24:54Z / 2026-11-30 23:24:54 PST. Independent health
+at 07:25:44.744Z identifies yucer-app/yucer/v0.1.160/5be2daf6/production with
+buildTime 2026-12-01T07:19:19Z. GHCR v0.1.160 and sha-5be2daf manifests/configs
+were directly read and content hashes checked. ACR push and actual host pull
+were verified through logs, not a direct ACR registry read. Manifest digest is
+b153e1cd52135c946c6e090152fd08b631b2e381c0a858f86d3b1e79d0936446;
+config digest is 622429873298ecce8062f66a6a021372e94038957d689e3b9065cac4217d772f.
+Deploy logs contain two verify OK checks.
 
-Workplan167 records final scope, quality and deployment evidence in
-/private/tmp/yucer-handoff-release-1u4xki2b/. Workplan166 retains visit delivery
-and live typography acceptance. Deployment health/read-only checks and mocked
-model tests do not establish persisted production business saves or real Atlas
-output quality; those acceptances remain pending. Original native-page direct
-saves are not linked back to task receipts. PO-01 throughPO-09 are not all
-complete. Subsequent module-switch conversation corrections are local only,
-awaiting review and separate explicit release direction; do not cut another tag
-on the strength ofv159 approval. Production approval remains owner-only.
+Final PR head 8c8e628f162ad5c37fd9564e25b11735b9a33ef6 passed all six required
+checks, CodeQL and actual Sonar gate OK: new BUG/vulnerability/hotspot 0,
+all three ratings A, duplication 0%, 8 CODE_SMELL retained. New coverable lines
+and conditions are 0; no coverage value, never call this 100%. Regular tests:
+4486 total / 3916 pass / 570 database-condition skips / 0 fail; independent DB
+572/572, zero skips. Exact main CI 46596698678, CodeQL 46596698742 and
+secret scan 46596698697 succeeded. Main Sonar analysis
+a3a35584-7777-4409-a1e2-3e34e9e5af30 matches the full 5be2daf6 revision but
+historical gate remains ERROR E/C under previous_version 2026-08-15:
+5 BUG / 11 vulnerabilities, no new or removed issue keys, coverage 91.6%,
+new duplication about 1.0%, hotspots 0. Never report main Sonar as all green.
+
+Existing authenticated production tab passed six CUA checks: strategy empty
+and enabled, old tasks available, no strategy draft inherited by first segment
+conversation, back restores strategy draft, forward restores segment draft,
+and both temporary unbound inputs cleaned. Final page is /strategy. No model
+send, new production task, business save or agent approval occurred. First load
+observed nginx 429; reload encountered product-access recheck and chunk 5056
+ChunkLoadError, then recovered. Read-only chunk HTTP returned 200; React 418
+hydration message was also observed. Core checks passed after reload only.
+Owner separately reported occasional homepage 429; platform edge investigation
+continues. Do not claim 429 fixed or network stability established.
+
+Workplan168 records scope, precise quality gates, deployment and signed-in
+acceptance evidence under /private/tmp/yucer-module-release-g6plwo5g/.
+Acceptance covers one member/workspace on desktop, not all roles, revocation,
+network failures, real model output or production business writes. Workplan167
+retains the v159 confirmation handoff release and its native direct-save/task
+receipt limitation; workplan166 retains visit delivery and typography evidence.
+PO-01 through PO-09 are not all complete. Future application changes still
+require concrete review and explicit release direction; production approval
+remains an owner-only GitHub action.
 
 Historical instructions and release-specific authorizations follow.
 
@@ -1130,7 +1148,25 @@ buildTime04:50:12Z. Evidence:workplan167 and
 NoDDL/config migration or production business-data acceptance was performed;
 native directsave-to-task association and realmodelquality remain pending.
 
-New module-switch conversation bug is a separate local correction afterv159.
-It is under implementation/review and is NOT included in the publishedtag.
-The user'sv159 approval does not authorize another application release; await
-concrete local review and explicit release direction before any newtag/deploy.
+The module-switch correction was a separate bundle after v159; the owner later
+reviewed its local result and explicitly authorized release. Its earlier
+local-only checkpoint is superseded by the v160 closeout below.
+
+### 2026-11-30 Module conversations v160 production closeout
+
+Workplan168 / PR856 final head 8c8e628f162ad5c37fd9564e25b11735b9a33ef6 passed
+all six required checks, CodeQL and actual Sonar PR OK. Squash commit
+5be2daf6d1ae56d87edbe8441a10ad804e36e8c7 passed exact-main CI/CodeQL/secrets.
+Regular tests 4486 (3916 pass / 570 DB-condition skips / 0 fail), DB 572/572.
+Main Sonar historical ERROR remains 5 BUG / 11 vulnerabilities with no added or
+removed keys; do not describe it as green or PR's zero coverable lines as 100%.
+
+Owner-approved production run 46597362698 deployed v0.1.160 at 07:24:54Z
+(11-30 23:24:54 PST). GHCR identity, ACR push/host-pull logs, two verify OK
+checks and independent health agree. Signed-in desktop CUA passed six module
+isolation/history/draft checks with no model send, new task or business save.
+First load nginx 429, chunk5056 ChunkLoadError and React418 were observed;
+reload recovered the accepted flows. Occasional homepage429 remains under
+separate platform edge investigation, not resolved by this release.
+Evidence: /private/tmp/yucer-module-release-g6plwo5g/. Docs-only closeout;
+no new application tag or DB init is needed.
