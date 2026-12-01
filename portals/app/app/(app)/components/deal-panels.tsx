@@ -16,12 +16,9 @@ import { Tag } from "./tag";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
 import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
 
-// 商机详情页的板块 (deal batch 2, 2026-09-25; owner: 参考客户详情页样式, 这两个
-// 是同一级别的). Every panel is the customer page's panel: a CollapsibleSection
-// with a mandatory folded line, its own "⋮" with 查看 / 编辑, raised and
-// veiled (panel-fold norm, design_yucer_120 附录). The page is a server
-// component, so the one thing it cannot hand over - "编辑 opens that drawer" -
-// is resolved here from the editor's NAME through the shared deal-edit context.
+// Main opportunity sections use the DS open surface and heading ladder.
+// Sidebar dossier/customer panels keep their independent compact card surface.
+// Shared editors are resolved by name through the deal editing context.
 
 type Row = { readonly label: string; readonly value: ReactNode };
 
@@ -69,9 +66,8 @@ export function DealPanel({
     <CollapsibleSection
       preserveContent
       id={id}
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone="default"
+      level={2}
       icon={icon}
       title={
         <span className="flex flex-wrap items-center gap-xs">
@@ -241,17 +237,17 @@ export function DealSolutionPanel({
   const customised = rows.filter((r) => r.customNote);
   return (
     <CollapsibleSection
+      preserveContent
       id="deal-solution"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone="default"
+      level={2}
       icon="stack"
       title={DEAL_PAGE_TEXT.solutionTitle}
       summary={summary}
       menu={{ view: "expand", edit: editHref ? { href: editHref } : { hint: editHint } }}
     >
       {rows.length === 0 ? (
-        <p className="text-muted-foreground text-body-small">{DEAL_PAGE_TEXT.solutionNone}</p>
+        <p className="text-muted-foreground text-body">{DEAL_PAGE_TEXT.solutionNone}</p>
       ) : (
         <div className="flex flex-col gap-sm">
           <div className="text-muted-foreground text-body-small">
@@ -260,7 +256,7 @@ export function DealSolutionPanel({
           </div>
           <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
             {rows.map((r) => (
-              <div key={r.id} className="flex items-center gap-sm py-2xs text-body-small">
+              <div key={r.id} className="flex items-center gap-sm py-xs text-body">
                 <span className="min-w-0 flex-1 truncate" title={r.product}>
                   {r.product}
                 </span>
@@ -275,9 +271,9 @@ export function DealSolutionPanel({
           </div>
           {customised.length > 0 ? (
             <div className="flex flex-col gap-2xs">
-              <span className="text-muted-foreground text-body-small font-medium">{DEAL_PAGE_TEXT.solutionCustomisations}</span>
+              <SectionHeader level={3} title={DEAL_PAGE_TEXT.solutionCustomisations}/>
               {customised.map((r) => (
-                <p key={r.id} className="text-body-small">
+                <p key={r.id} className="text-body">
                   {r.customNote}
                   <span className="text-muted-foreground"> · {DEAL_PAGE_TEXT.customOn(r.product)}</span>
                 </p>
@@ -324,10 +320,10 @@ export function DealDecisionPanel({
   const edit = useDealEdit();
   return (
     <CollapsibleSection
+      preserveContent
       id="buying-roles-panel"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone="default"
+      level={2}
       icon="users"
       title={DEAL_PAGE_TEXT.decisionTitle}
       summary={summary}

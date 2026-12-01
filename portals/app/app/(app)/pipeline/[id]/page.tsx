@@ -1,7 +1,7 @@
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
-import { Section } from "../../components/help-section";
+import { Section, SectionHeader } from "../../components/help-section";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
@@ -1431,7 +1431,7 @@ export default async function OpportunityDetailPage({
   const workspacePreparation = (
     <>
       <div id="deal-visits"><VisitEntry mode="opportunity" accountId={opportunity.accountId} opportunityId={id} allowNew={opportunity.status === "open" && canRecordInteraction && canAsk}/></div>
-      <details className="rounded-md border border-border p-md">
+      <details>
         <summary className="cursor-pointer text-body text-muted-foreground">{DT.prepSupport}</summary>
       <div className="mt-md flex min-w-0 flex-col gap-md">
         <p className="text-body-small text-muted-foreground">{WX.preparationHint}</p>
@@ -1456,19 +1456,22 @@ export default async function OpportunityDetailPage({
 
 
   const overviewPanel = <>
-    <Section icon="lightbulb" title={DT.needBrief}>
-      <p className="whitespace-pre-wrap text-body">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</p>
-      <dl className="flex min-w-0 flex-wrap gap-x-lg gap-y-xs text-body-small">
-        <div className="inline-flex flex-wrap gap-xs"><dt className="text-muted-foreground">{DT.amount}</dt><dd>{formatMoney(amountValue, opportunity.currency)}</dd></div>
-        <div className="inline-flex flex-wrap gap-xs"><dt className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</dt><dd>{closeDate ?? DT.none}</dd></div>
-      </dl>
+    <Section>
+      <SectionHeader icon="lightbulb" title={<span className="flex min-w-0 flex-wrap items-baseline gap-x-lg gap-y-xs">
+        <span>{DT.needBrief}</span>
+        <span className="min-w-0 whitespace-pre-wrap break-words text-body font-normal">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</span>
+        <span className="inline-flex min-w-0 flex-wrap gap-x-lg gap-y-xs text-body-small font-normal">
+          <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{DT.amount}</span><span>{formatMoney(amountValue, opportunity.currency)}</span></span>
+          <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</span><span>{closeDate ?? DT.none}</span></span>
+        </span>
+      </span>}/>
       {!closedDeal && commitments.ok && nextCommitment ? <dl className="flex min-w-0 flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
         <dt className="text-muted-foreground">{DT.next}</dt><dd className="min-w-0 whitespace-pre-wrap">{nextCommitment.statement}</dd>
         <dd className="text-body-small text-muted-foreground">{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</dd>
         {overdueCommitments.length ? <dd className="text-body-small text-destructive-text">{overdueCommitments.length} {DT.overdue}</dd> : null}
       </dl> : null}
     </Section>
-    {closedDeal ? (<div id="deal-review">
+    {closedDeal ? (
               <DealReview
                 draft={draft}
                 onNarrate={draftReviewNarrative}
@@ -1496,7 +1499,7 @@ export default async function OpportunityDetailPage({
                 }))}
                 onRecord={recordReview}
               />
-            </div>) : null}
+            ) : null}
     <DealPanel
               id="verdict"
               icon="target"

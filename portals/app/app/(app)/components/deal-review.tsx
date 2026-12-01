@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ReviewForm } from "./review-form";
 import { Button, StatusBadge } from "@vxture/design-ui";
-import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
 import { useMessages } from "../lib/i18n/provider";
 import { Tag } from "./tag";
@@ -94,9 +93,8 @@ export function DealReview({
   // A deal-page panel like every other (deal batch 2): folds, one line.
   const frame = {
     id: "deal-review",
-    tone: "raised" as const,
-    style: CARD_VEIL_STYLE,
-    className: CARD_VEIL_CLASS,
+    tone: "default" as const,
+    level: 2 as const,
     icon: "scales" as const,
     title: WINLOSS_TEXT.dealReviewTitle,
     action: tags,
@@ -138,10 +136,10 @@ export function DealReview({
         </Button>
       ) : null}
 
-      {editing && canRecord ? <ReviewForm opportunityId={opportunityId} status={status} review={review} reasons={reasons} knownRivals={knownRivals}
+      {editing && canRecord ? <ReviewForm openLayout opportunityId={opportunityId} status={status} review={review} reasons={reasons} knownRivals={knownRivals}
         draft={draft} onNarrate={canNarrate ? onNarrate : undefined} onRecord={onRecord} onSaved={() => setEditing(false)}
         onCancel={review ? () => setEditing(false) : undefined}/> : null}
-      {!editing && draft ? <ReviewDraftSections draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
+      {!editing && draft ? <ReviewDraftSections openLayout draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
         onNarrate={canNarrate ? onNarrate : undefined}/> : null}
     </CollapsibleSection>
   );

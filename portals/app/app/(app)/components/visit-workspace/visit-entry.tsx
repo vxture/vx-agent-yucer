@@ -9,6 +9,7 @@ import { Tag } from "../tag";
 import type { VisitAdvice } from "../../../domains/copilot/lib/visit-advice";
 import { useLocale } from "../../lib/i18n/provider";
 import { MemberName } from "../../lib/member-names";
+import { Section, SectionHeader } from "../help-section";
 import styles from "../visit-ui/stages.module.css";
 import entry from "./visit-entry.module.css";
 
@@ -128,20 +129,17 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
   ];
   const status = { draft: text.draft, scheduled: text.scheduled, occurred: text.happened, closed: text.closed, cancelled: text.cancelled };
   const action = { draft: text.prepare, scheduled: text.arrangement, occurred: text.review, closed: text.record, cancelled: text.record };
-  return <section className={entry.root}>
-    <header className={entry.heading}>
-      <div className={entry.headingTitle}><Icon name="calendar" size="sm"/><h2>{text.title}</h2></div>
-      <div className={entry.actions}>
+  return <div className={entry.root}>
+    <Section icon="calendar" title={text.title} action={<div className={entry.actions}>
         {options.state === "failed" || publications.state === "failed" ? <Button size="md" variant="ghost" onClick={onRetry}><Icon name="refresh" size="xs"/>{text.refresh}</Button> : null}
         {allowNew && options.state === "ready" && options.value.canWrite ? <Button size="md" variant="outline" asChild><Link href={href("new")}><Icon name="plus" size="xs"/>{text.new}</Link></Button> : null}
-      </div>
-    </header>
-    <div className={entry.card} aria-live="polite">
+      </div>}>
+    <div className={entry.content} aria-live="polite">
       {options.state === "loading" ? <p className={entry.meta}>{text.loading}</p> : null}
       {options.state === "failed" ? <p className={entry.warning}>{text.visitsFailed}</p> : null}
       {options.state === "ready" && !visits.length ? <p className={entry.meta}>{text.empty}</p> : null}
       {options.state === "ready" && visits.length ? groups.map(group => group.rows.length || group.id === "pending" ? <div key={group.id} className={entry.group}>
-        <h3>{group.label}<span className={entry.count}>{group.rows.length}</span></h3>
+        <SectionHeader level={3} title={group.label} titleSuffix={<span className={entry.count}>{group.rows.length}</span>}/>
         {!group.rows.length ? <p className={entry.meta}>{text.noPending}</p> : <ul className={entry.list}>{group.rows.map(visit => <li key={visit.id} className={entry.visit}>
           <div className={entry.subject}><Link href={href(visit.id)}>{visit.subject}</Link><Tag tone={visit.status === "scheduled" ? "info" : visit.status === "occurred" ? "success" : "neutral"}>{status[visit.status]}</Tag></div>
           <span className={entry.owner} aria-label={text.owner}><MemberName sub={visit.ownerSub}/></span>
@@ -149,19 +147,18 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
         </li>)}</ul>}
       </div> : null) : null}
     </div>
+    </Section>
+    <Section icon="clipboard" title={<span>{text.publications}{publications.state === "ready" ? <span className={entry.count}> {publications.value.length}</span> : null}</span>}>
     <div className={entry.publications} aria-live="polite">
-      <h3>{text.publications}{publications.state === "ready" ? <span className={entry.count}>{publications.value.length}</span> : null}</h3>
       {publications.state === "loading" ? <p className={entry.meta}>{text.loading}</p> : null}
       {publications.state === "failed" ? <p className={entry.warning}>{text.reportsFailed}</p> : null}
       {publications.state === "ready" && !publications.value.length ? <p className={entry.meta}>{text.noPublications}</p> : null}
       {publications.state === "ready" ? publications.value.map(publication => {
         const rows = publicationText(publication.content), date = new Date(publication.createdAt);
-        return <article key={publication.id} className={entry.card}>
-          <header className={entry.publicationHeader}>
-            <h4>{publication.content.capability === "account.visit.prepare" ? text.preparation : text.comparison}</h4>
-            <Tag tone={publication.current ? "success" : "warning"}>{publication.current ? text.current : text.historical}</Tag>
-            <Button size="md" variant="ghost" asChild><Link href={href(publication.visitId)}>{text.source}<Icon name="arrow-right" size="xs"/></Link></Button>
-          </header>
+        return <article key={publication.id} className={entry.publication}>
+          <SectionHeader level={3} title={publication.content.capability === "account.visit.prepare" ? text.preparation : text.comparison}
+            titleSuffix={<Tag tone={publication.current ? "success" : "warning"}>{publication.current ? text.current : text.historical}</Tag>}
+            action={<Button size="md" variant="ghost" asChild><Link href={href(publication.visitId)}>{text.source}<Icon name="arrow-right" size="xs"/></Link></Button>}/>
           {rows[0] ? <p className={entry.preview}>{rows[0]}</p> : null}
           <div className={entry.publicationFooter}>
             {rows.length ? <details><summary>{text.expand}</summary><div className={entry.result}>{rows.map((row, i) => <p key={i}>{row}</p>)}</div></details> : null}
@@ -170,5 +167,6 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
         </article>;
       }) : null}
     </div>
-  </section>;
+    </Section>
+  </div>;
 }

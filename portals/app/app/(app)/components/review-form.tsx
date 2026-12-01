@@ -6,8 +6,9 @@ import { useMessages } from "../lib/i18n/provider";
 import styles from "./deployment-card.module.css";
 import { ReviewDraftSections } from "./review-draft";
 
-export function ReviewForm({ opportunityId, status, review, reasons, knownRivals = [], draft, onNarrate, onRecord, onSaved, onCancel, onDirtyChange }: Pick<DealReviewProps, "opportunityId" | "status" | "review" | "reasons" | "knownRivals" | "draft" | "onNarrate" | "onRecord"> & {
+export function ReviewForm({ opportunityId, status, review, reasons, knownRivals = [], draft, onNarrate, onRecord, onSaved, onCancel, onDirtyChange, openLayout = false }: Pick<DealReviewProps, "opportunityId" | "status" | "review" | "reasons" | "knownRivals" | "draft" | "onNarrate" | "onRecord"> & {
   readonly onSaved: () => void; readonly onCancel?: () => void; readonly onDirtyChange?: (dirty: boolean) => void;
+  readonly openLayout?: boolean;
 }) {
   const { WINLOSS_TEXT: W, WINLOSS_WORKSPACE_TEXT: T, REVIEW_ERROR, DS_LABELS } = useMessages();
   const [reason, setReason] = useState(review?.primaryReasonId ?? "");
@@ -43,7 +44,7 @@ export function ReviewForm({ opportunityId, status, review, reasons, knownRivals
   };
   const outcome = { won: T.won, lost: T.lost, abandoned: T.abandoned }[status as "won" | "lost" | "abandoned"];
   return <div className="flex flex-col gap-lg text-body" data-review-form>
-    {draft ? <ReviewDraftSections draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
+    {draft ? <ReviewDraftSections openLayout={openLayout} draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
       onNarrate={pending ? undefined : onNarrate} onAdoptReason={pending ? undefined : id => setReason(id)}/> : <p className="text-muted-foreground">{T.noDraft}</p>}
     <div className="grid grid-cols-1 gap-md @xl:grid-cols-3">
       <Field><FieldLabel>{T.readonly}</FieldLabel><div className="flex min-h-control-md items-center">{outcome}</div></Field>

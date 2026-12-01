@@ -1,5 +1,18 @@
 # Agent entry point
 
+Latest visual implementation: owner explicitly chose full open layout with DS
+headings, and moved objective/amount/close date into its section title row.
+Five main-content areas now use DS default Section (main level2, internal level3),
+with no raised/veil outer cards. WarRoom explicitly uses open FactorCards;
+product-owned action/check/proposal rows lose backgrounds/radii only under this
+workspace. Opportunity visits/publications, contract/project lists and closed
+review follow the same open grammar. Form/table/status boundaries remain, and
+customer health/default visit views stay unchanged. Objective content uses the
+flexible DS title slot with body metadata, not the nonshrinking titleSuffix.
+Local desktop and390/320 overview observed, DS h2=16px/600,h3=14px/600;
+viewport/sidebar restored. Types,25 focused regressions,page inventory and
+exactDS pins passed, no release/fullbuild/remoteCI. See171 latest section.
+
 Latest visual steering after the five-area implementation: remove the persistent
 three-summary strip that separated title navigation from its panel. Stage is
 now a read-only tag beside the opportunity title/status; amount/close date and

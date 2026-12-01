@@ -6,7 +6,7 @@ import { useLocale, useMessages } from "../lib/i18n/provider";
 import { MemberName } from "../lib/member-names";
 import { formatMoney } from "../lib/view-model";
 import type { DealHandoffData, HandoffRead } from "../lib/deal-handoff";
-import { Section } from "./help-section";
+import { Section, SectionHeader } from "./help-section";
 import { Tag } from "./tag";
 import styles from "./deal-handoff.module.css";
 
@@ -32,8 +32,8 @@ export function DealHandoff({ data, accountHref }: { readonly data: DealHandoffD
   const empty = <T,>(read: HandoffRead<T>, noItems: string) => read.kind === "ready" ? read.items.length ? null : noItems : read.kind === "refused" ? text.refused : text.failed;
   return <Section id="deal-handoff" icon="flag" title={text.title}>
     <div className={styles.grid}>
-      <section className={styles.card} aria-label={text.contracts}>
-        <h3><Icon name="receipt" size="sm"/>{text.contracts}</h3>
+      <section className={styles.group} aria-label={text.contracts}>
+        <SectionHeader level={3} icon="receipt" title={text.contracts}/>
         {empty(data.contracts, text.noContracts) ? <p className={styles.empty}>{empty(data.contracts, text.noContracts)}</p> : null}
         {data.contracts.kind === "ready" ? <div className={styles.list}>{data.contracts.items.map(row => <article key={row.id} className={styles.record}>
           <div className={styles.row}><span className={styles.name}>{row.name}</span><Tag tone={row.phase === "in_force" || row.phase === "renewed" ? "success" : row.phase === "lapsed" ? "warning" : "neutral"}>{phaseText[row.phase]}</Tag></div>
@@ -42,8 +42,8 @@ export function DealHandoff({ data, accountHref }: { readonly data: DealHandoffD
           <div className={styles.meta}>{text.term} {day(row.termStart)} {"\u2014"} {day(row.termEnd)}</div>
         </article>)}</div> : null}
       </section>
-      <section className={styles.card} aria-label={text.projects}>
-        <h3><Icon name="flag" size="sm"/>{text.projects}</h3>
+      <section className={styles.group} aria-label={text.projects}>
+        <SectionHeader level={3} icon="flag" title={text.projects}/>
         {empty(data.projects, text.noProjects) ? <p className={styles.empty}>{empty(data.projects, text.noProjects)}</p> : null}
         {data.projects.kind === "ready" ? <div className={styles.list}>{data.projects.items.map(row => <article key={row.id} className={styles.record}>
           <div className={styles.row}><Link className={styles.name} href={`/delivery/project?id=${encodeURIComponent(row.id)}`}>{row.name}<Icon name="arrow-right" size="xs"/></Link><Tag tone={row.status === "delivered" ? "success" : row.status === "on_hold" ? "warning" : "neutral"}>{PROJECT_STATUS_LABEL[row.status] ?? text.unknown}</Tag></div>

@@ -68,6 +68,7 @@ export async function ExitChecks({
         const tone = c.status === "met" ? "good" : c.status === "unmet" ? "bad" : "none";
         return (
           <li
+            data-deal-row="criterion"
             key={c.criterion.id}
             className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-sm text-body-small ${TONED_ROW} ${ROW_EDGE[tone]}`}
           >

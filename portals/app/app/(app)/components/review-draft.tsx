@@ -8,6 +8,7 @@ import { explainModelPlaneError, isModelPlaneError } from "../lib/model-plane-er
 import type { ReviewNarrativeResult } from "../pipeline/review-narrative-action";
 import type { ReviewDraft } from "../../domains/pipeline/lib/review-draft";
 import { useRequestLifetime } from "./use-request-lifetime";
+import { SectionHeader } from "./help-section";
 
 // 复盘底稿 on the review card (deal batch 12, YC-069 section 09): the rule's
 // four sections - 在哪开始滑、谁没兑现、覆盖缺谁、让了几轮 - each one line that
@@ -24,14 +25,15 @@ interface ReviewDraftSectionsProps {
   readonly reasonName: ReadonlyMap<string, string>;
   readonly onNarrate?: (opportunityId: string) => Promise<ReviewNarrativeResult>;
   readonly onAdoptReason?: (reasonId: string) => void;
+  readonly openLayout?: boolean;
 }
 
-function ReviewDraftContent({ draft, opportunityId, reasonName, onNarrate, onAdoptReason }: ReviewDraftSectionsProps) {
+function ReviewDraftContent({ draft, opportunityId, reasonName, onNarrate, onAdoptReason, openLayout = false }: ReviewDraftSectionsProps) {
   const { REVIEW_DRAFT_TEXT: T, DECISION_ROLE_LABEL, DIRECTION_LABEL, WINLOSS_WORKSPACE_TEXT: W } = useMessages();
   const field = (f: string) => T.field[f] ?? f;
   return (
     <div className="border-border flex flex-col gap-2xs border-t pt-sm text-body-small">
-      <p className="text-foreground font-medium">{T.title}</p>
+      {openLayout ? <SectionHeader title={T.title} level={3}/> : <p className="text-foreground font-medium">{T.title}</p>}
       {draft.unavailable?.includes("slip") ? <p>{T.slipTitle}: {W.noDraft}</p> : <Part
         title={T.slipTitle}
         line={draft.slip.firstAt ? T.slipLine(draft.slip.firstAt, draft.slip.stageThen, draft.slip.events.length) : T.slipNone}
@@ -84,12 +86,12 @@ function ReviewDraftContent({ draft, opportunityId, reasonName, onNarrate, onAdo
           </li>
         ))}
       </Part>}
-      {onNarrate ? <ReviewNarrative opportunityId={opportunityId} reasonName={reasonName} onNarrate={onNarrate} onAdoptReason={onAdoptReason}/> : null}
+      {onNarrate ? <ReviewNarrative opportunityId={opportunityId} reasonName={reasonName} onNarrate={onNarrate} onAdoptReason={onAdoptReason} openLayout={openLayout}/> : null}
     </div>
   );
 }
 
-function ReviewNarrative({ opportunityId, reasonName, onNarrate, onAdoptReason }: Omit<ReviewDraftSectionsProps, "draft" | "onNarrate"> & {
+function ReviewNarrative({ opportunityId, reasonName, onNarrate, onAdoptReason, openLayout = false }: Omit<ReviewDraftSectionsProps, "draft" | "onNarrate"> & {
   readonly onNarrate: NonNullable<ReviewDraftSectionsProps["onNarrate"]>;
 }) {
   const { REVIEW_DRAFT_TEXT: T, REVIEW_ERROR, COPILOT_TEXT, WINLOSS_WORKSPACE_TEXT: W } = useMessages();
@@ -113,8 +115,8 @@ function ReviewNarrative({ opportunityId, reasonName, onNarrate, onAdoptReason }
     start(() => generate(lifetime.current.signal));
   }
   return (
-    <div className="border-border mt-xs flex flex-col gap-xs rounded-md border border-dashed p-sm">
-      <div className="flex items-center justify-between gap-sm">
+    <div className={openLayout ? "mt-xs flex min-w-0 flex-col gap-sm" : "border-border mt-xs flex flex-col gap-xs rounded-md border border-dashed p-sm"}>
+      {openLayout ? <SectionHeader title={T.narrativeTitle} level={3} icon="sparkles" action={<Button size="md" variant="outline" disabled={pending} onClick={narrate}>{pending ? T.narrating : T.narrate}</Button>}/> : <div className="flex items-center justify-between gap-sm">
         <span className="text-foreground flex items-center gap-2xs font-medium">
           <Icon name="sparkles" size="xs" />
           {T.narrativeTitle}
@@ -127,7 +129,7 @@ function ReviewNarrative({ opportunityId, reasonName, onNarrate, onAdoptReason }
         >
           {pending ? T.narrating : T.narrate}
         </Button>
-      </div>
+      </div>}
       {error ? <StatusBadge tone="warning">{error}</StatusBadge> : null}
       {told ? (
         <>

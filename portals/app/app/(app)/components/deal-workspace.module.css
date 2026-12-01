@@ -62,9 +62,17 @@
 .panel[hidden] { display: none; }
 .panel :is(section, article, div)[id] { scroll-margin-block-start: calc(var(--space-control-md) + 2 * var(--space-md)); }
 .feedback { gap: var(--space-md); }
-.feedbackHeader { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
-.feedbackHeader > h2 { margin: 0; font-size: var(--heading-2-font-size); line-height: var(--heading-2-line-height); font-weight: var(--heading-2-font-weight); }
 .feedbackBody[hidden] { display: none; }
+
+/* Product-owned analysis rows remain open; source/status chips keep their tone. */
+.panel [data-deal-row] {
+  background: none;
+  border-radius: 0;
+  border-block-end: var(--border-width-thin) dashed var(--border);
+  padding-block: var(--space-sm);
+}
+.panel [data-deal-row="proposal"] { border-block-start: 0; border-inline-end: 0; }
+.panel [data-deal-row-title] { font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
 
 @container (width < 76rem) {
   .root .primaryTabs { display: none; }
