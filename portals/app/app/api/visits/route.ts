@@ -8,8 +8,9 @@ export const dynamic="force-dynamic";
 export const runtime="nodejs";
 export async function GET(request:Request) {
   try{const access=await visitRequestContext();if(!access)return errorResponse(403,"VISIT_ACCESS_DENIED","visit access refused");
-    const accountId=new URL(request.url).searchParams.get("account")??"";
-    return visitResponse(await visitOptions(access.context,access.session,accountId));
+    const params=new URL(request.url).searchParams;
+    const accountId=params.get("account")??"",opportunityId=params.get("opportunity")??undefined;
+    return visitResponse(await visitOptions(access.context,access.session,accountId,opportunityId));
   }catch{return errorResponse(503,"VISIT_UNAVAILABLE","visit service unavailable");}
 }
 export async function POST(request:Request) {

@@ -136,12 +136,31 @@ export async function createVisit(ctx: VisitContext, input: unknown): Promise<Ru
 export async function readVisit(ctx: VisitContext, id: string): Promise<RuleResult<VisitBundle>> {
   return guarded(async () => {gate(ctx);return ctx.store.transaction(() => bundle(ctx,visitId(id,"visitId")));});
 }
-export async function listVisits(ctx: VisitContext, filter: {accountId?:string} = {}): Promise<RuleResult<VisitRecord[]>> {
+export async function listVisits(ctx: VisitContext, filter: {accountId?:string;opportunityId?:string} = {}): Promise<RuleResult<VisitRecord[]>> {
   return guarded(() => ctx.store.transaction(async () => {
-    gate(ctx); if (filter.accountId) await account(ctx,visitId(filter.accountId,"accountId"));
+    gate(ctx);
+    let accountId = filter.accountId ? visitId(filter.accountId,"accountId") : undefined;
+    const opportunityId = filter.opportunityId !== undefined ? visitId(filter.opportunityId,"opportunityId") : undefined;
+    if (accountId) await account(ctx,accountId);
+    if (opportunityId) {
+      const result = can(ctx.holder,ctx.entitlement,"pipeline.view","data");
+      visitDemand(result.allowed,result.reason ?? "permission_denied");
+      const row = await ctx.pipelineStore.getOpportunity(ctx.workspaceId,opportunityId);
+      visitDemand(row && row.workspaceId === ctx.workspaceId && (!accountId || row.accountId === accountId),"visit_scope_unavailable");
+      accountId = row.accountId;
+      await account(ctx,accountId);
+    }
     const result: VisitRecord[] = [];
-    for (const row of await ctx.store.list(ctx.workspaceId,filter.accountId)) {
-      try { result.push((await stored(ctx,row.id)).visit); } catch (error) {
+    for (const row of await ctx.store.list(ctx.workspaceId,accountId)) {
+      try {
+        const current = await stored(ctx,row.id);
+        // Keep a real historical relationship even after a later preparation
+        // removes it. The full provenance closure above remains mandatory.
+        if (opportunityId && !current.plans.some(plan => plan.content.opportunityIds.includes(opportunityId)) &&
+          !current.feedback.some(feedback => feedback.opportunityIds.includes(opportunityId)) &&
+          !current.actions.some(action => action.opportunityId === opportunityId)) continue;
+        result.push(current.visit);
+      } catch (error) {
         if (!(error instanceof VisitInputError)) throw error;
       }
     }

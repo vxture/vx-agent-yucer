@@ -1,6 +1,7 @@
 "use client";
 
 import { TruncatedText } from "./truncated-text";
+import styles from "./factor-cards.module.css";
 
 // One row of light factor cards - figure | (name / note). Lifted out of
 // health-panel.tsx (owner, 2026-09-24: 尽量单行略高的card) so the deal page's
@@ -37,9 +38,9 @@ export interface FactorCardItem {
   readonly href?: string;
 }
 
-export function FactorCards({ items }: { readonly items: readonly FactorCardItem[] }) {
+export function FactorCards({ items, responsive = false }: { readonly items: readonly FactorCardItem[]; readonly responsive?: boolean }) {
   return (
-    <div className={`grid gap-sm ${items.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
+    <div className={`grid gap-sm ${responsive ? styles.responsive : items.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
       {items.map((it) => {
         const Tag = it.href ? "a" : "div";
         return (

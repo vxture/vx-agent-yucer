@@ -103,9 +103,9 @@ export function EvidenceSlots({
     <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
       {rows.map((row) => (
         <div key={row.slot} className="flex flex-col gap-2xs py-xs">
-          <div className="flex items-start gap-sm text-body-small">
+          <div className="flex flex-wrap items-start gap-sm text-body">
             {marks?.[row.slot] ? <MarkDot mark={marks[row.slot]!} /> : null}
-            {hideLabel ? null : <span className="text-foreground w-[5.5rem] flex-none font-bold">{label(row.slot)}</span>}
+            {hideLabel ? null : <span className="text-muted-foreground w-[5.5rem] flex-none text-body-small font-medium">{label(row.slot)}</span>}
             <span className={`min-w-0 flex-1 whitespace-pre-wrap ${row.statement ? "text-foreground" : "text-muted-foreground"}`}>
               {row.statement ?? DEAL_PAGE_TEXT.evidenceEmpty}
               {marks?.[row.slot]?.work ? (

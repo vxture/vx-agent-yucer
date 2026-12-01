@@ -14,6 +14,7 @@ import { ContactCard } from "./contact-roster";
 import { InfoRow } from "./info-row";
 import { Tag } from "./tag";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
+import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
 
 // 商机详情页的板块 (deal batch 2, 2026-09-25; owner: 参考客户详情页样式, 这两个
 // 是同一级别的). Every panel is the customer page's panel: a CollapsibleSection
@@ -66,6 +67,7 @@ export function DealPanel({
         : { hint: editor ? PANEL_MENU_TEXT.noEditRight : (editHint ?? PANEL_MENU_TEXT.noEntryHere) };
   return (
     <CollapsibleSection
+      preserveContent
       id={id}
       tone="raised"
       style={CARD_VEIL_STYLE}
@@ -474,10 +476,11 @@ export function DealCustomerPanel({
 /** The crumbs row's "⋮" - every editor of this page in one place, the
  *  customer page's 客户总编辑 (account-header-menu.tsx). The panels' own
  *  menus open the same editors. */
-export function DealHeaderMenu({ linesHref }: { readonly linesHref: string | null }) {
+export function DealHeaderMenu({ linesHref, workspace }: { readonly linesHref: string | null; readonly workspace?: DealWorkspaceActionProps }) {
   const { DS_LABELS, DEAL_PAGE_TEXT, OPPORTUNITY_TEXT } = useMessages();
   const edit = useDealEdit();
   const router = useRouter();
+  if (workspace) return <DealWorkspaceMenu {...workspace}/>;
   if (!edit) return null;
   const items = [
     ...(edit.can.details ? [{ id: "details", label: DEAL_PAGE_TEXT.editDetails, onSelect: () => edit.open("details") }] : []),
@@ -516,7 +519,7 @@ export function DimensionChecks({
         <li key={r.key} className="grid grid-cols-[0.5rem_5.5rem_2.5rem_minmax(0,1fr)] items-center gap-xs py-2xs text-body-small">
           <span className={`size-2 rounded-full ${dot[r.tone]}`} aria-hidden />
           <span className="text-foreground truncate font-medium">{r.label}</span>
-          <span className={`text-[11.5px] font-bold ${ink[r.tone]}`}>{r.verdict}</span>
+          <span className={`text-body-small font-medium ${ink[r.tone]}`}>{r.verdict}</span>
           <span className="text-muted-foreground truncate text-body-small" title={r.work ?? undefined}>
             {r.work ?? ""}
           </span>

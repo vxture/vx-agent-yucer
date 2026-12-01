@@ -71,11 +71,14 @@ export type CollapsibleSectionProps = ComponentProps<typeof Section> & {
   readonly summary: string;
   /** Actions that only make sense while open (a tab strip, say) - hidden when folded. */
   readonly openAction?: ReactNode;
+  /** Keep local business drafts alive when the section is folded. */
+  readonly preserveContent?: boolean;
 };
 
 export function CollapsibleSection({
   summary,
   openAction,
+  preserveContent = false,
   menu,
   action,
   description,
@@ -140,9 +143,8 @@ export function CollapsibleSection({
         </span>
       }
     >
-      {expanded ? (
-        children
-      ) : (
+      {preserveContent ? <div hidden={!expanded} inert={!expanded} className={expanded ? "contents" : "hidden"}>{children}</div> : expanded ? children : null}
+      {!expanded ? (
         // THE FOLDED LINE, on its own row under the title row, full width,
         // ONE line - truncated with an ellipsis, the full text on hover.
         // Prefixed with the header's AI icon (`sparkles`, same as the
@@ -165,7 +167,7 @@ export function CollapsibleSection({
             <TooltipContent>{summary}</TooltipContent>
           </Tooltip>
         </div>
-      )}
+      ) : null}
     </Section>
   );
 }

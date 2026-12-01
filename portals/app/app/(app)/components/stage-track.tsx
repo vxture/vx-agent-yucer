@@ -1,4 +1,6 @@
 import { getMessages } from "../lib/i18n/server";
+import { resolveLocale } from "../lib/i18n/locale";
+import { selectStageTrack } from "../lib/deal-stage-track";
 import type { StageDefinition } from "../../domains/pipeline/lib/stage";
 import type { StageMove } from "./change-history";
 
@@ -22,22 +24,18 @@ export async function StageTrack({
   readonly current: { readonly met: number; readonly total: number } | null;
 }) {
   const { DEAL_PAGE_TEXT } = await getMessages();
-  const stages = [...stageDefinitions].filter((s) => !s.isTerminal).sort((a, b) => a.sortOrder - b.sortOrder);
-  const here = stages.findIndex((s) => s.code === stage);
+  const locale = await resolveLocale();
+  const recordedWithoutExit = locale === "zh-CN" ? "\u5df2\u5230\u8fbe\uff0c\u672a\u8bb0\u5f55\u9000\u51fa\u6838\u9a8c" : "Reached; exit check not recorded";
+  const stages = selectStageTrack(stage, open, stageDefinitions, moves);
   return (
-    <ol className="grid gap-2xs" style={{ gridTemplateColumns: `repeat(${Math.max(1, stages.length)}, minmax(0, 1fr))` }}>
-      {stages.map((s, i) => {
-        const state = !open || (here >= 0 && i < here) ? "done" : i === here ? "cur" : "todo";
-        // The latest time the deal LEFT this stage.
-        const left = moves
-          .filter((m) => m.fromStage === s.code)
-          .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0];
+    <ol className="grid gap-sm" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" }}>
+      {stages.map(({ definition: s, state, departure: left }) => {
         const note =
-          state === "cur"
+          state === "current"
             ? current && current.total > 0
               ? DEAL_PAGE_TEXT.trackCurrent(current.met, current.total)
               : DEAL_PAGE_TEXT.trackHere
-            : state === "done"
+            : state === "done" || state === "recorded"
               ? left?.exitCheck
                 ? [
                     DEAL_PAGE_TEXT.historyExit(
@@ -46,21 +44,21 @@ export async function StageTrack({
                     ),
                     ...(left.exitCheck.unmet.length > 0 && left.reason ? [DEAL_PAGE_TEXT.trackWithReason] : []),
                   ].join(" · ")
-                : DEAL_PAGE_TEXT.trackUnrecorded
-              : "";
+                : state === "recorded" ? recordedWithoutExit : DEAL_PAGE_TEXT.trackUnrecorded
+              : state === "unknown" ? DEAL_PAGE_TEXT.trackUnrecorded : "";
         return (
-          <li key={s.code} className="flex min-w-0 flex-col gap-3xs" aria-current={state === "cur" ? "step" : undefined}>
+          <li key={s.code} className="flex min-w-0 flex-col gap-3xs" aria-current={state === "current" ? "step" : undefined}>
             <span
               className={`h-[5px] rounded-full ${
-                state === "done" ? "bg-primary" : state === "cur" ? "from-primary to-primary/30 bg-gradient-to-r" : "bg-muted"
+                state === "done" ? "bg-primary" : state === "current" ? "from-primary to-primary/30 bg-gradient-to-r" : state === "recorded" ? "border border-primary/40 bg-primary/10" : state === "unknown" ? "border border-dashed border-border" : "bg-muted"
               }`}
             />
             <span
-              className={`truncate text-[11.5px] font-semibold ${state === "cur" ? "text-primary" : "text-muted-foreground"}`}
+              className={`break-words text-body-small font-medium ${state === "current" ? "text-primary-text" : "text-muted-foreground"}`}
             >
               {s.name}
             </span>
-            {note ? <span className="text-muted-foreground truncate text-[10.5px]">{note}</span> : null}
+            {note ? <span className="text-muted-foreground break-words text-body-small">{note}</span> : null}
           </li>
         );
       })}

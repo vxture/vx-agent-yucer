@@ -5,9 +5,9 @@ import { visitId } from "../../domains/account/lib/visit";
 import { fail,ok,violation } from "../../domains/shared/result";
 import type { AppSession } from "../../(app)/lib/session";
 import { visitMembers } from "./context";
-export async function visitOptions(ctx: VisitContext,session: AppSession,accountId:string) {
+export async function visitOptions(ctx: VisitContext,session: AppSession,accountId:string,opportunityId?:string) {
   try { accountId=visitId(accountId,"accountId"); } catch {return fail(violation("invalid_visit_input","invalid account"));}
-  const result=await listVisits(ctx,{accountId});if(!result.ok)return result;
+  const result=await listVisits(ctx,{accountId,opportunityId});if(!result.ok)return result;
   const account=await ctx.accountStore.getAccount(ctx.workspaceId,accountId);
   if(!account)return fail(violation("not_found","account unavailable"));
   const contacts=(await ctx.accountStore.listContacts(ctx.workspaceId,accountId)).filter(c=>c.status==="active");

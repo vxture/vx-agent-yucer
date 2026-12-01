@@ -182,6 +182,15 @@ reviewed v0.1.145 bundle only, not subsequent fixes or releases.
 
 ## Product design and DS boundary
 
+Opportunity detail follow-up (2026-12-01): workplan171/design320 start the
+owner-requested opportunity command workspace. OW-01 locally organizes six
+working sections, facts/actions, a single promises/timeline home and real
+opportunity-scoped visit entries. Existing URL/hash links and visited drafts
+remain supported; exact DS17/UI14/tokens6 remain unchanged. OW-02 through06
+(deep context, atomic analysis templates, controlled field adoption, Karda and
+ongoing collaboration) are planned, not delivered. Source lock and local
+preview do not authorize a release; see171 for actual tests and limitations.
+
 Owner instruction (2026-12-01): fetch the latest official DS for this change,
 then pin exact versions. This upgrade selects design-system 17.0.0, its matching
 design-ui 14.0.0 and transitive design-tokens 6.0.0. Future DS upgrades require
