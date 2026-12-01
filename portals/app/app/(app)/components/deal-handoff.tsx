@@ -6,7 +6,8 @@ import { useLocale, useMessages } from "../lib/i18n/provider";
 import { MemberName } from "../lib/member-names";
 import { formatMoney } from "../lib/view-model";
 import type { DealHandoffData, HandoffRead } from "../lib/deal-handoff";
-import { Section, SectionHeader } from "./help-section";
+import { SectionHeader } from "./help-section";
+import { DealContentSection as Section } from "./deal-content-section";
 import { Tag } from "./tag";
 import styles from "./deal-handoff.module.css";
 

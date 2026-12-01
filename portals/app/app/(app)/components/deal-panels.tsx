@@ -65,6 +65,7 @@ export function DealPanel({
   return (
     <CollapsibleSection
       preserveContent
+      contentSurface="card"
       id={id}
       tone="default"
       level={2}
@@ -239,6 +240,7 @@ export function DealSolutionPanel({
     <CollapsibleSection
       preserveContent
       id="deal-solution"
+      contentSurface="card"
       tone="default"
       level={2}
       icon="stack"
@@ -322,6 +324,7 @@ export function DealDecisionPanel({
     <CollapsibleSection
       preserveContent
       id="buying-roles-panel"
+      contentSurface="card"
       tone="default"
       level={2}
       icon="users"

@@ -6,6 +6,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { Section } from "./help-section";
+import { DealContentCard } from "./deal-content-section";
 import { ActionMenu } from "./business-controls";
 import { useMessages } from "../lib/i18n/provider";
 
@@ -73,12 +74,15 @@ export type CollapsibleSectionProps = ComponentProps<typeof Section> & {
   readonly openAction?: ReactNode;
   /** Keep local business drafts alive when the section is folded. */
   readonly preserveContent?: boolean;
+  /** A surface for the body only; the heading and its controls stay outside. */
+  readonly contentSurface?: "card";
 };
 
 export function CollapsibleSection({
   summary,
   openAction,
   preserveContent = false,
+  contentSurface,
   menu,
   action,
   description,
@@ -90,6 +94,7 @@ export function CollapsibleSection({
   const { CHAIN_TEXT, PANEL_MENU_TEXT, DS_LABELS, COLLAPSE_TEXT } = useMessages();
   const router = useRouter();
   const [expanded, setExpanded] = useState(true);
+  const content = contentSurface === "card" ? <DealContentCard>{children}</DealContentCard> : children;
 
   const item = (id: string, label: string, a: PanelAction, separatorBefore?: boolean) =>
     a.hint !== undefined
@@ -143,7 +148,7 @@ export function CollapsibleSection({
         </span>
       }
     >
-      {preserveContent ? <div hidden={!expanded} inert={!expanded} className={expanded ? "contents" : "hidden"}>{children}</div> : expanded ? children : null}
+      {preserveContent ? <div hidden={!expanded} inert={!expanded} className={expanded ? "contents" : "hidden"}>{content}</div> : expanded ? content : null}
       {!expanded ? (
         // THE FOLDED LINE, on its own row under the title row, full width,
         // ONE line - truncated with an ellipsis, the full text on hover.

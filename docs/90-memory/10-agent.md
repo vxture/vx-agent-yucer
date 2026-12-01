@@ -1,5 +1,20 @@
 # Agent entry point
 
+Latest visual direction supersedes full-open main content: owner found it
+messy and requested the first three domains' independent title area plus
+card-enclosed content. Actual references are strategy-detail-reading Section+
+StrategyInfoCard/Content,regional diagnosis Section+Card,and signal group
+headings/cards. New DealContentCard/Section use the existing DS Card primitives;
+main DS headings/actions remain outside, content has a single card and no
+nested cards. CollapsibleSection uses explicit contentSurface='card' for deal
+main panels only; default/sidebar behavior stays. RecordFollowUp supports an
+optional hidden inner title, outer DS heading stays, mounted drafts retained.
+The short objective/amount/date remain inline with their title, no empty card.
+Browser verified needs/progression/commercial main headings outside cards,
+zero nested content cards,fold/reopen and390px width,then restored desktop/
+sidebar and left needs view. Types,25 targeted tests,page inventory passed.
+No dependency,DDL,production change or release. See320s9.3/workplan171 latest.
+
 Latest visual implementation: owner explicitly chose full open layout with DS
 headings, and moved objective/amount/close date into its section title row.
 Five main-content areas now use DS default Section (main level2, internal level3),

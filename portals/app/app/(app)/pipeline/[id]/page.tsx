@@ -2,6 +2,7 @@ import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
 import { Section, SectionHeader } from "../../components/help-section";
+import { DealContentCard, DealContentSection } from "../../components/deal-content-section";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
@@ -1435,13 +1436,13 @@ export default async function OpportunityDetailPage({
         <summary className="cursor-pointer text-body text-muted-foreground">{DT.prepSupport}</summary>
       <div className="mt-md flex min-w-0 flex-col gap-md">
         <p className="text-body-small text-muted-foreground">{WX.preparationHint}</p>
-        {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
+        <DealContentCard>{!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}
           <div className="flex flex-wrap items-center gap-sm">
             <DealMeetingButton opportunityId={id} people={meetingChoices} onBuild={buildDealMeetingPackAction} />
             <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
           </div>
-        </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}
+        </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}</DealContentCard>
       </div>
       </details>
     </>
@@ -1449,7 +1450,7 @@ export default async function OpportunityDetailPage({
   const workspaceFeedback = (
     <>
       <p className="text-body-small text-muted-foreground">{WX.feedbackHint}</p>
-      {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
+      {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp hideHeading accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
       <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
     </>
   );
@@ -1465,11 +1466,11 @@ export default async function OpportunityDetailPage({
           <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</span><span>{closeDate ?? DT.none}</span></span>
         </span>
       </span>}/>
-      {!closedDeal && commitments.ok && nextCommitment ? <dl className="flex min-w-0 flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
+      {!closedDeal && commitments.ok && nextCommitment ? <DealContentCard><dl className="flex min-w-0 flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
         <dt className="text-muted-foreground">{DT.next}</dt><dd className="min-w-0 whitespace-pre-wrap">{nextCommitment.statement}</dd>
         <dd className="text-body-small text-muted-foreground">{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</dd>
         {overdueCommitments.length ? <dd className="text-body-small text-destructive-text">{overdueCommitments.length} {DT.overdue}</dd> : null}
-      </dl> : null}
+      </dl></DealContentCard> : null}
     </Section>
     {closedDeal ? (
               <DealReview
@@ -1686,7 +1687,7 @@ export default async function OpportunityDetailPage({
                 <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} />
               ) : null}
             </DealPanel>
-    <Section id="deal-commitments" icon="calendar" title={DT.commitments} action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
+    <DealContentSection id="deal-commitments" icon="calendar" title={DT.commitments} action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
       <span>{DT.promises} {commitments.ok ? openCommitments.length : DT.unavailable}</span>
       {commitments.ok && overdueCommitments.length ? <Tag tone="danger">{overdueCommitments.length} {DT.overdue}</Tag> : null}
     </span>}>
@@ -1713,7 +1714,7 @@ export default async function OpportunityDetailPage({
                         rows
                       />
                     </div>) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(commitments.violations, LOAD_ERROR)} />}
-    </Section>
+    </DealContentSection>
   </>;
   const competitionPanel = (<DealPanel
               id="competition"
@@ -1790,7 +1791,7 @@ export default async function OpportunityDetailPage({
         ].map(row => <div key={row.label} className="flex min-w-0 flex-col gap-xs"><dt className="text-body-small text-muted-foreground">{row.label}</dt><dd>{row.value}</dd></div>)}
       </dl>
     </DealPanel>
-    <Section id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
+    <DealContentSection id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
       action={linesHref ? <Button size="default" variant="outline" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></Button> : undefined}>
       {lineRows.ok ? (<LineEditor
                       hideTitle
@@ -1817,8 +1818,8 @@ export default async function OpportunityDetailPage({
                       onSave={saveOpportunityLines}
                       onApprove={approveDiscount}
                     />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />}
-    </Section>
-    <Section id="deal-history" icon="clock-counter-clockwise" title={DT.history}>
+    </DealContentSection>
+    <DealContentSection id="deal-history" icon="clock-counter-clockwise" title={DT.history}>
       {history.ok && claims.ok ? (
                     <ChangeHistory
                       claims={claims.ok ? claims.value.events : []}
@@ -1830,7 +1831,7 @@ export default async function OpportunityDetailPage({
                   ) : (
                     <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(!history.ok ? history.violations : !claims.ok ? claims.violations : [], LOAD_ERROR)} />
                   )}
-    </Section>
+    </DealContentSection>
     <DealHandoff data={buildDealHandoff({ workspaceId: session.workspaceId, accountId: opportunity.accountId, opportunityId: id, contracts: accountContracts, projects, now: briefNow })}
       accountHref={account.ok ? `/account/${encodeURIComponent(opportunity.accountId)}#account-business` : undefined}/>
   </>;

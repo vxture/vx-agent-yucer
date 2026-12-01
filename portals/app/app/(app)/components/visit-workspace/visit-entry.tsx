@@ -9,7 +9,8 @@ import { Tag } from "../tag";
 import type { VisitAdvice } from "../../../domains/copilot/lib/visit-advice";
 import { useLocale } from "../../lib/i18n/provider";
 import { MemberName } from "../../lib/member-names";
-import { Section, SectionHeader } from "../help-section";
+import { SectionHeader } from "../help-section";
+import { DealContentSection as Section } from "../deal-content-section";
 import styles from "../visit-ui/stages.module.css";
 import entry from "./visit-entry.module.css";
 

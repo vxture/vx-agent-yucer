@@ -95,6 +95,7 @@ export function DealReview({
     id: "deal-review",
     tone: "default" as const,
     level: 2 as const,
+    contentSurface: "card" as const,
     icon: "scales" as const,
     title: WINLOSS_TEXT.dealReviewTitle,
     action: tags,

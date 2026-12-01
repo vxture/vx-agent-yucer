@@ -5,6 +5,7 @@ import { Button, Icon, NativeSelect, Tabs, TabsContent, TabsTrigger } from "@vxt
 import { TabsList } from "./business-controls";
 import { DealCommandSummary } from "./deal-command-summary";
 import { SectionHeader } from "./help-section";
+import { DealContentCard } from "./deal-content-section";
 import { useLocale } from "../lib/i18n/provider";
 import {
   dealWorkspaceAnchorFromLocation, dealWorkspaceFromLocation, dealWorkspaceHashTarget, dealWorkspaceHref, normalizedDealWorkspaceAnchor,
@@ -144,10 +145,10 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
     {WORKSPACE_VIEWS.map(key => visited.has(key) ? <TabsContent key={key} value={key} forceMount hidden={selection.view !== key} inert={selection.view !== key} className={styles.panel}>
       {key === "progress" ? <>
         <section id="deal-feedback" className={styles.feedback}>
-          <SectionHeader title={text.progress} level={2} action={<Button variant={feedbackOpen ? "ghost" : "outline"} size="default" disabled={!feedbackOpen && !canRecord} onClick={toggleFeedback} aria-expanded={feedbackOpen} aria-controls={`deal-feedback-body-${opportunityId}`}>
+          <SectionHeader title={text.record} level={2} action={<Button variant={feedbackOpen ? "ghost" : "outline"} size="default" disabled={!feedbackOpen && !canRecord} onClick={toggleFeedback} aria-expanded={feedbackOpen} aria-controls={`deal-feedback-body-${opportunityId}`}>
               <Icon name={feedbackOpen ? "chevron-up" : "clipboard"} size="sm" aria-hidden="true"/>{feedbackOpen ? text.collapse : text.record}
             </Button>}/>
-          <div id={`deal-feedback-body-${opportunityId}`} hidden={!feedbackOpen} inert={!feedbackOpen} className={styles.feedbackBody}>{feedback}</div>
+          <div id={`deal-feedback-body-${opportunityId}`} hidden={!feedbackOpen} inert={!feedbackOpen} className={styles.feedbackBody}><DealContentCard>{feedback}</DealContentCard></div>
         </section>
         {progress}
       </> : panels[key]}

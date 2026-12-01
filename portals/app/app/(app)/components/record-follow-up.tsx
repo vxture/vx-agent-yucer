@@ -38,6 +38,7 @@ import { useMessages } from "../lib/i18n/provider";
 // capture time is how you get either blank fields or invented ones.
 
 export interface RecordFollowUpProps {
+  readonly hideHeading?: boolean;
   readonly accountId: string;
   readonly opportunityId?: string;
   readonly canRecord: boolean;
@@ -71,6 +72,7 @@ export function RecordFollowUp({
   onRecord,
   contacts,
   doneHref,
+  hideHeading = false,
 }: RecordFollowUpProps & { readonly doneHref?: string }) {
   const router = useRouter();
   const { CHANNEL_LABEL, FIELD_ERROR, FIELD_TEXT } = useMessages();
@@ -140,8 +142,8 @@ export function RecordFollowUp({
 
   return (
     <Section
-      title={FIELD_TEXT.recordTitle}
-      help={FIELD_TEXT.recordDescription}
+      title={hideHeading ? undefined : FIELD_TEXT.recordTitle}
+      help={hideHeading ? undefined : FIELD_TEXT.recordDescription}
     >
       <Label htmlFor="fu-note">{FIELD_TEXT.recordNote}</Label>
       <Textarea
