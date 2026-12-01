@@ -76,7 +76,7 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd, al
         </Button>
       </PopoverTrigger>
     </div>
-    <PopoverContent width="md" align="start" className={styles.panel} aria-label={T.title}>
+    <PopoverContent width="md" align="start" className={styles.panel} aria-label={T.title} data-business-fields>
       <Input aria-label={T.search} placeholder={T.search} value={query} disabled={disabled}
         onChange={event => setQuery(event.target.value)} />
       <div className={styles.options} role="group" aria-label={T.title}>

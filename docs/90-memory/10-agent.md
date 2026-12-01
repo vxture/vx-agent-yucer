@@ -50,12 +50,22 @@ For the PRODUCT, authority is here and is layered:
 
 ## Product release review preference
 
-Current instruction for the visit bundle (2026-11-30): the owner said the first
-section is essentially complete and explicitly directed optimization of the other
-stages and production release. Implementation, PR, merge and release preparation
-are authorized for this bundle; do not ask for the same release authorization
-again. Workplan 166 records actual scope, evidence and remaining work. The
-production Environment still requires the owner's personal GitHub approval.
+Current visit bundle state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
+`v0.1.157`, commit `dde026c5970c649160eb3cc0406cb7f7e0de4e36`, is deployed
+to production. The owner personally approved DB run 46523234284 (original
+0148/0149, 2 applied / 148 already recorded) and application run 46553956279
+(success at 2026-12-01T01:42:51Z). Health identity is yucer-app / yucer /
+v0.1.157 / dde026c5 / production, buildTime 2026-12-01T01:31:16Z.
+Workplan 166 records exact scope, CI, registry evidence and remaining work.
+Signed-in read-only UI acceptance passed; persisted business flows and real Atlas
+output quality are still pending;
+do not equate release health, isolated browser checks or mocked model tests
+with those acceptances. PO-01 through PO-09 are not all complete. Future
+application changes still need their own explicit release authorization and
+the owner's personal production Environment approval.
+The same-bundle acceptance found the generic compact-control selector overriding
+visit input typography to12px; a scoped existing data-business-fields binding
+is being released as the correction, with no business/DDL change.
 
 Historical instructions and release-specific authorizations follow.
 
@@ -875,7 +885,11 @@ systemDNS changes or TLS bypass. Actual runcompleted/success updated
 docs-only PR closeout remains, no additional application tag.
 
 
-## Position visit PO-00 review checkpoint (2026-11-30)
+## Historical position visit PO-00 review checkpoint (2026-11-30)
+
+This section records the earlier design-only checkpoint. Its authorization and
+implementation status were superseded by the first formal visit release below
+and workplan166; retain it as historical design evidence.
 
 Owner approved PO-00 only, then clarified reuse the existing production /copilot.
 Branch codex/position-visit-design, base a7b8948c; design commit7549bbee.
@@ -985,11 +999,27 @@ are decorative; text names and transparent hover treatment retained. Local previ
 displayed, no new tests/acceptance/release claims.
 
 
-### 2026-11-30 拜访首轮正式版本推进
+### 2026-11-30 拜访首轮正式版本交付
 
-用户最新明确要求其余四环节优化并上线，已授权真实实施与发布推进；工作跟踪见
-`docs/70-workplan/166-position-visit-first-release.md`。真实入口使用既有copilot与
-客户／商机页面，development-only的position-preview继续是交互稿。不能把本批
-标成全部PO-01至09或90%智能覆盖。原始反馈一次保存、追加更正、正式报告与私聊
-隔离、源权限模型前后重读，沉淀只按选择存业务资料。production仍须owner本人点
-GitHub审批。待发布完成补充SHA、版本和验收证据。
+用户明确要求优化后续环节并上线，已完成真实服务接入、PR #850／#851 和生产发布，
+工作跟踪见 `docs/70-workplan/166-position-visit-first-release.md`。生产版本
+`v0.1.157`，完整提交 `dde026c5970c649160eb3cc0406cb7f7e0de4e36`。
+owner 分别批准 DB run 46523234284 和应用 run 46553956279；原始 0148／0149
+在生产 2 applied／148 already recorded，应用于 2026-12-01 01:42:51 UTC
+（本地 2026-11-30 17:42:51）成功。健康身份为 yucer-app／yucer／v0.1.157／
+dde026c5／production，buildTime=`2026-12-01T01:31:16Z`。
+
+真实范围为正式拜访草稿／确认、原始反馈与更正、独立 Atlas 准备／复盘报告、
+明确选择沉淀、内部行动与结果、下一轮草稿、Markdown 导出和客户／商机回查。
+材料仅支持 UTF-8 TXT／Markdown 预览选入；未接 PDF／DOCX 原件与页段解析、
+PDF 导出、对客选段版本、价格／方案／报价交接、取消撤回与完整行动更正生命周期。
+不是 PO-01 至 PO-09 全量完成，也没有 90% 智能覆盖实测。签入只读界面走查已完成；持久写入业务与真实
+模型成果质量目前待验收，不能以本地走查、模拟 Atlas 或生产健康代替。
+
+最终 main CI 成功：4408 项单元统计中 3846 通过、562 数据库条件跳过、0 失败；
+数据库 564/564、0 跳过。PR #851 Sonar 新代码门 OK（覆盖 94.3%、重复 0%、
+新增 BUG／漏洞／热点 0）；main 外部 Sonar 仍因 2026-08-15 previous_version
+旧基线为 ERROR，剩余 BUG 5、漏洞 11，相较 PR #850 无新增 BUG／漏洞 issue key，
+不能记为 main Sonar 全绿。GHCR 两标签有实际 manifest／config 读取与摘要校验；
+ACR 仅按推送及生产主机拉取日志取证，两类证据不得混称。具体 SHA、digest、
+健康响应及 CI／发布 run 见 workplan166 和 `/private/tmp/yucer-po01-visits-1m0euu4u/`。
