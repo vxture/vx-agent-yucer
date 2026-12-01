@@ -1080,3 +1080,10 @@ lock only immediately before grant, and unknown grant responses stay read-only.
 Controller16/16 passed. Independent static11, supplyPython29 andNode19 checks
 passed at /private/tmp/yucer-handoff-release-checks-xqampgu_/. No gate or coverage
 exclusions changed. Exact PR analysis is still required.
+
+Handoff PR854 preflight: first head a9088d7d built and passedCodeQL/static/leaks,
+but OSV blocked pre-existing cross-spawn7.0.6 CriticalGHSA-ghv9-86vm-4v8m.
+Apply narrow7.x pnpm override, regenerate lockfile with pnpm (resolved7.1.2),
+no OSV exception/gate edits. UnitCI also caught a duplicate type/value import
+and stale87-page assertion; consolidate import and update actual inventory88.
+Final head must rerun all required checks; do not reuse first-head green jobs.

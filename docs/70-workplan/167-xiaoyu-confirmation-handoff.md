@@ -36,9 +36,11 @@
 
 原生业务页面的直接保存尚未统一绑定task/draft/receipt，不能仅按名称找记录或事后补造执行回执。原页面手工保存后，检查入口会如实保留未核实状态。后续可按模块把带xyTask/xyForm的原生保存接入现有执行事务；需先核对人工编号、字段契约和业务权限，不能无条件替换所有原生保存分支。
 
-当前批次不含DDL、配置或依赖变更，无需重复生产DB init。发布范围含此前已审阅的讨论焦点图标对齐修正。按feature PR、六必需检查及CodeQL、实际Sonar质量分析、squash main、精确提交复核、版本镜像构建与production Environment本人审批执行；代理不得代批。
+当前批次不含DDL或部署配置变更，无需重复生产DB init；发布检查发现既有间接依赖漏洞后，追加最小安全升级。发布范围含此前已审阅的讨论焦点图标对齐修正。按feature PR、六必需检查及CodeQL、实际Sonar质量分析、squash main、精确提交复核、版本镜像构建与production Environment本人审批执行；代理不得代批。
 
 
 ## 发布前检查
 
 2026-11-30（America/Los_Angeles）用户明确要求推进上线。最终审阅修复了提案响应中断后无法再次明确接受的可用性问题，16项控制器回归通过；未发授权前可复用幂等提案，未知授权响应仍只读恢复。独立11项静态检查全部通过（类型、88页面／77槽位、文档编号、DDL原文件／授权／150表、端口、stack-root、错误信封、SCA一致性、diff）；供应诊断Python29项及Node19项通过。回执：`/private/tmp/yucer-handoff-release-checks-xqampgu_/summary.json`和`/private/tmp/yucer-handoff-release-checks-xqampgu_/supply-summary.json`。实际PR质量门及生产回执将在本节更新。
+
+PR #854首轮检查：正式构建、CodeQL、静态／密钥检查通过；安全门发现cross-spawn7.0.6命中Critical GHSA-ghv9-86vm-4v8m，增加窄范围pnpm override并按包管理器生成锁文件，实际升级至7.1.2，未改OSV例外或门槛。单元门发现重复import和页面清单数量仍为87，两处均按真实代码／88页面修正；不把首轮失败记为通过。最终精确head仍需完整重跑。

@@ -8,8 +8,7 @@ import { useXiaoyuExecution } from "./xiaoyu-execution-provider";
 import { useXiaoyuCatalog } from "./use-xiaoyu-catalog";
 import { useMessages } from "../lib/i18n/provider";
 import { formChanges, readBusinessForm } from "../../domains/copilot/lib/business-form";
-import { readableText, reviewValue } from "../../domains/copilot/lib/form-review";
-import type { FormReviewCatalog } from "../../domains/copilot/lib/form-review";
+import { readableText, reviewValue, type FormReviewCatalog } from "../../domains/copilot/lib/form-review";
 import type { HandoffSelection } from "../lib/xiaoyu-handoff-client";
 import styles from "./xiaoyu-handoff.module.css";
 
