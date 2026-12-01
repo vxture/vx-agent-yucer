@@ -1,6 +1,26 @@
 # Agent entry point
 
-Latest opportunity design steering (2026-12-01 America/Los_Angeles): owner
+Latest opportunity implementation (2026-12-01 America/Los_Angeles): owner
+explicitly said to begin the approved five-area design. Local code now has
+overview/needs-solution/decision-strategy/progression-collaboration/commercial-
+handoff, no nested visit tabs. Existing RecordFollowUp expands as an explicit
+inline action and stays mounted hidden+inert when closed or switching areas;
+header record and old feedback links use that same form. Legacy URLs/anchors
+map to actual new sections. Opportunity VisitEntry displays all authorized
+visits grouped by real status and separate formal publications, not a five-row
+preview. Handoff reads exact workspace/account/opportunity contract/project
+associations using existing domain services, with separate denied/failure/empty
+states. Original customer VisitEntry remains. Local CUA verified all five
+areas, unsaved text collapse/switch/reopen retention (temporary text cleared),
+390/320 widths with no document overflow, then restored desktop/sidebar and
+overview. Demo identifiers still cause visit API400: failure state only, not
+successful real visit/publication acceptance. Types,42 focused tests,page
+inventory and exactDS pins passed; no new full build,remoteCI,DDL,dependency
+upgrade,PR or release. Internal actions/planned times and unified multi-source
+timeline remain unfinished; knowledge work OW-02-06 also remains. Workplan171
+and design320 section9 record precise scope. No production authorization.
+
+Previous opportunity design steering (2026-12-01 America/Los_Angeles): owner
 rejected the main navigation plus nested visit prepare/feedback/history tabs,
 and requested an opportunity/procurement-project information audit with leading
 CRM research. Design320 sections6-8 now contain the source-grounded proposal:

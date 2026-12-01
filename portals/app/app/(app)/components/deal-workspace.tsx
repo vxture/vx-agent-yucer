@@ -1,27 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { NativeSelect, Tabs, TabsContent, TabsTrigger } from "@vxture/design-ui";
+import { Button, Icon, NativeSelect, Tabs, TabsContent, TabsTrigger } from "@vxture/design-ui";
 import { TabsList } from "./business-controls";
 import { DealCommandSummary } from "./deal-command-summary";
 import { useLocale } from "../lib/i18n/provider";
 import {
-  dealWorkspaceFromLocation, dealWorkspaceHashTarget, dealWorkspaceHref, normalizedDealWorkspaceAnchor,
-  WORKSPACE_STEPS, WORKSPACE_VIEWS, type DealWorkspaceLocation, type WorkspaceStep, type WorkspaceView,
+  dealWorkspaceAnchorFromLocation, dealWorkspaceFromLocation, dealWorkspaceHashTarget, dealWorkspaceHref, normalizedDealWorkspaceAnchor,
+  WORKSPACE_VIEWS, type DealWorkspaceLocation, type WorkspaceStep, type WorkspaceView,
 } from "../lib/deal-workspace";
 import styles from "./deal-workspace.module.css";
 
 const COPY = {
   "zh-CN": {
-    views: "\u5546\u673a\u4f5c\u6218\u677f\u5757", steps: "\u62dc\u8bbf\u8ddf\u8fdb\u73af\u8282",
-    analysis: "\u4f5c\u6218\u603b\u89c8", discovery: "\u9700\u6c42\u51b3\u7b56", plan: "\u63a8\u8fdb\u8ba1\u5212",
-    competition: "\u7ade\u4e89\u7b56\u7565", progress: "\u62dc\u8bbf\u8ddf\u8fdb", business: "\u4ea4\u6613\u53f0\u8d26",
-    prepare: "\u62dc\u8bbf\u51c6\u5907", feedback: "\u53cd\u9988\u8bb0\u5f55", history: "\u8ddf\u8fdb\u8bb0\u5f55",
+    views: "\u5546\u673a\u4f5c\u6218\u677f\u5757",
+    analysis: "\u5546\u673a\u603b\u89c8", discovery: "\u9700\u6c42\u65b9\u6848", strategy: "\u51b3\u7b56\u7b56\u7565",
+    progress: "\u63a8\u8fdb\u534f\u540c", business: "\u5546\u52a1\u4ea4\u63a5",
+    record: "\u8bb0\u5f55\u8ddf\u8fdb", collapse: "\u6536\u8d77\uff08\u4fdd\u7559\u8349\u7a3f\uff09",
   },
   "en-US": {
-    views: "Opportunity workspace sections", steps: "Visit follow-up steps",
-    analysis: "Overview", discovery: "Needs and decisions", plan: "Action plan", competition: "Competition",
-    progress: "Visit follow-up", business: "Deal records", prepare: "Visit preparation", feedback: "Record feedback", history: "Contact history",
+    views: "Opportunity workspace sections",
+    analysis: "Opportunity overview", discovery: "Needs and solution", strategy: "Decision strategy",
+    progress: "Progress and collaboration", business: "Commercial handoff",
+    record: "Record follow-up", collapse: "Collapse (keep draft)",
   },
 } as const;
 
@@ -29,39 +30,37 @@ type Selection = DealWorkspaceLocation & { hash: string; scroll: "none" | "top" 
 
 // Mount a section on its first visit, then keep its unsaved editors mounted.
 // Native history changes the working context without another server render.
-export function DealWorkspace({ opportunityId, initialView, initialStep, summary, children, discovery, plan, competition, prepare, feedback, history, business }: {
+export function DealWorkspace({ opportunityId, initialView, initialStep, summary, children, discovery, strategy, progress, feedback, business, canRecord }: {
   readonly opportunityId: string;
   readonly initialView: WorkspaceView;
-  readonly initialStep: WorkspaceStep;
+  readonly initialStep: WorkspaceStep | null;
   readonly summary: Omit<ComponentProps<typeof DealCommandSummary>, "navigation">;
   readonly children: ReactNode;
-  readonly discovery?: ReactNode;
-  readonly plan: ReactNode;
-  readonly competition?: ReactNode;
-  readonly prepare: ReactNode;
+  readonly discovery: ReactNode;
+  readonly strategy: ReactNode;
+  readonly progress: ReactNode;
   readonly feedback: ReactNode;
-  readonly history: ReactNode;
-  readonly business?: ReactNode;
+  readonly business: ReactNode;
+  readonly canRecord: boolean;
 }) {
   const text = COPY[useLocale()];
   const root = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<Selection>({ view: initialView, step: initialStep, hash: "", scroll: "none" });
   const [visited, setVisited] = useState<ReadonlySet<WorkspaceView>>(() => new Set([initialView]));
-  const [visitedSteps, setVisitedSteps] = useState<ReadonlySet<WorkspaceStep>>(() => new Set([initialStep]));
+  const [feedbackOpen, setFeedbackOpen] = useState(initialView === "progress" && initialStep === "feedback");
   const activate = useCallback((next: Selection) => {
     setVisited(previous => previous.has(next.view) ? previous : new Set([...previous, next.view]));
-    if (next.view === "progress") setVisitedSteps(previous => previous.has(next.step) ? previous : new Set([...previous, next.step]));
+    setFeedbackOpen(next.view === "progress" && next.step === "feedback");
     setSelection(next);
   }, []);
 
   useEffect(() => {
     const read = () => {
       const next = dealWorkspaceFromLocation(window.location.search, window.location.hash);
-      const hash = window.location.hash;
-      if (dealWorkspaceHashTarget(hash)) {
-        const href = `${dealWorkspaceHref(opportunityId, next.view, next.step, window.location.search)}${hash}`;
-        if (`${window.location.pathname}${window.location.search}${hash}` !== href) window.history.replaceState(null, "", href);
-      }
+      const anchor = dealWorkspaceAnchorFromLocation(window.location.search, window.location.hash);
+      const hash = anchor ? `#${anchor}` : window.location.hash;
+      const href = `${dealWorkspaceHref(opportunityId, next.view, next.step === "feedback" ? "feedback" : undefined, window.location.search)}${hash}`;
+      if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href) window.history.replaceState(null, "", href);
       activate({ ...next, hash, scroll: hash ? "target" : "none" });
     };
     const followHash = (event: MouseEvent) => {
@@ -74,9 +73,10 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
       if (!next) return;
       event.preventDefault();
       event.stopPropagation();
-      const href = `${dealWorkspaceHref(opportunityId, next.view, next.step, window.location.search)}${target.hash}`;
+      const hash = `#${normalizedDealWorkspaceAnchor(target.hash)}`;
+      const href = `${dealWorkspaceHref(opportunityId, next.view, next.step === "feedback" ? "feedback" : undefined, window.location.search)}${hash}`;
       if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href) window.history.pushState(null, "", href);
-      activate({ ...next, hash: target.hash, scroll: "target" });
+      activate({ ...next, hash, scroll: "target" });
     };
     read();
     window.addEventListener("popstate", read);
@@ -117,13 +117,20 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
     return () => cancelAnimationFrame(frame);
   }, [selection]);
 
-  const navigate = (view: WorkspaceView, step = selection.step) => {
-    const href = dealWorkspaceHref(opportunityId, view, step, window.location.search);
+  const navigate = (view: WorkspaceView) => {
+    const href = dealWorkspaceHref(opportunityId, view, undefined, window.location.search);
     if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== href) window.history.pushState(null, "", href);
-    activate({ view, step, hash: "", scroll: "top" });
+    activate({ view, step: null, hash: "", scroll: "top" });
   };
-  const panels = { analysis: children, discovery, plan, competition, business };
-  const steps = { prepare, feedback, history };
+  const toggleFeedback = () => {
+    const open = !feedbackOpen;
+    const href = dealWorkspaceHref(opportunityId, "progress", open ? "feedback" : undefined, window.location.search);
+    // Collapsing ends only the editing action; the mounted form keeps its draft.
+    if (open) window.history.pushState(null, "", href);
+    else window.history.replaceState(null, "", href);
+    activate({ view: "progress", step: open ? "feedback" : null, hash: open ? "#deal-feedback" : "", scroll: open ? "target" : "none" });
+  };
+  const panels = { analysis: children, discovery, strategy, progress, business };
   return <Tabs ref={root} value={selection.view} onValueChange={value => navigate(value as WorkspaceView)} className={styles.root}>
     <DealCommandSummary {...summary} navigation={<div className={styles.navigation} data-control-size="preserve">
       <TabsList aria-label={text.views} className={styles.primaryTabs}>
@@ -134,20 +141,18 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
       </NativeSelect></div>
     </div>}/>
     {WORKSPACE_VIEWS.map(key => visited.has(key) ? <TabsContent key={key} value={key} forceMount hidden={selection.view !== key} inert={selection.view !== key} className={styles.panel}>
-      {key === "progress" ? <Tabs value={selection.step} onValueChange={value => navigate("progress", value as WorkspaceStep)} className={styles.followup}>
-        <div className={styles.stepHeader}>
-          <h2>{text.progress}</h2>
-          <div className={styles.stepNavigation} data-control-size="preserve">
-            <TabsList aria-label={text.steps} className={styles.stepTabs}>
-              {WORKSPACE_STEPS.map(step => <TabsTrigger key={step} value={step}>{text[step]}</TabsTrigger>)}
-            </TabsList>
-            <div className={styles.stepCompact}><NativeSelect aria-label={text.steps} value={selection.step} onChange={event => navigate("progress", event.target.value as WorkspaceStep)}>
-              {WORKSPACE_STEPS.map(step => <option key={step} value={step}>{text[step]}</option>)}
-            </NativeSelect></div>
+      {key === "progress" ? <>
+        <section id="deal-feedback" className={styles.feedback}>
+          <div className={styles.feedbackHeader}>
+            <h2>{text.progress}</h2>
+            <Button variant={feedbackOpen ? "ghost" : "outline"} size="default" disabled={!feedbackOpen && !canRecord} onClick={toggleFeedback} aria-expanded={feedbackOpen} aria-controls={`deal-feedback-body-${opportunityId}`}>
+              <Icon name={feedbackOpen ? "chevron-up" : "clipboard"} size="sm" aria-hidden="true"/>{feedbackOpen ? text.collapse : text.record}
+            </Button>
           </div>
-        </div>
-        {WORKSPACE_STEPS.map(step => visitedSteps.has(step) ? <TabsContent key={step} value={step} forceMount hidden={selection.step !== step} inert={selection.step !== step} className={styles.panel}>{steps[step]}</TabsContent> : null)}
-      </Tabs> : panels[key]}
+          <div id={`deal-feedback-body-${opportunityId}`} hidden={!feedbackOpen} inert={!feedbackOpen} className={styles.feedbackBody}>{feedback}</div>
+        </section>
+        {progress}
+      </> : panels[key]}
     </TabsContent> : null)}
   </Tabs>;
 }

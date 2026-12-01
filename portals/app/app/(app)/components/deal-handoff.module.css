@@ -1,0 +1,14 @@
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.card { display: flex; min-width: 0; flex-direction: column; gap: var(--space-md); padding: var(--space-md); background: var(--card); border: var(--border-width-thin) solid var(--border); border-radius: var(--radius-md); }
+.card h3 { display: flex; align-items: center; gap: var(--space-xs); margin: 0; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
+.list { display: flex; min-width: 0; flex-direction: column; gap: var(--space-md); }
+.record { display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); padding-block-start: var(--space-sm); border-block-start: var(--border-width-thin) dashed var(--border); }
+.row { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); }
+.name { display: inline-flex; min-width: 0; align-items: center; gap: var(--space-xs); overflow-wrap: anywhere; font-weight: var(--label-font-weight); }
+a.name, .accountLink { color: var(--primary-text); }
+.name > svg { flex-shrink: 0; }
+.meta, .empty { margin: 0; overflow-wrap: anywhere; color: var(--muted-foreground); }
+.meta { font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
+.empty { font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.accountLink { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: start; font-size: var(--body-font-size); line-height: var(--body-line-height); }
+@container (width < 42rem) { .grid { grid-template-columns: minmax(0, 1fr); } }

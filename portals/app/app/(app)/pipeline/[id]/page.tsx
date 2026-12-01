@@ -7,6 +7,8 @@ import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
+import { DealHandoff } from "../../components/deal-handoff";
+import { buildDealHandoff } from "../../lib/deal-handoff";
 import { DEAL_WORKSPACE_COPY } from "../../lib/deal-workspace-copy";
 import { dealActivity } from "../../lib/deal-activity";
 import { resolveDealWorkspace } from "../../lib/deal-workspace";
@@ -329,7 +331,7 @@ export default async function OpportunityDetailPage({
       listProjects(
         { ...ctx, store: getDeliveryStore() },
         { accountId: opportunity.accountId },
-      ),
+      ).catch(() => null),
       cachedFeed({
         workspaceId: session.workspaceId,
         sub: session.user.sub,
@@ -427,9 +429,9 @@ export default async function OpportunityDetailPage({
   // or a missed milestone pulls a reported green down, and the stored column
   // does not know that. An unreadable view falls back to what was reported.
   const projectHealth = await Promise.all(
-    (projects.ok ? projects.value : []).map(async (pr) => {
-      const pv = await projectView({ ...ctx, store: getDeliveryStore() }, pr.id);
-      return pv.ok ? pv.value.derivedHealth : pr.health;
+    (projects?.ok ? projects.value : []).map(async (pr) => {
+      const pv = await projectView({ ...ctx, store: getDeliveryStore() }, pr.id).catch(() => null);
+      return pv?.ok ? pv.value.derivedHealth : pr.health;
     }),
   );
 
@@ -713,7 +715,7 @@ export default async function OpportunityDetailPage({
   // 客户信息 - the customer in brief, COUNTS not names (owner 2026-09-25).
   // Name and level are 交易档案's 客户 row; the title is the way to the rest.
   const contractList = accountContracts?.ok ? accountContracts.value : null;
-  const projectTones = (projects.ok ? projects.value : []).map((pr, i) => projectHealth[i] ?? pr.health);
+  const projectTones = (projects?.ok ? projects.value : []).map((pr, i) => projectHealth[i] ?? pr.health);
   const customerRows = [
     { label: DEAL_PAGE_TEXT.customerIndustryRegion, value: industryRegion || notSet },
     {
@@ -747,7 +749,7 @@ export default async function OpportunityDetailPage({
       : []),
     {
       label: DEAL_PAGE_TEXT.customerProjects,
-      value: DEAL_PAGE_TEXT.projectsCount(
+      value: !projects?.ok ? DT.unavailable : DEAL_PAGE_TEXT.projectsCount(
         projectTones.length,
         projectTones.filter((h) => h === "red").length,
         projectTones.filter((h) => h === "amber").length,
@@ -1436,8 +1438,11 @@ export default async function OpportunityDetailPage({
   ) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(interactions.violations, LOAD_ERROR)} />;
   const workspacePreparation = (
     <>
-      <VisitEntry accountId={opportunity.accountId} opportunityId={id} allowNew={opportunity.status === "open" && canRecordInteraction && canAsk}/>
-      <Section icon="clipboard" title={DT.prepSupport} help={WX.preparationHint}>
+      <div id="deal-visits"><VisitEntry mode="opportunity" accountId={opportunity.accountId} opportunityId={id} allowNew={opportunity.status === "open" && canRecordInteraction && canAsk}/></div>
+      <details className="rounded-md border border-border p-md">
+        <summary className="cursor-pointer text-body text-muted-foreground">{DT.prepSupport}</summary>
+      <div className="mt-md flex min-w-0 flex-col gap-md">
+        <p className="text-body-small text-muted-foreground">{WX.preparationHint}</p>
         {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}
           <div className="flex flex-wrap items-center gap-sm">
@@ -1445,8 +1450,8 @@ export default async function OpportunityDetailPage({
             <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
           </div>
         </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}
-      </Section>
-
+      </div>
+      </details>
     </>
   );
   const workspaceFeedback = (
@@ -1459,6 +1464,9 @@ export default async function OpportunityDetailPage({
 
 
   const overviewPanel = <>
+    <Section icon="lightbulb" title={DT.needBrief} action={<Button size="default" variant="ghost" asChild><Link href="#reasons">{DT.viewNeeds}</Link></Button>}>
+      <p className="whitespace-pre-wrap text-body">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</p>
+    </Section>
     {closedDeal ? (<div id="deal-review">
               <DealReview
                 draft={draft}
@@ -1554,6 +1562,11 @@ export default async function OpportunityDetailPage({
                 <span className="text-muted-foreground">{DEAL_PAGE_TEXT.requirement}：</span>
                 {requirement ?? DEAL_PAGE_TEXT.requirementNone}
               </p>
+              <dl className="flex flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
+                <dt className="text-muted-foreground">{DT.budget}</dt>
+                <dd>{opportunity.customerBudget == null ? DT.none : formatMoney(opportunity.customerBudget, opportunity.currency)}</dd>
+                {opportunity.customerBudget != null && opportunity.customerBudgetAt ? <dd className="text-body-small text-muted-foreground">{opportunity.customerBudgetAt.toISOString().slice(0, 10)}</dd> : null}
+              </dl>
               <PanelSub>{DEAL_PAGE_TEXT.reasonsTitle}</PanelSub>
               {evidence.ok ? (<EvidenceSlots
                 opportunityId={id}
@@ -1575,6 +1588,8 @@ export default async function OpportunityDetailPage({
                 onRecord={recordEvidenceAction}
               />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(evidence.violations, LOAD_ERROR)} />}
             </DealPanel>
+  </>;
+  const decisionPanels = <>
     {account.ok && chain.ok && roles.ok ? (<DealDecisionPanel
             summary={decisionSummary}
             people={[...decisionPeople, ...unroledPeople]}
@@ -1734,10 +1749,10 @@ export default async function OpportunityDetailPage({
   const workspaceHistory = (<DealPanel
               id="comms"
               icon="chat-dots"
-              title={DEAL_SCORE_TEXT.factor.engagement}
+              title={DT.timeline}
               tags={<>{dimTag("engagement")}<Tag tone="neutral">{DT.last} {!interactions.ok ? DT.unavailable : lastTouch ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(lastTouch) : DT.never}</Tag></>}
               summary={
-                lastTouch
+                !interactions.ok ? DT.unavailable : lastTouch
                   ? DEAL_PAGE_TEXT.commsSummary(
                       Math.max(0, Math.floor((briefNow.getTime() - lastTouch.getTime()) / 86_400_000)),
                       recentTouches,
@@ -1749,15 +1764,28 @@ export default async function OpportunityDetailPage({
               {dimChecks("engagement")}
               {workspaceTimeline()}
             </DealPanel>);
-  const businessPanels = <>
-    {lineRows.ok ? (<DealSolutionPanel
+  const solutionPanel = lineRows.ok ? (<DealSolutionPanel
             source={sourceView ? sourceView.solution.name : null}
             scenario={sourceView ? sourceView.solution.scenario : null}
             rows={solutionRows}
             summary={solutionSummary}
             editHref={linesHref}
             editHint={opportunity.closedAt !== null ? OPPORTUNITY_TEXT.lineClosedHint : PANEL_MENU_TEXT.noEditRight}
-          />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />}
+          />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />;
+  const businessPanels = <>
+    <DealPanel id="deal-terms" icon="receipt" title={DT.terms} summary={`${formatMoney(amountValue, opportunity.currency)} / ${closeDate ?? DT.none}`}
+      editor="terms" primary={{ label: DT.editTerms, editor: "terms" }}>
+      <dl className="grid grid-cols-1 gap-md text-body sm:grid-cols-2">
+        {[
+          { label: DT.amount, value: formatMoney(amountValue, opportunity.currency) },
+          { label: closedDeal ? DT.closed : DT.close, value: closeDate ?? DT.none },
+          { label: DT.forecast, value: <Tag tone={FORECAST_TONE[opportunity.forecastCategory as ForecastCategory]}>{FORECAST_LABEL[opportunity.forecastCategory as ForecastCategory]}</Tag> },
+          { label: DT.probability, value: probability.value === null ? DT.none : DEAL_PAGE_TEXT.probability(probability.value) },
+          { label: DT.contractType, value: contractTypeName ?? DT.none },
+          { label: DT.businessForm, value: businessFormName ?? DT.none },
+        ].map(row => <div key={row.label} className="flex min-w-0 flex-col gap-xs"><dt className="text-body-small text-muted-foreground">{row.label}</dt><dd>{row.value}</dd></div>)}
+      </dl>
+    </DealPanel>
     <Section id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
       action={linesHref ? <Button size="default" variant="outline" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></Button> : undefined}>
       {lineRows.ok ? (<LineEditor
@@ -1799,6 +1827,8 @@ export default async function OpportunityDetailPage({
                     <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(!history.ok ? history.violations : !claims.ok ? claims.violations : [], LOAD_ERROR)} />
                   )}
     </Section>
+    <DealHandoff data={buildDealHandoff({ workspaceId: session.workspaceId, accountId: opportunity.accountId, opportunityId: id, contracts: accountContracts, projects, now: briefNow })}
+      accountHref={account.ok ? `/account/${encodeURIComponent(opportunity.accountId)}#account-business` : undefined}/>
   </>;
 
 
@@ -1924,7 +1954,7 @@ export default async function OpportunityDetailPage({
               />
             </div>
 
-            <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step}
+            <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step} canRecord={canRecordInteraction && account.ok}
               summary={{
                 name: opportunity.name, number: opportunity.opportunityNo,
                 customer: account.ok ? { name: accountName, href: `/account/${encodeURIComponent(opportunity.accountId)}` } : undefined,
@@ -1938,10 +1968,10 @@ export default async function OpportunityDetailPage({
                 ],
                 next: { label: closedDeal ? DT.outcome : DT.next, statement: closedDeal ? DT.closedSummary : !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? DT.noNext,
                   href: closedDeal ? "#deal-review" : nextCommitment || !commitments.ok ? "#deal-commitments" : "#comms",
-                  detail: !closedDeal && nextCommitment ? <span className="inline-flex flex-wrap items-center gap-sm"><span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>{overdueCommitments.length ? <span className="text-destructive-text">{overdueCommitments.length} {DT.overdue}</span> : null}</span> : undefined },
+                  detail: !closedDeal && nextCommitment ? <span className="inline-flex flex-wrap items-center gap-sm"><span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>{overdueCommitments.length ? <span className="text-destructive-text">{overdueCommitments.length} {DT.overdue}</span> : null}</span> : !closedDeal && commitments.ok ? DT.nextSource : undefined },
               }}
-              discovery={discoveryPanels} plan={workspacePlan} competition={competitionPanel} business={businessPanels}
-              prepare={workspacePreparation} feedback={workspaceFeedback} history={workspaceHistory}>
+              discovery={<>{discoveryPanels}{solutionPanel}</>} strategy={<>{decisionPanels}{competitionPanel}</>} business={businessPanels}
+              progress={<>{workspacePlan}{workspacePreparation}{workspaceHistory}</>} feedback={workspaceFeedback}>
               {overviewPanel}
             </DealWorkspace>
 

@@ -39,9 +39,7 @@ const COPY = {
 
 function targets(props: DealWorkspaceActionProps) {
   const account = encodeURIComponent(props.accountId), opportunity = encodeURIComponent(props.opportunityId);
-  const back = encodeURIComponent(`/pipeline/${opportunity}`);
   return {
-    record: `/capture?account=${account}&opportunity=${opportunity}&back=${back}`,
     visit: `/copilot?visit=new&account=${account}&opportunity=${opportunity}`,
     customer: `/account/${account}`,
     ask: `/copilot?opportunity=${opportunity}`,
@@ -54,7 +52,7 @@ function targets(props: DealWorkspaceActionProps) {
 export function DealWorkspaceActions(props: DealWorkspaceActionProps) {
   const text = COPY[useLocale()], edit = useDealEdit(), router = useRouter(), links = targets(props);
   const actions: { key: string; label: string; icon: IconName; blocked: string | null; run: () => void; primary?: boolean }[] = [
-    { key: "record", label: text.record, icon: "clipboard", blocked: props.canRecord ? null : text.noRecord, run: () => router.push(links.record), primary: true },
+    { key: "record", label: text.record, icon: "clipboard", blocked: props.canRecord ? null : text.noRecord, run: () => { window.location.hash = "deal-feedback"; }, primary: true },
     { key: "visit", label: text.visit, icon: "calendar", blocked: !props.open ? text.closedVisit : !props.canVisit ? text.noVisit : null, run: () => router.push(links.visit) },
     { key: "advance", label: text.advance, icon: "arrow-right", blocked: !props.open ? text.closedVisit : !edit?.can.stage ? text.noEdit : null, run: () => edit?.open("stage") },
   ];
@@ -84,7 +82,7 @@ export function DealWorkspaceMenu(props: DealWorkspaceActionProps) {
     editor("roles", text.roles, "users"), editor("importance", text.importance, "target"),
     { id: "lines", label: text.lines, icon: "kanban", disabled: !props.linesHref, hint: !props.open ? text.closedLines : !props.linesHref ? text.noEdit : undefined, onSelect: () => { if (props.linesHref) router.push(links.lines); } },
     { ...editor("stage", text.stage, "arrow-right"), separatorBefore: true },
-    { id: "record", label: text.record, icon: "clipboard", disabled: !props.canRecord, hint: !props.canRecord ? text.noRecord : undefined, onSelect: () => router.push(links.record) },
+    { id: "record", label: text.record, icon: "clipboard", disabled: !props.canRecord, hint: !props.canRecord ? text.noRecord : undefined, onSelect: () => { window.location.hash = "deal-feedback"; } },
     { id: "visit", label: text.visit, icon: "calendar", disabled: Boolean(visitBlocked), hint: visitBlocked, onSelect: () => router.push(links.visit) },
     { id: "ask", label: text.ask, icon: "sparkles", separatorBefore: true, disabled: !props.canAsk, hint: !props.canAsk ? text.noAsk : undefined, onSelect: () => router.push(links.ask) },
     { id: "rehearse", label: text.rehearse, icon: "chat-circle", disabled: !props.open || !props.canAsk, hint: !props.open ? text.closedVisit : !props.canAsk ? text.noAsk : undefined, onSelect: () => router.push(links.rehearse) },

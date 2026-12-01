@@ -1,26 +1,23 @@
-export const WORKSPACE_VIEWS = ["analysis", "discovery", "plan", "competition", "progress", "business"] as const;
-export const WORKSPACE_STEPS = ["prepare", "feedback", "history"] as const;
+export const WORKSPACE_VIEWS = ["analysis", "discovery", "strategy", "progress", "business"] as const;
+// Legacy steps remain valid deep-link actions, not another navigation level.
+export const WORKSPACE_STEPS = ["prepare", "feedback", "history", "plan"] as const;
 export type WorkspaceStep = (typeof WORKSPACE_STEPS)[number];
 export type WorkspaceView = (typeof WORKSPACE_VIEWS)[number];
-export type DealWorkspaceLocation = { view: WorkspaceView; step: WorkspaceStep };
+export type DealWorkspaceLocation = { view: WorkspaceView; step: WorkspaceStep | null };
 
 type Query = { view?: string | string[]; step?: string | string[] };
-const HASH_VIEWS: Readonly<Record<string, DealWorkspaceLocation>> = {
-  reasons: { view: "discovery", step: "prepare" },
-  process: { view: "discovery", step: "prepare" },
-  "buying-roles-panel": { view: "discovery", step: "prepare" },
-  progress: { view: "plan", step: "prepare" },
-  "deal-commitments": { view: "plan", step: "prepare" },
-  competition: { view: "competition", step: "prepare" },
-  comms: { view: "progress", step: "history" },
-  "deal-roster": { view: "business", step: "prepare" },
-  "deal-history": { view: "business", step: "prepare" },
-  verdict: { view: "analysis", step: "prepare" },
-  "deal-review": { view: "analysis", step: "prepare" },
+type ViewInput = WorkspaceView | "plan" | "competition";
+const HASH_VIEWS: Readonly<Record<string, WorkspaceView>> = {
+  reasons: "discovery", "deal-solution": "discovery",
+  process: "strategy", "buying-roles-panel": "strategy", competition: "strategy",
+  progress: "progress", "deal-commitments": "progress", "deal-visits": "progress", comms: "progress", "deal-feedback": "progress",
+  "deal-roster": "business", "deal-history": "business", "deal-handoff": "business", "deal-terms": "business",
+  verdict: "analysis", "deal-review": "analysis",
 };
 const HASH_ALIASES: Readonly<Record<string, string>> = { quote: "deal-roster", "change-history": "deal-commitments" };
+const STEP_ANCHORS: Readonly<Partial<Record<WorkspaceStep, string>>> = { prepare: "deal-visits", history: "comms", plan: "progress" };
 
-/** Normalize legacy links to the actual content anchor, not only its view. */
+/** Normalize old links to real content, not only a destination view. */
 export function normalizedDealWorkspaceAnchor(hash: string): string | null {
   let key: string;
   try { key = decodeURIComponent(hash.replace(/^#/, "")); }
@@ -29,44 +26,61 @@ export function normalizedDealWorkspaceAnchor(hash: string): string | null {
   return Object.hasOwn(HASH_VIEWS, key) ? key : null;
 }
 
-/** Old evidence and action links still open the business section they name. */
 export function dealWorkspaceHashTarget(hash: string): DealWorkspaceLocation | null {
   const key = normalizedDealWorkspaceAnchor(hash);
-  const target = key ? HASH_VIEWS[key] : null;
-  return target ? { ...target } : null;
+  const view = key ? HASH_VIEWS[key] : null;
+  return view ? { view, step: key === "deal-feedback" ? "feedback" : null } : null;
 }
 
 export function resolveDealWorkspace(query: Query, hash = ""): DealWorkspaceLocation {
   const target = dealWorkspaceHashTarget(hash);
   if (target) return target;
+  if (query.view === "plan") return { view: "progress", step: "plan" };
+  if (query.view === "competition") return { view: "strategy", step: null };
   const view = WORKSPACE_VIEWS.includes(query.view as WorkspaceView) ? query.view as WorkspaceView : "analysis";
-  const step = WORKSPACE_STEPS.includes(query.step as WorkspaceStep) ? query.step as WorkspaceStep : "prepare";
-  // The former first progress step now has its own main navigation item.
-  return { view: view === "progress" && query.step === "plan" ? "plan" : view, step };
+  const step = view === "progress" && WORKSPACE_STEPS.includes(query.step as WorkspaceStep) ? query.step as WorkspaceStep : null;
+  return { view, step };
 }
 
-/** Keep repeated routing values invalid, matching server searchParams. */
-export function dealWorkspaceFromLocation(search: string, hash = ""): DealWorkspaceLocation {
+function queryFromSearch(search: string): Query {
   const params = new URLSearchParams(search);
   const value = (key: string) => {
     const values = params.getAll(key);
     return values.length > 1 ? values : values[0];
   };
-  return resolveDealWorkspace({ view: value("view"), step: value("step") }, hash);
+  return { view: value("view"), step: value("step") };
+}
+
+/** Repeated routing values stay invalid, matching server searchParams. */
+export function dealWorkspaceFromLocation(search: string, hash = ""): DealWorkspaceLocation {
+  return resolveDealWorkspace(queryFromSearch(search), hash);
+}
+
+/** A legacy workflow URL reveals a section or an explicit editing action. */
+export function dealWorkspaceAnchorFromLocation(search: string, hash = ""): string | null {
+  const anchor = normalizedDealWorkspaceAnchor(hash);
+  if (anchor) return anchor;
+  const query = queryFromSearch(search);
+  if (query.view === "plan") return "progress";
+  if (query.view === "competition") return "competition";
+  const location = resolveDealWorkspace(query);
+  return location.step ? STEP_ANCHORS[location.step] ?? (location.step === "feedback" ? "deal-feedback" : null) : null;
 }
 
 export function dealWorkspaceHref(
   id: string,
-  view: WorkspaceView,
-  step: WorkspaceStep | "plan" = "plan",
+  view: ViewInput,
+  step?: WorkspaceStep | null,
   search = "",
 ): string {
   const query = new URLSearchParams(search);
   query.delete("view");
   query.delete("step");
-  const nextView = view === "progress" && step === "plan" ? "plan" : view;
+  const nextView = view === "plan" ? "progress" : view === "competition" ? "strategy" : view;
   if (nextView !== "analysis") query.set("view", nextView);
-  if (nextView === "progress") query.set("step", WORKSPACE_STEPS.includes(step as WorkspaceStep) ? step : "prepare");
+  // Feedback is an explicit editor action. Normal section navigation has no step.
+  if (nextView === "progress" && step === "feedback") query.set("step", "feedback");
+  const anchor = view === "plan" ? "progress" : view === "competition" ? "competition" : nextView === "progress" && step ? STEP_ANCHORS[step] : null;
   const suffix = query.toString();
-  return `/pipeline/${encodeURIComponent(id)}${suffix ? `?${suffix}` : ""}`;
+  return `/pipeline/${encodeURIComponent(id)}${suffix ? `?${suffix}` : ""}${anchor ? `#${anchor}` : ""}`;
 }
