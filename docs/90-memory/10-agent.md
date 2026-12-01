@@ -51,21 +51,26 @@ For the PRODUCT, authority is here and is layered:
 ## Product release review preference
 
 Current visit bundle state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
-`v0.1.157`, commit `dde026c5970c649160eb3cc0406cb7f7e0de4e36`, is deployed
+`v0.1.158`, commit `9b78f8a8b50f6d13e374dc83ba01d08700744b3b`, is deployed
 to production. The owner personally approved DB run 46523234284 (original
-0148/0149, 2 applied / 148 already recorded) and application run 46553956279
-(success at 2026-12-01T01:42:51Z). Health identity is yucer-app / yucer /
-v0.1.157 / dde026c5 / production, buildTime 2026-12-01T01:31:16Z.
-Workplan 166 records exact scope, CI, registry evidence and remaining work.
-Signed-in read-only UI acceptance passed; persisted business flows and real Atlas
-output quality are still pending;
-do not equate release health, isolated browser checks or mocked model tests
-with those acceptances. PO-01 through PO-09 are not all complete. Future
-application changes still need their own explicit release authorization and
-the owner's personal production Environment approval.
-The same-bundle acceptance found the generic compact-control selector overriding
-visit input typography to12px; a scoped existing data-business-fields binding
-is being released as the correction, with no business/DDL change.
+0148/0149, 2 applied / 148 already recorded), initial v157 application run
+46553956279 and the same-bundle typography patch run 46561154766 (success at
+2026-12-01T02:36:34Z / 2026-11-30 18:36:34 America/Los_Angeles). This patch
+changes no business logic, DDL or configuration; DB init was not repeated.
+Current health identity is yucer-app / yucer / v0.1.158 / 9b78f8a8 / production,
+buildTime 2026-12-01T02:27:20Z. The existing data-business-fields contract
+protects visit content, drawers, mobile phase selection and attendee portals
+from the generic 12px control rule. Signed-in production computed-style checks
+confirmed action text, owner, project, time and attendee search at 14px/20px/400,
+section headings at 16px/500, and the 390px phase selector at 14px/20px/400 and
+32px high, with scrollWidth=clientWidth=390. Viewport reset, original tab 1
+retained; no business save or model call. Workplan 166 records scope, CI,
+registry and acceptance evidence. Persisted business flows and real Atlas output
+quality remain pending; release health, read-only browser checks and mocked
+model tests do not establish those acceptances. PO-01 through PO-09 are not all
+complete. Future application changes need their own explicit release direction
+and the owner's personal production Environment approval. This docs-only
+closeout does not require another application release.
 
 Historical instructions and release-specific authorizations follow.
 
@@ -1001,25 +1006,33 @@ displayed, no new tests/acceptance/release claims.
 
 ### 2026-11-30 拜访首轮正式版本交付
 
-用户明确要求优化后续环节并上线，已完成真实服务接入、PR #850／#851 和生产发布，
-工作跟踪见 `docs/70-workplan/166-position-visit-first-release.md`。生产版本
-`v0.1.157`，完整提交 `dde026c5970c649160eb3cc0406cb7f7e0de4e36`。
-owner 分别批准 DB run 46523234284 和应用 run 46553956279；原始 0148／0149
-在生产 2 applied／148 already recorded，应用于 2026-12-01 01:42:51 UTC
-（本地 2026-11-30 17:42:51）成功。健康身份为 yucer-app／yucer／v0.1.157／
-dde026c5／production，buildTime=`2026-12-01T01:31:16Z`。
+用户明确要求优化后续环节并上线，已完成真实服务接入、PR #850／#851、同批字号
+修正 PR #852 及生产发布，工作跟踪见 `docs/70-workplan/166-position-visit-first-release.md`。
+当前生产版本 `v0.1.158`，完整提交 `9b78f8a8b50f6d13e374dc83ba01d08700744b3b`。
+owner 已批准 DB run 46523234284、首发 v157 run 46553956279 和修正 v158 run
+46561154766。原始 0148／0149 在首发前 2 applied／148 already recorded；v158
+无业务逻辑、DDL 或配置变化，未重跑 DB init。v158 于 2026-12-01 02:36:34 UTC
+（本地 2026-11-30 18:36:34）部署成功，健康身份为 yucer-app／yucer／v0.1.158／
+9b78f8a8／production，buildTime=`2026-12-01T02:27:20Z`。
 
 真实范围为正式拜访草稿／确认、原始反馈与更正、独立 Atlas 准备／复盘报告、
 明确选择沉淀、内部行动与结果、下一轮草稿、Markdown 导出和客户／商机回查。
 材料仅支持 UTF-8 TXT／Markdown 预览选入；未接 PDF／DOCX 原件与页段解析、
 PDF 导出、对客选段版本、价格／方案／报价交接、取消撤回与完整行动更正生命周期。
-不是 PO-01 至 PO-09 全量完成，也没有 90% 智能覆盖实测。签入只读界面走查已完成；持久写入业务与真实
-模型成果质量目前待验收，不能以本地走查、模拟 Atlas 或生产健康代替。
+不是 PO-01 至 PO-09 全量完成，也没有 90% 智能覆盖实测。签入只读界面走查及
+v158 生产字号复验已完成：行动内容、负责人、关联项目、时间、人员搜索均为
+14px／20px／400，h2 为 16px／500；390px 手机阶段选择器为 14px／20px／400、
+高 32px，scrollWidth=clientWidth=390。viewport 已恢复，原 tab 1 保留，无业务保存
+或模型调用。回执为 QA 目录 `v158-browser-typography-evidence.json`。持久写入业务
+与真实模型成果质量仍待验收，不能以只读走查、模拟 Atlas 或生产健康代替。
 
-最终 main CI 成功：4408 项单元统计中 3846 通过、562 数据库条件跳过、0 失败；
-数据库 564/564、0 跳过。PR #851 Sonar 新代码门 OK（覆盖 94.3%、重复 0%、
-新增 BUG／漏洞／热点 0）；main 外部 Sonar 仍因 2026-08-15 previous_version
-旧基线为 ERROR，剩余 BUG 5、漏洞 11，相较 PR #850 无新增 BUG／漏洞 issue key，
-不能记为 main Sonar 全绿。GHCR 两标签有实际 manifest／config 读取与摘要校验；
-ACR 仅按推送及生产主机拉取日志取证，两类证据不得混称。具体 SHA、digest、
-健康响应及 CI／发布 run 见 workplan166 和 `/private/tmp/yucer-po01-visits-1m0euu4u/`。
+最新 main `9b78f8a8` 的 CI run 46559964830、六必需检查和 CodeQL 成功：单元
+4408 项中 3846 通过、562 数据库条件跳过、0 失败；数据库 564/564、0 跳过。
+PR #852 精确 head `0397a8d4` 的六必需检查、CodeQL 和外部 Sonar 门通过，新增
+issue 全 0、重复 0%；可覆盖执行行 0，新增覆盖率无值。main 精确分析 revision
+匹配 `9b78f8a8`，外部门仍因 2026-08-15 previous_version 旧基线为 ERROR，
+5 个 BUG／11 个漏洞，相对 `dde026c5` 新增及清除 BUG／漏洞 key 均为空，不能记为
+main Sonar 全绿。v158 GHCR 两标签有实际 manifest／config 读取与摘要校验；ACR
+仅按推送及生产主机拉取日志取证，两类证据不得混称。具体 digest、健康响应、
+CI／发布回执见 workplan166 和 `/private/tmp/yucer-po01-visits-1m0euu4u/`。
+本次仅做 docs-only 收尾，不再发布应用版本。
