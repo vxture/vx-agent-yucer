@@ -1,5 +1,19 @@
 # Agent entry point
 
+Latest opportunity design steering (2026-12-01 America/Los_Angeles): owner
+rejected the main navigation plus nested visit prepare/feedback/history tabs,
+and requested an opportunity/procurement-project information audit with leading
+CRM research. Design320 sections6-8 now contain the source-grounded proposal:
+one main level with overview, needs/solution, decision/strategy, progression/
+collaboration and commercial/handoff. Visit preparation/record/review become
+actions on real activities, using existing copilot, with formal facts/results
+projected back to the correct opportunity. Salesforce, Dynamics, HubSpot and
+Pipedrive official sources are linked; do not claim they universally prohibit
+nested tabs. Delivery projects are distinct from presales opportunities, and
+customer-level contract/project lists cannot fill a deal-specific handoff.
+OW-01B.1-4 remain planned. This turn changes docs only; six-section application
+preview at acc7f630 remains the local implementation, not user-accepted IA.
+
 Current work checkpoint (2026-12-01 America/Los_Angeles): the owner approved
 the customer-management overview direction and requested design, implementation
 and task batches. Workplan169, spec39 and design310 define CM-00 through CM-05.
