@@ -37,16 +37,16 @@ async function syncForms() {
 /** A single read/write owner for both the board and the persistent chat handoff. */
 export function XiaoyuExecutionProvider({ client, children }: { readonly client: XiaoyuClient | null; readonly children: ReactNode }) {
   const state = useSyncExternalStore(client?.subscribe ?? noSubscribe, client?.getSnapshot ?? noSnapshot, noSnapshot);
-  const taskId = state?.bundle?.task.id ?? state?.recoveryTaskId;
+  const taskId = (state?.loading || state?.revalidating) ? null : state?.bundle?.task.id ?? state?.recoveryTaskId;
   return <TaskExecution client={client} state={state} taskId={taskId ?? null}>{children}</TaskExecution>;
 }
 
 function TaskExecution({ client, state, taskId, children }: {
   readonly client: XiaoyuClient | null; readonly state: XiaoyuState | null; readonly taskId: string | null; readonly children: ReactNode;
 }) {
-  const [snapshot, setSnapshot] = useState<{taskId: string; data: ExecutionState | null; readError: FormHandoffReadError | null} | null>(null);
-  const data = snapshot?.taskId === taskId ? snapshot.data : null;
-  const readError = snapshot?.taskId === taskId ? snapshot.readError : null;
+  const [snapshot, setSnapshot] = useState<{client: XiaoyuClient; taskId: string; data: ExecutionState | null; readError: FormHandoffReadError | null} | null>(null);
+  const data = snapshot?.taskId === taskId && snapshot.client === client ? snapshot.data : null;
+  const readError = snapshot?.taskId === taskId && snapshot.client === client ? snapshot.readError : null;
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Value["outcome"]>(null);
   const [handoffOutcome, setHandoffOutcome] = useState<Value["handoffOutcome"]>(null);
@@ -54,11 +54,11 @@ function TaskExecution({ client, state, taskId, children }: {
   const reading = useRef<AbortController | null>(null);
   const writing = useRef<AbortController | null>(null);
   const mounted = useRef(true);
-  const known = useRef<{taskId: string; identities: FormHandoffIdentity[]} | null>(null);
+  const known = useRef<{client: XiaoyuClient | null; taskId: string; identities: FormHandoffIdentity[]} | null>(null);
   useEffect(() => {
-    if (state?.bundle) known.current = {taskId: state.bundle.task.id, identities: state.bundle.drafts.filter(d => d.contractVersion === "business-form/1").map(({key,id}) => ({key,draftId:id}))};
-    else if (!taskId || known.current?.taskId !== taskId) known.current = null;
-  }, [state?.bundle, taskId]);
+    if (state?.bundle) known.current = {client, taskId: state.bundle.task.id, identities: state.bundle.drafts.filter(d => d.contractVersion === "business-form/1").map(({key,id}) => ({key,draftId:id}))};
+    else if (!taskId || known.current?.taskId !== taskId || known.current.client !== client) known.current = null;
+  }, [client, state?.bundle, taskId]);
   const path = `/api/copilot/tasks/${taskId}/execution`;
   const [handoff] = useState(() => new XiaoyuHandoffClient({ fetch: (url, init) => fetch(url, init), sync: syncForms }));
 
@@ -73,12 +73,12 @@ function TaskExecution({ client, state, taskId, children }: {
       const now = client.getSnapshot();
       if (request.signal.aborted || !mounted.current || (now.bundle?.task.id ?? now.recoveryTaskId) !== taskId) return;
       if (!response.ok) {
-        setSnapshot({taskId, data: null, readError: [401, 403, 404].includes(response.status) || /_SOURCE_(?:CHANGED|UNAVAILABLE)$/.test(next?.code ?? "") ? "denied" : "unavailable"});
+        setSnapshot({client, taskId, data: null, readError: [401, 403, 404].includes(response.status) || /_SOURCE_(?:CHANGED|UNAVAILABLE)$/.test(next?.code ?? "") ? "denied" : "unavailable"});
         return;
       }
-      setSnapshot({taskId, data: next as ExecutionState, readError: null});
+      setSnapshot({client, taskId, data: next as ExecutionState, readError: null});
     } catch {
-      if (!request.signal.aborted && mounted.current) setSnapshot({taskId, data: null, readError: "unavailable"});
+      if (!request.signal.aborted && mounted.current) setSnapshot({client, taskId, data: null, readError: "unavailable"});
     }
   }, [client, path, taskId]);
 
@@ -88,7 +88,7 @@ function TaskExecution({ client, state, taskId, children }: {
     writing.current = null;
     setPending(false); setOutcome(null); setHandoffOutcome(null); setSelectedStep(null);
     return () => { mounted.current = false; reading.current?.abort(); writing.current?.abort(); handoff.selectTask(null); };
-  }, [handoff, taskId]);
+  }, [client, handoff, taskId]);
   const hasContent = !!state?.recoveryTaskId || !!state?.bundle?.drafts.some(d => d.contractVersion === "business-form/1");
   const refreshOnBundle = useEffectEvent(() => {
     if (hasContent && !writing.current && !state?.busy) void refresh();
@@ -162,7 +162,7 @@ function TaskExecution({ client, state, taskId, children }: {
     }
   }
   const recovery = !state?.bundle || (data !== null && !data.canPrepare);
-  const view = recovery ? taskFormHandoffRecovery(known.current?.taskId === taskId ? known.current.identities : [], data, readError)
+  const view = recovery ? taskFormHandoffRecovery(known.current?.taskId === taskId && known.current.client === client ? known.current.identities : [], data, readError)
     : taskFormHandoff(state?.bundle?.drafts ?? [], data, readError);
   return <Context.Provider value={taskId ? { taskId, data, readError, pending, outcome, selectedStep, handoffOutcome, view, refresh, work, acceptAndSave } : null}>{children}</Context.Provider>;
 }

@@ -181,3 +181,37 @@ test("only an explicit collaboration URL selects a task before the remembered po
   assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
   assert.ok(f.calls.every(c => c.method === "GET" && !c.url.endsWith(other)));
 });
+
+
+test("module pointers are separate and startup retains the current page context", async () => {
+  assert.notEqual(pointerKey("a","alice","strategy"),pointerKey("a","alice","segment"));
+  assert.notEqual(pointerKey("a","alice"),pointerKey("a","alice","copilot"));
+  const f=await fixture();f.client.setPageContext(routePageContext("/segment"));await f.client.start(null);
+  assert.equal(f.client.getSnapshot().pageContext?.module,"segment");
+});
+
+test("returning to a module revalidates without losing private input or dirty notes", async () => {
+  const f=await fixture();await f.client.start(f.task.id);
+  f.client.setInput("Unsent in this module");f.client.setNotes("Unsaved private note");
+  let finish!:(response:Response)=>void;
+  f.setHook(async url=>url.endsWith(f.task.id)?new Promise(resolve=>{finish=resolve;}):undefined);
+  const pending=f.client.revalidate();
+  assert.equal(f.client.getSnapshot().loading,true);assert.equal(f.client.getSnapshot().revalidating,true);
+  finish(Response.json(await f.bundle()));await pending;
+  assert.equal(f.client.getSnapshot().input,"Unsent in this module");assert.equal(f.client.getSnapshot().notes,"Unsaved private note");
+  assert.equal(f.client.getSnapshot().notesDirty,true);assert.equal(f.client.getSnapshot().revalidating,false);
+  assert.ok(f.calls.every(c=>c.method==="GET"));
+});
+
+test("a transient module revalidation failure keeps private drafts hidden until a successful retry", async () => {
+  const f=await fixture();await f.client.start(f.task.id);f.client.setInput("Keep pending text");f.client.setNotes("Keep pending note");
+  f.setHook(async()=>Response.json({code:"UNAVAILABLE"},{status:503}));await f.client.revalidate();
+  assert.equal(f.client.getSnapshot().revalidating,true);assert.equal(f.client.getSnapshot().loading,false);
+  assert.equal(f.client.getSnapshot().input,"Keep pending text");assert.equal(f.client.getSnapshot().notes,"Keep pending note");
+  await f.client.refresh();
+  assert.equal(f.client.getSnapshot().revalidating,true);
+  assert.equal(f.client.getSnapshot().input,"Keep pending text");assert.equal(f.client.getSnapshot().notes,"Keep pending note");
+  f.setHook(undefined);await f.client.refresh();
+  assert.equal(f.client.getSnapshot().revalidating,false);assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
+  assert.equal(f.client.getSnapshot().input,"Keep pending text");assert.equal(f.client.getSnapshot().notes,"Keep pending note");
+});

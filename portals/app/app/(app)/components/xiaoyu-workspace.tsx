@@ -331,7 +331,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         disabled={frozen || notesDirty} onClick={() => void client.change({ action: "resume", checkpointId: bundle?.checkpoint?.id })}>{T.resume}</Button> : null}
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
-        disabled={loading || executionPending || !!s.creation || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
+        disabled={loading || s.revalidating || executionPending || !!s.creation || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

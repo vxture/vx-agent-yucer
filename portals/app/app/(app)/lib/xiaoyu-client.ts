@@ -20,13 +20,14 @@ export interface XiaoyuState {
   notesDirty: boolean;
   busy: boolean;
   loading: boolean;
+  revalidating: boolean;
   error: string | null;
   pending: { requestId: string; question: string; revision: number; pageContext?: TaskPageContext; focus?: TaskFocus } | null;
   creation: { requestId: string; question: string } | null;
 }
 type Transport = (input: string, init?: RequestInit) => Promise<Response>;
-export const pointerKey = (workspace: string, actor: string) =>
-  `yucer:xiaoyu:task:${workspace}:${actor}`;
+export const pointerKey = (workspace: string, actor: string, scope?: string) =>
+  `yucer:xiaoyu:task:${workspace}:${actor}${scope ? `:module:${encodeURIComponent(scope)}` : ""}`;
 export function pageObject(path: string): TaskObject | null {
   const [module, id] = path.split("/").filter(Boolean);
   if (!id || !UUID.test(id)) return null;
@@ -55,12 +56,12 @@ function savedInput(bundle: TaskView): string {
   return draft && (!sent || new Date(draft.createdAt).getTime() > new Date(sent.createdAt).getTime()) ? draft.text : "";
 }
 
-// One owner/workspace controller survives route transitions and surface changes.
+// One owner/workspace conversation controller survives surface changes.
 // Only an opaque task pointer may enter sessionStorage, never private content.
 export class XiaoyuClient {
   private state: XiaoyuState = {
     tasks: [], bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false,
-    busy: false, loading: true, error: null, pending: null, creation: null,
+    busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null,
   };
   private readonly listeners = new Set<() => void>();
   private generation = 0;
@@ -111,14 +112,14 @@ export class XiaoyuClient {
       this.selectedId = null;
       this.remember(recoveryTaskId);
     }
-    this.update({ error: code, ...(clear ? { tasks: [], bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, loading: false } : {}) });
+    this.update({ error: code, ...(clear ? { tasks: [], bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, loading: false, revalidating: false } : {}) });
   }
   private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
     this.selectedId = bundle.task.id;
     this.remember(bundle.task.id);
     const stored = savedInput(bundle);
     const input = restoreInput ? this.inputs.get(bundle.task.id) ?? stored : this.state.input;
-    this.update({ bundle, recoveryTaskId: null, error: null, input, inputDirty: input !== stored, ...(preserveNotes && this.state.notesDirty ? {} : {
+    this.update({ bundle, recoveryTaskId: null, revalidating: false, error: null, input, inputDirty: input !== stored, ...(preserveNotes && this.state.notesDirty ? {} : {
       notes: bundle.drafts.find(d => d.key === "notes")?.text ?? "", notesDirty: false,
     }) });
     if (this.state.pending && bundle.turns.some(t => t.requestId === this.state.pending?.requestId && t.status === "succeeded")) {
@@ -186,7 +187,8 @@ export class XiaoyuClient {
   async start(id: string | null) {
     this.active = true;
     this.abort = new AbortController();
-    this.update({ loading: true, busy: false });
+    this.setPageContext(this.routeContext);
+    this.update({ loading: true, busy: false, revalidating: false });
     const generation = this.generation;
     await this.refreshList();
     if (!this.active || generation !== this.generation) return;
@@ -207,7 +209,7 @@ export class XiaoyuClient {
     if (!await this.persistInput() || !this.active) return;
     const generation = ++this.generation;
     this.selectedId = id;
-    this.update({ bundle: null, recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, error: null });
+    this.update({ bundle: null, recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, revalidating: false, error: null });
     try {
       const bundle = await this.request<TaskView>(`/${id}`);
       if (generation === this.generation) this.accept(bundle, false, true);
@@ -221,11 +223,12 @@ export class XiaoyuClient {
     this.selectedId = null;
     this.remember(null);
     const input = this.inputs.get("new") ?? "";
-    this.update({ bundle: null, recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, loading: false });
+    this.update({ bundle: null, recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, loading: false, revalidating: false });
   };
   // Refresh is read-only: an orphan request is never automatically replayed.
   async refresh(includeList = true) {
     if (this.state.busy || this.state.loading || this.state.inputSaving) return;
+    if (this.state.revalidating) { await this.revalidate(); return; }
     const id = this.selectedId, generation = this.generation;
     try {
       const bundle = id ? await this.request<TaskView>(`/${id}`) : null;
@@ -233,6 +236,21 @@ export class XiaoyuClient {
       if (bundle) this.accept(bundle, true);
       if (includeList) await this.refreshList();
     } catch (error) { if (generation === this.generation) this.fail(error, !!id); }
+  }
+  /** Returning to a board rechecks access before its cached conversation is
+   * revealed. Private unsent input and dirty notes remain bound to this client. */
+  async revalidate() {
+    if (!this.active || this.state.loading) return;
+    const id = this.selectedId ?? this.state.recoveryTaskId, generation = this.generation;
+    this.update({ loading: true, revalidating: true });
+    try {
+      if (id) {
+        const bundle = await this.request<TaskView>(`/${id}`);
+        if (generation === this.generation && (!this.state.bundle || bundle.task.revision >= this.state.bundle.task.revision)) this.accept(bundle, true);
+      }
+      if (generation === this.generation) { await this.refreshList(); if (!id) this.update({revalidating:false}); }
+    } catch (error) { if (generation === this.generation) this.fail(error, revoked(error)); }
+    finally { if (this.active && generation === this.generation) this.update({ loading: false }); }
   }
   async change(action: Record<string, unknown>) {
     if (!this.state.bundle || this.state.busy || !await this.persistInput()) return;
@@ -311,6 +329,6 @@ export class XiaoyuClient {
     this.generation++;
     this.abort.abort();
     this.inputs.clear(); this.inputWrite = null; this.formContext = null; this.pageListing = null; this.routeContext = null;
-    this.state = { tasks: [], bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, error: null, pending: null, creation: null };
+    this.state = { tasks: [], bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null };
   }
 }

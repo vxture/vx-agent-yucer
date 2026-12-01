@@ -1,5 +1,13 @@
 # Agent entry point
 
+Module conversation release direction (2026-11-30 America/Los_Angeles): after
+the completed local fix/preview report, the owner explicitly said "proceed to
+production release" for workplan168. This authorizes its PR, exact-SHA checks,
+squash merge and one application release. No DDL, dependency or configuration
+changes; do not repeat production DB init. Production approval remains an
+owner-only GitHub action. Earlier preview-only entries below are superseded
+for this reviewed module conversation bundle only.
+
 Start here if you are an AI agent working in this repo.
 
 ## What this repo is
@@ -50,27 +58,39 @@ For the PRODUCT, authority is here and is layered:
 
 ## Product release review preference
 
-Current visit bundle state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
-`v0.1.158`, commit `9b78f8a8b50f6d13e374dc83ba01d08700744b3b`, is deployed
-to production. The owner personally approved DB run 46523234284 (original
-0148/0149, 2 applied / 148 already recorded), initial v157 application run
-46553956279 and the same-bundle typography patch run 46561154766 (success at
-2026-12-01T02:36:34Z / 2026-11-30 18:36:34 America/Los_Angeles). This patch
-changes no business logic, DDL or configuration; DB init was not repeated.
-Current health identity is yucer-app / yucer / v0.1.158 / 9b78f8a8 / production,
-buildTime 2026-12-01T02:27:20Z. The existing data-business-fields contract
-protects visit content, drawers, mobile phase selection and attendee portals
-from the generic 12px control rule. Signed-in production computed-style checks
-confirmed action text, owner, project, time and attendee search at 14px/20px/400,
-section headings at 16px/500, and the 390px phase selector at 14px/20px/400 and
-32px high, with scrollWidth=clientWidth=390. Viewport reset, original tab 1
-retained; no business save or model call. Workplan 166 records scope, CI,
-registry and acceptance evidence. Persisted business flows and real Atlas output
-quality remain pending; release health, read-only browser checks and mocked
-model tests do not establish those acceptances. PO-01 through PO-09 are not all
-complete. Future application changes need their own explicit release direction
-and the owner's personal production Environment approval. This docs-only
-closeout does not require another application release.
+Current production state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
+`v0.1.159`, commit `f46c5bbf979ea98050c2f4ef0f5a8a7024a4869b`, is deployed.
+PR #854 merged the visible Xiaoyu confirmation handoff, reviewed exact-version
+saves, atomic independent existing-target batches, multi-result continuation and
+discussion-focus/header icon alignment. A narrow pnpm override upgraded the
+pre-existing Critical cross-spawn advisory from7.0.6 to7.1.2; no security gate
+or exception was relaxed. NoDDL or deployment configuration change; production
+DB init was not repeated (0148/0149 remain applied from the prior visit release).
+Owner stonesmoker personally approved production run46578567087; deploy job
+completed successfully at2026-12-01T06:14:56Z /2026-11-30 22:14:56 PST.
+Independent health at06:17:33.918Z is yucer-app/yucer/v0.1.159/f46c5bbf/production,
+buildTime2026-12-01T04:50:12Z. GHCR two-tag manifest/config digests were directly
+verified; ACR push and actual host pull were verified through logs, not a direct
+ACR registry read. Both identify manifest52c726bcf10f0ee4409ed1f15f5143991998d163db18ad112d9bccc5a96fc9ea.
+
+Final PR head62e6ebbaceab7f694825b955084823dad6030aa2 passed six required
+checks, CodeQL and actual Sonar gateOK: new coverage98.4%, duplicate0%, new
+BUG/vulnerability/hotspot0, all three ratingsA,35CODE_SMELL retained. Exact main
+CI46577917146,CodeQL46577917223,secret-scan46577917177 succeeded. Unit4448:
+3878pass/570database-condition skips/0fail; independentDB572/572,zero skips.
+Main Sonar revision matchesf46c5bbf but historical gate remainsERROR E/C under
+previous_version2026-08-15; same5BUG/11vulnerabilities as13c14913 baseline,
+no new or removed issue keys. Never report main Sonar as all green.
+
+Workplan167 records final scope, quality and deployment evidence in
+/private/tmp/yucer-handoff-release-1u4xki2b/. Workplan166 retains visit delivery
+and live typography acceptance. Deployment health/read-only checks and mocked
+model tests do not establish persisted production business saves or real Atlas
+output quality; those acceptances remain pending. Original native-page direct
+saves are not linked back to task receipts. PO-01 throughPO-09 are not all
+complete. Subsequent module-switch conversation corrections are local only,
+awaiting review and separate explicit release direction; do not cut another tag
+on the strength ofv159 approval. Production approval remains owner-only.
 
 Historical instructions and release-specific authorizations follow.
 
@@ -1004,7 +1024,7 @@ are decorative; text names and transparent hover treatment retained. Local previ
 displayed, no new tests/acceptance/release claims.
 
 
-### 2026-11-30 拜访首轮正式版本交付
+### 历史：2026-11-30 拜访首轮正式版本交付
 
 用户明确要求优化后续环节并上线，已完成真实服务接入、PR #850／#851、同批字号
 修正 PR #852 及生产发布，工作跟踪见 `docs/70-workplan/166-position-visit-first-release.md`。
@@ -1038,7 +1058,7 @@ CI／发布回执见 workplan166 和 `/private/tmp/yucer-po01-visits-1m0euu4u/`�
 本次仅做 docs-only 收尾，不再发布应用版本。
 
 
-Xiaoyu confirmation handoff local checkpoint (2026-11-30 America/Los_Angeles):
+Historical Xiaoyu confirmation handoff local checkpoint (2026-11-30 America/Los_Angeles; superseded by the v159 release below):
 owner reported two prepared corrections had an inconspicuous handoff and wanted
 accept/revise/saved-check actions. Branch codex/assistant-focus-alignment now
 preserves the prior discussion-focus/header icon alignment and adds a persistent
@@ -1087,3 +1107,30 @@ Apply narrow7.x pnpm override, regenerate lockfile with pnpm (resolved7.1.2),
 no OSV exception/gate edits. UnitCI also caught a duplicate type/value import
 and stale87-page assertion; consolidate import and update actual inventory88.
 Final head must rerun all required checks; do not reuse first-head green jobs.
+
+
+### 2026-11-30 Xiaoyu confirmation handoff v159 production closeout
+
+PR854 finalhead62e6ebbaceab7f694825b955084823dad6030aa2 passed six required
+checks/CodeQL/actualSonarOK, newcoverage98.4%,dup0%,BUG/vuln/hotspot0 and
+35maintenance issues. Squash mergef46c5bbf979ea98050c2f4ef0f5a8a7024a4869b
+has the same tree. MainCI46577917146/CodeQL46577917223/secret46577917177
+all succeeded,unit4448(3878pass/570DBskip/0fail),DB572/572. Main actualSonar
+analysis2d9fc34f-3be8-4157-80d7-18c3645dac46 matchesf46; historicalERROR E/C
+unchanged5BUG/11vuln and no new issue keys,not allgreen.
+
+Ownerstonesmoker approvedproductionrun46578567087. Run completed/success;
+deploy06:14:01Z to06:14:56Z(11-30 22:14:56PST),twoverifyOKhealth200. DirectGHCR
+v0.1.159+sha-f46c5bb manifest digest52c726bcf10f0ee4409ed1f15f5143991998d163db18ad112d9bccc5a96fc9ea,
+config4d92924f6c3119fb51bf68de62c68183c1d2176a0ee902f66cd28eb152dc6d2f;
+ACR push+actual hostpull logs show the same manifest,not a directACR registry
+read. Independenthealth06:17:33.918Z confirmsv0.1.159/f46c5bbf/production and
+buildTime04:50:12Z. Evidence:workplan167 and
+/private/tmp/yucer-handoff-release-1u4xki2b/v159-final-deploy-evidence-independent.json.
+NoDDL/config migration or production business-data acceptance was performed;
+native directsave-to-task association and realmodelquality remain pending.
+
+New module-switch conversation bug is a separate local correction afterv159.
+It is under implementation/review and is NOT included in the publishedtag.
+The user'sv159 approval does not authorize another application release; await
+concrete local review and explicit release direction before any newtag/deploy.
