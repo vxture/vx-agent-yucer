@@ -358,7 +358,7 @@ export function AccountTable({
         resetLabel={TABLE_TOOLBAR_TEXT.resetFilters}
       >
         <FilterSlot width="w-[11rem]">
-          <NativeSelect aria-label={sortText.label} value={sorted.sort ? `${sorted.sort.columnId}:${sorted.sort.direction}` : "health:asc"} onChange={e => {
+          <NativeSelect aria-label={sortText.label} aria-description={sortText.basis} title={sortText.basis} value={sorted.sort ? `${sorted.sort.columnId}:${sorted.sort.direction}` : "health:asc"} onChange={e => {
             const [columnId, direction] = e.target.value.split(":");
             sorted.onSortChange({ columnId, direction: direction === "desc" ? "desc" : "asc" });
             pagination.resetPage();
