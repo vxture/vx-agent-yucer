@@ -1,9 +1,9 @@
 "use client";
 
-import { Button, Icon, Popover, PopoverContent, PopoverTrigger, StatusBadge, Tooltip, TooltipTrigger, type StatusBadgeTone } from "@vxture/design-ui";
+import { Button, Icon, Popover, PopoverContent, PopoverTrigger, StatusBadge, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import type { AccountOverviewRecency } from "../../domains/account/overview-recency";
 import { ACCOUNT_CONDITION_COPY } from "../lib/account-overview-copy";
-import { contactCalendarDays, contactRecencyTone } from "../lib/account-overview-presentation";
+import { accountStatusTone, contactCalendarDays, contactRecencyTone } from "../lib/account-overview-presentation";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { healthTone } from "../lib/view-model";
 import { BusinessTooltipContent } from "./business-tooltip";
@@ -11,8 +11,6 @@ import { Tag } from "./tag";
 import styles from "./account-overview.module.css";
 
 /** Identity-level business status and stored health score. */
-const ACCOUNT_STATUS_TONE: Readonly<Record<string, StatusBadgeTone>> = { active: "success", prospect: "info", dormant: "warning", churned: "danger" };
-
 export function AccountStatus({ status, score }: Readonly<{
   status?: string | null; score: number | null;
 }>) {
@@ -22,7 +20,7 @@ export function AccountStatus({ status, score }: Readonly<{
   return <span className={styles.statusGroup}>
     <Tooltip>
       <TooltipTrigger asChild><span tabIndex={0} className={styles.statusValue} aria-label={status ? ACCOUNT_STATUS_LABEL[status] ?? status : text.unavailable}>
-        {status ? <Tag tone={ACCOUNT_STATUS_TONE[status] ?? "neutral"} dot>{ACCOUNT_STATUS_LABEL[status] ?? status}</Tag> : <span className={styles.muted}>-</span>}
+        {status ? <Tag tone={accountStatusTone(status)} dot>{ACCOUNT_STATUS_LABEL[status] ?? status}</Tag> : <span className={styles.muted}>-</span>}
       </span></TooltipTrigger>
       <BusinessTooltipContent collisionPadding={16}>{text.statusBasis}</BusinessTooltipContent>
     </Tooltip>

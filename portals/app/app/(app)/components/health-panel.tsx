@@ -6,19 +6,19 @@ import { FactorCards } from "./factor-cards";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Button,
   StatusBadge,
   Tooltip,
   TooltipTrigger,
 } from "@vxture/design-ui";
 import { Tag } from "./tag";
-import { contributionSeverity, type ContributionSeverity, type HealthResult } from "../../domains/account/lib/health";
+import { contributionSeverity, type HealthResult } from "../../domains/account/lib/health";
 import { useMessages } from "../lib/i18n/provider";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import type { PeerBenchmark } from "../../domains/account/lib/benchmark";
 import type { ChangeAttribution } from "../../domains/account/lib/health-history";
 import { RiskTypes, type LaneRisk } from "./risk-types";
 import { CollapsibleSection } from "./collapsible-section";
+import styles from "./health-panel.module.css";
 
 // Account health, with its reasons.
 //
@@ -214,7 +214,7 @@ export function HealthPanel({
           : undefined,
       }}
     >
-        <>
+        <div className={styles.body}>
           {/* 卡片正文不再重复分数/首要问题 (owner, 2026-09-20: 设计图严格对齐 -
               mockup 自己删过一次同样的重复, 注释原话"首要问题：1 笔回款逾期"
               删掉了) - header 的健康评估维度(RingGauge)现在就是分数本身, 有首要
@@ -228,9 +228,9 @@ export function HealthPanel({
               title-xl figure, a watermark chart and generous padding - ~90px
               tall for a two-character label and a signed number. Light cards
               instead, the tone on the top edge and in the figure. */}
-          <FactorCards items={items} />
+          <div className={styles.factors}><FactorCards items={items} /></div>
           {risks && risks.length > 0 ? <RiskTypes risks={risks} /> : null}
-        </>
+        </div>
     </CollapsibleSection>
   );
 }

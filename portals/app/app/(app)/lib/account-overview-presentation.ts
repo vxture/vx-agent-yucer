@@ -1,5 +1,14 @@
 import type { AccountRecencyBands } from "../../domains/account/overview-recency";
 
+/** Use the same lifecycle tones in the list and the customer workspace. */
+export function accountStatusTone(status?: string | null): "neutral" | "success" | "info" | "warning" | "danger" {
+  if (status === "active") return "success";
+  if (status === "prospect") return "info";
+  if (status === "dormant") return "warning";
+  if (status === "churned") return "danger";
+  return "neutral";
+}
+
 /** Product activity dates use the same business calendar as visit records. */
 export function contactCalendarDays(at: string | null, asOf: string): number | null {
   if (!at) return null;

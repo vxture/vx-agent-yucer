@@ -1,0 +1,7 @@
+.workspace { display: flex; min-width: 0; flex-direction: column; gap: var(--space-lg); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.navigation { position: sticky; inset-block-start: 0; z-index: var(--z-index-sticky); padding-block: var(--space-xs); border-block-end: var(--border-width-thin) solid var(--border); background: var(--background); }
+.tabs { display: flex; width: max-content; max-width: 100%; gap: var(--space-xs); overflow-x: auto; background: transparent; padding: 0; border-radius: 0; }
+.trigger { flex-shrink: 0; border-block-end: var(--border-width-thick) solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0; padding-inline: var(--space-lg); color: var(--muted-foreground); }
+.trigger[data-state="active"] { border-block-end-color: var(--primary-text); background: var(--primary-muted); color: var(--primary-text); }
+.panel { display: flex; min-width: 0; flex-direction: column; gap: var(--space-lg); outline: none; }
+@container (width < 40rem) { .trigger { padding-inline: var(--space-sm); } }

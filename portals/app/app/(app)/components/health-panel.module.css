@@ -1,0 +1,7 @@
+.body { display: flex; min-width: 0; flex-direction: column; gap: var(--space-lg); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.factors { min-width: 0; }
+.factors > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.factors > div > :is(div, a) { align-items: start; padding: var(--space-sm); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.factors > div > :is(div, a) > span:first-child { font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
+.factors > div > :is(div, a) > span:last-child > span:first-child { font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.factors > div > :is(div, a) > span:last-child > span:last-child { font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }

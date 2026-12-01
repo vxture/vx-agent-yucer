@@ -274,6 +274,10 @@ export function ChainCrumbs({
 export function ChainDetailSlot({ lifecycle }: { readonly lifecycle: ReactNode }) {
   const { chains, activeId } = useChainView();
   const active = chains.find((c) => c.id === activeId);
-  if (!active) return <>{lifecycle}</>;
-  return active.detail;
+  return <>
+    <div hidden={Boolean(active)} inert={Boolean(active)} className={active ? "hidden" : "contents"}>
+      {lifecycle}
+    </div>
+    {active?.detail}
+  </>;
 }

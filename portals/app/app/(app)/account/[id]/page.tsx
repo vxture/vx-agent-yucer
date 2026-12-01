@@ -1,3 +1,5 @@
+import { AccountDetailWorkspace } from "../../components/account-detail-workspace";
+import { accountStatusTone } from "../../lib/account-overview-presentation";
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { readCooperationHistory } from "../../../domains/account/cooperation-service";
 import { CooperationEditor } from "../../attainment/cooperation-editor";
@@ -1082,7 +1084,7 @@ export default async function AccountDetailPage({
   // (只读成员, 见上面 persist:false 的说明)时退化成不挂卡片的纯文本, 而不是
   // 整个消失。
   const statusTag = derivedStatus ? (
-    <Tag tone={derivedStatus === "churned" ? "danger" : "neutral"} dot>
+    <Tag tone={accountStatusTone(derivedStatus)} dot>
       {ACCOUNT_STATUS_LABEL[derivedStatus] ?? derivedStatus}
     </Tag>
   ) : null;
@@ -1471,8 +1473,8 @@ export default async function AccountDetailPage({
               健康拆解也去除) - ChainDetailSlot 从 Context 里的 activeId 决定
               渲染哪一个, 这个 div 本身两种情况下都还是栏2 唯一的容器。 */}
           <ChainDetailSlot lifecycle={
-          <>
-          <VisitEntry accountId={id}/>
+          <AccountDetailWorkspace
+            overview={<>
           {health && health.ok ? (
             <HealthPanel
               accountId={id}
@@ -1517,11 +1519,9 @@ export default async function AccountDetailPage({
               <RiskTypes risks={risks} />
             </div>
           )}
-
-          {/* 没有 description - 去掉所有垃圾说明 (owner, 2026-09-20; 理由见
-              components/org-unit-panel.tsx 同名注释). icon 换成 map-pin, 不用
-              AnalysisTabs 原来给三个图表切换块留的 chart-bar - 这五个 tab 是
-              清单, 不是图表 (owner, 2026-09-21: 梳理全景图中心区域)。 */}
+              <AccountSignals rows={signalRows} />
+            </>}
+            business={
           <AnalysisTabs
             id="account-lifecycle"
             icon="map-pin"
@@ -1548,9 +1548,7 @@ export default async function AccountDetailPage({
                     ? "revenue"
                     : contractRows.length > 0
                       ? "contracts"
-                    : (commitments.ok ? commitments.value.length : 0) > 0
-                      ? "commitments"
-                      : "interactions"
+                    : "deals"
             }
             tabs={[
               {
@@ -1632,6 +1630,17 @@ export default async function AccountDetailPage({
                   />
                 ),
               },
+            ]}
+          />
+            }
+            engagement={<>
+              <VisitEntry accountId={id}/>
+          <AnalysisTabs
+            id="account-engagement"
+            icon="clipboard"
+            title={ACCOUNT_TEXT.lifecycleInteractions}
+            defaultKey="interactions"
+            tabs={[
               {
                 // 承诺和跟进记录拆成两个 tab (owner, 2026-09-20: 先做跟进
                 // 记录和承诺拆分) - mockup 的跟进记录 tab 从来只有跟进原文,
@@ -1703,13 +1712,9 @@ export default async function AccountDetailPage({
               },
             ]}
           />
-
-          {/* 外部动态 in the centre (owner, 2026-09-24), after the roster: what
-              the outside world says about this customer, before the plan. */}
-          <AccountSignals rows={signalRows} />
-
-          <TheatrePlan proposals={planProposals} accountId={id} reviews={planReviews} />
-          </>
+            </>}
+            advice={<TheatrePlan proposals={planProposals} accountId={id} reviews={planReviews} />}
+          />
           } />
         </div>
       </ViewLayout>
