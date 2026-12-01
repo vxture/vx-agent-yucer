@@ -39,7 +39,7 @@ export function ContactPreview({ accountId, summary, layout = "compact" }: Reado
       <HoverCard open={hover && !rosterOpen} onOpenChange={value => setHover(value && !rosterOpen)} openDelay={200} closeDelay={180}>
         <HoverCardTrigger asChild>
           <Button variant="ghost" size="sm" data-control-size="preserve" className={styles.overviewTrigger} onFocus={() => { if (!rosterOpen) setHover(true); }} onClick={() => { setHover(false); setSelected(null); setRosterOpen(true); }} aria-label={T.openSummary(first.name, summary.total)}>
-            <ContactIdentity contact={first} extra={Math.max(0, summary.total - 1)}/>
+            <ContactIdentity contact={first} extra={Math.max(0, summary.total - 1)} showRole={false}/>
           </Button>
         </HoverCardTrigger>
         <HoverCardContent align="start" side="bottom" sideOffset={8} collisionPadding={16} avoidCollisions className={styles.panel} aria-label={A.contactsTitle}>
@@ -71,9 +71,9 @@ function ContactRosterPanel({ reply, total, onOpen, onRetry }: Readonly<{ reply:
   </div>;
 }
 
-function ContactIdentity({ contact: c, extra = 0 }: Readonly<{ contact: ContactSummary; extra?: number }>) {
+function ContactIdentity({ contact: c, extra = 0, showRole = true }: Readonly<{ contact: ContactSummary; extra?: number; showRole?: boolean }>) {
   const { ACCOUNT_TEXT: A, CONTACT_VIEW_TEXT: T } = useMessages();
-  const role = [c.title, c.department].filter(Boolean).join(" / ");
+  const role = showRole ? [c.title, c.department].filter(Boolean).join(" / ") : "";
   return <span className={styles.identity} data-two-lines={Boolean(role)}>
     <UserAvatar alt="" aria-hidden="true" className={styles.avatar}/>
     <span className={styles.personName}>
