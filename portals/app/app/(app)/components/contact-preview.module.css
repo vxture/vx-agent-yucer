@@ -1,14 +1,13 @@
-.overview { display: flex; min-width: 0; font-size: var(--body-font-size); line-height: var(--body-line-height); }
-.overviewTrigger { display: flex; height: auto; min-height: 1lh; min-width: 0; max-width: 100%; padding: 0; border-width: 0; justify-content: start; align-items: start; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); white-space: normal; text-align: start; }
-.identity { display: grid; min-width: 0; max-width: 100%; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-xs); row-gap: var(--space-2xs); align-items: center; }
-.avatar { grid-column: 1; grid-row: 1; width: 1lh; height: 1lh; color: var(--muted-foreground); }
-.identity[data-two-lines="true"] .avatar { grid-row: 1 / span 2; align-self: start; }
+.overview { display: flex; min-width: 0; max-width: 100%; font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.overviewTrigger { display: flex; height: auto; min-height: 1lh; min-width: 0; max-width: 100%; padding: 0; padding-inline: calc(1lh + var(--space-xs)); border-width: 0; justify-content: start; align-items: start; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); white-space: normal; text-align: start; }
+.identity { position: relative; display: grid; min-width: 0; max-width: 100%; grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2xs); align-items: center; }
+.avatar { position: absolute; inset-inline-end: calc(100% + var(--space-xs)); inset-block-start: 0; width: 1lh; height: 1lh; color: var(--muted-foreground); }
 .identity .avatar svg { width: 60%; height: 60%; }
-.personName { grid-column: 2; grid-row: 1; display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); }
+.personName { grid-column: 1; grid-row: 1; display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .extra { flex-shrink: 0; color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); font-weight: var(--body-font-weight); font-variant-numeric: tabular-nums; }
 .role, .status { color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); font-weight: var(--body-font-weight); }
-.role { grid-column: 2; grid-row: 2; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.role { grid-column: 1; grid-row: 2; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .status { flex-shrink: 0; }
 .empty { color: var(--muted-foreground); }
 
@@ -22,4 +21,4 @@
 .roster { display: flex; min-width: 0; flex-direction: column; gap: var(--space-sm); font-size: var(--body-font-size); line-height: var(--body-line-height); }
 .rosterHeading { color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
 .rosterList { display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); max-height: min(26rem, calc(100dvh - var(--space-3xl) * 3), calc(var(--radix-popover-content-available-height, var(--radix-hover-card-content-available-height, 100dvh)) - var(--space-3xl))); overflow-y: auto; overscroll-behavior: contain; }
-.rosterItem { display: flex; width: 100%; height: auto; min-height: var(--space-control-xl); padding: var(--space-sm); justify-content: start; align-items: start; text-align: start; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); white-space: normal; }
+.rosterItem { display: flex; width: 100%; height: auto; min-height: var(--space-control-xl); padding: var(--space-sm); padding-inline-start: calc(var(--space-sm) + 1lh + var(--space-xs)); justify-content: start; align-items: start; text-align: start; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--body-font-weight); white-space: normal; }

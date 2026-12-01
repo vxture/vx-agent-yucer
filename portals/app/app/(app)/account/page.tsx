@@ -191,6 +191,14 @@ export default async function AccountPage() {
             can(session.authz, session.entitlement, "account.upsert", "ui")
               .allowed
           }
+          actionAccess={{
+            edit: can(session.authz, session.entitlement, "account.upsert", "ui").allowed,
+            contact: can(session.authz, session.entitlement, "account.contact.upsert", "ui").allowed,
+            deal: can(session.authz, session.entitlement, "pipeline.opportunity.create", "ui").allowed,
+            record: can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed,
+            visit: can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed
+              && can(session.authz, session.entitlement, "copilot.ask", "ui").allowed,
+          }}
           remove={{ onFootprint: accountFootprintAction, onDelete: deleteAccountAction }}
         />
       </Section>

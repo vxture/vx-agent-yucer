@@ -26,9 +26,10 @@ import type { AccountOverviewRecency } from "../../domains/account/overview-rece
 import { ContactPreview } from "./contact-preview";
 import { AccountOpportunityPreview } from "./account-opportunity-preview";
 import { AccountCondition, AccountStatus } from "./account-condition";
+import { ACCOUNT_ROW_ACTION_COPY, ACCOUNT_SORT_COPY } from "../lib/account-overview-copy";
 import { recomputeAccountHealth } from "../account/actions";
 
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 import { LevelMedal } from "./tag";
 import { AccountDeleteDialog, type AccountDeleteProps } from "./account-delete-dialog";
 import styles from "./account-overview.module.css";
@@ -71,6 +72,7 @@ export interface AccountTableProps {
   readonly statusOf: ReadonlyMap<string, string> | null;
   /** False when the member may read accounts but not recompute them. */
   readonly canRecompute?: boolean;
+  readonly actionAccess?: Readonly<{ edit: boolean; contact: boolean; deal: boolean; record: boolean; visit: boolean }>;
   /** 删除客户 in the row menu. Absent = no delete control at all; present but
    *  `canDelete` false = shown disabled with the reason (a menu that changes
    *  with the viewer teaches nobody what the product can do). */
@@ -89,13 +91,10 @@ export interface AccountTableProps {
 /* 排序取值: what each sortable column ORDERS ON, which is not always what
    it renders - a badge sorts on the score inside it, a money cell on the raw
    amount rather than its formatted string. */
-const SORT_ON = {
-    name: (r: AccountRecord) => r.name,
-  };
-
 export function AccountTable({
   rows,
   canRecompute = true,
+  actionAccess,
   overview,
   recentContactOf,
   asOf,
@@ -107,19 +106,33 @@ export function AccountTable({
 }: AccountTableProps) {
   const { ACCOUNT_DELETE_TEXT, ACCOUNT_TEXT, ACCOUNT_OVERVIEW_TEXT: O, DATA_TABLE_LABELS, DS_LABELS, TABLE_TOOLBAR_TEXT } =
     useMessages();
+  const sortText = ACCOUNT_SORT_COPY[useLocale()];
+  const actionText = ACCOUNT_ROW_ACTION_COPY[useLocale()];
   const [deleting, setDeleting] = useState<AccountRecord | null>(null);
   const props = { remove, canDelete };
   const router = useRouter();
   const { toast } = useToast();
   const [view, setView] = useState<FilterBarView>("list");
-  const sorted = useTableSort(rows, SORT_ON);
+  const sortOn = useMemo(() => ({
+    name: (r: AccountRecord) => r.name,
+    health: (r: AccountRecord) => r.healthScore,
+    recent: (r: AccountRecord) => {
+      const value = recentContactOf?.get(r.id);
+      return value?.state === "ready" && value.at ? new Date(value.at).getTime() : null;
+    },
+    opportunities: (r: AccountRecord) => {
+      const value = overview?.get(r.id)?.opportunities;
+      return value?.state === "ready" ? value.open : null;
+    },
+  }), [overview, recentContactOf]);
+  const sorted = useTableSort(rows, sortOn, { columnId: "health", direction: "asc" });
   // 工具行 (module rebuild, 2026-09-27): 98 customers used to sit on one page
   // with no way to look one up.
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("");
   const [health, setHealth] = useState<HealthBand | "">("");
   const filtering = query !== "" || level !== "" || health !== "";
-  useXiaoyuPageState({query:query.slice(0,160),level,health,view});
+  useXiaoyuPageState({query:query.slice(0,160),level,health,view,sort:sorted.sort ? `${sorted.sort.columnId}:${sorted.sort.direction}` : "health:asc"});
   const visible = useMemo(() => filterAccounts(rows, { query, level, health }, levelOf), [rows, query, level, health, levelOf]);
   const ordered = useMemo(() => sorted.sortRows(visible), [sorted, visible]);
   const pagination = useListPagination(ordered, 20);
@@ -172,9 +185,67 @@ export function AccountTable({
             onSelect: () => router.push(`/account/${row.id}`),
           },
           {
+            id: "edit",
+            label: actionText.edit,
+            icon: "edit",
+            disabled: !actionAccess?.edit,
+            hint: !actionAccess?.edit ? actionText.editDenied : undefined,
+            onSelect: () => router.push(`/account/${row.id}?edit=basics`),
+          },
+          {
+            id: "owner",
+            label: actionText.owner,
+            icon: "user",
+            disabled: !actionAccess?.edit,
+            hint: !actionAccess?.edit ? actionText.editDenied : undefined,
+            onSelect: () => router.push(`/account/${row.id}?edit=owner`),
+          },
+          {
+            id: "tier",
+            label: actionText.tier,
+            icon: "target",
+            disabled: !actionAccess?.edit,
+            hint: !actionAccess?.edit ? actionText.editDenied : undefined,
+            onSelect: () => router.push(`/account/${row.id}?edit=tier`),
+          },
+          {
+            id: "contact",
+            label: actionText.contact,
+            icon: "users",
+            separatorBefore: true,
+            disabled: !actionAccess?.contact,
+            hint: !actionAccess?.contact ? actionText.contactDenied : undefined,
+            onSelect: () => router.push(`/contact/new?account=${encodeURIComponent(row.id)}&back=/account`),
+          },
+          {
+            id: "deal",
+            label: actionText.deal,
+            icon: "kanban",
+            disabled: !actionAccess?.deal,
+            hint: !actionAccess?.deal ? actionText.dealDenied : undefined,
+            onSelect: () => router.push(`/pipeline/new?account=${encodeURIComponent(row.id)}`),
+          },
+          {
+            id: "record",
+            label: actionText.record,
+            icon: "clipboard",
+            disabled: !actionAccess?.record,
+            hint: !actionAccess?.record ? actionText.recordDenied : undefined,
+            onSelect: () => router.push(`/capture?account=${encodeURIComponent(row.id)}&back=/account`),
+          },
+          {
+            id: "visit",
+            label: actionText.visit,
+            icon: "calendar",
+            disabled: !actionAccess?.visit,
+            hint: !actionAccess?.visit ? actionText.visitDenied : undefined,
+            onSelect: () => router.push(`/copilot?visit=new&account=${encodeURIComponent(row.id)}`),
+          },
+          {
             id: "recompute",
             label: ACCOUNT_TEXT.recompute,
             icon: "refresh",
+            separatorBefore: true,
             // Present and disabled rather than absent: a menu whose contents
             // change with the viewer teaches nobody what the product can do.
             disabled: !canRecompute,
@@ -208,7 +279,7 @@ export function AccountTable({
   function identity(row: AccountRecord) {
     const level = levelOf?.get(row.id);
     const location = [...new Set([row.province, row.region].filter(Boolean))].join(" / ");
-    return <div className={styles.identity}>
+    return <div className={styles.identity} data-with-level={Boolean(level)}>
       <div className={styles.nameRow}>
         {level ? <LevelMedal medal={level.medal} label={ACCOUNT_TEXT.levelOf(level.name)} /> : null}
         <Link href={`/account/${row.id}`} className={styles.name}>{row.name}</Link>
@@ -286,6 +357,15 @@ export function AccountTable({
         }
         resetLabel={TABLE_TOOLBAR_TEXT.resetFilters}
       >
+        <FilterSlot width="w-[11rem]">
+          <NativeSelect aria-label={sortText.label} value={sorted.sort ? `${sorted.sort.columnId}:${sorted.sort.direction}` : "health:asc"} onChange={e => {
+            const [columnId, direction] = e.target.value.split(":");
+            sorted.onSortChange({ columnId, direction: direction === "desc" ? "desc" : "asc" });
+            pagination.resetPage();
+          }}>
+            {sortText.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </NativeSelect>
+        </FilterSlot>
         {levelsPresent.length > 0 ? (
           <FilterSlot width="w-[7rem]">
             <NativeSelect value={level} aria-label={ACCOUNT_TEXT.filterLevel} onChange={(e) => { setLevel(e.target.value); pagination.resetPage(); }}>

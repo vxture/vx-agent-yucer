@@ -37,7 +37,7 @@ export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
           <span>{text.open} <span className={`${styles.opportunityValue} tabular-nums`}>{summary.open}</span></span>
           <span className="text-body-small text-muted-foreground">{text.total(summary.total)}</span>
         </span>
-        <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}<span className={summary.amounts.length === 1 && parts ? styles.opportunityValue : undefined}>{formattedAmount}</span>{summary.missingAmount > 0 && parts ? " *" : ""}</span>
+        <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}{summary.amounts.length === 1 && parts ? <><span className={styles.opportunityValue}>{parts.figure}</span>{parts.unit}{amount.currency === "CNY" && locale === "zh-CN" ? "" : ` ${amount.currency}`}</> : formattedAmount}{summary.missingAmount > 0 && parts ? " *" : ""}</span>
         </span>
       </Button></TooltipTrigger>
       <BusinessTooltipContent collisionPadding={16}>

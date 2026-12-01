@@ -9,9 +9,10 @@
   max-inline-size: 30rem;
 }
 
-.identity { display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); }
+.identity { position: relative; display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); }
+.identity[data-with-level="true"] { padding-inline-start: calc(1.125rem + var(--space-xs)); }
 .nameRow { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
-.nameRow > img { margin-block-start: 0; }
+.nameRow > img { position: absolute; inset-inline-start: 0; inset-block-start: calc((1lh - 1.125rem) / 2); }
 .name { min-width: 0; color: var(--foreground); text-decoration: none; white-space: normal; overflow-wrap: anywhere; font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
 .name:hover, .name:focus-visible { color: var(--primary-text); }
 .identityFacts { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }

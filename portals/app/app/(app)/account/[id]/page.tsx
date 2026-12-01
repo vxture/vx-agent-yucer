@@ -201,9 +201,13 @@ const TOTAL_DECISION_ROLES = DECISION_ROLES.filter((r) => r !== "unknown").lengt
 
 export default async function AccountDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
+  const { edit } = await searchParams;
+  const initialEditor = edit === "basics" || edit === "owner" || edit === "tier" ? edit : null;
   const {
     ACCOUNT_STATUS_LABEL,
     AGENT_ACTION_LABEL,
@@ -1247,7 +1251,7 @@ export default async function AccountDetailPage({
     // TWO PANES, BOTH SERVER-RENDERED (fix, 2026-09-23 - lib/sidebar-slot.ts).
     // ChainViewProvider renders no DOM, so the aside and the centre stay
     // direct children of the shell's body row while sharing one context.
-    <AccountEditProvider canWrite={canWrite}>
+    <AccountEditProvider key={id} canWrite={canWrite} initialEditor={initialEditor}>
     <ChainViewProvider chains={chainSummaryItems}>
       {/* HEADER 没了 (owner, 2026-09-20: 补充 - 把中部第一块-客户信息卡整合
           进 sidebar-单位信息). ViewHeader 原来管的三件事 - 标题/状态、

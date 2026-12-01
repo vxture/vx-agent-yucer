@@ -1,3 +1,26 @@
+export const ACCOUNT_SORT_COPY = {
+  "zh-CN": {
+    label: "\u5ba2\u6237\u6392\u5e8f",
+    options: [
+      { value: "health:asc", label: "\u5065\u5eb7\u5206\uff1a\u4f4e\u5230\u9ad8" },
+      { value: "recent:asc", label: "\u8054\u7cfb\u65f6\u95f4\uff1a\u4e45\u5230\u8fd1" },
+      { value: "opportunities:desc", label: "\u8fdb\u884c\u4e2d\u5546\u673a\uff1a\u591a\u5230\u5c11" },
+      { value: "name:asc", label: "\u5ba2\u6237\u540d\u79f0\uff1aA\u2192Z" },
+      { value: "name:desc", label: "\u5ba2\u6237\u540d\u79f0\uff1aZ\u2192A" },
+    ],
+  },
+  "en-US": {
+    label: "Sort customers",
+    options: [
+      { value: "health:asc", label: "Health: low to high" },
+      { value: "recent:asc", label: "Last contact: oldest first" },
+      { value: "opportunities:desc", label: "Open opportunities: most first" },
+      { value: "name:asc", label: "Customer name: A-Z" },
+      { value: "name:desc", label: "Customer name: Z-A" },
+    ],
+  },
+};
+
 export const ACCOUNT_OPPORTUNITY_COPY = {
   "zh-CN": {
     title: "\u5ba2\u6237\u5546\u673a", close: "\u5173\u95ed", retry: "\u91cd\u65b0\u8bfb\u53d6",
@@ -22,6 +45,23 @@ export const ACCOUNT_OPPORTUNITY_COPY = {
     missingAmount: (n: number) => `${n} in-progress opportunities have no amount; known amounts are a partial total.`,
     summary: (open: number, total: number) => `${open} in progress, ${total} total opportunities, view details`,
     status: { open: "In progress", won: "Won", lost: "Lost", abandoned: "Abandoned" },
+  },
+};
+
+export const ACCOUNT_ROW_ACTION_COPY = {
+  "zh-CN": {
+    edit: "\u7f16\u8f91\u5ba2\u6237\u8d44\u6599", owner: "\u8c03\u6574\u8d1f\u8d23\u4eba", tier: "\u8c03\u6574\u7ea7\u522b\u4e0e\u8ba1\u5212",
+    contact: "\u6dfb\u52a0\u8054\u7cfb\u4eba", deal: "\u521b\u5efa\u5546\u673a", record: "\u8bb0\u5f55\u8ddf\u8fdb", visit: "\u51c6\u5907\u62dc\u8bbf",
+    editDenied: "\u9700\u8981\u5ba2\u6237\u7ba1\u7406\u6743\u9650", contactDenied: "\u9700\u8981\u8054\u7cfb\u4eba\u7ef4\u62a4\u6743\u9650",
+    dealDenied: "\u9700\u8981\u521b\u5efa\u5546\u673a\u6743\u9650", recordDenied: "\u9700\u8981\u8bb0\u5f55\u8ddf\u8fdb\u6743\u9650",
+    visitDenied: "\u9700\u8981\u8bb0\u5f55\u8ddf\u8fdb\u548c\u534f\u4f5c\u7a7a\u95f4\u6743\u9650",
+  },
+  "en-US": {
+    edit: "Edit customer", owner: "Change owner", tier: "Set level and plan",
+    contact: "Add contact", deal: "Create opportunity", record: "Record follow-up", visit: "Prepare visit",
+    editDenied: "Customer management permission required", contactDenied: "Contact maintenance permission required",
+    dealDenied: "Opportunity creation permission required", recordDenied: "Follow-up recording permission required",
+    visitDenied: "Follow-up recording and collaboration space permissions required",
   },
 };
 

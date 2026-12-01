@@ -21,7 +21,8 @@ import { createDeal } from "../stage-action";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewOpportunityPage() {
+export default async function NewOpportunityPage({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
+  const { account: initialAccountId } = await searchParams;
   const { DOMAIN_LABEL, PIPELINE_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -54,6 +55,7 @@ export default async function NewOpportunityPage() {
       ).catch(() => null)
     : null;
   const statusOf = statusRead?.ok ? statusRead.value : null;
+  const authorizedInitialAccountId = accounts.ok && accounts.value.some(a => a.id === initialAccountId) ? initialAccountId : undefined;
 
   return (
     <ViewLayout>
@@ -63,6 +65,8 @@ export default async function NewOpportunityPage() {
       />
       <ViewHeader title={PIPELINE_TEXT.newTitle} help={PIPELINE_TEXT.newWhy} />
       <OpportunityForm
+        key={authorizedInitialAccountId ?? ""}
+        initialAccountId={authorizedInitialAccountId}
         accounts={
           accounts.ok
             ? accounts.value.map((a) => ({ id: a.id, name: a.name, region: a.region, regionId: a.regionId, status: statusOf?.get(a.id) ?? "unknown" }))

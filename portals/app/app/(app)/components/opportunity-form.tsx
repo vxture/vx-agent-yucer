@@ -34,10 +34,12 @@ type Saved = { ok: boolean; opportunityNo?: string; error?: string };
 
 export function OpportunityForm({
   accounts,
+  initialAccountId,
   territories,
   openDeals,
   onCreate,
 }: {
+  readonly initialAccountId?: string;
   readonly accounts: readonly {
     readonly id: string;
     readonly name: string;
@@ -66,7 +68,7 @@ export function OpportunityForm({
 }) {
   const { PIPELINE_TEXT, OPPORTUNITY_ERROR, ASSIST_TEXT } = useMessages();
   const [name, setName] = useState("");
-  const [accountId, setAccountId] = useState("");
+  const [accountId, setAccountId] = useState(() => initialAccountId && accounts.some(a => a.id === initialAccountId) ? initialAccountId : "");
   const [territoryId, setTerritoryId] = useState("");
   // 客户需求 (incr/0034). Required by the rule and by a CHECK: a deal that
   // cannot say what it is for cannot be judged by anybody who did not sit in
