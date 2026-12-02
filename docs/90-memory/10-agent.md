@@ -1,5 +1,15 @@
 # Agent entry point
 
+Latest objective content: owner noted the objective section had only a heading.
+It now always has one content card with four concise facts: recorded customer
+problem(pain),expected business outcome(metrics),configured products/quantities,
+and earliest-due open mutual commitment. Evidence preserves grounding/author/
+date; missing versus failed reads differ. Product configuration is not customer
+scope confirmation, stage exit checks are not customer objectives, and mutual
+commitments are not the complete internal action queue. Closed state explicit.
+Local overview displayed two-column content and honest missing facts; types/diff
+passed. No business save,model run,release or new fullbuild/tests this visual step.
+
 Latest visual direction supersedes full-open main content: owner found it
 messy and requested the first three domains' independent title area plus
 card-enclosed content. Actual references are strategy-detail-reading Section+

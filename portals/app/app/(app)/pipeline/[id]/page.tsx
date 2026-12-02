@@ -1466,11 +1466,35 @@ export default async function OpportunityDetailPage({
           <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</span><span>{closeDate ?? DT.none}</span></span>
         </span>
       </span>}/>
-      {!closedDeal && commitments.ok && nextCommitment ? <DealContentCard><dl className="flex min-w-0 flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
-        <dt className="text-muted-foreground">{DT.next}</dt><dd className="min-w-0 whitespace-pre-wrap">{nextCommitment.statement}</dd>
-        <dd className="text-body-small text-muted-foreground">{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</dd>
-        {overdueCommitments.length ? <dd className="text-body-small text-destructive-text">{overdueCommitments.length} {DT.overdue}</dd> : null}
-      </dl></DealContentCard> : null}
+      <DealContentCard><dl className="grid min-w-0 grid-cols-1 gap-x-lg gap-y-md text-body @3xl:grid-cols-2">
+        {([
+          { slot: "pain", label: DT.customerProblem, missing: DT.problemMissing },
+          { slot: "metrics", label: DT.expectedOutcome, missing: DT.outcomeMissing },
+        ] as const).map(item => {
+          const row = reasonRows.find(row => row.slot === item.slot);
+          return <div key={item.slot} className="flex min-w-0 flex-col gap-xs border-b border-dashed border-border pb-md">
+            <dt className="text-body-small text-muted-foreground">{item.label}</dt>
+            <dd className={`min-w-0 whitespace-pre-wrap break-words ${!evidence.ok || !row?.statement ? "text-muted-foreground" : ""}`}>{!evidence.ok ? DT.unavailable : row?.statement ?? item.missing}</dd>
+            {evidence.ok && row?.statement ? <dd className="flex min-w-0 flex-wrap items-center gap-x-sm gap-y-xs text-body-small text-muted-foreground"><span>{row.grounded ? DT.grounded : DT.ungrounded}</span>{row.meta}</dd> : null}
+          </div>;
+        })}
+        <div className="flex min-w-0 flex-col gap-xs">
+          <dt className="text-body-small text-muted-foreground">{DT.configuredScope}</dt>
+          <dd className={`min-w-0 whitespace-pre-wrap break-words ${!lineRows.ok || !solutionLines.length ? "text-muted-foreground" : ""}`}>
+            {!lineRows.ok ? DT.unavailable : solutionLines.length ? solutionLines.map(line => `${productName.get(line.productId)?.name ?? DT.productUnknown} ${line.quantity}${productName.has(line.productId) ? ` ${unitName.get(productName.get(line.productId)!.unitId) ?? ""}` : ""}`).join(" / ") : DT.scopeMissing}
+          </dd>
+          {lineRows.ok && solutionLines.length ? <dd className="text-body-small text-muted-foreground">{DT.scopeBasis}</dd> : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-xs">
+          <dt className="text-body-small text-muted-foreground">{DT.nearestCommitment}</dt>
+          <dd className={`min-w-0 whitespace-pre-wrap break-words ${closedDeal || !commitments.ok || !nextCommitment ? "text-muted-foreground" : ""}`}>{closedDeal ? DT.commitmentClosed : !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? DT.commitmentMissing}</dd>
+          {!closedDeal && commitments.ok && nextCommitment ? <dd className="flex flex-wrap items-center gap-x-sm gap-y-xs text-body-small text-muted-foreground">
+            <span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>
+            {nextCommitment.ownerSub ? <MemberName sub={nextCommitment.ownerSub}/> : null}
+            {nextCommitment.dueAt < briefNow ? <Tag tone="danger">{DT.overdue}</Tag> : null}
+          </dd> : null}
+        </div>
+      </dl></DealContentCard>
     </Section>
     {closedDeal ? (
               <DealReview
