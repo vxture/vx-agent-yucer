@@ -129,7 +129,7 @@ function RiskLane({ risk: r }: { readonly risk: LaneRisk }) {
     </div>
     {hasMore ? <CollapsibleContent className={styles.details}>
       {otherJudgements.map(j => <JudgementLine key={j.id} judgement={j}/>)}
-      {remainingFindings.map(finding)}
+      {remainingFindings.map((item, index) => finding(item, index))}
     </CollapsibleContent> : null}
   </Collapsible>;
 }
