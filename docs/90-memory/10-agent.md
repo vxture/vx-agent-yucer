@@ -1,5 +1,27 @@
 # Agent entry point
 
+Current production release (2026-12-01 America/Los_Angeles): v0.1.161 at
+953e9709105e8d9d8d4b771d33d2906cf8452912, PR858, run46806728786,
+personally approved by stonesmoker, deploy complete23:16:39PST. GHCR tags
+v0.1.161/sha-953e970 and actual host ACR pull share manifest280261f3c5535773;
+public health matches953e9709/production/build2026-12-02T04:00:53Z.
+Final PR head de0c51eb has six required checks,CodeQL and actual Sonar OK
+(new bugs/vulnerabilities/hotspots0,coverage84.3%,duplication0%,103 smells).
+Exact merged-main CI46806023397 succeeds; actual main Sonar still has the
+historical ERROR E/C baseline(5BUG/11vulnerabilities/0hotspots,no issue-key
+changes from67404d5c). Never call main Sonar all green. Regular tests4546:
+3975pass/571conditional skips/0fail; independent DB573pass/0skip.
+Signed-in real customer/opportunity read-only acceptance covered list and
+contact drawer,all four customer and five opportunity areas,empty real visit/
+publication/contract/project states,title operations32px/14px and DS h2,
+single follow-up form's unsaved draft collapse/reopen retention(then cleared),
+strategy goal disclosure and390px customer list without document overflow.
+No business save/model send/agent approval. Scope and precise evidence in
+workplan173; remaining CM02/CM03 actions/CM04 and OW02-06 are not complete.
+DS17.0.0/UI14.0.0/tokens6.0.0 remain exactly pinned; every future DS upgrade
+needs an explicit instruction. The earlier local-only checkpoints below are
+historical and superseded by this release receipt for the shipped scope.
+
 Current section operation pass: owner requested product-wide consistency after
 the progression title feedback. Shared SectionActionRow now orders context,
 primary,secondary,more,collapse. Primary/secondary share DS32px/14px; real menus
@@ -135,7 +157,7 @@ PostgreSQL18.6 integration test passed; final types and production build passed
 (88 pages). Runtime preview covered list/cards, drilldowns,14px controls and
 320/390px dark/large text. Evidence: /private/tmp/yucer-account-overview/.
 
-Production application remains v0.1.160 / 5be2daf6. The earlier nginx429
+Before v0.1.161, production application was v0.1.160 / 5be2daf6. The earlier nginx429
 investigation is now resolved by platform PR770 at 63166aa1, configuration run
 46617746130, personally approved by stonesmoker on 2026-12-01 at 01:41:38 PST.
 The shared concurrency rejection was corrected to 128 per clientIP/host and
@@ -196,7 +218,7 @@ For the PRODUCT, authority is here and is layered:
 
 ## Product release review preference
 
-Current production state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
+Historical v0.1.160 production state (2026-12-01 UTC / 2026-11-30 America/Los_Angeles):
 `v0.1.160`, commit `5be2daf6d1ae56d87edbe8441a10ad804e36e8c7`, is deployed.
 PR #856 gives each business module and domain home its own Xiaoyu conversation,
 retains history and unsent drafts, and preserves explicit task/native-form
