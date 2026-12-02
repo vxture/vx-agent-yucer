@@ -7,6 +7,7 @@ import { useMessages } from "../lib/i18n/provider";
 import { explainModelPlaneError, isModelPlaneError } from "../lib/model-plane-error";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
 import { useAccountEdit } from "./account-edit-context";
 import Link from "next/link";
 
@@ -63,7 +64,7 @@ export function AccountCompleteness({
   onAsk,
   canAsk = false,
 }: AccountCompletenessProps) {
-  const { COMPLETENESS_TEXT, COMPLETENESS_ERROR, COPILOT_TEXT, ACCOUNT_TEXT, COLLAPSE_TEXT } = useMessages();
+  const { COMPLETENESS_TEXT, COMPLETENESS_ERROR, COPILOT_TEXT, ACCOUNT_TEXT, COLLAPSE_TEXT, BATCH_COMPLETE_TEXT } = useMessages();
   const edit = useAccountEdit();
   // Folded: how many gaps are still open (the card renders nothing at zero).
   const gapSummary = COLLAPSE_TEXT.gaps(gaps.length);
@@ -105,9 +106,7 @@ export function AccountCompleteness({
   return (
     <CollapsibleSection
       summary={gapSummary}
-      // This panel's own "⋮" (owner, 2026-09-23): both go to the batch
-      // completion page, where every account's gaps are filled in one place.
-      menu={{ view: { href: "/account/complete" }, edit: { href: "/account/complete" } }}
+      actions={{ primary: <SectionActionButton intent="primary" asChild><Link href="/account/complete">{BATCH_COMPLETE_TEXT.title}</Link></SectionActionButton> }}
       // Same fix as the assessment card: a title without its icon.
       icon="list-checks"
       tone="raised"

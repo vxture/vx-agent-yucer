@@ -14,6 +14,7 @@ import { ViewHeader } from "./business-controls";
 import { PageCrumbs } from "./page-crumbs";
 import { PageActionButton } from "./page-header-actions";
 import { Section } from "./help-section";
+import { SectionActionButton } from "./section-actions";
 import { StrategyDetailLabel, StrategyQuantity } from "./strategy-detail-label";
 import { MarketCustomers } from "./market-customers";
 import { Tag } from "./tag";
@@ -48,7 +49,7 @@ export function MarketDetail({ market, canWrite, at }: {
       secondary={<Tag tone={market.status === "active" ? "success" : "neutral"}>{S.segmentStatusLabel[market.status]}</Tag>}
       help={D.help} divider={false}
       pageActions={{ primary: canWrite ? <PageActionButton asChild><Link href={`/segment/new?id=${encodeURIComponent(market.id)}`}><Icon name="edit" size="sm" aria-hidden="true" />{T.editMarket}</Link></PageActionButton> : undefined }} />
-    <Section title={F.conditions} icon="filter" help={<><p>{F.conditionRule}</p><p>{F.noConditions}</p></>}>
+    <Section collapsible title={F.conditions} icon="filter" actions={{ primary: canWrite ? <SectionActionButton asChild intent="primary"><Link href={`/segment/new?id=${encodeURIComponent(market.id)}`}><Icon name="edit" size="sm" aria-hidden="true"/>{T.editMarket}</Link></SectionActionButton> : undefined }} help={<><p>{F.conditionRule}</p><p>{F.noConditions}</p></>}>
       <Card className="min-w-0"><CardContent>
         <dl className={styles.conditions}>{conditions.map(row => <div key={row.label} className={styles.field}>
           <dt><StrategyDetailLabel icon={row.icon}>{row.label}</StrategyDetailLabel></dt>
@@ -56,7 +57,7 @@ export function MarketDetail({ market, canWrite, at }: {
         </div>)}</dl>
       </CardContent></Card>
     </Section>
-    {needSummary || insightRows.length ? <Section title={F.insights} icon="lightbulb" help={<><p>{F.help.needSummary}</p><p>{T.marketInsightHint}</p><p>{T.qualitativeHint}</p></>}>
+    {needSummary || insightRows.length ? <Section collapsible title={F.insights} icon="lightbulb" help={<><p>{F.help.needSummary}</p><p>{T.marketInsightHint}</p><p>{T.qualitativeHint}</p></>}>
       <Card className="min-w-0"><CardContent>
         <dl className={styles.insights}>
           <div className={`${styles.insight} col-span-full`} data-market-detail-summary>
@@ -69,7 +70,7 @@ export function MarketDetail({ market, canWrite, at }: {
         </div>)}</dl>
       </CardContent></Card>
     </Section> : null}
-    <Section title={T.productSolutionsTitle} icon="squares-four" help={T.marketDefaultSolutionsHint}>
+    <Section collapsible title={T.productSolutionsTitle} icon="squares-four" help={T.marketDefaultSolutionsHint}>
       {offerings.length ? <div className={styles.references} data-market-detail-offerings>{offerings.map(row => <Card variant="reference" key={row.key} className="min-w-0">
         <CardContent>
           <Link href={row.href} className={`${links.link} flex min-w-0 items-start gap-sm text-body font-medium`} title={row.name}>
@@ -87,7 +88,7 @@ export function MarketDetail({ market, canWrite, at }: {
       </Card>)}</div> : market.defaultSolutions != null && market.defaultProducts != null ? <DetailEmpty>{T.noPlanSolutions}</DetailEmpty> : null}
       {market.defaultSolutions == null || market.defaultProducts == null ? <DetailEmpty>{T.unknown}</DetailEmpty> : null}
     </Section>
-    <Section title={D.strategies} icon="flag" help={D.strategyHelp}>
+    <Section collapsible title={D.strategies} icon="flag" help={D.strategyHelp}>
       {market.plans?.length ? <div className={styles.references} data-market-detail-strategies>{market.plans.map(plan => <Card variant="reference" key={plan.id} className="min-w-0"><CardContent className={layout.rows}>
         <div className="flex min-w-0 items-center gap-sm" data-market-strategy-heading>
           <Link href={`/strategy/${encodeURIComponent(plan.id)}`} className={`${links.link} flex min-w-0 flex-1 items-center gap-sm text-body font-medium`} title={plan.name}>
@@ -111,7 +112,7 @@ export function MarketDetail({ market, canWrite, at }: {
         </div>
       </CardContent></Card>)}</div> : <DetailEmpty>{market.plans === null ? T.unknown : D.noStrategies}</DetailEmpty>}
     </Section>
-    <Section title={D.coverage} icon="users" help={<><p>{D.coverageHelp}</p><p>{T.previewWhy}</p><p>{T.baseOnly}</p></>}>
+    <Section collapsible title={D.coverage} icon="users" help={<><p>{D.coverageHelp}</p><p>{T.previewWhy}</p><p>{T.baseOnly}</p></>}>
       <Card className="min-w-0"><CardContent className="flex min-w-0 flex-col gap-lg">
         <MarketCustomers market={market} />
       </CardContent></Card>

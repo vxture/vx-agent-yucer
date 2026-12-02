@@ -137,7 +137,7 @@ export async function AttainmentProgress({
     }));
   return (
     <>
-      {selection.evidence === "open" ? <Section icon="chart-bar" title={T.liveTitle} help={T.liveHint}>
+      {selection.evidence === "open" ? <Section collapsible icon="chart-bar" title={T.liveTitle} help={T.liveHint}>
         {totals ? (
           <div className="grid grid-cols-1 gap-x-xl gap-y-md sm:grid-cols-3">
             {[
@@ -217,7 +217,7 @@ export async function AttainmentProgress({
           </Button>
         </div>
       </Section> : null}
-      <Section className={styles.evidenceSection} icon="folder" title={D.evidence} help={D.evidenceHelp}
+      <Section collapsible className={styles.evidenceSection} icon="folder" title={D.evidence} help={D.evidenceHelp}
         action={<AttainmentEvidenceTabs period={selection.period} scope={selection.selection} planRevision={selection.planRevision} value={selection.evidence}
           counts={{ open: slice.open.length, won: slice.won.length, undated: slice.undatedDeals.length }}/> }>
         {selection.evidence === "undated" ? <p className="text-body text-warning-text">{D.undatedHint}</p> : null}

@@ -2,12 +2,12 @@
 
 import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui";
+import { Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { Section } from "./help-section";
 import { DealContentCard } from "./deal-content-section";
-import { ActionMenu } from "./business-controls";
+import { SectionActionRow } from "./section-actions";
 import { useMessages } from "../lib/i18n/provider";
 
 // 可收起的板块 (owner, 2026-09-23: 给所有板块增加展开收起, 收起后彻底收起 +
@@ -39,13 +39,12 @@ const COLLAPSED_CLASS =
 // force onto the old items-start layout. The override is gone.
 
 /**
- * One entry of a panel's own "⋮" menu (owner, 2026-09-23: 每个板块按需一个
- * 按钮集, 在展开按钮左侧; 至少有查看、编辑两项). Exactly one of:
+ * An existing business operation in a section's own menu. Exactly one of:
  *   onSelect  - do something here (open a drawer, recompute);
  *   href      - go to the page that owns it;
- *   "expand"  - (view only) open this card if it is folded;
- *   hint      - nowhere to go yet: shown GREYED with the reason, never hidden,
- *               so every panel's menu answers "view/edit" the same way.
+ *   hint      - an actual operation is unavailable, with its reason.
+ * Missing capabilities are not menu entries. Legacy "expand" is handled by
+ * the independent disclosure control, never a second "View" operation.
  */
 export type PanelAction =
   | { readonly onSelect: () => void; readonly href?: never; readonly hint?: never }
@@ -53,8 +52,10 @@ export type PanelAction =
   | { readonly hint: string; readonly onSelect?: never; readonly href?: never };
 
 export interface PanelMenu {
-  readonly view: PanelAction | "expand";
-  readonly edit: PanelAction;
+  readonly view?: PanelAction | "expand";
+  readonly viewLabel?: string;
+  readonly edit?: PanelAction;
+  readonly editLabel?: string;
   /** This panel's own extra actions, after a separator. */
   readonly extra?: ReadonlyArray<{ readonly id: string; readonly label: string } & PanelAction>;
 }
@@ -85,20 +86,23 @@ export type CollapsibleSectionProps = ComponentProps<typeof Section> & {
 export function CollapsibleSection({
   summary,
   openAction,
-  preserveContent = false,
+  preserveContent = true,
   contentSurface,
   reveal = false,
   revealKey,
   menu,
   action,
+  actions,
   description,
   className,
   children,
   level = 3,
   ...rest
 }: CollapsibleSectionProps) {
-  const { CHAIN_TEXT, PANEL_MENU_TEXT, DS_LABELS, COLLAPSE_TEXT } = useMessages();
+  const { PANEL_MENU_TEXT, COLLAPSE_TEXT } = useMessages();
   const router = useRouter();
+  const uniqueId = useId();
+  const bodyId = `${rest.id ?? uniqueId}-body`;
   const [expanded, setExpanded] = useState(true);
   useEffect(() => { if (reveal) setExpanded(true); }, [reveal, revealKey]);
   const content = contentSurface === "card" ? <DealContentCard>{children}</DealContentCard> : children;
@@ -107,29 +111,14 @@ export function CollapsibleSection({
     a.hint !== undefined
       ? { id, label, disabled: true, hint: a.hint, separatorBefore }
       : { id, label, separatorBefore, onSelect: a.href !== undefined ? () => router.push(a.href) : a.onSelect };
-  const menuItems = menu
-    ? [
-        menu.view === "expand"
-          ? { id: "view", label: PANEL_MENU_TEXT.view, onSelect: () => setExpanded(true) }
-          : item("view", PANEL_MENU_TEXT.view, menu.view),
-        item("edit", PANEL_MENU_TEXT.edit, menu.edit),
-        ...(menu.extra ?? []).map((x, i) => item(x.id, x.label, x, i === 0)),
-      ]
-    : null;
-
-  const toggle = (
-    <Button
-      variant="ghost"
-      size="icon-md"
-          data-control-size="compact"
-      aria-expanded={expanded}
-      aria-label={expanded ? CHAIN_TEXT.collapse : CHAIN_TEXT.expand}
-      title={expanded ? CHAIN_TEXT.collapse : CHAIN_TEXT.expand}
-      onClick={() => setExpanded((v) => !v)}
-    >
-      <Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm" />
-    </Button>
-  );
+  const menuItems = [
+    ...(actions?.more ?? []),
+    ...(menu?.view && menu.view !== "expand" && (menu.view.hint === undefined || menu.viewLabel)
+      ? [item("view", menu.viewLabel ?? PANEL_MENU_TEXT.view, menu.view)] : []),
+    ...(menu?.edit && (menu.edit.hint === undefined || menu.edit.hint === PANEL_MENU_TEXT.noEditRight || menu.editLabel)
+      ? [item("edit", menu.editLabel ?? PANEL_MENU_TEXT.edit, menu.edit)] : []),
+    ...(menu?.extra ?? []).map(x => item(x.id, x.label, x)),
+  ];
 
   return (
     // LEVEL 3 BY DEFAULT: a card inside a page, under the page's level-2
@@ -147,15 +136,13 @@ export function CollapsibleSection({
       // wrapped (owner, 2026-09-23: 按钮和标题拉通一行, 小字单独一行, 太长截断).
       description={expanded ? description : undefined}
       action={
-        <span className="flex items-center justify-end gap-xs">
-          {expanded ? openAction : null}
-          {action}
-          {menuItems ? <ActionMenu label={DS_LABELS.actionMenu} items={menuItems} /> : null}
-          {toggle}
-        </span>
+        <SectionActionRow {...actions} context={<>{expanded ? openAction : null}{action}</>}
+          onAction={() => setExpanded(true)}
+          label={typeof rest.title === "string" ? rest.title : undefined} more={menuItems}
+          collapse={{ expanded, onToggle: () => setExpanded(value => !value), controls: bodyId }} />
       }
     >
-      {preserveContent ? <div hidden={!expanded} inert={!expanded} className={expanded ? "contents" : "hidden"}>{content}</div> : expanded ? content : null}
+      {preserveContent ? <div id={bodyId} hidden={!expanded} inert={!expanded} className={expanded ? "contents" : "hidden"}>{content}</div> : <div id={bodyId} className={expanded ? "contents" : "hidden"}>{expanded ? content : null}</div>}
       {!expanded ? (
         // THE FOLDED LINE, on its own row under the title row, full width,
         // ONE line - truncated with an ellipsis, the full text on hover.

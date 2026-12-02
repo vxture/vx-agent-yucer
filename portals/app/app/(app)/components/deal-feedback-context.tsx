@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { Button, Icon } from "@vxture/design-ui";
+import { Icon } from "@vxture/design-ui";
+import { SectionActionButton } from "./section-actions";
 import { useLocale } from "../lib/i18n/provider";
 
 interface FeedbackContext {
@@ -23,9 +24,9 @@ export function DealFeedbackAction() {
   const text = locale === "en-US"
     ? { record: "Record follow-up", collapse: "Collapse (keep draft)" }
     : { record: "\u8bb0\u5f55\u8ddf\u8fdb", collapse: "\u6536\u8d77\uff08\u4fdd\u7559\u8349\u7a3f\uff09" };
-  return <Button variant="default" size="default" disabled={!feedback.open && !feedback.canRecord} onClick={feedback.toggle} aria-expanded={feedback.open} aria-controls={feedback.bodyId}>
+  return <SectionActionButton intent="primary" disabled={!feedback.open && !feedback.canRecord} onClick={feedback.toggle} aria-expanded={feedback.open} aria-controls={feedback.bodyId}>
     <Icon name={feedback.open ? "chevron-up" : "clipboard"} size="sm" aria-hidden="true"/>{feedback.open ? text.collapse : text.record}
-  </Button>;
+  </SectionActionButton>;
 }
 
 /** Remains mounted inside the owning panel, including while its draft is hidden. */

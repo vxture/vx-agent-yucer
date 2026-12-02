@@ -1,5 +1,30 @@
 # Agent entry point
 
+Current section operation pass: owner requested product-wide consistency after
+the progression title feedback. Shared SectionActionRow now orders context,
+primary,secondary,more,collapse. Primary/secondary share DS32px/14px; real menus
+retain DS confirmations and permissions, disclosure is32px with aria-controls.
+Product Section has explicit collapsible/actions and retained hidden/inert body;
+CollapsibleSection defaults to retained content and drops fake view=expand and
+missing-capability edit/view entries. Actual denied operations keep reasons.
+Five domains' main reading sections migrated; form/Drawer subsections,FilterBar,
+page titles and the home overdue alert PanelCard are deliberate exceptions.
+Signal focus reveals its group; review/follow-up explicit actions reopen the
+same editor with drafts retained. Customer analysis keeps account context.
+Local implementation and representative verification complete, no release.
+Types,35 existing focused checks,page inventory88/77,182docs,pins and diff pass.
+CUA observed progression primary/secondary32px14px and menu/disclosure32px,
+draft retention,customer tabs/menu/current selection retention,contract-create
+primary opening the original drawer even folded (cancelled without save),and
+company attainment fold/reopen. 390px main content fits after hiding dossier;
+viewport/sidebar restored,preview left at progression. Dev compilation was slow
+and once ended an incomplete stream; automatic Next child restart recovered and
+actual opportunity/customer pages loaded again. No fullbuild/remoteCI/business
+save/manual model run. ContractRoster hideCreateAction is opt-in for that one
+title-owned create entry; other callers retain their default creation control.
+Workplan172 and design120 point4 record the new owner direction over the old
+view/edit-only menu rule. DS remains17/14/6 exactly pinned.
+
 Latest follow-up placement: removed the isolated record heading above progression.
 Record follow-up is now the primary action in the Progress rhythm DS title row;
 advance stage is secondary. One retained form uses shared workspace context and

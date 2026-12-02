@@ -425,6 +425,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
           and taking its own explanation with it. */}
       {notDue.length > 0 || (narrowed && notDueTotal > 0) ? (
         <Section
+          collapsible
           id="renewal-not-due"
           icon="file-text"
           title={RENEWAL_TEXT.rosterNotDue}

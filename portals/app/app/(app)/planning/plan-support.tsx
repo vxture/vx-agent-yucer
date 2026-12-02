@@ -22,7 +22,7 @@ import {
 } from "@vxture/design-ui";
 import styles from "../components/deployment-card.module.css";
 import links from "../components/business-reference.module.css";
-import { PageActionButton } from "../components/page-header-actions";
+import { SectionActionButton } from "../components/section-actions";
 import { RowActions } from "../components/table-fittings";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import type {
@@ -386,8 +386,7 @@ export function PlanSupport({
   );
   return (
     <div className="flex flex-col gap-xl">
-      <Section title={T.customers} icon="building" help={T.customerHint} action={edit && sources.canCustomers ? <PageActionButton disabled={disabled || !target} onClick={() => open("customer")}>{T.addCustomer}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.customers} icon="building" help={T.customerHint} actions={{ primary: edit && sources.canCustomers ? <SectionActionButton intent="primary" disabled={disabled || !target} onClick={() => open("customer")}>{T.addCustomer}</SectionActionButton> : undefined }}>
         {c.contributions.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>
@@ -478,8 +477,7 @@ export function PlanSupport({
           </p>
         )}
       </Section>
-      <Section title={T.team} icon="users" help={T.teamHint} action={edit && sources.canTeam ? <PageActionButton disabled={disabled} onClick={() => open("team")}>{T.addMember}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.team} icon="users" help={T.teamHint} actions={{ primary: edit && sources.canTeam ? <SectionActionButton intent="primary" disabled={disabled} onClick={() => open("team")}>{T.addMember}</SectionActionButton> : undefined }}>
         {c.team.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>
@@ -542,8 +540,7 @@ export function PlanSupport({
           </p>
         )}
       </Section>
-      <Section title={T.actions} icon="list-checks" help={T.actionHint} action={edit ? <PageActionButton disabled={disabled} onClick={() => open("action")}>{T.addAction}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.actions} icon="list-checks" help={T.actionHint} actions={{ primary: edit ? <SectionActionButton intent="primary" disabled={disabled} onClick={() => open("action")}>{T.addAction}</SectionActionButton> : undefined }}>
         {c.actions.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>

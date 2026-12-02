@@ -4,11 +4,13 @@ import { Section } from "./help-section";
 import { TabsList } from "./business-controls";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { NativeSelect, Tabs, TabsContent, TabsTrigger, type IconName } from "@vxture/design-ui";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection, type PanelAction } from "./collapsible-section";
 import { useAccountEdit } from "./account-edit-context";
-import { useLocale } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
+import { SectionActionButton } from "./section-actions";
 import styles from "./analysis-tabs.module.css";
 
 // 分析板块的图表切换 - owner ruling, 2026-09-06 (多张图改为 tab 切换，位置放在
@@ -41,7 +43,9 @@ export interface AnalysisTab {
    *  contract card to open its 录入合同 drawer (account-edit-context.tsx) -
    *  a string because a server page cannot hand the client a function. */
   readonly view?: PanelAction;
+  readonly viewLabel?: string;
   readonly edit?: PanelAction | "contract-create";
+  readonly editLabel?: string;
 }
 
 export function AnalysisTabs({
@@ -78,22 +82,27 @@ export function AnalysisTabs({
   readonly collapsible?: { readonly summary: string };
 }) {
   const [active, setActive] = useState(defaultKey ?? tabs[0]?.key ?? "");
+  const { CONTRACT_TEXT, PANEL_MENU_TEXT } = useMessages();
   const navigationLabel = useLocale() === "zh-CN" ? "\u677f\u5757\u5185\u5bb9" : "Section content";
 
   // tone="raised" - 设计图是全面card化 (owner, 2026-09-20; 理由见
   // components/org-unit-panel.tsx 同名注释).
   const accountEdit = useAccountEdit();
   const activeTab = tabs.find((t) => t.key === active);
+  const editAction = activeTab?.edit === "contract-create"
+    ? accountEdit ? { onSelect: () => accountEdit.requestContractCreate() } : undefined
+    : activeTab?.edit;
+  const editLabel = activeTab?.editLabel ?? (activeTab?.edit === "contract-create" ? CONTRACT_TEXT.add : PANEL_MENU_TEXT.edit);
+  const primary = editAction && editAction.hint === undefined ? editAction.href !== undefined
+    ? <SectionActionButton intent="primary" asChild><Link href={editAction.href}>{editLabel}</Link></SectionActionButton>
+    : <SectionActionButton intent="primary" onClick={editAction.onSelect}>{editLabel}</SectionActionButton> : undefined;
   const menu =
     collapsible && activeTab && (activeTab.view || activeTab.edit)
       ? {
           view: activeTab.view ?? ("expand" as const),
-          edit:
-            activeTab.edit === "contract-create"
-              ? accountEdit
-                ? { onSelect: () => accountEdit.requestContractCreate() }
-                : { hint: "" }
-              : (activeTab.edit ?? ({ hint: "" } as PanelAction)),
+          viewLabel: activeTab.viewLabel,
+          edit: editAction,
+          editLabel: activeTab.editLabel ?? (editAction?.hint === undefined ? editLabel : undefined),
         }
       : undefined;
 
@@ -129,6 +138,7 @@ export function AnalysisTabs({
         // The tab strip only makes sense while open: openAction hides it
         // with the body, and the fold toggle stays.
         <CollapsibleSection
+          preserveContent
           tone="raised"
           style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
           id={id}
@@ -137,12 +147,14 @@ export function AnalysisTabs({
           help={description}
           summary={collapsible.summary}
           menu={menu}
+          actions={{ primary }}
           openAction={triggers}
         >
           {body}
         </CollapsibleSection>
       ) : (
         <Section
+          collapsible
           tone="raised"
           style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
           id={id}
@@ -150,6 +162,7 @@ export function AnalysisTabs({
           title={title}
           help={description}
           action={triggers}
+          actions={{ primary }}
         >
           {body}
         </Section>

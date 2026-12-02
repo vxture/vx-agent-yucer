@@ -39,7 +39,7 @@
       "kind": "context",
       "entry": {
         "file": "(app)/components/account-completeness.tsx",
-        "needle": "href: \"/account/complete\""
+        "needle": "href=\"/account/complete\""
       },
       "reason": "Permission and context dependent entry; not every page belongs in the launcher.",
       "sample": "/account/complete",
@@ -1424,6 +1424,7 @@
     }
   ],
   "preservedControls": {
+    "(app)/components/section-actions.tsx": "Owner-approved section primary and secondary actions use the same DS default 32px height and 14px label. Preserve the DS size and typography for both intents instead of applying the product's generic 12px secondary-control binding.",
     "(app)/components/account-condition.tsx": "Customer status is a two-by-two business readout. The attention icon follows the body text line-height and opens explanatory tooltip content without increasing the row height.",
     "(app)/components/contact-preview.tsx": "CM-01 customer contact identity and roster rows use body typography, inline count circles and natural two-line content height. These business previews retain the DS overlay and keyboard primitives without compressing names and roles into operation-control heights.",
     "(app)/components/account-opportunity-preview.tsx": "CM-01 owner-approved customer overview uses the DS body typography for actionable opportunity counts, matching contact names; it is a business readout opening a drawer, not a secondary operation label.",

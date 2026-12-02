@@ -12,12 +12,10 @@ import {
   Checkbox,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger,
   Field,
   FieldLabel,
   Icon,
   NativeSelect,
-  Section,
   StatusBadge,
   TableTitleCell,
   Tooltip,
@@ -27,6 +25,8 @@ import {
   useToast,
 } from "@vxture/design-ui";
 import { DialogForm } from "./dialog-form";
+import { Section } from "./help-section";
+import { SectionActionRow } from "./section-actions";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { PaginationFooter, RowActions } from "./table-fittings";
@@ -480,18 +480,11 @@ export function MemberOrgView({ view, inactive, canManage, roster, roleOptions, 
             title={MEMBER_TEXT.orgInactiveTitle(inactive.length)}
             description={MEMBER_TEXT.orgInactiveWhy}
             action={
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="md"
-                  aria-label={showInactive ? MEMBER_TEXT.orgCollapse(MEMBER_TEXT.orgInactiveTitle(inactive.length)) : MEMBER_TEXT.orgExpand(MEMBER_TEXT.orgInactiveTitle(inactive.length))}
-                >
-                  <Icon name={showInactive ? "chevron-down" : "chevron-right"} size="xs" />
-                </Button>
-              </CollapsibleTrigger>
+              <SectionActionRow label={MEMBER_TEXT.orgInactiveTitle(inactive.length)}
+                collapse={{ expanded: showInactive, onToggle: () => setShowInactive(value => !value), controls: "inactive-members-body" }} />
             }
           >
-            <CollapsibleContent>
+            <CollapsibleContent id="inactive-members-body">
               <div className={`[&_table]:table-fixed [&_thead_th:nth-child(2)]:w-[40%] [&_thead_th:nth-child(4)]:w-[7rem]`}>
                 <DataTable
                   labels={DATA_TABLE_LABELS}

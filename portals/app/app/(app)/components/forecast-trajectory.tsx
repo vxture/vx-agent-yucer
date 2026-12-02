@@ -134,6 +134,7 @@ export async function ForecastTrajectory({
        three - its heading lived inside its own card, which made the page's
        three subjects look like two subjects and one boxed aside. */
     <Section
+      collapsible
       icon="chart-line"
       title={PIPELINE_TEXT.trajectory}
       help={PIPELINE_TEXT.trajectoryWhy}

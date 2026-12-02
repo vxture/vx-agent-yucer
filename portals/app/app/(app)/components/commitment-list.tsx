@@ -88,6 +88,8 @@ export interface CommitmentListProps {
    *  清单) - 那边这张卡挂在"承诺 (N)"这个 tab 里面, tab 本身已经说过一次
    *  "承诺", 卡自己的标题再说一遍是重复。 */
   readonly hideTitle?: boolean;
+  /** The owning section already exposes the same capture action. */
+  readonly hideCreateLink?: boolean;
   /** The deal page's 推进计划 rows (YC-072 .pl) instead of a card of its own. */
   readonly rows?: boolean;
   /** Who is looking: only the author of an OPEN promise is offered delete (ADR-037). */
@@ -115,6 +117,7 @@ export function CommitmentList({
   onSettle,
   hideDescription,
   hideTitle,
+  hideCreateLink = false,
   rows,
   currentSub,
   onDelete,
@@ -279,7 +282,7 @@ export function CommitmentList({
         {items.length === 0 ? (
           <p className="text-muted-foreground py-xs text-body-small">
             {FIELD_TEXT.commitEmpty}
-            {canCreate ? (
+            {canCreate && !hideCreateLink ? (
               <>
                 {" · "}
                 <a href={captureHref} className="text-primary hover:underline">
@@ -327,7 +330,7 @@ export function CommitmentList({
             </div>
           );
         })}
-        {canCreate && items.length > 0 ? (
+        {canCreate && !hideCreateLink && items.length > 0 ? (
           <a href={captureHref} className="text-primary mt-2xs self-start text-body-small hover:underline">
             {FIELD_TEXT.commitCreate}
           </a>
@@ -341,6 +344,7 @@ export function CommitmentList({
   // org-unit-panel.tsx 同名注释).
   return (
     <Section
+      collapsible={!hideTitle}
       tone="raised"
       style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
       title={hideTitle ? undefined : FIELD_TEXT.commitTitle}

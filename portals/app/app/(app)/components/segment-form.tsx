@@ -167,7 +167,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
               {(["customerNeed", "buyingScenario", "expectedOutcome", "entryBarrier"] as const).map(key => <Field key={key} data-invalid={overLimit(key) || undefined}><div className="flex items-center gap-xs">{label(key)}{textCount(key)}</div><Textarea id={`${id}-${key}`} rows={3} {...textAttributes(key)} placeholder={T.examples[key]} value={values[key]} onChange={e => change(key, e.target.value)} />{textError(key)}</Field>)}</div></div>
           </Section>
           <SegmentOfferings vocabulary={vocabulary} selection={values} disabled={busy}
-            help={<SegmentHelp label={T.offerings}>{T.help.offerings}</SegmentHelp>}
+            help={T.help.offerings}
             onChange={next => {
               if (next.productIds !== values.productIds) change("productIds", next.productIds);
               if (next.solutionIds !== values.solutionIds) change("solutionIds", next.solutionIds);

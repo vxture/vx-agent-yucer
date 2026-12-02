@@ -11,6 +11,7 @@ import { useLocale } from "../../lib/i18n/provider";
 import { MemberName } from "../../lib/member-names";
 import { SectionHeader } from "../help-section";
 import { DealContentSection as Section } from "../deal-content-section";
+import { SectionActionButton } from "../section-actions";
 import styles from "../visit-ui/stages.module.css";
 import entry from "./visit-entry.module.css";
 
@@ -55,14 +56,13 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
   };
   const failed = options.state === "failed" || publications.state === "failed";
   if (mode === "opportunity") return <OpportunityVisitEntry options={options} publications={publications} href={href} allowNew={allowNew} onRetry={() => setAttempt(value => value + 1)}/>;
-  return <div className={styles.card}>
-    <header className={styles.cardHeader}>
-      <h3 className={styles.row}><Icon name="clipboard" size="sm" />{V.boardLabel}</h3>
-      <div className={styles.actions}>
-        {failed ? <Button size="md" variant="ghost" onClick={() => setAttempt(value => value + 1)}><Icon name="refresh" size="xs" />{V.refresh}</Button> : null}
-        {allowNew && options.state === "ready" && options.value.canWrite ? <Button size="md" variant="secondary" asChild><Link href={href("new")}><Icon name="plus" size="xs" />{V.newVisit}</Link></Button> : null}
-      </div>
-    </header>
+  const retry = () => setAttempt(value => value + 1);
+  return <div className={entry.root}>
+    <Section collapsible icon="calendar" title={V.boardLabel} actions={{
+      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" asChild><Link href={href("new")}><Icon name="plus" size="sm"/>{V.newVisit}</Link></SectionActionButton> : undefined,
+      secondary: failed ? <SectionActionButton onClick={retry}><Icon name="refresh" size="sm"/>{V.refresh}</SectionActionButton> : undefined,
+      more: [{ id: "refresh", label: V.refresh, icon: "refresh", onSelect: retry }],
+    }}>
     <div aria-live="polite">
       {options.state === "loading" ? <p className={styles.meta}>{V.loading}</p> : null}
       {options.state === "failed" ? <p className={styles.warning}>{V.error}</p> : null}
@@ -73,8 +73,9 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
         </div>)}
       </div> : <p className={styles.meta}>{opportunityId ? "\u6682\u65e0\u5173\u8054\u672c\u5355\u7684\u62dc\u8bbf\u8bb0\u5f55\u3002" : "\u6682\u65e0\u62dc\u8bbf\u8bb0\u5f55\u3002"}</p> : null}
     </div>
+    </Section>
+    <Section collapsible icon="clipboard" title={V.publications} actions={{ more: [{ id: "refresh", label: V.refresh, icon: "refresh", onSelect: retry }] }}>
     <div className={styles.cardList} aria-live="polite">
-      <h3>{V.publications}</h3>
       {publications.state === "loading" ? <p className={styles.meta}>{V.loading}</p> : null}
       {publications.state === "failed" ? <p className={styles.warning}>{V.error}</p> : null}
       {publications.state === "ready" && !publications.value.length ? <p className={styles.meta}>{V.noPublications}</p> : null}
@@ -84,7 +85,7 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
         {publication.content.capability === "account.visit.review" && !publication.content.blocks.length ? [...publication.content.positive, ...publication.content.gaps, ...publication.content.uncertain, ...publication.content.actions].map((row, i) => <p key={i}>{row.text}</p>) : null}
         <Button size="md" variant="ghost" asChild><Link href={href(publication.visitId)}>{V.sources}</Link></Button>
       </article>) : null}
-    </div>
+    </div></Section>
   </div>;
 }
 
@@ -131,10 +132,11 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
   const status = { draft: text.draft, scheduled: text.scheduled, occurred: text.happened, closed: text.closed, cancelled: text.cancelled };
   const action = { draft: text.prepare, scheduled: text.arrangement, occurred: text.review, closed: text.record, cancelled: text.record };
   return <div className={entry.root}>
-    <Section icon="calendar" title={text.title} action={<div className={entry.actions}>
-        {options.state === "failed" || publications.state === "failed" ? <Button size="md" variant="ghost" onClick={onRetry}><Icon name="refresh" size="xs"/>{text.refresh}</Button> : null}
-        {allowNew && options.state === "ready" && options.value.canWrite ? <Button size="md" variant="outline" asChild><Link href={href("new")}><Icon name="plus" size="xs"/>{text.new}</Link></Button> : null}
-      </div>}>
+    <Section collapsible icon="calendar" title={text.title} actions={{
+      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" asChild><Link href={href("new")}><Icon name="plus" size="sm"/>{text.new}</Link></SectionActionButton> : undefined,
+      secondary: options.state === "failed" || publications.state === "failed" ? <SectionActionButton onClick={onRetry}><Icon name="refresh" size="sm"/>{text.refresh}</SectionActionButton> : undefined,
+      more: [{ id: "refresh", label: text.refresh, icon: "refresh", onSelect: onRetry }],
+    }}>
     <div className={entry.content} aria-live="polite">
       {options.state === "loading" ? <p className={entry.meta}>{text.loading}</p> : null}
       {options.state === "failed" ? <p className={entry.warning}>{text.visitsFailed}</p> : null}
@@ -149,7 +151,8 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
       </div> : null) : null}
     </div>
     </Section>
-    <Section icon="clipboard" title={<span>{text.publications}{publications.state === "ready" ? <span className={entry.count}> {publications.value.length}</span> : null}</span>}>
+    <Section collapsible icon="clipboard" title={<span>{text.publications}{publications.state === "ready" ? <span className={entry.count}> {publications.value.length}</span> : null}</span>}
+      actions={{ more: [{ id: "refresh", label: text.refresh, icon: "refresh", onSelect: onRetry }] }}>
     <div className={entry.publications} aria-live="polite">
       {publications.state === "loading" ? <p className={entry.meta}>{text.loading}</p> : null}
       {publications.state === "failed" ? <p className={entry.warning}>{text.reportsFailed}</p> : null}

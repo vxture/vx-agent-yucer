@@ -3,7 +3,8 @@
 import { Section } from "./help-section";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { Button, Card, Icon, StatusBadge } from "@vxture/design-ui";
+import { Card, Icon, StatusBadge } from "@vxture/design-ui";
+import { SectionActionButton } from "./section-actions";
 import { useMessages } from "../lib/i18n/provider";
 import { explainModelPlaneError, isModelPlaneError } from "../lib/model-plane-error";
 import type { ForecastBriefResult } from "../forecast/brief-action";
@@ -36,13 +37,13 @@ export function ForecastBriefPanel({
 
   return (
     <Section
+      collapsible
       icon="sparkles"
       title={T.title}
       help={T.why}
-      action={
-        <Button
-          size="md"
-          variant="outline"
+      actions={{ primary:
+        <SectionActionButton
+          intent="primary"
           disabled={pending}
           onClick={() => {
             if (inFlight.current) return;
@@ -69,8 +70,8 @@ export function ForecastBriefPanel({
         >
           <Icon name="sparkles" size="xs" />
           {pending ? T.running : T.run}
-        </Button>
-      }
+        </SectionActionButton>
+      }}
     >
       {error ? <StatusBadge tone="warning">{error}</StatusBadge> : null}
       {result ? (

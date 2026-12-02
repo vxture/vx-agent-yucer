@@ -821,6 +821,7 @@ function NativePlanningVersionPanel({
             isDraft={revision?.state === "draft"} manageRequest={handoffRequest} expandRequest={showHandoffRequest}
             onManage={canEdit && !readonlyVersion && !state.closed ? () => setManageHandoff(true) : undefined}/>
           <Section
+            collapsible
             className="@container"
             icon="target"
             title={currentRegion ? currentRegion.name : regionalEditing ? R.basis : T.company}
@@ -1640,10 +1641,10 @@ export function PlanningVersionPanel(props:Parameters<typeof NativePlanningVersi
     {error?<p role="alert" className="text-body text-destructive">{error}</p>:null}
     {content?<>
       <StrategyHandoffPanel content={content} sources={props.sources} edit={edit} regionId={null} disabled={busy}/>
-      <Section icon="target" title={T.company} help={T.targetHint}><PlanTargets content={content} scope="workspace" edit={content.releaseScope==="regions"?null:edit} disabled={busy}/></Section>
+      <Section collapsible icon="target" title={T.company} help={T.targetHint}><PlanTargets content={content} scope="workspace" edit={content.releaseScope==="regions"?null:edit} disabled={busy}/></Section>
       {content.releaseScope!=="company"?<PlanRegions content={content} onSelect={setRegionId} edit={edit} editing={!!edit} disabled={busy}/>:null}
-      {regionId&&content.regions.some(r=>r.id===regionId)?<Section icon="target" title={content.regions.find(r=>r.id===regionId)!.name}><PlanTargets content={content} scope={`territory:${regionId}`} edit={edit} disabled={busy}/><PlanSupport content={content} regionId={regionId} sources={props.sources} edit={edit} disabled={busy}/></Section>:null}
-      <PlanAssumptions content={content} edit={edit} disabled={busy} onReview={()=>{}}/>
+      {regionId&&content.regions.some(r=>r.id===regionId)?<Section collapsible icon="target" title={content.regions.find(r=>r.id===regionId)!.name}><PlanTargets content={content} scope={`territory:${regionId}`} edit={edit} disabled={busy}/><PlanSupport content={content} regionId={regionId} sources={props.sources} edit={edit} disabled={busy}/></Section>:null}
+      <PlanAssumptions content={content} edit={edit} disabled={busy}/>
     </>:null}
   </div>;
 }

@@ -14,7 +14,9 @@ import type { SourceSummary, NoticeKind } from "../../platform/official-feed/typ
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
 import { useEffect, type ReactNode, useMemo, useState, useTransition } from "react";
 import { Button, Combobox, Drawer, Field, FieldLabel, Icon, Input, NativeSelect,
-  Section, Textarea, useListPagination } from "@vxture/design-ui";
+  Textarea, useListPagination } from "@vxture/design-ui";
+import { Section } from "./help-section";
+import { SectionActionButton } from "./section-actions";
 import { formatNumber } from "@vxture/shared";
 import { ActionMenu, FilterBar } from "./business-controls";
 import { ModuleHeadline } from "./module-headline";
@@ -362,11 +364,11 @@ function SignalResultGroup({ group, render, onEdit, focusId }: {
     const timer = window.setTimeout(() => document.querySelector(`[data-signal="${CSS.escape(focusId!)}"]`)?.scrollIntoView({ block: "nearest" }), 100);
     return () => window.clearTimeout(timer);
   }, [focusId, focusIndex, pagination.page]);
-  return <section className={discoveryStyles.group} aria-label={group.title}>
-    <header className={discoveryStyles.groupHeader}><Icon name={group.key === "account" ? "users" : group.key === "market" ? "target" : "globe"} size="sm"/><h2>{group.title}</h2><span>{group.items.length}</span>
-      <ReconHint data={{ description: group.why, rows: [] }}><Icon name="info" size="xs"/></ReconHint>{onEdit ? <Button size="md" variant="ghost" onClick={onEdit}>{D.edit}</Button> : null}
-    </header>
+  return <Section collapsible reveal={focusIndex >= 0} revealKey={focusId} className={discoveryStyles.group} aria-label={group.title}
+    title={<span className="inline-flex min-w-0 items-center gap-sm"><span>{group.title}</span><span className="text-body-small font-normal tabular-nums text-muted-foreground">{group.items.length}</span></span>}
+    icon={group.key === "account" ? "users" : group.key === "market" ? "target" : "globe"} help={group.why}
+    actions={{ primary: onEdit ? <SectionActionButton intent="primary" onClick={onEdit}>{D.edit}</SectionActionButton> : undefined }}>
     {group.items.length ? pagination.pageRows.map(render) : <p className={discoveryStyles.empty}>{D.empty}</p>}
     {group.items.length > pagination.pageSize ? <PaginationFooter pagination={pagination} total={group.items.length} filteredTotal={group.items.length}/> : null}
-  </section>;
+  </Section>;
 }

@@ -16,6 +16,7 @@ import { Tag } from "./tag";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
 import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
 import { DealFeedbackAction, DealFeedbackBody, useDealFeedback } from "./deal-feedback-context";
+import { SectionActionButton } from "./section-actions";
 
 // Main opportunity sections use the DS open surface and heading ladder.
 // Sidebar dossier/customer panels keep their independent compact card surface.
@@ -60,12 +61,12 @@ export function DealPanel({
   const { PANEL_MENU_TEXT } = useMessages();
   const edit = useDealEdit();
   const feedback = useDealFeedback();
-  const editItem: PanelAction =
+  const editItem: PanelAction | undefined =
     editor && edit?.can[editor]
       ? { onSelect: () => edit.open(editor) }
       : editHref
         ? { href: editHref }
-        : { hint: editor ? PANEL_MENU_TEXT.noEditRight : (editHint ?? PANEL_MENU_TEXT.noEntryHere) };
+        : editor ? { hint: PANEL_MENU_TEXT.noEditRight } : undefined;
   return (
     <CollapsibleSection
       preserveContent
@@ -83,15 +84,13 @@ export function DealPanel({
         </span>
       }
       summary={summary}
-      action={recordFollowUp || (primary && edit?.can[primary.editor]) ? (
-        <span className="inline-flex flex-wrap items-center gap-sm">
-          {recordFollowUp ? <DealFeedbackAction/> : null}
-          {primary && edit?.can[primary.editor] ? <Button variant={recordFollowUp ? "outline" : "default"} size="md" onClick={() => edit.open(primary.editor)}>
-            {primary.label}
-          </Button> : null}
-        </span>
-      ) : undefined}
-      menu={{ view: viewHref ? { href: viewHref } : "expand", edit: editItem }}
+      actions={{
+        primary: recordFollowUp ? <DealFeedbackAction/> : primary && edit?.can[primary.editor]
+          ? <SectionActionButton intent="primary" onClick={() => edit.open(primary.editor)}>{primary.label}</SectionActionButton> : undefined,
+        secondary: recordFollowUp && primary && edit?.can[primary.editor]
+          ? <SectionActionButton onClick={() => edit.open(primary.editor)}>{primary.label}</SectionActionButton> : undefined,
+      }}
+      menu={{ view: viewHref ? { href: viewHref } : undefined, edit: editItem, editLabel: primary?.label }}
     >
       {recordFollowUp ? <DealFeedbackBody/> : null}
       {children}
@@ -242,7 +241,7 @@ export function DealSolutionPanel({
   readonly editHref: string | null;
   readonly editHint: string;
 }) {
-  const { DEAL_PAGE_TEXT } = useMessages();
+  const { DEAL_PAGE_TEXT, PANEL_MENU_TEXT } = useMessages();
   const customised = rows.filter((r) => r.customNote);
   return (
     <CollapsibleSection
@@ -254,7 +253,8 @@ export function DealSolutionPanel({
       icon="stack"
       title={DEAL_PAGE_TEXT.solutionTitle}
       summary={summary}
-      menu={{ view: "expand", edit: editHref ? { href: editHref } : { hint: editHint } }}
+      actions={{ primary: editHref ? <SectionActionButton intent="primary" asChild><Link href={editHref}>{PANEL_MENU_TEXT.edit}</Link></SectionActionButton> : undefined }}
+      menu={{ edit: editHref ? { href: editHref } : { hint: editHint } }}
     >
       {rows.length === 0 ? (
         <p className="text-muted-foreground text-body">{DEAL_PAGE_TEXT.solutionNone}</p>
@@ -338,8 +338,10 @@ export function DealDecisionPanel({
       icon="users"
       title={DEAL_PAGE_TEXT.decisionTitle}
       summary={summary}
+      actions={{ primary: edit?.can.roles ? <SectionActionButton intent="primary" onClick={() => edit.open("roles")}>{DEAL_PAGE_TEXT.editRoles}</SectionActionButton> : undefined }}
       menu={{
         view: "expand",
+        editLabel: DEAL_PAGE_TEXT.editRoles,
         edit: edit?.can.roles ? { onSelect: () => edit.open("roles") } : { hint: PANEL_MENU_TEXT.noEditRight },
       }}
     >

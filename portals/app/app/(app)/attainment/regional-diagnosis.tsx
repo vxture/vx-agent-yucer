@@ -1,11 +1,13 @@
 "use client";
+import { Section } from "../components/help-section";
 import { useState } from "react";
+import Link from "next/link";
+import { SectionActionButton } from "../components/section-actions";
 import {
   Card,
   EmptyState,
   Icon,
   NativeSelect,
-  Section,
   SegmentedControl,
 } from "@vxture/design-system";
 import {
@@ -85,6 +87,7 @@ export function RegionalDiagnosis({
   ];
   return (
     <Section
+      collapsible
       className={styles.diagnosisSection}
       level={3}
       title={<span className="flex min-w-0 flex-wrap items-center gap-sm">
@@ -94,6 +97,7 @@ export function RegionalDiagnosis({
         </span> : null}
       </span>}
       icon="search"
+      actions={{ secondary: <SectionActionButton asChild><Link href={attainmentPageHref("forecast", data.period, scope)}>{T.forecast}</Link></SectionActionButton> }}
       action={
         <div className={styles.diagnosisActions} data-control-size="preserve">
         {!ended && data.deals && data.accounts ? <><span className={styles.diagnosisChoices}><SegmentedControl
@@ -106,9 +110,6 @@ export function RegionalDiagnosis({
         /></span><NativeSelect wrapperClassName={styles.diagnosisSelect} value={filter} onChange={event => setFilter(event.target.value)} aria-label={T.status}>
           {dimensions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </NativeSelect></> : null}
-        <BusinessLink href={attainmentPageHref("forecast", data.period, scope)}>
-          {T.forecast}
-        </BusinessLink>
         </div>
       }
     >

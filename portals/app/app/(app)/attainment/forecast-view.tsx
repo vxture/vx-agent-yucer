@@ -1,3 +1,4 @@
+import { Section } from "../components/help-section";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -5,7 +6,6 @@ import {
   Card,
   EmptyState,
   Icon,
-  Section,
   Table,
   TableBody,
   TableCell,
@@ -149,7 +149,7 @@ export async function AttainmentForecastView({
           })}
         </div>
         <ForecastWorkbench rows={rows} data={analysis} canApply={canApply} />
-        <Section level={3} title={T.reportReview} icon="file-text">
+        <Section collapsible level={3} title={T.reportReview} icon="file-text">
           <Card className={styles.sectionCard}>
             <dl className={styles.reportFacts}>
               <div>
@@ -250,7 +250,7 @@ export async function AttainmentForecastView({
   ];
   return (
     <>
-      <Section level={3} title={T.reportedOverview} icon="file-text">
+      <Section collapsible level={3} title={T.reportedOverview} icon="file-text">
         <div className={styles.metrics}>
           {[
             {
@@ -297,6 +297,7 @@ export async function AttainmentForecastView({
         </div>
       </Section>
       <Section
+        collapsible
         level={3}
         title={T.reportedBasis}
         icon="file-text"
@@ -331,7 +332,7 @@ export async function AttainmentForecastView({
           ) : null}
         </Card>
       </Section>
-      <Section level={3} title={T.reportChanges} icon="arrow-left-right">
+      <Section collapsible level={3} title={T.reportChanges} icon="arrow-left-right">
         <Card className={styles.sectionCard}>
           <Table className={styles.table}>
             <TableHeader>

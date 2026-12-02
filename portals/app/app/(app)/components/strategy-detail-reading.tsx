@@ -42,7 +42,7 @@ export function StrategyDetailGoals({ plan:p }: { readonly plan:StrategyView }) 
   const goals=p.result?.goals.map(g=>({id:g.id,name:g.name,baseline:g.baseline,target:g.target,unit:g.unit && g.unit!=="count"?g.unit:R.count,dueOn:g.dueOn,criterion:g.criterion}))
     ?? p.expectations?.map(g=>({id:g.id,name:H[g.metric],baseline:"",target:g.amount,unit:g.currency ?? H.count,dueOn:"",criterion:g.criterion})) ?? [];
   const format=(v:string)=>v.trim() && Number.isFinite(Number(v))?Number(v).toLocaleString(locale,{maximumFractionDigits:2}):"-";
-  return <Section title={R.goals} icon="chart-line-up" help={R.fullHelp}>
+  return <Section collapsible title={R.goals} icon="chart-line-up" help={R.fullHelp}>
     <Card className="min-w-0" data-strategy-goals-card><CardContent>
     {!goals.length?<p className="text-body-small text-muted-foreground">{D.emptyGoals}</p>:<div className={styles.goalTable} data-strategy-detail-goals><Table>
       <colgroup><col className={styles.indexColumn}/><col className={styles.goalNameColumn}/><col className={styles.goalValueColumn}/><col className={styles.goalDateColumn}/><col/></colgroup>
@@ -63,7 +63,7 @@ export function StrategyDetailGoals({ plan:p }: { readonly plan:StrategyView }) 
 export function StrategyDetailMarkets({ plan:p, actions }: { readonly plan:StrategyView; readonly actions?:(id:string)=>ReactNode }) {
   const { MARKET_STRATEGY_TEXT:T, STRATEGY_RESULT_TEXT:R, STRATEGY_TEXT:S, SEGMENT_FORM_TEXT:F, STRATEGY_DETAIL_TEXT:D }=useMessages();
   const rows=p.targetMarkets;
-  return <Section id="target-markets" title={T.targetMarketsTitle} icon="target" help={D.relatedHelp}>
+  return <Section collapsible id="target-markets" title={T.targetMarketsTitle} icon="target" help={D.relatedHelp}>
     {!rows?.length?<Card><CardContent className="text-body text-muted-foreground">{rows===null?T.unknown:T.noPlanMarkets}</CardContent></Card>:<RelatedDisclosure count={rows.length} label={T.targetMarketsTitle}>{rows.map(m=>{
       const facts=[{label:F.industries,value:m.criteria.industries.join(" / ")},{label:F.regions,value:m.criteria.regions.join(" / ")},{label:R.sizes,value:m.criteria.sizes?.join(" / ")||R.unlimitedSize}].filter(f=>f.value);
       const context=[{label:T.marketApproach,value:m.approach},{label:F.customerNeed,value:m.criteria.customerNeed},{label:F.buyingScenario,value:m.criteria.buyingScenario},{label:F.expectedOutcome,value:m.criteria.expectedOutcome},{label:F.entryBarrier,value:m.criteria.entryBarrier}].filter(f=>f.value);
@@ -101,7 +101,7 @@ function RelatedDisclosure({ count,label,children }: { readonly count:number; re
 export function StrategyDetailOfferings({ plan:p }: { readonly plan:StrategyView }) {
   const { MARKET_STRATEGY_TEXT:T, STRATEGY_RESULT_TEXT:R, STRATEGY_DETAIL_TEXT:D }=useMessages();
   const rows=strategyOfferings(p.solutions,p.products);
-  return <Section id="primary-solutions" title={T.productSolutionsTitle} icon="squares-four" help={D.relatedHelp}>
+  return <Section collapsible id="primary-solutions" title={T.productSolutionsTitle} icon="squares-four" help={D.relatedHelp}>
     {!rows.length?<Card><CardContent className="text-body-small text-muted-foreground">{p.solutions===null||p.products===null?T.unknown:T.noPlanSolutions}</CardContent></Card>:<>
       {p.solutions===null||p.products===null?<p className="text-body-small text-muted-foreground">{T.unknown}</p>:null}
       <RelatedDisclosure count={rows.length} label={T.productSolutionsTitle}>{rows.map(row=>{
@@ -130,7 +130,7 @@ export function StrategyDetailOfferings({ plan:p }: { readonly plan:StrategyView
 export function StrategyDetailHandoff({ plan:p, rows, children }: { readonly plan:StrategyView; readonly rows:readonly FulfillmentRow[]|null; readonly children:ReactNode }) {
   const { MARKET_STRATEGY_TEXT:T, STRATEGY_HANDOFF_TEXT:H, STRATEGY_DETAIL_TEXT:D }=useMessages();
   const linked=[...new Map(rows?.map(r=>[r.revisionId,r]) ?? []).values()];
-  return <Section title={T.handoff} icon="workflow" help={H.resultHelp}>
+  return <Section collapsible title={T.handoff} icon="workflow" help={H.resultHelp}>
     <div className={styles.handoff} data-strategy-handoff>
       <Card className="min-w-0" data-strategy-handoff-card="planning"><CardContent>
       <div className={styles.handoffRow}>

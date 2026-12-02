@@ -39,12 +39,12 @@ export function SolutionDetails({ view, products, facts, currency, onClose }: {
             </div>
           </dl>
         </StrategyInfoContent></StrategyInfoCard>
-        <Section title={`${T.solutionPrices} / ${currency}`} icon="coins" help={T.solutionPricesHint}>
+        <Section collapsible title={`${T.solutionPrices} / ${currency}`} icon="coins" help={T.solutionPricesHint}>
           <StrategyInfoCard><StrategyInfoContent>
             <ProductPriceValues price={facts.prices} missing={facts.missing} currency={currency} />
           </StrategyInfoContent></StrategyInfoCard>
         </Section>
-        <Section title={T.colComposition} icon="cube"
+        <Section collapsible title={T.colComposition} icon="cube"
           description={T.compositionCount(view.items.filter((i) => !i.optional).length, view.items.filter((i) => i.optional).length)}>
           <div className="flex min-w-0 flex-col gap-md" data-solution-composition>
             {view.items.map((item) => {

@@ -1,0 +1,23 @@
+.row, .slot, .context {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.row { justify-content: flex-end; }
+.slot:empty, .context:empty { display: none; }
+.slot > * { flex-shrink: 0; }
+
+/* Keep the title readable before a long operation group wraps below it. */
+.header { min-width: 0; }
+@media (max-width: 639px) {
+  .header > div:has(> [data-business-section-actions]) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+  }
+}

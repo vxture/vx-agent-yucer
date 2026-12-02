@@ -185,6 +185,7 @@ export function InteractionTimeline({
   if (items.length === 0) {
     return (
       <Section
+        collapsible={!hideTitle}
         tone="raised"
         style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
         title={hideTitle ? undefined : FIELD_TEXT.timelineTitle}
@@ -201,6 +202,7 @@ export function InteractionTimeline({
 
   return (
     <Section
+      collapsible={!hideTitle}
       tone="raised"
       style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
       title={hideTitle ? undefined : FIELD_TEXT.timelineTitle}

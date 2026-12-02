@@ -12,6 +12,7 @@ import { ViewHeader } from "../components/business-controls";
 import type { FocusRow, FocusWorkspace, FocusDetail } from "../../domains/planning/focus-model";
 import { PageActionButton } from "../components/page-header-actions";
 import { Section as HelpSection } from "../components/help-section";
+import { SectionActionButton } from "../components/section-actions";
 import { RowActions } from "../components/table-fittings";
 import { MemberName } from "../lib/member-names";
 import { useLocale, useMessages } from "../lib/i18n/provider";
@@ -68,9 +69,7 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
         <DeploymentField label={A.contactsTitle}><ContactPreview accountId={row.id} summary={row.contacts}/></DeploymentField>
       </dl><div className="mt-md"><CoverageAttention row={row}/></div>
     </Section>
-    <Section title={T.contributions} icon="chart-line" help={T.contributionHelp} action={edit ? (
-            <PageActionButton onClick={() => setEditor({ mode: "contribution" })}>{T.addContribution}</PageActionButton>
-          ) : undefined}>
+    <Section title={T.contributions} icon="chart-line" help={T.contributionHelp} actions={{ primary: edit ? <SectionActionButton intent="primary" onClick={() => setEditor({ mode: "contribution" })}>{T.addContribution}</SectionActionButton> : undefined }}>
       {row.contributions.length ? (
           <Table><TableHeader><TableRow>{[T.region, T.target, T.budget, T.contribution, T.responsibility, T.basis, P.operations].map((l) => (
                   <TableHead key={l} className={l === T.budget || l === T.contribution ? "text-right" : undefined}>{l}</TableHead>))}</TableRow></TableHeader><TableBody>{row.contributions.map((c) => (
@@ -87,9 +86,7 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
       {row.unallocated.map((b) => (
           <div key={b.key} className="flex flex-wrap gap-sm text-body"><Tag>{T.regionPending}</Tag><span>{b.period} / {T[`${b.metric}Metric`]}</span>{money(b.amount, b.currency ?? T.count)}<span className="line-clamp-2 text-muted-foreground">{b.note}</span></div>))}
     </Section>
-    <Section title={T.actions} icon="list-checks" help={T.actionHelp} action={edit ? (
-            <PageActionButton onClick={() => setEditor({ mode: "action" })}>{T.addAction}</PageActionButton>
-          ) : undefined}>
+    <Section title={T.actions} icon="list-checks" help={T.actionHelp} actions={{ primary: edit ? <SectionActionButton intent="primary" onClick={() => setEditor({ mode: "action" })}>{T.addAction}</SectionActionButton> : undefined }}>
       {row.actions.length ? (
           <div className="flex flex-col gap-md">{row.actions.map((a) => (
               <div key={a.key} className="flex min-w-0 items-start justify-between gap-md border-b border-border pb-md last:border-0 last:pb-0 text-body"><div className="flex min-w-0 flex-col gap-sm"><p className="break-words">{a.objective}</p><div className="flex flex-wrap items-center gap-md text-muted-foreground"><span>{row.regions.find(r => r.id === a.regionId)?.name}</span><MemberName sub={a.ownerSub}/><span>{a.due}</span></div></div>
@@ -122,7 +119,7 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
 
 function Section({ children, ...props }: ComponentProps<typeof HelpSection>) {
   return (
-    <HelpSection {...props}><Card className="min-w-0 @container"><CardContent>{children}</CardContent></Card></HelpSection>
+    <HelpSection collapsible {...props}><Card className="min-w-0 @container"><CardContent>{children}</CardContent></Card></HelpSection>
   );
 }
 

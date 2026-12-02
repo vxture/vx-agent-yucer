@@ -1002,6 +1002,7 @@ export default async function AccountDetailPage({
           reachable: !c.coverage.economicBuyerUnreachable,
           hasEconomicBuyer,
           unreachedBlockers,
+          canRecordRelation: i === 0 && canLinkGraph && c.people.length >= 2,
           facts: {
             covered: c.coverage.covered,
             missing: c.coverage.missing,
@@ -1604,11 +1605,13 @@ export default async function AccountDetailPage({
                 // 不是第四张卡)。
                 key: "contracts",
                 // This tab's 查看 / 编辑 in the roster's "⋮" (owner, 2026-09-23).
-                view: { hint: PANEL_MENU_TEXT.noListPage }, edit: canWriteContract ? ("contract-create" as const) : { hint: PANEL_MENU_TEXT.noEditRight },
+                edit: canWriteContract ? ("contract-create" as const) : { hint: PANEL_MENU_TEXT.noEditRight },
+                editLabel: CONTRACT_TEXT.add,
                 label: CONTRACT_TEXT.tab,
                 count: contractRows.length,
                 content: (
                   <ContractRoster
+                    hideCreateAction
                     accountId={id}
                     read={contractRead}
                     contracts={contractRows}

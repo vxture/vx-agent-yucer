@@ -1,4 +1,5 @@
 "use client";
+import { Section } from "../components/help-section";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +9,6 @@ import {
   Icon,
   NativeSelect,
   Pagination,
-  Section,
   useListPagination,
 } from "@vxture/design-system";
 import type { ForecastRow } from "../components/forecast-roster";
@@ -108,7 +108,7 @@ export function ForecastWorkbench({
           : T.normal;
   };
   return (
-    <Section level={3} icon="shield-check" title={T.forecastReview}>
+    <Section collapsible level={3} icon="shield-check" title={T.forecastReview}>
       {error && (
         <p className="text-body-small text-destructive-text" role="alert">
           {error}

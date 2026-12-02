@@ -4,9 +4,9 @@ import { DataTable } from "./business-controls";
 import { MemberName, useMemberName } from "../lib/member-names";
 import {
   EmptyState,
-  Section,
   TableTitleCell,
 } from "@vxture/design-ui";
+import { Section } from "./help-section";
 import { RowActions, useTableSort } from "./table-fittings";
 import { useRouter } from "next/navigation";
 import { Tag } from "./tag";
@@ -47,7 +47,8 @@ export function TerritoryPanel({
   const sorted = useTableSort<TerritoryRow>([], SORT_ON);
   const router = useRouter();
   return (
-    <Section id="territories" icon="map-pin" title={DOMAIN_LABEL.territory} action={action}>
+    <Section collapsible id="territories" icon="map-pin" title={DOMAIN_LABEL.territory} actions={{ primary: action,
+      more: canConfigure ? [{ id: "configure", label: DOMAIN_LABEL.division, icon: "settings", href: "/admin/division" }] : undefined }}>
       {rows.length === 0 ? (
         <EmptyState
           title={PLANNING_TEXT.territoryNone}

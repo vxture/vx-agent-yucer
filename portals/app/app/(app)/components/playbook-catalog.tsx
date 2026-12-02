@@ -39,6 +39,7 @@ export async function PlaybookCatalog({
   if (playbooks.length === 0) {
     return (
       <Section
+        collapsible
         title={PLAYBOOK_TEXT.title}
         help={PLAYBOOK_TEXT.description}
       >
@@ -52,6 +53,7 @@ export async function PlaybookCatalog({
 
   return (
     <Section
+      collapsible
       title={PLAYBOOK_TEXT.title}
       help={PLAYBOOK_TEXT.description}
       // The bound is part of the contract, not an implementation detail: a

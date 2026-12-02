@@ -115,6 +115,7 @@ export type ContractReadState =
 type Result = Promise<{ ok: boolean; error?: string }>;
 
 export interface ContractRosterProps {
+  readonly hideCreateAction?: boolean;
   readonly accountId: string;
   readonly read: ContractReadState;
   readonly contracts: readonly ContractRow[];
@@ -265,7 +266,7 @@ export function ContractRoster(props: ContractRosterProps) {
 
   return (
     <div className="flex flex-col gap-md">
-      {props.canWrite ? (
+      {props.canWrite && !props.hideCreateAction ? (
         <div className="flex justify-end">
           <Button size="md" variant="secondary" onClick={() => setEditing({ mode: "new" })}>
             {CONTRACT_TEXT.add}

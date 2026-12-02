@@ -31,7 +31,7 @@ export function StrategyFulfillmentPanel({ rows, canRecord = false }: { rows: Fu
       } catch { setError(T.error); }
     });
   };
-  return <Section className="@container" title={T.progress} icon="flag" help={T.resultHelp}>
+  return <Section collapsible className="@container" title={T.progress} icon="flag" help={T.resultHelp}>
     <div className="grid gap-md" data-strategic-fulfillment>{[...new Set(rows.map(r => r.revisionId+"|"+r.acceptance.lineageId))].map(key => {
       const group = rows.filter(r => r.revisionId+"|"+r.acceptance.lineageId === key), first = group[0]!;
       return <Card key={key}><CardContent className="flex flex-col gap-lg pt-lg">

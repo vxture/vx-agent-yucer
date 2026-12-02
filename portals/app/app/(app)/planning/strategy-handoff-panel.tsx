@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import businessLinks from "../components/business-reference.module.css";
-import { Button, Card, CardContent, Collapsible, CollapsibleContent, CollapsibleTrigger, Icon } from "@vxture/design-ui";
+import { Button, Card, CardContent, Collapsible, CollapsibleContent, Icon } from "@vxture/design-ui";
 import { TitleHelp } from "../components/title-help";
+import { SectionActionButton, SectionActionRow } from "../components/section-actions";
 import { StrategyQuantity } from "../components/strategy-detail-label";
 import { useMessages, useLocale } from "../lib/i18n/provider";
 import { PlanError } from "../../domains/planning/plan-values";
@@ -19,8 +20,8 @@ import { CommitmentRevenue } from "./commitment-overview";
 
 const preferenceKey = "yucer.planning.strategy-handoff.expanded";
 
-function HandoffActions({ company, canEdit, canStrategy, hasSources, disabled, open, onStart, onManage }: Readonly<{
-  company: boolean; canEdit: boolean; canStrategy: boolean; hasSources: boolean; disabled?: boolean; open: boolean; onStart: () => void; onManage?: () => void;
+function HandoffActions({ company, canEdit, canStrategy, hasSources, disabled, open, controls, onToggle, onStart, onManage }: Readonly<{
+  company: boolean; canEdit: boolean; canStrategy: boolean; hasSources: boolean; disabled?: boolean; open: boolean; controls: string; onToggle: () => void; onStart: () => void; onManage?: () => void;
 }>) {
   const { STRATEGY_HANDOFF_TEXT: T, PLANNING_COMMITMENT_TEXT: C } = useMessages();
   let manageAction: (() => void) | undefined;
@@ -29,15 +30,15 @@ function HandoffActions({ company, canEdit, canStrategy, hasSources, disabled, o
     if (canEdit) { manageAction = onStart; manageDisabled = disabled || !hasSources; }
     else manageAction = onManage;
   }
-  return <div className={styles.headingActions}>
-    {manageAction ? <Button size="md" variant="secondary" disabled={manageDisabled} onClick={manageAction}>{C.manage}</Button> : null}
-    <CollapsibleTrigger asChild><Button size="md" variant="ghost" className="text-muted-foreground" data-handoff-toggle aria-label={open ? T.collapse : T.expand}>{open ? T.collapseLabel : T.expandLabel}<Icon name={open ? "chevron-up" : "chevron-down"} size="sm"/></Button></CollapsibleTrigger>
-  </div>;
+  return <div className={styles.headingActions}><SectionActionRow label={T.handoff}
+    primary={manageAction ? <SectionActionButton intent="primary" disabled={manageDisabled} onClick={manageAction}>{C.manage}</SectionActionButton> : undefined}
+    collapse={{ expanded: open, onToggle, controls }}/></div>;
 }
 
 export function StrategyHandoffPanel({ content, sources, edit, regionId, disabled, lockedPeriods = [], onManage, isDraft = false, manageRequest = 0, expandRequest = 0 }: Readonly<{ content: PlanContent; sources: PlanSources; edit: ((c: PlanContent) => void) | null; regionId?: string | null; disabled?: boolean; lockedPeriods?: string[]; onManage?: () => void; isDraft?: boolean; manageRequest?: number; expandRequest?: number }>) {
   const { STRATEGY_HANDOFF_TEXT: T, PLAN_VERSION_ERROR: E, PLANNING_COMMITMENT_TEXT: C } = useMessages(), locale = useLocale();
   const [open, setOpen] = useState(false);
+  const bodyId = useId();
   const [draft, setDraft] = useState<StrategyAcceptance | null>(null);
   const [companyDraft, setCompanyDraft] = useState<CompanyHandoffDraft | null>(null);
   const [error, setError] = useState("");
@@ -96,9 +97,9 @@ export function StrategyHandoffPanel({ content, sources, edit, regionId, disable
         <dl className={styles.summary} data-handoff-summary>{totals.map(t => <div key={`${t.metric}|${t.currency ?? ""}`}>
           <dt className="whitespace-nowrap text-body-small text-muted-foreground">{C.strategic}</dt><dd className="text-body font-semibold"><StrategyQuantity value={t.pending === rows.filter(x => x.expectation.metric === t.metric && x.expectation.currency === t.currency).length ? T.pendingAllocation : format(t.amount)} unit={t.currency ?? T.count}/></dd>
         </div>)}{specialTargets ? <div><dt className="text-body-small text-muted-foreground">{C.special}</dt><dd className="text-body">{specialTargets} {C.targetUnit}</dd></div> : null}{!rows.length ? <span className="text-body-small text-muted-foreground">{emptyMessage}</span> : null}</dl>
-        <HandoffActions company={company} canEdit={canEdit} canStrategy={!!sources.canStrategy} hasSources={!!eligible.length} disabled={disabled} open={open} onStart={() => startCompany()} onManage={onManage}/>
+        <HandoffActions company={company} canEdit={canEdit} canStrategy={!!sources.canStrategy} hasSources={!!eligible.length} disabled={disabled} open={open} controls={bodyId} onToggle={() => changeOpen(!open)} onStart={() => startCompany()} onManage={onManage}/>
       </div>
-      <CollapsibleContent><div className="pt-lg"><CommitmentRevenue content={content} regionId={regionId} draft={isDraft}/></div><div data-strategy-acceptances>{groups.map(group => {
+      <CollapsibleContent id={bodyId} forceMount hidden={!open} inert={!open} className={open ? undefined : "hidden"}><div className="pt-lg"><CommitmentRevenue content={content} regionId={regionId} draft={isDraft}/></div><div data-strategy-acceptances>{groups.map(group => {
         const first = group[0]!, latest = sources.strategies?.find(p => (p.lineageId ?? p.id) === first.lineageId);
         return <div key={first.strategyId} className={styles.strategy} data-handoff-strategy={first.strategyId}>
           <div className="flex min-w-0 items-center justify-between gap-lg"><Link href={`/strategy/${encodeURIComponent(first.strategyId)}`} className={`${businessLinks.link} inline-flex min-w-0 items-center gap-sm text-body font-medium`}><Icon name="flag" size="sm" className="shrink-0"/><span className="truncate" title={first.name}>{first.name}</span></Link><span className="shrink-0 text-body-small text-muted-foreground">V{first.version}{" \u00b7 "}{first.period}{latest && latest.id !== first.strategyId ? <span className="ml-sm" title={T.updated}>{T.newVersion}</span> : null}</span></div>

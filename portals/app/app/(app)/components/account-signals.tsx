@@ -1,10 +1,11 @@
 "use client";
 
 import { TruncatedText } from "./truncated-text";
-import { Button, Icon } from "@vxture/design-ui";
+import { Icon } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
 import { Tag } from "./tag";
 
 // 外部动态 (YC-021 L1 工商舆情异动): external events matched to this customer,
@@ -42,8 +43,6 @@ export function AccountSignals({ rows }: { readonly rows: readonly AccountSignal
   return (
     <CollapsibleSection
       summary={SIGNAL_PANEL_TEXT.summary(rows.length, newest.daysAgo)}
-      // Handling happens in the signal inbox; this panel only reads.
-      menu={{ view: { href: "/signal" }, edit: { href: "/signal" } }}
       icon="newspaper"
       tone="raised"
       style={CARD_VEIL_STYLE}
@@ -53,19 +52,14 @@ export function AccountSignals({ rows }: { readonly rows: readonly AccountSignal
           <span>{SIGNAL_PANEL_TEXT.title}</span>
         </span>
       }
-      // 查看全部 IN THE HEADER, beside the ⋮ (owner, 2026-09-24: 精简, 放到标题
-      // 按钮旁边, 作为按钮集的外放按钮, 去掉底部). The button names where it goes
-      // (商机智探); "view all N there" is its hover. New tab, like every link
-      // leaving this page.
-      action={
-        // Quiet, like 联系人's 查看全部 (owner, 2026-09-24: 不要加粗, 颜色淡一些).
-        <Button asChild size="md" variant="ghost" className="text-muted-foreground hover:text-foreground font-normal">
+      actions={{ primary:
+        <SectionActionButton asChild intent="primary">
           <a href="/signal" {...external} title={SIGNAL_PANEL_TEXT.viewAll(rows.length)}>
             {SIGNAL_PANEL_TEXT.inboxButton}
             <Icon name="external-link" size="xs" />
           </a>
-        </Button>
-      }
+        </SectionActionButton>,
+      }}
     >
       <div className="grid gap-sm sm:grid-cols-2">
         {rows.slice(0, SHOWN).map((r) => (

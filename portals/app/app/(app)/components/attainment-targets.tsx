@@ -537,6 +537,7 @@ export function AttainmentTargets({
     <>
       {allRows ? (
         <Section
+          collapsible
           icon="calendar"
           title={`${allRows[0]?.name ?? T.periods} \u00b7 Y${plan.year}`}
           help={T.allHint}

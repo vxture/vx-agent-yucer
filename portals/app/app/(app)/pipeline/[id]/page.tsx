@@ -1,8 +1,8 @@
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
-import { Section, SectionHeader } from "../../components/help-section";
 import { DealContentCard, DealContentSection } from "../../components/deal-content-section";
+import { SectionActionButton } from "../../components/section-actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
@@ -1457,16 +1457,15 @@ export default async function OpportunityDetailPage({
 
 
   const overviewPanel = <>
-    <Section>
-      <SectionHeader icon="lightbulb" title={<span className="flex min-w-0 flex-wrap items-baseline gap-x-lg gap-y-xs">
+    <DealContentSection collapsible icon="lightbulb" title={<span className="flex min-w-0 flex-wrap items-baseline gap-x-lg gap-y-xs">
         <span>{DT.needBrief}</span>
         <span className="min-w-0 whitespace-pre-wrap break-words text-body font-normal">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</span>
         <span className="inline-flex min-w-0 flex-wrap gap-x-lg gap-y-xs text-body-small font-normal">
           <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{DT.amount}</span><span>{formatMoney(amountValue, opportunity.currency)}</span></span>
           <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</span><span>{closeDate ?? DT.none}</span></span>
         </span>
-      </span>}/>
-      <DealContentCard><dl className="grid min-w-0 grid-cols-1 gap-x-lg gap-y-md text-body @3xl:grid-cols-2">
+      </span>}>
+      <dl className="grid min-w-0 grid-cols-1 gap-x-lg gap-y-md text-body @3xl:grid-cols-2">
         {([
           { slot: "pain", label: DT.customerProblem, missing: DT.problemMissing },
           { slot: "metrics", label: DT.expectedOutcome, missing: DT.outcomeMissing },
@@ -1494,8 +1493,8 @@ export default async function OpportunityDetailPage({
             {nextCommitment.dueAt < briefNow ? <Tag tone="danger">{DT.overdue}</Tag> : null}
           </dd> : null}
         </div>
-      </dl></DealContentCard>
-    </Section>
+      </dl>
+    </DealContentSection>
     {closedDeal ? (
               <DealReview
                 draft={draft}
@@ -1712,7 +1711,9 @@ export default async function OpportunityDetailPage({
                 <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} />
               ) : null}
             </DealPanel>
-    <DealContentSection id="deal-commitments" icon="calendar" title={DT.commitments} action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
+    <DealContentSection collapsible id="deal-commitments" icon="calendar" title={DT.commitments}
+      actions={{ primary: canCreateCommitment ? <SectionActionButton intent="primary" asChild><Link href={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}>{FIELD_TEXT.commitCreate}</Link></SectionActionButton> : undefined }}
+      action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
       <span>{DT.promises} {commitments.ok ? openCommitments.length : DT.unavailable}</span>
       {commitments.ok && overdueCommitments.length ? <Tag tone="danger">{overdueCommitments.length} {DT.overdue}</Tag> : null}
     </span>}>
@@ -1730,6 +1731,7 @@ export default async function OpportunityDetailPage({
                         }))}
                         canWrite={canSettleCommitment}
                         canCreate={canCreateCommitment}
+                        hideCreateLink
                         canSettle={canSettleCommitment}
                         canRemove={canRemoveCommitment}
                         captureHref={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}
@@ -1816,8 +1818,8 @@ export default async function OpportunityDetailPage({
         ].map(row => <div key={row.label} className="flex min-w-0 flex-col gap-xs"><dt className="text-body-small text-muted-foreground">{row.label}</dt><dd>{row.value}</dd></div>)}
       </dl>
     </DealPanel>
-    <DealContentSection id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
-      action={linesHref ? <Button size="default" variant="outline" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></Button> : undefined}>
+    <DealContentSection collapsible id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
+      actions={{ primary: linesHref ? <SectionActionButton intent="primary" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></SectionActionButton> : undefined }}>
       {lineRows.ok ? (<LineEditor
                       hideTitle
                       currency={opportunity.currency}
@@ -1844,7 +1846,7 @@ export default async function OpportunityDetailPage({
                       onApprove={approveDiscount}
                     />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />}
     </DealContentSection>
-    <DealContentSection id="deal-history" icon="clock-counter-clockwise" title={DT.history}>
+    <DealContentSection collapsible id="deal-history" icon="clock-counter-clockwise" title={DT.history}>
       {history.ok && claims.ok ? (
                     <ChangeHistory
                       claims={claims.ok ? claims.value.events : []}
