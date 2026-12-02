@@ -1,5 +1,16 @@
 # Agent entry point
 
+Latest follow-up placement: removed the isolated record heading above progression.
+Record follow-up is now the primary action in the Progress rhythm DS title row;
+advance stage is secondary. One retained form uses shared workspace context and
+opens at the top of that content card. Hidden/inert drafts survive collapse.
+Local desktop verified title placement, collapse/reopen draft retention (cleared
+without saving), and header record revealing a folded owning panel.
+Repeated explicit record requests use a reveal version, so folding an already
+open form then clicking the header again also reopens it with its draft retained.
+Types and 25 existing focused checks passed. No business write, model run, dependency or
+production change. See design320s9.5 and workplan171 latest.
+
 Latest objective content: owner noted the objective section had only a heading.
 It now always has one content card with four concise facts: recorded customer
 problem(pain),expected business outcome(metrics),configured products/quantities,

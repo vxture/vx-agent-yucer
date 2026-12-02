@@ -52,7 +52,7 @@
   line-height: var(--body-line-height);
 }
 
-.panel, .feedback, .feedbackBody {
+.panel {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -61,8 +61,6 @@
 
 .panel[hidden] { display: none; }
 .panel :is(section, article, div)[id] { scroll-margin-block-start: calc(var(--space-control-md) + 2 * var(--space-md)); }
-.feedback { gap: var(--space-md); }
-.feedbackBody[hidden] { display: none; }
 
 /* Product-owned analysis rows remain open; source/status chips keep their tone. */
 .panel [data-deal-row] {

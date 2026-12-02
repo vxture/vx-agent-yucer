@@ -2,7 +2,7 @@
 
 import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { Section } from "./help-section";
@@ -76,6 +76,10 @@ export type CollapsibleSectionProps = ComponentProps<typeof Section> & {
   readonly preserveContent?: boolean;
   /** A surface for the body only; the heading and its controls stay outside. */
   readonly contentSurface?: "card";
+  /** Reveal a retained editor when its owning action explicitly opens it. */
+  readonly reveal?: boolean;
+  /** A repeated explicit request can reveal an editor that is already open. */
+  readonly revealKey?: number;
 };
 
 export function CollapsibleSection({
@@ -83,6 +87,8 @@ export function CollapsibleSection({
   openAction,
   preserveContent = false,
   contentSurface,
+  reveal = false,
+  revealKey,
   menu,
   action,
   description,
@@ -94,6 +100,7 @@ export function CollapsibleSection({
   const { CHAIN_TEXT, PANEL_MENU_TEXT, DS_LABELS, COLLAPSE_TEXT } = useMessages();
   const router = useRouter();
   const [expanded, setExpanded] = useState(true);
+  useEffect(() => { if (reveal) setExpanded(true); }, [reveal, revealKey]);
   const content = contentSurface === "card" ? <DealContentCard>{children}</DealContentCard> : children;
 
   const item = (id: string, label: string, a: PanelAction, separatorBefore?: boolean) =>

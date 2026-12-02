@@ -1647,6 +1647,7 @@ export default async function OpportunityDetailPage({
   const workspacePlan = <>
     <DealPanel
               id="progress"
+              recordFollowUp
               icon="flag"
               title={DEAL_SCORE_TEXT.factor.progress}
               summary={progressSummary}

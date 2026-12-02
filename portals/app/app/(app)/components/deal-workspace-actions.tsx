@@ -6,6 +6,7 @@ import { useLocale, useMessages } from "../lib/i18n/provider";
 import { ActionMenu } from "./business-controls";
 import { BusinessTooltipContent } from "./business-tooltip";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
+import { useDealFeedback } from "./deal-feedback-context";
 import styles from "./deal-workspace-actions.module.css";
 
 export interface DealWorkspaceActionProps {
@@ -51,8 +52,9 @@ function targets(props: DealWorkspaceActionProps) {
 /** Explicit user actions only: navigation and shared editors never save on mount. */
 export function DealWorkspaceActions(props: DealWorkspaceActionProps) {
   const text = COPY[useLocale()], edit = useDealEdit(), router = useRouter(), links = targets(props);
+  const feedback = useDealFeedback();
   const actions: { key: string; label: string; icon: IconName; blocked: string | null; run: () => void; primary?: boolean }[] = [
-    { key: "record", label: text.record, icon: "clipboard", blocked: props.canRecord ? null : text.noRecord, run: () => { window.location.hash = "deal-feedback"; }, primary: true },
+    { key: "record", label: text.record, icon: "clipboard", blocked: props.canRecord ? null : text.noRecord, run: () => { if (feedback) feedback.requestOpen(); else window.location.hash = "deal-feedback"; }, primary: true },
     { key: "visit", label: text.visit, icon: "calendar", blocked: !props.open ? text.closedVisit : !props.canVisit ? text.noVisit : null, run: () => router.push(links.visit) },
     { key: "advance", label: text.advance, icon: "arrow-right", blocked: !props.open ? text.closedVisit : !edit?.can.stage ? text.noEdit : null, run: () => edit?.open("stage") },
   ];
@@ -72,6 +74,7 @@ export function DealWorkspaceActions(props: DealWorkspaceActionProps) {
 /** One complete menu, reused by the working toolbar and existing page header. */
 export function DealWorkspaceMenu(props: DealWorkspaceActionProps) {
   const text = COPY[useLocale()], { DS_LABELS } = useMessages(), edit = useDealEdit(), router = useRouter(), links = targets(props);
+  const feedback = useDealFeedback();
   const editor = (which: DealEditor, label: string, icon: IconName) => ({
     id: which, label, icon, disabled: !edit?.can[which], hint: !edit?.can[which] ? text.noEdit : undefined,
     onSelect: () => edit?.open(which),
@@ -82,7 +85,7 @@ export function DealWorkspaceMenu(props: DealWorkspaceActionProps) {
     editor("roles", text.roles, "users"), editor("importance", text.importance, "target"),
     { id: "lines", label: text.lines, icon: "kanban", disabled: !props.linesHref, hint: !props.open ? text.closedLines : !props.linesHref ? text.noEdit : undefined, onSelect: () => { if (props.linesHref) router.push(links.lines); } },
     { ...editor("stage", text.stage, "arrow-right"), separatorBefore: true },
-    { id: "record", label: text.record, icon: "clipboard", disabled: !props.canRecord, hint: !props.canRecord ? text.noRecord : undefined, onSelect: () => { window.location.hash = "deal-feedback"; } },
+    { id: "record", label: text.record, icon: "clipboard", disabled: !props.canRecord, hint: !props.canRecord ? text.noRecord : undefined, onSelect: () => { if (feedback) feedback.requestOpen(); else window.location.hash = "deal-feedback"; } },
     { id: "visit", label: text.visit, icon: "calendar", disabled: Boolean(visitBlocked), hint: visitBlocked, onSelect: () => router.push(links.visit) },
     { id: "ask", label: text.ask, icon: "sparkles", separatorBefore: true, disabled: !props.canAsk, hint: !props.canAsk ? text.noAsk : undefined, onSelect: () => router.push(links.ask) },
     { id: "rehearse", label: text.rehearse, icon: "chat-circle", disabled: !props.open || !props.canAsk, hint: !props.open ? text.closedVisit : !props.canAsk ? text.noAsk : undefined, onSelect: () => router.push(links.rehearse) },

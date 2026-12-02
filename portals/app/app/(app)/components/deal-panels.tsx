@@ -15,6 +15,7 @@ import { InfoRow } from "./info-row";
 import { Tag } from "./tag";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
 import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
+import { DealFeedbackAction, DealFeedbackBody, useDealFeedback } from "./deal-feedback-context";
 
 // Main opportunity sections use the DS open surface and heading ladder.
 // Sidebar dossier/customer panels keep their independent compact card surface.
@@ -37,6 +38,7 @@ export interface DealPanelProps {
   readonly editHint?: string;
   /** A title-row button that opens one of this page's editors (推进阶段). */
   readonly primary?: { readonly label: string; readonly editor: DealEditor };
+  readonly recordFollowUp?: boolean;
   readonly children: ReactNode;
 }
 
@@ -52,10 +54,12 @@ export function DealPanel({
   editHref,
   editHint,
   primary,
+  recordFollowUp = false,
   children,
 }: DealPanelProps) {
   const { PANEL_MENU_TEXT } = useMessages();
   const edit = useDealEdit();
+  const feedback = useDealFeedback();
   const editItem: PanelAction =
     editor && edit?.can[editor]
       ? { onSelect: () => edit.open(editor) }
@@ -66,6 +70,8 @@ export function DealPanel({
     <CollapsibleSection
       preserveContent
       contentSurface="card"
+      reveal={recordFollowUp && feedback?.open}
+      revealKey={recordFollowUp ? feedback?.revealVersion : undefined}
       id={id}
       tone="default"
       level={2}
@@ -77,15 +83,17 @@ export function DealPanel({
         </span>
       }
       summary={summary}
-      action={
-        primary && edit?.can[primary.editor] ? (
-          <Button size="md" onClick={() => edit.open(primary.editor)}>
+      action={recordFollowUp || (primary && edit?.can[primary.editor]) ? (
+        <span className="inline-flex flex-wrap items-center gap-sm">
+          {recordFollowUp ? <DealFeedbackAction/> : null}
+          {primary && edit?.can[primary.editor] ? <Button variant={recordFollowUp ? "outline" : "default"} size="md" onClick={() => edit.open(primary.editor)}>
             {primary.label}
-          </Button>
-        ) : undefined
-      }
+          </Button> : null}
+        </span>
+      ) : undefined}
       menu={{ view: viewHref ? { href: viewHref } : "expand", edit: editItem }}
     >
+      {recordFollowUp ? <DealFeedbackBody/> : null}
       {children}
     </CollapsibleSection>
   );
