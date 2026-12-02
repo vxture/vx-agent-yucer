@@ -115,6 +115,7 @@ export type ContractReadState =
 type Result = Promise<{ ok: boolean; error?: string }>;
 
 export interface ContractRosterProps {
+  readonly hideCreateAction?: boolean;
   readonly accountId: string;
   readonly read: ContractReadState;
   readonly contracts: readonly ContractRow[];
@@ -265,7 +266,7 @@ export function ContractRoster(props: ContractRosterProps) {
 
   return (
     <div className="flex flex-col gap-md">
-      {props.canWrite ? (
+      {props.canWrite && !props.hideCreateAction ? (
         <div className="flex justify-end">
           <Button size="md" variant="secondary" onClick={() => setEditing({ mode: "new" })}>
             {CONTRACT_TEXT.add}
@@ -637,10 +638,10 @@ function ContractDrawer({
       closeLabel={DS_LABELS.confirmCancel}
       footer={
         <div className="gap-sm flex items-center justify-end">
-          <Button data-control-kind="drawer-action" size="xl" variant="secondary" disabled={pending} onClick={onClose}>
+          <Button data-control-kind="drawer-action" size="default" variant="secondary" disabled={pending} onClick={onClose}>
             {DS_LABELS.confirmCancel}
           </Button>
-          <Button data-control-kind="drawer-action" size="xl" disabled={pending} onClick={submit}>
+          <Button data-control-kind="drawer-action" size="default" disabled={pending} onClick={submit}>
             {CONTRACT_TEXT.save}
           </Button>
         </div>
@@ -776,10 +777,10 @@ function OutcomeDrawer({
       closeLabel={DS_LABELS.confirmCancel}
       footer={
         <div className="gap-sm flex items-center justify-end">
-          <Button data-control-kind="drawer-action" size="xl" variant="secondary" disabled={pending} onClick={onClose}>
+          <Button data-control-kind="drawer-action" size="default" variant="secondary" disabled={pending} onClick={onClose}>
             {DS_LABELS.confirmCancel}
           </Button>
-          <Button data-control-kind="drawer-action" size="xl" disabled={pending || reason.trim() === ""} onClick={submit}>
+          <Button data-control-kind="drawer-action" size="default" disabled={pending || reason.trim() === ""} onClick={submit}>
             {CONTRACT_TEXT.save}
           </Button>
         </div>
@@ -879,10 +880,10 @@ function LineDrawer({
       closeLabel={DS_LABELS.confirmCancel}
       footer={
         <div className="gap-sm flex items-center justify-end">
-          <Button data-control-kind="drawer-action" size="xl" variant="secondary" disabled={pending} onClick={onClose}>
+          <Button data-control-kind="drawer-action" size="default" variant="secondary" disabled={pending} onClick={onClose}>
             {DS_LABELS.confirmCancel}
           </Button>
-          <Button data-control-kind="drawer-action" size="xl" disabled={pending || productId === "" || unitPrice.trim() === ""} onClick={submit}>
+          <Button data-control-kind="drawer-action" size="default" disabled={pending || productId === "" || unitPrice.trim() === ""} onClick={submit}>
             {CONTRACT_TEXT.save}
           </Button>
         </div>

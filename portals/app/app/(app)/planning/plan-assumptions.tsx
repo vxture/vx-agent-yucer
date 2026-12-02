@@ -29,7 +29,7 @@ export function PlanAssumptions({
   content: PlanContent;
   edit: ((c: PlanContent) => void) | null;
   disabled: boolean;
-  onReview: () => void;
+  onReview?: () => void;
 }) {
   const { PLAN_VERSION_TEXT: T, COMPANY_PLANNING_TEXT: C, DS_LABELS } = useMessages();
   const groups = readPrerequisites(content.assumptions);
@@ -44,19 +44,8 @@ export function PlanAssumptions({
       icon="file-text"
       title={T.assumptions}
       help={T.assumptionsHint}
-      action={
-        <RowActions
-          label={`${T.assumptions} · ${T.diff}`}
-          items={[
-            {
-              id: "diff",
-              label: T.diff,
-              icon: "git-branch",
-              onSelect: onReview,
-            },
-          ]}
-        />
-      }
+      collapsible
+      actions={{ more: onReview ? [{ id: "diff", label: T.diff, icon: "git-branch", onSelect: onReview }] : undefined }}
     >
       <div className="@container flex flex-col gap-lg">
         {edit && content.assumptions.length > 8000 ? (
@@ -138,7 +127,7 @@ export function PlanAssumptions({
                               id={`prerequisite-${group}-${i}`}
                               value={item}
                               rows={1}
-                              className="min-h-control-xl field-sizing-content"
+                              className="min-h-control-md field-sizing-content"
                               aria-invalid={
                                 content.assumptions.length > 8000 || undefined
                               }
@@ -195,7 +184,7 @@ export function PlanAssumptions({
                   value={content[field]}
                   maxLength={8000}
                   rows={1}
-                  className="min-h-control-xl field-sizing-content"
+                  className="min-h-control-md field-sizing-content"
                   disabled={disabled}
                   onChange={(e) =>
                     edit({ ...content, [field]: e.target.value })

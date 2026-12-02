@@ -1,3 +1,4 @@
+import { Section } from "../components/help-section";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -5,7 +6,6 @@ import {
   Card,
   EmptyState,
   Icon,
-  Section,
   Table,
   TableBody,
   TableCell,
@@ -149,7 +149,7 @@ export async function AttainmentForecastView({
           })}
         </div>
         <ForecastWorkbench rows={rows} data={analysis} canApply={canApply} />
-        <Section level={3} title={T.reportReview} icon="file-text">
+        <Section collapsible level={3} title={T.reportReview} icon="file-text">
           <Card className={styles.sectionCard}>
             <dl className={styles.reportFacts}>
               <div>
@@ -250,7 +250,7 @@ export async function AttainmentForecastView({
   ];
   return (
     <>
-      <Section level={3} title={T.reportedOverview} icon="file-text">
+      <Section collapsible level={3} title={T.reportedOverview} icon="file-text">
         <div className={styles.metrics}>
           {[
             {
@@ -297,6 +297,7 @@ export async function AttainmentForecastView({
         </div>
       </Section>
       <Section
+        collapsible
         level={3}
         title={T.reportedBasis}
         icon="file-text"
@@ -331,7 +332,7 @@ export async function AttainmentForecastView({
           ) : null}
         </Card>
       </Section>
-      <Section level={3} title={T.reportChanges} icon="arrow-left-right">
+      <Section collapsible level={3} title={T.reportChanges} icon="arrow-left-right">
         <Card className={styles.sectionCard}>
           <Table className={styles.table}>
             <TableHeader>
@@ -368,7 +369,7 @@ export async function AttainmentForecastView({
                   <TableCell><Discuss context={`${T.reportChanges}; ${period}; ${r.label}; ${T.reportedValue} ${r.before ?? T.unknown}; ${T.current} ${r.now ?? T.unknown}; ${selected.currency}; ${T.reportAt} ${selected.snapshotAt.toISOString()}; ${T.reportFrozenHelp}`} /></TableCell>
                 </TableRow>
               ))}
-              <TableRow><TableCell>{comparisons.length + 1}</TableCell><TableCell>{T.verifyCommitted}</TableCell><TableCell><Numeric value={selected.commitAmount.amount} currency={selected.currency} /></TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.verifyIndividually}</TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.reportFrozenHelp}</TableCell><TableCell><Button asChild size="xl" variant="ghost" className="text-body-small"><Link href={attainmentPageHref("forecast", period, selectionScope)}>{T.checkEvidence}</Link></Button></TableCell></TableRow>
+              <TableRow><TableCell>{comparisons.length + 1}</TableCell><TableCell>{T.verifyCommitted}</TableCell><TableCell><Numeric value={selected.commitAmount.amount} currency={selected.currency} /></TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.verifyIndividually}</TableCell><TableCell className="text-center text-body-small text-muted-foreground">{T.reportFrozenHelp}</TableCell><TableCell><Button asChild size="default" variant="ghost" className="text-body-small"><Link href={attainmentPageHref("forecast", period, selectionScope)}>{T.checkEvidence}</Link></Button></TableCell></TableRow>
             </TableBody>
           </Table>
           <p className="mt-md text-body-small text-muted-foreground">

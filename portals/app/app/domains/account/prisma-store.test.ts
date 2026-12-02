@@ -494,3 +494,49 @@ test("createAccount turns the credit-code unique violation into its named error,
   const other = createFake({ taken: [], fail: new Error("connection reset") });
   await assert.rejects(() => new PrismaAccountStore(other.client).createAccount(WS, NEW), /connection reset/);
 });
+
+test("batch contact summaries read only current affiliations and public identity fields in two queries", async () => {
+  const calls: { links: unknown[]; people: unknown[] } = { links: [], people: [] };
+  const client = {
+    personAffiliation: { findMany: async (args: unknown) => {
+      calls.links.push(args);
+      return [
+        { personId: "same", accountId: "a", title: "Director", department: "Procurement" },
+        { personId: "gone", accountId: "a", title: null, department: null },
+        { personId: "same", accountId: "b", title: "Advisor", department: "Operations" },
+      ];
+    } },
+    person: { findMany: async (args: unknown) => {
+      calls.people.push(args);
+      return [{ id: "same", name: "Sam", status: "active", email: "secret@example.test", mobile: "secret-phone" }];
+    } },
+  };
+  const store = new PrismaAccountStore(async () => client as unknown as PrismaClient);
+  const rows = await store.listContactSummaries(WS, ["a", "b", "empty", "a"]);
+  assert.deepEqual(calls.links, [{
+    where: { workspaceId: WS, accountId: { in: ["a", "b", "empty"] }, endedAt: null },
+    select: { personId: true, accountId: true, title: true, department: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+  }]);
+  assert.deepEqual(calls.people, [{
+    where: { workspaceId: WS, id: { in: ["same", "gone"] }, deletedAt: null },
+    select: { id: true, name: true, status: true },
+  }]);
+  assert.deepEqual(rows.get("a"), [{ id: "same", name: "Sam", status: "active", title: "Director", department: "Procurement" }]);
+  assert.equal(rows.get("b")?.[0]?.title, "Advisor");
+  assert.deepEqual(rows.get("empty"), []);
+  assert.equal(JSON.stringify([...rows]).includes("secret"), false);
+});
+
+test("empty contact batches do not acquire a client, and rosters with no affiliations do not query people", async () => {
+  let acquisitions = 0, peopleReads = 0;
+  const store = new PrismaAccountStore(async () => {
+    acquisitions++;
+    return { personAffiliation: { findMany: async () => [] }, person: { findMany: async () => { peopleReads++; return []; } } } as unknown as PrismaClient;
+  });
+  assert.deepEqual([...await store.listContactSummaries(WS, [])], []);
+  assert.equal(acquisitions, 0);
+  assert.deepEqual([...await store.listContactSummaries(WS, ["empty"])], [["empty", []]]);
+  assert.equal(acquisitions, 1);
+  assert.equal(peopleReads, 0);
+});

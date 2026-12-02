@@ -34,6 +34,7 @@ export async function ForecastChange({
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${wan(Math.abs(n))}`;
   return (
     <Section
+      collapsible
       icon="clock-counter-clockwise"
       title={T.title}
       description={change ? T.since(change.since.toISOString().slice(0, 10)) : undefined}

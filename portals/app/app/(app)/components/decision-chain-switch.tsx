@@ -17,6 +17,7 @@ import { useMessages } from "../lib/i18n/provider";
 import { PageCrumbs } from "./page-crumbs";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
 import { Tag } from "./tag";
 import { rollupChains, type DealChainFacts } from "../../domains/account/lib/chain-rollup";
 
@@ -42,6 +43,8 @@ export interface ChainSummaryItem {
   /** 未触达阻碍者的真实人数 - 来自 recency 数据里"这个阻碍者是否在 warm
    *  名单里", 不是编的。0 时摘要行不提阻碍者。 */
   readonly unreachedBlockers: number;
+  /** True only when this detail has a usable, authorized relation drawer. */
+  readonly canRecordRelation?: boolean;
   /** For the account-level aggregate (YC-021 L2 账户级覆盖聚合). */
   readonly facts: DealChainFacts;
   readonly detail: ReactNode;
@@ -97,27 +100,21 @@ export function ChainSummaryList({
   readonly emptyTitle: string;
   readonly emptyDescription: string;
 }) {
-  const { CHAIN_TEXT, COLLAPSE_TEXT, PANEL_MENU_TEXT, DECISION_ROLE_LABEL } = useMessages();
+  const { CHAIN_TEXT, COLLAPSE_TEXT, PANEL_MENU_TEXT, DECISION_ROLE_LABEL, RELATION_TEXT } = useMessages();
   const { chains, setActiveId, requestRelation } = useChainView();
   const [expanded, setExpanded] = useState(false);
 
-  // This panel's own "⋮" (owner, 2026-09-23): 查看 opens the first deal's
-  // chain in the centre; 编辑 opens it and asks for 记录一次关系 there.
   const first = chains[0];
-  const chainMenu = {
-    view: first ? { onSelect: () => setActiveId(first.id) } : { hint: PANEL_MENU_TEXT.noChain },
-    edit: first
-      ? {
-          onSelect: () => {
-            setActiveId(first.id);
-            requestRelation();
-          },
-        }
-      : { hint: PANEL_MENU_TEXT.noChain },
-  } as const;
+  const recordRelation = () => { if (first?.canRecordRelation) { setActiveId(first.id); requestRelation(); } };
+  const chainMenu = first ? {
+    view: { onSelect: () => setActiveId(first.id) },
+    edit: first.canRecordRelation ? { onSelect: recordRelation } : undefined,
+    editLabel: RELATION_TEXT.title,
+  } : undefined;
+  const actions = first ? { primary: <SectionActionButton intent="primary" onClick={first.canRecordRelation ? recordRelation : () => setActiveId(first.id)}>{first.canRecordRelation ? RELATION_TEXT.title : PANEL_MENU_TEXT.view}</SectionActionButton> } : undefined;
   if (chains.length === 0) {
     return (
-      <CollapsibleSection summary={COLLAPSE_TEXT.chainsNone} menu={chainMenu} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
+      <CollapsibleSection summary={COLLAPSE_TEXT.chainsNone} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
         <EmptyState title={emptyTitle} description={emptyDescription} />
       </CollapsibleSection>
     );
@@ -139,7 +136,7 @@ export function ChainSummaryList({
   const rollup = chains.length > 1 ? rollupChains(chains.map((c) => c.facts)) : null;
 
   return (
-    <CollapsibleSection summary={unreachedSummary} menu={chainMenu} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
+    <CollapsibleSection summary={unreachedSummary} actions={actions} menu={chainMenu} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
       {rollup ? (
         <div className="border-border bg-muted/40 mb-sm flex flex-col gap-2xs rounded-md border p-sm text-body-small">
           <span className="font-bold">{CHAIN_TEXT.rollupTitle(rollup.deals, rollup.people)}</span>
@@ -274,6 +271,10 @@ export function ChainCrumbs({
 export function ChainDetailSlot({ lifecycle }: { readonly lifecycle: ReactNode }) {
   const { chains, activeId } = useChainView();
   const active = chains.find((c) => c.id === activeId);
-  if (!active) return <>{lifecycle}</>;
-  return active.detail;
+  return <>
+    <div hidden={Boolean(active)} inert={Boolean(active)} className={active ? "hidden" : "contents"}>
+      {lifecycle}
+    </div>
+    {active?.detail}
+  </>;
 }

@@ -32,7 +32,7 @@ export function AssistantWidthToggle({ wide, onToggle }: {
 }) {
   const { ASSISTANT_PANEL_TEXT: T } = useMessages();
   const WidthIcon = wide ? ArrowsInLineHorizontal : ArrowsOutLineHorizontal;
-  return <Button type="button" variant="ghost" size="icon-xl"
+  return <Button type="button" variant="ghost" size="icon-default"
     aria-label={wide ? T.narrow : T.wide} title={wide ? T.narrow : T.wide}
     aria-pressed={wide} data-assistant-width-toggle onClick={onToggle}>
     <WidthIcon size={16} weight="regular" aria-hidden="true" />

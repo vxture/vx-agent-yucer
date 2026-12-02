@@ -1,3 +1,5 @@
+import { AccountDetailWorkspace } from "../../components/account-detail-workspace";
+import { accountStatusTone } from "../../lib/account-overview-presentation";
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { readCooperationHistory } from "../../../domains/account/cooperation-service";
 import { CooperationEditor } from "../../attainment/cooperation-editor";
@@ -201,9 +203,13 @@ const TOTAL_DECISION_ROLES = DECISION_ROLES.filter((r) => r !== "unknown").lengt
 
 export default async function AccountDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }) {
+  const { edit } = await searchParams;
+  const initialEditor = edit === "basics" || edit === "owner" || edit === "tier" ? edit : null;
   const {
     ACCOUNT_STATUS_LABEL,
     AGENT_ACTION_LABEL,
@@ -996,6 +1002,7 @@ export default async function AccountDetailPage({
           reachable: !c.coverage.economicBuyerUnreachable,
           hasEconomicBuyer,
           unreachedBlockers,
+          canRecordRelation: i === 0 && canLinkGraph && c.people.length >= 2,
           facts: {
             covered: c.coverage.covered,
             missing: c.coverage.missing,
@@ -1078,7 +1085,7 @@ export default async function AccountDetailPage({
   // (只读成员, 见上面 persist:false 的说明)时退化成不挂卡片的纯文本, 而不是
   // 整个消失。
   const statusTag = derivedStatus ? (
-    <Tag tone={derivedStatus === "churned" ? "danger" : "neutral"} dot>
+    <Tag tone={accountStatusTone(derivedStatus)} dot>
       {ACCOUNT_STATUS_LABEL[derivedStatus] ?? derivedStatus}
     </Tag>
   ) : null;
@@ -1247,7 +1254,7 @@ export default async function AccountDetailPage({
     // TWO PANES, BOTH SERVER-RENDERED (fix, 2026-09-23 - lib/sidebar-slot.ts).
     // ChainViewProvider renders no DOM, so the aside and the centre stay
     // direct children of the shell's body row while sharing one context.
-    <AccountEditProvider canWrite={canWrite}>
+    <AccountEditProvider key={id} canWrite={canWrite} initialEditor={initialEditor}>
     <ChainViewProvider chains={chainSummaryItems}>
       {/* HEADER 没了 (owner, 2026-09-20: 补充 - 把中部第一块-客户信息卡整合
           进 sidebar-单位信息). ViewHeader 原来管的三件事 - 标题/状态、
@@ -1467,8 +1474,8 @@ export default async function AccountDetailPage({
               健康拆解也去除) - ChainDetailSlot 从 Context 里的 activeId 决定
               渲染哪一个, 这个 div 本身两种情况下都还是栏2 唯一的容器。 */}
           <ChainDetailSlot lifecycle={
-          <>
-          <VisitEntry accountId={id}/>
+          <AccountDetailWorkspace
+            overview={<>
           {health && health.ok ? (
             <HealthPanel
               accountId={id}
@@ -1513,11 +1520,9 @@ export default async function AccountDetailPage({
               <RiskTypes risks={risks} />
             </div>
           )}
-
-          {/* 没有 description - 去掉所有垃圾说明 (owner, 2026-09-20; 理由见
-              components/org-unit-panel.tsx 同名注释). icon 换成 map-pin, 不用
-              AnalysisTabs 原来给三个图表切换块留的 chart-bar - 这五个 tab 是
-              清单, 不是图表 (owner, 2026-09-21: 梳理全景图中心区域)。 */}
+              <AccountSignals rows={signalRows} />
+            </>}
+            business={
           <AnalysisTabs
             id="account-lifecycle"
             icon="map-pin"
@@ -1544,9 +1549,7 @@ export default async function AccountDetailPage({
                     ? "revenue"
                     : contractRows.length > 0
                       ? "contracts"
-                    : (commitments.ok ? commitments.value.length : 0) > 0
-                      ? "commitments"
-                      : "interactions"
+                    : "deals"
             }
             tabs={[
               {
@@ -1602,11 +1605,13 @@ export default async function AccountDetailPage({
                 // 不是第四张卡)。
                 key: "contracts",
                 // This tab's 查看 / 编辑 in the roster's "⋮" (owner, 2026-09-23).
-                view: { hint: PANEL_MENU_TEXT.noListPage }, edit: canWriteContract ? ("contract-create" as const) : { hint: PANEL_MENU_TEXT.noEditRight },
+                edit: canWriteContract ? ("contract-create" as const) : { hint: PANEL_MENU_TEXT.noEditRight },
+                editLabel: CONTRACT_TEXT.add,
                 label: CONTRACT_TEXT.tab,
                 count: contractRows.length,
                 content: (
                   <ContractRoster
+                    hideCreateAction
                     accountId={id}
                     read={contractRead}
                     contracts={contractRows}
@@ -1628,6 +1633,17 @@ export default async function AccountDetailPage({
                   />
                 ),
               },
+            ]}
+          />
+            }
+            engagement={<>
+              <VisitEntry accountId={id}/>
+          <AnalysisTabs
+            id="account-engagement"
+            icon="clipboard"
+            title={ACCOUNT_TEXT.lifecycleInteractions}
+            defaultKey="interactions"
+            tabs={[
               {
                 // 承诺和跟进记录拆成两个 tab (owner, 2026-09-20: 先做跟进
                 // 记录和承诺拆分) - mockup 的跟进记录 tab 从来只有跟进原文,
@@ -1699,13 +1715,9 @@ export default async function AccountDetailPage({
               },
             ]}
           />
-
-          {/* 外部动态 in the centre (owner, 2026-09-24), after the roster: what
-              the outside world says about this customer, before the plan. */}
-          <AccountSignals rows={signalRows} />
-
-          <TheatrePlan proposals={planProposals} accountId={id} reviews={planReviews} />
-          </>
+            </>}
+            advice={<TheatrePlan proposals={planProposals} accountId={id} reviews={planReviews} />}
+          />
           } />
         </div>
       </ViewLayout>

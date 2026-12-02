@@ -403,7 +403,7 @@ export function ExecutionTargetCard({
           {periods.length ? (
             <div className="border-t border-dashed border-border pt-sm">
               <Button
-                size="xl"
+                size="default"
                 variant="ghost"
                 className="w-full justify-between"
                 aria-expanded={open}
@@ -537,6 +537,7 @@ export function AttainmentTargets({
     <>
       {allRows ? (
         <Section
+          collapsible
           icon="calendar"
           title={`${allRows[0]?.name ?? T.periods} \u00b7 Y${plan.year}`}
           help={T.allHint}
@@ -788,7 +789,7 @@ function AttainmentSourceContent({
             {row.currencyConflict ? T.currencyConflict : T.loadFailed}
           </p>
         ) : null}
-        <Button asChild size="xl" variant="outline">
+        <Button asChild size="default" variant="outline">
           <Link
             href={attainmentHref({
               period: row.period,
@@ -851,7 +852,7 @@ function AttainmentSourceContent({
           </p>
         ) : null}
         {canPlan && !row.scope.startsWith("owner:") ? (
-          <Button asChild size="xl" variant="outline">
+          <Button asChild size="default" variant="outline">
             <Link href={planning}>{T.planning}</Link>
           </Button>
         ) : null}

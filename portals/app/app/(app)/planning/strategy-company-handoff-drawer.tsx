@@ -43,7 +43,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
   return <Drawer open width="md" className="max-w-full" title={T.accept} description={`Y${year}`} closeLabel={T.closeDetails} onClose={onClose}
     footer={<div className={styles.footer} data-handoff-footer>
       {error ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
-      <div className="flex items-center justify-end gap-sm"><Button data-control-kind="drawer-action" size="xl" variant="secondary" onClick={onClose}>{T.cancel}</Button><Button data-control-kind="drawer-action" size="xl" disabled={disabled || summary.invalid || overAnnual || missingAnnual} onClick={onSave}>{T.applySelection}</Button></div>
+      <div className="flex items-center justify-end gap-sm"><Button data-control-kind="drawer-action" size="default" variant="secondary" onClick={onClose}>{T.cancel}</Button><Button data-control-kind="drawer-action" size="default" disabled={disabled || summary.invalid || overAnnual || missingAnnual} onClick={onSave}>{T.applySelection}</Button></div>
     </div>}>
     <div className={`${styles.content} ${styles.companyContent}`} data-business-fields data-handoff-drawer="company">
       <div className="flex flex-col gap-sm rounded-md border bg-muted/30 p-md" data-company-handoff-summary>
@@ -61,7 +61,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
         return <section key={group.strategyId} className="flex flex-col gap-sm" data-company-handoff-strategy>
           <div className="flex items-center gap-sm rounded-md bg-muted/40 px-md py-xs">
             <Checkbox aria-label={`${T.selectStrategy} ${group.name}`} checked={selected === rows.length ? true : selected ? "indeterminate" : false} disabled={disabled || locked} onCheckedChange={checked => onChange(toggleCompanyStrategy(draft, group.strategyId, checked === true, lockedPeriods))}/>
-            <Button size="xl" variant="ghost" className="h-auto min-h-control-xl min-w-0 flex-1 justify-between px-0" aria-expanded={expanded} onClick={() => onChange({ ...draft, active: expanded ? "" : group.strategyId })}>
+            <Button size="default" variant="ghost" className="h-auto min-h-control-md min-w-0 flex-1 justify-between px-0" aria-expanded={expanded} onClick={() => onChange({ ...draft, active: expanded ? "" : group.strategyId })}>
               <span className="truncate text-left">{group.name}</span><span className="inline-flex shrink-0 items-center gap-sm text-body-small text-muted-foreground">V{group.version} {selected}/{rows.length}<Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm"/></span>
             </Button>
           </div>
@@ -73,7 +73,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
         const id = `handoff-${x.key}`;
         const reference = `${T.expected}: ${Number(x.expectation.amount).toLocaleString(locale)} ${unit}${x.expectation.criterion ? ` \u00b7 ${x.expectation.criterion}` : ""}`;
         return <Card key={x.key} className="gap-0 py-md" data-company-handoff-metric={x.expectation.metric}><CardContent className={`${styles.companyMetric} px-md`}>
-          <div className="flex h-control-md items-center"><Checkbox id={`${id}-selected`} aria-label={`${T.accept} ${metric}`} checked={selected} disabled={disabled || locked} onCheckedChange={checked => onChange({ ...draft, selected: checked === true ? [...draft.selected, x.key] : draft.selected.filter(k => k !== x.key) })}/></div>
+          <div className="flex h-control-xs items-center"><Checkbox id={`${id}-selected`} aria-label={`${T.accept} ${metric}`} checked={selected} disabled={disabled || locked} onCheckedChange={checked => onChange({ ...draft, selected: checked === true ? [...draft.selected, x.key] : draft.selected.filter(k => k !== x.key) })}/></div>
           <div className="flex min-w-0 flex-col gap-sm">
             <div className={styles.companyFields}>
                 <InputGroup>
@@ -84,7 +84,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
             </div>
           {selected ? <>
             <p className="text-body-small text-muted-foreground" data-handoff-source-goal>{C.sourceGoal}{" "}{Number(x.expectation.amount).toLocaleString(locale)} {unit}{" / "}{x.period}</p>
-            <Textarea id={`${id}-note`} aria-label={`${metric} ${x.expectation.metric === "revenue" ? T.note : T.criterion}`} rows={1} className="min-h-control-md resize-none" maxLength={1000} disabled={disabled} value={x.note} placeholder={x.expectation.metric === "revenue" ? T.note : T.criterion} onChange={e => update({ ...x, note: e.target.value })}/>
+            <Textarea id={`${id}-note`} aria-label={`${metric} ${x.expectation.metric === "revenue" ? T.note : T.criterion}`} rows={1} className="min-h-control-xs resize-none" maxLength={1000} disabled={disabled} value={x.note} placeholder={x.expectation.metric === "revenue" ? T.note : T.criterion} onChange={e => update({ ...x, note: e.target.value })}/>
             {locked ? <p className="inline-flex items-center gap-xs text-body-small text-muted-foreground"><Icon name="lock" size="xs"/>{T.removeLocked}</p> : null}
           </> : null}
           </div>

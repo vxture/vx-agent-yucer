@@ -10,7 +10,7 @@ export function XiaoyuVoice({value,onChange,disabled,scope,onStatus}:{value:stri
   const current=useRef({onChange,onStatus,disabled,value});current.current={onChange,onStatus,disabled,value};
   useEffect(()=>()=>{const r=recognition.current;recognition.current=null;if(r){r.onresult=null;r.onend=null;r.onerror=null;r.abort();}},[scope]);
   useEffect(()=>{if(disabled){recognition.current?.abort();setListening(false);}},[disabled]);
-  return <Button type="button" size="icon-xl" variant={listening?"secondary":"ghost"} disabled={disabled} aria-pressed={listening} aria-label={listening?T.stopVoice:T.voice} title={T.voiceHint} onClick={()=>{
+  return <Button type="button" size="icon-default" variant={listening?"secondary":"ghost"} disabled={disabled} aria-pressed={listening} aria-label={listening?T.stopVoice:T.voice} title={T.voiceHint} onClick={()=>{
     if(listening){recognition.current?.stop();return;}
     const browser=window as unknown as {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
     const Constructor=browser.SpeechRecognition??browser.webkitSpeechRecognition;

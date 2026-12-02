@@ -17,7 +17,7 @@
 /* Plain headings and DS sort controls reserve the same single-line slot.
  * Include the index/selection and action headings in the shared row height. */
 .table > div > table > thead > tr > th {
-  height: calc(var(--space-control-md) + var(--space-sm) * 2);
+  height: calc(var(--space-control-xs) + var(--space-sm) * 2);
   padding-block: var(--space-sm);
   vertical-align: middle;
   white-space: nowrap;
@@ -26,14 +26,14 @@
 .table [data-collection-align] {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-control-md);
+  min-height: var(--space-control-xs);
   line-height: var(--label-small-line-height);
   white-space: nowrap;
 }
 
 .table th:has([data-collection-align]) button {
-  min-height: var(--space-control-md);
-  height: var(--space-control-md);
+  min-height: var(--space-control-xs);
+  height: var(--space-control-xs);
   white-space: nowrap;
 }
 

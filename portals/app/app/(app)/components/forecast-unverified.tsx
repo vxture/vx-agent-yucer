@@ -33,7 +33,7 @@ export async function ForecastUnverified({
     }
   };
   return (
-    <Section icon="warning" title={T.title} help={T.why}>
+    <Section collapsible icon="warning" title={T.title} help={T.why}>
       <div className="flex flex-col gap-md">
         {blocks.map((b) => (
           <Card key={b.category} className="p-md">

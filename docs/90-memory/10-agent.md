@@ -1,12 +1,150 @@
 # Agent entry point
 
-Current release checkpoint (2026-11-30 America/Los_Angeles): workplan168 is
-deployed as v0.1.160 / 5be2daf6 after the owner's explicit release direction
-and personal production approval. Signed-in production module isolation,
-history and unsent-draft navigation checks passed after reload recovery.
-Occasional nginx 429 and loading errors remain under separate platform edge
-investigation; do not mark them fixed. This is a docs-only closeout, with no
-additional application release, DDL, dependency or configuration change.
+Current section operation pass: owner requested product-wide consistency after
+the progression title feedback. Shared SectionActionRow now orders context,
+primary,secondary,more,collapse. Primary/secondary share DS32px/14px; real menus
+retain DS confirmations and permissions, disclosure is32px with aria-controls.
+Product Section has explicit collapsible/actions and retained hidden/inert body;
+CollapsibleSection defaults to retained content and drops fake view=expand and
+missing-capability edit/view entries. Actual denied operations keep reasons.
+Five domains' main reading sections migrated; form/Drawer subsections,FilterBar,
+page titles and the home overdue alert PanelCard are deliberate exceptions.
+Signal focus reveals its group; review/follow-up explicit actions reopen the
+same editor with drafts retained. Customer analysis keeps account context.
+Local implementation and representative verification complete, no release.
+Types,35 existing focused checks,page inventory88/77,182docs,pins and diff pass.
+CUA observed progression primary/secondary32px14px and menu/disclosure32px,
+draft retention,customer tabs/menu/current selection retention,contract-create
+primary opening the original drawer even folded (cancelled without save),and
+company attainment fold/reopen. 390px main content fits after hiding dossier;
+viewport/sidebar restored,preview left at progression. Dev compilation was slow
+and once ended an incomplete stream; automatic Next child restart recovered and
+actual opportunity/customer pages loaded again. No fullbuild/remoteCI/business
+save/manual model run. ContractRoster hideCreateAction is opt-in for that one
+title-owned create entry; other callers retain their default creation control.
+Workplan172 and design120 point4 record the new owner direction over the old
+view/edit-only menu rule. DS remains17/14/6 exactly pinned.
+
+Latest follow-up placement: removed the isolated record heading above progression.
+Record follow-up is now the primary action in the Progress rhythm DS title row;
+advance stage is secondary. One retained form uses shared workspace context and
+opens at the top of that content card. Hidden/inert drafts survive collapse.
+Local desktop verified title placement, collapse/reopen draft retention (cleared
+without saving), and header record revealing a folded owning panel.
+Repeated explicit record requests use a reveal version, so folding an already
+open form then clicking the header again also reopens it with its draft retained.
+Types and 25 existing focused checks passed. No business write, model run, dependency or
+production change. See design320s9.5 and workplan171 latest.
+
+Latest objective content: owner noted the objective section had only a heading.
+It now always has one content card with four concise facts: recorded customer
+problem(pain),expected business outcome(metrics),configured products/quantities,
+and earliest-due open mutual commitment. Evidence preserves grounding/author/
+date; missing versus failed reads differ. Product configuration is not customer
+scope confirmation, stage exit checks are not customer objectives, and mutual
+commitments are not the complete internal action queue. Closed state explicit.
+Local overview displayed two-column content and honest missing facts; types/diff
+passed. No business save,model run,release or new fullbuild/tests this visual step.
+
+Latest visual direction supersedes full-open main content: owner found it
+messy and requested the first three domains' independent title area plus
+card-enclosed content. Actual references are strategy-detail-reading Section+
+StrategyInfoCard/Content,regional diagnosis Section+Card,and signal group
+headings/cards. New DealContentCard/Section use the existing DS Card primitives;
+main DS headings/actions remain outside, content has a single card and no
+nested cards. CollapsibleSection uses explicit contentSurface='card' for deal
+main panels only; default/sidebar behavior stays. RecordFollowUp supports an
+optional hidden inner title, outer DS heading stays, mounted drafts retained.
+The short objective/amount/date remain inline with their title, no empty card.
+Browser verified needs/progression/commercial main headings outside cards,
+zero nested content cards,fold/reopen and390px width,then restored desktop/
+sidebar and left needs view. Types,25 targeted tests,page inventory passed.
+No dependency,DDL,production change or release. See320s9.3/workplan171 latest.
+
+Latest visual implementation: owner explicitly chose full open layout with DS
+headings, and moved objective/amount/close date into its section title row.
+Five main-content areas now use DS default Section (main level2, internal level3),
+with no raised/veil outer cards. WarRoom explicitly uses open FactorCards;
+product-owned action/check/proposal rows lose backgrounds/radii only under this
+workspace. Opportunity visits/publications, contract/project lists and closed
+review follow the same open grammar. Form/table/status boundaries remain, and
+customer health/default visit views stay unchanged. Objective content uses the
+flexible DS title slot with body metadata, not the nonshrinking titleSuffix.
+Local desktop and390/320 overview observed, DS h2=16px/600,h3=14px/600;
+viewport/sidebar restored. Types,25 focused regressions,page inventory and
+exactDS pins passed, no release/fullbuild/remoteCI. See171 latest section.
+
+Latest visual steering after the five-area implementation: remove the persistent
+three-summary strip that separated title navigation from its panel. Stage is
+now a read-only tag beside the opportunity title/status; amount/close date and
+an existing real next commitment are compact overview-only facts. Stage detail,
+commitments and commercial terms stay in their owning areas. Five dimension
+assessment cards no longer navigate (caller href removed; shared FactorCards
+and customer health unaffected); redundant objective-to-needs link removed.
+Local browser observed overview/needs panels and a noninteractive assessment;
+types/diff passed. Visual-only follow-up, no repeat full build or release.
+
+Latest opportunity implementation (2026-12-01 America/Los_Angeles): owner
+explicitly said to begin the approved five-area design. Local code now has
+overview/needs-solution/decision-strategy/progression-collaboration/commercial-
+handoff, no nested visit tabs. Existing RecordFollowUp expands as an explicit
+inline action and stays mounted hidden+inert when closed or switching areas;
+header record and old feedback links use that same form. Legacy URLs/anchors
+map to actual new sections. Opportunity VisitEntry displays all authorized
+visits grouped by real status and separate formal publications, not a five-row
+preview. Handoff reads exact workspace/account/opportunity contract/project
+associations using existing domain services, with separate denied/failure/empty
+states. Original customer VisitEntry remains. Local CUA verified all five
+areas, unsaved text collapse/switch/reopen retention (temporary text cleared),
+390/320 widths with no document overflow, then restored desktop/sidebar and
+overview. Demo identifiers still cause visit API400: failure state only, not
+successful real visit/publication acceptance. Types,42 focused tests,page
+inventory and exactDS pins passed; no new full build,remoteCI,DDL,dependency
+upgrade,PR or release. Internal actions/planned times and unified multi-source
+timeline remain unfinished; knowledge work OW-02-06 also remains. Workplan171
+and design320 section9 record precise scope. No production authorization.
+
+Previous opportunity design steering (2026-12-01 America/Los_Angeles): owner
+rejected the main navigation plus nested visit prepare/feedback/history tabs,
+and requested an opportunity/procurement-project information audit with leading
+CRM research. Design320 sections6-8 now contain the source-grounded proposal:
+one main level with overview, needs/solution, decision/strategy, progression/
+collaboration and commercial/handoff. Visit preparation/record/review become
+actions on real activities, using existing copilot, with formal facts/results
+projected back to the correct opportunity. Salesforce, Dynamics, HubSpot and
+Pipedrive official sources are linked; do not claim they universally prohibit
+nested tabs. Delivery projects are distinct from presales opportunities, and
+customer-level contract/project lists cannot fill a deal-specific handoff.
+OW-01B.1-4 remain planned. This turn changes docs only; six-section application
+preview at acc7f630 remains the local implementation, not user-accepted IA.
+
+Current work checkpoint (2026-12-01 America/Los_Angeles): the owner approved
+the customer-management overview direction and requested design, implementation
+and task batches. Workplan169, spec39 and design310 define CM-00 through CM-05.
+CM-00 is documented; CM-01 is implemented locally on
+codex/account-management-overview with contact identities/counts, open/total
+opportunity counts and drilldowns, consistent list/cards and honest industry
+display. The owner then requested centered columns, count circles, opportunity
+amounts, recent-contact dates and compact status/tooltip details. Those are now
+locally implemented; CM-03 has only the recent-contact date slice, while next
+actions, CM-02 taxonomy and CM-04 grounded assistance remain unimplemented. Local preview is /account on port4060, using synthetic
+development data only. No PR, release tag, production change or new DDL in this batch.
+The owner must review the concrete preview before any new release direction.
+Local checks:74 targeted service tests,9 page-surface tests and1 isolated
+PostgreSQL18.6 integration test passed; final types and production build passed
+(88 pages). Runtime preview covered list/cards, drilldowns,14px controls and
+320/390px dark/large text. Evidence: /private/tmp/yucer-account-overview/.
+
+Production application remains v0.1.160 / 5be2daf6. The earlier nginx429
+investigation is now resolved by platform PR770 at 63166aa1, configuration run
+46617746130, personally approved by stonesmoker on 2026-12-01 at 01:41:38 PST.
+The shared concurrency rejection was corrected to 128 per clientIP/host and
+256 per clientIP across hosts; request-rate settings are unchanged. Same
+master/container, new workers, config hash and health verified; finite signed-in
+home/strategy/segment navigation checks observed no429. No long-term/load claim;
+the existing React418 hydration warning remains outside that edge change.
+Evidence: /private/tmp/yucer-edge429-release/edge429-final-closeout.json.
+The workplan168 acceptance text below records the earlier pre-fix state.
 
 Start here if you are an AI agent working in this repo.
 
@@ -161,6 +299,24 @@ demand is not an actual-arrival fraction. This authorization covers the
 reviewed v0.1.145 bundle only, not subsequent fixes or releases.
 
 ## Product design and DS boundary
+
+Opportunity detail follow-up (2026-12-01): workplan171/design320 start the
+owner-requested opportunity command workspace. OW-01 locally organizes six
+working sections, facts/actions, a single promises/timeline home and real
+opportunity-scoped visit entries. Existing URL/hash links and visited drafts
+remain supported; exact DS17/UI14/tokens6 remain unchanged. OW-02 through06
+(deep context, atomic analysis templates, controlled field adoption, Karda and
+ongoing collaboration) are planned, not delivered. Source lock and local
+preview do not authorize a release; see171 for actual tests and limitations.
+
+Owner instruction (2026-12-01): fetch the latest official DS for this change,
+then pin exact versions. This upgrade selects design-system 17.0.0, its matching
+design-ui 14.0.0 and transitive design-tokens 6.0.0. Future DS upgrades require
+an explicit user instruction; ordinary UI work, package maintenance and previous
+upgrade/release approvals do not authorize another DS bump. This supersedes the
+old `latest` / unlocked rule. Keep one UI instance and exact manifest + lockfile
+agreement. Migration and validation evidence belongs in workplan 170; package
+installation alone is not visual acceptance or production deployment.
 
 Owner clarification (2026-11-28): DS governs shared framework components,
 foundational controls, accessibility, themes and tokens. Product-specific design

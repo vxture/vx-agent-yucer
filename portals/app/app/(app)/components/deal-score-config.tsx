@@ -109,7 +109,7 @@ export function DealScoreConfig({
                   <Input
                     type="number"
                     inputMode="numeric"
-                    className="h-control-md"
+                    className="h-control-xs"
                     value={form[f]}
                     disabled={disabled}
                     aria-invalid={!(Number.isInteger(parsed.weights[f]) && parsed.weights[f] >= 0 && parsed.weights[f] <= 100)}

@@ -43,12 +43,12 @@ export async function ExitChecks({
             : { text: DEAL_PAGE_TEXT.exitGoTo(DEAL_PAGE_TEXT.decisionTitle), href: "#buying-roles-panel" };
       case "lines_priced":
         return d.count === 0
-          ? { text: DEAL_PAGE_TEXT.exitNoLines, href: "#quote" }
+          ? { text: DEAL_PAGE_TEXT.exitNoLines, href: "#deal-roster" }
           : d.pending > 0
-            ? { text: DEAL_PAGE_TEXT.exitPendingLines(d.pending), href: "#quote" }
+            ? { text: DEAL_PAGE_TEXT.exitPendingLines(d.pending), href: "#deal-roster" }
             : { text: DEAL_PAGE_TEXT.exitPriced(d.count) };
       case "their_commitments_clear":
-        return d.overdue > 0 ? { text: DEAL_PAGE_TEXT.exitOverdue(d.overdue), href: "#change-history" } : { text: DEAL_PAGE_TEXT.exitNoOverdue };
+        return d.overdue > 0 ? { text: DEAL_PAGE_TEXT.exitOverdue(d.overdue), href: "#deal-commitments" } : { text: DEAL_PAGE_TEXT.exitNoOverdue };
       case "close_date_valid":
         return d.daysLeft === null
           ? { text: DEAL_PAGE_TEXT.exitNoDate }
@@ -68,6 +68,7 @@ export async function ExitChecks({
         const tone = c.status === "met" ? "good" : c.status === "unmet" ? "bad" : "none";
         return (
           <li
+            data-deal-row="criterion"
             key={c.criterion.id}
             className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-sm text-body-small ${TONED_ROW} ${ROW_EDGE[tone]}`}
           >

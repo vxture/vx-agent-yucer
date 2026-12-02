@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ReviewForm } from "./review-form";
-import { Button, StatusBadge } from "@vxture/design-ui";
-import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
+import { StatusBadge } from "@vxture/design-ui";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
 import { useMessages } from "../lib/i18n/provider";
 import { Tag } from "./tag";
 import { ReviewDraftSections } from "./review-draft";
@@ -70,6 +70,8 @@ export function DealReview({
   const won = status === "won";
   // The reasons that can explain THIS outcome - "not won" covers abandoned.
   const [editing, setEditing] = useState(review === null);
+  const [editRequest, setEditRequest] = useState(0);
+  const openEditor = () => { setEditing(true); setEditRequest(value => value + 1); };
 
   const outcome = won
     ? WINLOSS_TEXT.outcomeWon
@@ -94,16 +96,22 @@ export function DealReview({
   // A deal-page panel like every other (deal batch 2): folds, one line.
   const frame = {
     id: "deal-review",
-    tone: "raised" as const,
-    style: CARD_VEIL_STYLE,
-    className: CARD_VEIL_CLASS,
+    tone: "default" as const,
+    level: 2 as const,
+    contentSurface: "card" as const,
+    preserveContent: true,
+    reveal: editing,
+    revealKey: editRequest,
     icon: "scales" as const,
     title: WINLOSS_TEXT.dealReviewTitle,
     action: tags,
+    actions: { primary: entitled && canRecord ? <SectionActionButton intent="primary" onClick={openEditor}>{review ? WINLOSS_TEXT.dealReviewEdit : WINLOSS_TEXT.record}</SectionActionButton> : undefined },
     summary: review ? DEAL_PAGE_TEXT.reviewSummaryDone(outcome) : DEAL_PAGE_TEXT.reviewSummaryOwed(outcome),
     menu: {
       view: { href: "/winloss" },
-      edit: review && canRecord && entitled ? { onSelect: () => setEditing(true) } : { hint: PANEL_MENU_TEXT.noEditRight },
+      viewLabel: WINLOSS_TEXT.sectionTitle,
+      edit: canRecord && entitled ? { onSelect: openEditor } : { hint: entitled ? PANEL_MENU_TEXT.noEditRight : WINLOSS_TEXT.dealReviewLocked },
+      editLabel: review ? WINLOSS_TEXT.dealReviewEdit : WINLOSS_TEXT.record,
     },
   };
 
@@ -132,16 +140,10 @@ export function DealReview({
         </dl>
       ) : null}
 
-      {review && !editing && canRecord ? (
-        <Button variant="outline" onClick={() => setEditing(true)}>
-          {WINLOSS_TEXT.dealReviewEdit}
-        </Button>
-      ) : null}
-
-      {editing && canRecord ? <ReviewForm opportunityId={opportunityId} status={status} review={review} reasons={reasons} knownRivals={knownRivals}
+      {editing && canRecord ? <ReviewForm openLayout opportunityId={opportunityId} status={status} review={review} reasons={reasons} knownRivals={knownRivals}
         draft={draft} onNarrate={canNarrate ? onNarrate : undefined} onRecord={onRecord} onSaved={() => setEditing(false)}
         onCancel={review ? () => setEditing(false) : undefined}/> : null}
-      {!editing && draft ? <ReviewDraftSections draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
+      {!editing && draft ? <ReviewDraftSections openLayout draft={draft} opportunityId={opportunityId} reasonName={new Map(reasons.map(r => [r.id, r.name]))}
         onNarrate={canNarrate ? onNarrate : undefined}/> : null}
     </CollapsibleSection>
   );

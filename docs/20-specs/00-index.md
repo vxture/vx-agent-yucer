@@ -16,6 +16,7 @@ yucer 的产品定义落在这一层。yucer 是面向企业市场销售的超�
 | `36-deployment-workspace.md` | 作战部署四板块目标规格：销售规划、重点客户、承诺达成、赢丢复盘；已确认归集，待实施 |
 | `37-xiaoyu-collaboration.md` | 小聿规格：持续任务、全局业务操作与页面理解、五条记忆铁律及 Atlas/Runos 调度；基础已实施，任务共用面板补充为 HTML 阶段 |
 | `38-position-visit-workspace.md` | 阵地经营目标规格：客户／多商机拜访准备、反馈复盘、协作空间、成果确认与行动闭环；设计完成，PO-00原型待审阅，业务待实施 |
+| `39-account-management-overview.md` | 客户管理主页：身份、联系人、商机、跟进与行动、行业分类及有依据的智能判断；按169分批实施 |
 | `40-capability-matrix.md` | 商业档位 x 能力（tier -> feature key），与 `capability.ts` 一一对应 |
 | `50-role-permission-catalog.md` | 产品角色/权限目录，与 `local_authz` 种子数据一一对应 |
 | `60-metering-capability-inventory.md` | 计量能力盘点（能测什么），给平台侧的对接输入，不等同于 `40-capability-matrix.md` 的计量裁定 |

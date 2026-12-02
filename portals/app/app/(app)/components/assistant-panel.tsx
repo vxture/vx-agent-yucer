@@ -30,7 +30,7 @@ export function AssistantPanelControls({ wide, onToggleWidth, onClose, closeOnly
   };
   return <div ref={frame} className="flex shrink-0 items-center" role="group" aria-label={T.controls}>
         {!closeOnly ? <AssistantWidthToggle wide={wide} onToggle={onToggleWidth} /> : null}
-        <Button type="button" variant="ghost" size="icon-xl" aria-label={T.close} title={T.close}
+        <Button type="button" variant="ghost" size="icon-default" aria-label={T.close} title={T.close}
           data-assistant-close onClick={close}><Icon name="x" size="sm" /></Button>
   </div>;
 }

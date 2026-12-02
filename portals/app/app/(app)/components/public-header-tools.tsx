@@ -23,13 +23,13 @@ export function PublicHeaderTools() {
       <ShellLocaleSwitcher currentLocale={tools.locale.current} options={tools.locale.options}
         onLocaleChange={tools.locale.onChange} buttonLabel={tools.locale.label}
         panelLabel={tools.locale.panelLabel} buttonClassName={styles.toolButton} />
-      <Button variant="ghost" size="icon-xl" className={styles.toolButton}
+      <Button variant="ghost" size="icon-default" className={styles.toolButton}
         aria-label={active ? HEADER_TEXT.fullscreenExit : HEADER_TEXT.fullscreen}
         aria-pressed={active}
         onClick={() => toggle("public-page-root", document.documentElement, { mode: "native" })}>
         <FullscreenIcon size={16} weight="regular" aria-hidden="true" />
       </Button>
-      <Button asChild variant="ghost" size="icon-xl" className={styles.toolButton}>
+      <Button asChild variant="ghost" size="icon-default" className={styles.toolButton}>
         <a href="https://vxture.com" aria-label={SHELL_TEXT.website}><Icon name="home" size={16} /></a>
       </Button>
     </div>

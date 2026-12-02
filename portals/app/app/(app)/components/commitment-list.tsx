@@ -57,6 +57,10 @@ export interface CommitmentListProps {
   /** Interactions that can close one. Empty means nothing can be marked met. */
   readonly evidence: readonly EvidenceOption[];
   readonly canWrite: boolean;
+  /** Optional action-specific UI gates; legacy callers keep canWrite behavior. */
+  readonly canCreate?: boolean;
+  readonly canSettle?: boolean;
+  readonly canRemove?: boolean;
   readonly now?: Date;
   /**
    * Where a NEW promise gets recorded - the capture page, with this list's
@@ -84,6 +88,8 @@ export interface CommitmentListProps {
    *  清单) - 那边这张卡挂在"承诺 (N)"这个 tab 里面, tab 本身已经说过一次
    *  "承诺", 卡自己的标题再说一遍是重复。 */
   readonly hideTitle?: boolean;
+  /** The owning section already exposes the same capture action. */
+  readonly hideCreateLink?: boolean;
   /** The deal page's 推进计划 rows (YC-072 .pl) instead of a card of its own. */
   readonly rows?: boolean;
   /** Who is looking: only the author of an OPEN promise is offered delete (ADR-037). */
@@ -103,11 +109,15 @@ export function CommitmentList({
   items,
   evidence,
   canWrite,
+  canCreate = canWrite,
+  canSettle = canWrite,
+  canRemove = canWrite,
   now,
   captureHref,
   onSettle,
   hideDescription,
   hideTitle,
+  hideCreateLink = false,
   rows,
   currentSub,
   onDelete,
@@ -125,6 +135,10 @@ export function CommitmentList({
   // form. A row is its statement and its due date until someone asks to 处理.
   const [handling, setHandling] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const removable = (item: CommitmentItem | undefined) => Boolean(canRemove && onDelete && currentSub && item?.status === "open" && item.createdBySub === currentSub);
+  const removeButton = (item: CommitmentItem) => removable(item)
+    ? <Button variant="ghost" size="md" disabled={pending} onClick={() => setDeleting(item.id)}>{FIELD_TEXT.commitDelete}</Button>
+    : null;
 
   function run(op: () => Promise<{ ok: boolean; error?: string }>) {
     setError(null);
@@ -141,7 +155,7 @@ export function CommitmentList({
 
   // ADR-037. One dialog for both layouts; the row only opens it.
   const deleteDialog =
-    deleting && onDelete ? (
+    deleting && onDelete && removable(items.find(item => item.id === deleting)) ? (
       <ConfirmDestructive
         open
         onOpenChange={(o) => {
@@ -248,7 +262,7 @@ export function CommitmentList({
                   </Button>
                 </div>
                 {/* ADR-037: the author may take back an open promise. */}
-                {onDelete && currentSub && items.find((x) => x.id === c.id)?.createdBySub === currentSub ? (
+                {removable(items.find((x) => x.id === c.id)) ? (
                   <div className="flex justify-end">
                     <Button variant="ghost" size="md" disabled={pending} onClick={() => setDeleting(c.id)}>
                       {FIELD_TEXT.commitDelete}
@@ -268,7 +282,7 @@ export function CommitmentList({
         {items.length === 0 ? (
           <p className="text-muted-foreground py-xs text-body-small">
             {FIELD_TEXT.commitEmpty}
-            {canWrite ? (
+            {canCreate && !hideCreateLink ? (
               <>
                 {" · "}
                 <a href={captureHref} className="text-primary hover:underline">
@@ -304,19 +318,19 @@ export function CommitmentList({
                       : FIELD_TEXT.commitDueIn(days)
                     : (COMMIT_STATUS_LABEL[c.status] ?? c.status)}
                 </span>
-                {canWrite && isOpen ? (
+                {canSettle && isOpen ? (
                   <Button size="md" variant="ghost" aria-expanded={handling === c.id} onClick={() => setHandling(handling === c.id ? null : c.id)}>
                     {handling === c.id ? FIELD_TEXT.commitHandleClose : FIELD_TEXT.commitHandle}
                   </Button>
                 ) : (
-                  <span />
+                  isOpen ? removeButton(c) ?? <span /> : <span />
                 )}
               </div>
-              {canWrite && handling === c.id ? closeForm(c.id, overdue, picked[c.id] ?? "") : null}
+              {canSettle && isOpen && handling === c.id ? closeForm(c.id, overdue, picked[c.id] ?? "") : null}
             </div>
           );
         })}
-        {canWrite && items.length > 0 ? (
+        {canCreate && !hideCreateLink && items.length > 0 ? (
           <a href={captureHref} className="text-primary mt-2xs self-start text-body-small hover:underline">
             {FIELD_TEXT.commitCreate}
           </a>
@@ -330,6 +344,7 @@ export function CommitmentList({
   // org-unit-panel.tsx 同名注释).
   return (
     <Section
+      collapsible={!hideTitle}
       tone="raised"
       style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
       title={hideTitle ? undefined : FIELD_TEXT.commitTitle}
@@ -360,7 +375,7 @@ export function CommitmentList({
                   ? FIELD_TEXT.commitDaysOverdue(days)
                   : FIELD_TEXT.commitDueIn(days)}
               </Tag>
-              {canWrite ? (
+              {canSettle ? (
                 <Button
                   size="md"
                   variant="ghost"
@@ -369,10 +384,10 @@ export function CommitmentList({
                 >
                   {handling === c.id ? FIELD_TEXT.commitHandleClose : FIELD_TEXT.commitHandle}
                 </Button>
-              ) : null}
+              ) : removeButton(c)}
             </div>
 
-            {canWrite && handling === c.id ? closeForm(c.id, overdue, chosen) : null}
+            {canSettle && handling === c.id ? closeForm(c.id, overdue, chosen) : null}
           </div>
         );
       })}
@@ -397,7 +412,7 @@ export function CommitmentList({
 
       <ComplianceStats items={items} text={FIELD_TEXT} />
 
-      {canWrite ? (
+      {canCreate ? (
         <div className="mt-sm">
           <Button asChild size="md" variant="secondary">
             <a href={captureHref}>{FIELD_TEXT.commitCreate}</a>

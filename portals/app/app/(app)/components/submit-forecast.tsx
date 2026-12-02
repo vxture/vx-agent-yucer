@@ -200,7 +200,7 @@ export function SubmitForecast({
           {error ? <StatusBadge tone="danger">{error}</StatusBadge> : null}
           {!confirmation ? (
             <Button
-              size="xl"
+              size="default"
               variant="outline"
               disabled={pending}
               onClick={() => start(loadPreview)}
@@ -256,7 +256,7 @@ export function SubmitForecast({
             </FieldLabel>
             <Input
               disabled={pending}
-              className="h-control-xl w-full max-w-64"
+              className="h-control-md w-full max-w-64"
               id="forecast-call"
               type="number"
               inputMode="decimal"
@@ -274,7 +274,7 @@ export function SubmitForecast({
               disabled={pending}
               id="forecast-call-note"
               rows={1}
-              className="min-h-control-xl field-sizing-content"
+              className="min-h-control-md field-sizing-content"
               value={note}
               maxLength={500}
               placeholder={PIPELINE_TEXT.callNoteHint}

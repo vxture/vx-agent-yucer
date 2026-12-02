@@ -1,0 +1,13 @@
+.summary { display: flex; min-width: 0; flex-direction: column; gap: var(--space-md); font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.titleRow { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.identity { display: flex; min-width: 0; flex: 1 1 13rem; flex-direction: column; gap: var(--space-xs); }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); min-width: 0; }
+.heading h1 { margin: 0; overflow-wrap: anywhere; font-family: var(--heading-1-font-family); font-size: var(--heading-1-font-size); line-height: var(--heading-1-line-height); font-weight: var(--heading-1-font-weight); }
+.context { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); color: var(--muted-foreground); font-size: var(--body-small-font-size); }
+.context a { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--primary-text); }
+.owner { display: inline-flex; align-items: center; border-inline-start: var(--border-width-thin) solid var(--border); padding-inline-start: var(--space-sm); }
+.controls { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: center; justify-content: flex-end; gap: var(--space-md); }
+@container (width < 48rem) {
+  .titleRow { align-items: start; }
+  .controls { flex: 1 1 100%; justify-content: space-between; gap: var(--space-sm); }
+}

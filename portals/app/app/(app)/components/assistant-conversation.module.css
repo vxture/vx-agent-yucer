@@ -35,7 +35,7 @@
 }
 .compactComposer:focus-within { border-color: var(--primary); }
 .compactInput {
-  min-height: var(--space-control-xl);
+  min-height: var(--space-control-md);
   border: 0;
   box-shadow: none;
   background: transparent;

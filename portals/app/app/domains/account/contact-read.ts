@@ -7,7 +7,7 @@ export type ContactRosterSummary = { state: "unavailable" } | { state: "ready"; 
 export type ContactView = ContactSummary & Pick<ContactRecord, "email" | "mobile" | "wechat">;
 
 /** Preserve the customer roster order, preferring current staff for the lead. */
-export function contactSummaries(rows: readonly ContactRecord[]): ContactSummary[] {
+export function contactSummaries(rows: readonly ContactSummary[]): ContactSummary[] {
   return [...rows.filter(row => row.status === "active"), ...rows.filter(row => row.status !== "active")]
     .map(({ id, name, title, department, status }) => ({ id, name, title, department, status }));
 }

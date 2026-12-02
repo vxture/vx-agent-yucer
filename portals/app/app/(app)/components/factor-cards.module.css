@@ -1,0 +1,2 @@
+.responsive { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.open { padding-block: var(--space-sm); border-block-end: var(--border-width-thin) dashed var(--border); font-size: var(--body-font-size); line-height: var(--body-line-height); }

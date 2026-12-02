@@ -505,6 +505,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
           search had done it (measured, 2026-09-07). */}
       {finished.length > 0 || (narrowed && archived > 0) ? (
         <Section
+          collapsible
           id="delivery-finished"
           icon="file-text"
           title={DELIVERY_TEXT.rosterFinished}

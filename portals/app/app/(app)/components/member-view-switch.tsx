@@ -10,7 +10,7 @@ import { Icon, ToggleGroup, ToggleGroupItem } from "@vxture/design-ui";
  * squares-four, no icon prop (its header says so - 图标固定、语义固定). The
  * second view here is the organisation TREE, and a grid-of-squares icon would
  * name the wrong thing, so this is the same composition the DS's own file
- * makes - a single-value ToggleGroup at the icon-md tier, `lg` icons, the
+ * makes - a single-value ToggleGroup at the icon-default tier, `lg` icons, the
  * DS's own on-state classes, and the empty-value guard (Radix lets a single
  * group be un-picked; a view must always have one) - with `tree-structure`
  * in the second slot. Nothing restyled; every class is one the DS's switch
@@ -37,7 +37,7 @@ export function MemberViewSwitch({ value, onChange, ariaLabel, labels }: {
   return (
     <ToggleGroup
       type="single"
-      size="icon-xl"
+      size="icon-default"
       aria-label={ariaLabel}
       value={value}
       onValueChange={(next) => {

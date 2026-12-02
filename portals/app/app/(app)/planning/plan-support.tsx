@@ -22,7 +22,7 @@ import {
 } from "@vxture/design-ui";
 import styles from "../components/deployment-card.module.css";
 import links from "../components/business-reference.module.css";
-import { PageActionButton } from "../components/page-header-actions";
+import { SectionActionButton } from "../components/section-actions";
 import { RowActions } from "../components/table-fittings";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import type {
@@ -386,8 +386,7 @@ export function PlanSupport({
   );
   return (
     <div className="flex flex-col gap-xl">
-      <Section title={T.customers} icon="building" help={T.customerHint} action={edit && sources.canCustomers ? <PageActionButton disabled={disabled || !target} onClick={() => open("customer")}>{T.addCustomer}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.customers} icon="building" help={T.customerHint} actions={{ primary: edit && sources.canCustomers ? <SectionActionButton intent="primary" disabled={disabled || !target} onClick={() => open("customer")}>{T.addCustomer}</SectionActionButton> : undefined }}>
         {c.contributions.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>
@@ -478,8 +477,7 @@ export function PlanSupport({
           </p>
         )}
       </Section>
-      <Section title={T.team} icon="users" help={T.teamHint} action={edit && sources.canTeam ? <PageActionButton disabled={disabled} onClick={() => open("team")}>{T.addMember}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.team} icon="users" help={T.teamHint} actions={{ primary: edit && sources.canTeam ? <SectionActionButton intent="primary" disabled={disabled} onClick={() => open("team")}>{T.addMember}</SectionActionButton> : undefined }}>
         {c.team.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>
@@ -542,8 +540,7 @@ export function PlanSupport({
           </p>
         )}
       </Section>
-      <Section title={T.actions} icon="list-checks" help={T.actionHint} action={edit ? <PageActionButton disabled={disabled} onClick={() => open("action")}>{T.addAction}</PageActionButton> : undefined
-      }>
+      <Section collapsible title={T.actions} icon="list-checks" help={T.actionHint} actions={{ primary: edit ? <SectionActionButton intent="primary" disabled={disabled} onClick={() => open("action")}>{T.addAction}</SectionActionButton> : undefined }}>
         {c.actions.some((x) => x.regionId === regionId) ? (
           <Table className="table-fixed min-w-panel-lg">
             <TableHeader>
@@ -698,7 +695,7 @@ export function PlanSupport({
                   {T.budgetNote}
                 </FieldLabel>
                 <Textarea
-                  rows={1} className="min-h-control-xl field-sizing-content"
+                  rows={1} className="min-h-control-md field-sizing-content"
                   id="plan-budget-note"
                   disabled={sourceLoading}
                   value={note}
@@ -708,7 +705,7 @@ export function PlanSupport({
               </Field>
               <Button
                 className="justify-self-start"
-                size="xl"
+                size="default"
                 variant="secondary"
                 disabled={!accountId || sourceLoading}
                 onClick={() => readBudget(accountId)}
@@ -794,7 +791,7 @@ export function PlanSupport({
                       {T.objective}
                     </FieldLabel>
                     <Textarea
-                      rows={1} className="min-h-control-xl field-sizing-content"
+                      rows={1} className="min-h-control-md field-sizing-content"
                       id="plan-objective"
                       value={objective}
                       onChange={(e) => setObjective(e.target.value)}
@@ -819,11 +816,11 @@ export function PlanSupport({
             </p>
           ) : null}
           <div data-wide className={styles.drawerFooter}>
-            <Button data-control-kind="drawer-action" size="xl" variant="secondary" onClick={close}>
+            <Button data-control-kind="drawer-action" size="default" variant="secondary" onClick={close}>
               {T.cancel}
             </Button>
             <Button data-control-kind="drawer-action"
-              size="xl"
+              size="default"
               disabled={disabled || sourceLoading || !edit}
               onClick={apply}
             >

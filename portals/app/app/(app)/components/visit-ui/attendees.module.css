@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
-  min-height: var(--space-control-xl);
+  min-height: var(--space-control-md);
   gap: var(--space-sm);
   font-size: var(--body-font-size);
   line-height: var(--body-line-height);

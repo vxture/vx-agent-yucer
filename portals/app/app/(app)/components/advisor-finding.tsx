@@ -65,6 +65,7 @@ export function AdvisorFinding({
         // words it rests on under it, the two verbs at the end - on the same
         // line in 栏2's wide column, wrapped under the text in 栏1's narrow one.
         <div
+          data-deal-row="proposal"
           key={i.id}
           className="border-primary/40 bg-card flex flex-wrap items-center gap-x-sm gap-y-2xs rounded-md border border-dashed px-sm py-xs text-body-small"
         >

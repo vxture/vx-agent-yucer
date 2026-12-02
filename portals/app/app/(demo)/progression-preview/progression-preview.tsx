@@ -106,7 +106,7 @@ export function ProgressionPreview() {
         <Section title={T.assistantAction}>
           <p className="text-body-small">{step === "review" ? context.next : context.strategy}</p>
           <Button size="md" variant="link" onClick={showSource}>{T.originLink}<Icon name="arrow-right" size="xs" /></Button>
-          <Button size="xl" variant="outline" onClick={() => { update({ suggestion: true }); setStep("plan"); }}>{T.strategyAction}</Button>
+          <Button size="default" variant="outline" onClick={() => { update({ suggestion: true }); setStep("plan"); }}>{T.strategyAction}</Button>
         </Section>
       ) : (
         <Section title={scope === "team" ? T.teamRequest : T.next}>
@@ -116,7 +116,7 @@ export function ProgressionPreview() {
       )}
       <div className="mt-auto flex flex-col gap-sm border-t border-dashed border-border pt-lg">
         <Label htmlFor={scenarioId}>{T.scenario}</Label>
-        <NativeSelect id={scenarioId} className="h-control-xl" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
+        <NativeSelect id={scenarioId} className="h-control-md" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
           {Object.entries(T.scenarios).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </NativeSelect>
         <p className="text-body-small text-muted-foreground">{T.preview}</p>
@@ -160,10 +160,10 @@ export function ProgressionPreview() {
                 </TabsList>
                 <TabsContent value="plan" className="mt-xl flex flex-col gap-xl">
                   <Section icon="target" title={T.goalLabel} description={T.strategyWhy}>
-                    <Label htmlFor="plan-goal">{T.goal}</Label><Input id="plan-goal" className="h-control-xl" value={draft.goal} onChange={(e) => update({ goal: e.target.value, confirmed: false })} />
+                    <Label htmlFor="plan-goal">{T.goal}</Label><Input id="plan-goal" className="h-control-md" value={draft.goal} onChange={(e) => update({ goal: e.target.value, confirmed: false })} />
                     <div className="grid gap-lg md:grid-cols-2">
-                      <div className="flex flex-col gap-xs"><Label htmlFor="plan-person">{T.person}</Label><Input id="plan-person" className="h-control-xl" value={draft.person} onChange={(e) => update({ person: e.target.value, confirmed: false })} /></div>
-                      <div className="flex flex-col gap-xs"><Label htmlFor="plan-when">{T.date}</Label><Input id="plan-when" className="h-control-xl" value={draft.when} onChange={(e) => update({ when: e.target.value, confirmed: false })} /></div>
+                      <div className="flex flex-col gap-xs"><Label htmlFor="plan-person">{T.person}</Label><Input id="plan-person" className="h-control-md" value={draft.person} onChange={(e) => update({ person: e.target.value, confirmed: false })} /></div>
+                      <div className="flex flex-col gap-xs"><Label htmlFor="plan-when">{T.date}</Label><Input id="plan-when" className="h-control-md" value={draft.when} onChange={(e) => update({ when: e.target.value, confirmed: false })} /></div>
                     </div>
                     <Label htmlFor="plan-expected">{T.expected}</Label><Textarea id="plan-expected" rows={2} value={draft.expected} onChange={(e) => update({ expected: e.target.value, confirmed: false })} placeholder={context.expected} />
                     <p className="text-body-small text-muted-foreground">{T.commitmentHint}</p>
@@ -175,27 +175,27 @@ export function ProgressionPreview() {
                   <Section icon="book-open" title={T.origin}>
                     <div className="flex flex-wrap items-center justify-between gap-sm text-body-small"><span>{T.rules}{" \u00b7 "}{context.rule}</span><Button size="md" variant="link" onClick={showSource}>{T.originLink}</Button></div>
                   </Section>
-                  <div className="flex flex-wrap justify-end gap-sm"><Button size="xl" variant="outline" onClick={() => announce(T.draftSaved)}>{T.saveDraft}</Button><Button size="xl" disabled={!draft.goal.trim() || !draft.person.trim() || !draft.when.trim() || !draft.expected.trim()} onClick={() => { update({ confirmed: true, plan: { goal: draft.goal, expected: draft.expected, person: draft.person, when: draft.when } }); setStep("prepare"); announce(T.published); }}>{T.publish}<Icon name="arrow-right" size="xs" /></Button></div>
+                  <div className="flex flex-wrap justify-end gap-sm"><Button size="default" variant="outline" onClick={() => announce(T.draftSaved)}>{T.saveDraft}</Button><Button size="default" disabled={!draft.goal.trim() || !draft.person.trim() || !draft.when.trim() || !draft.expected.trim()} onClick={() => { update({ confirmed: true, plan: { goal: draft.goal, expected: draft.expected, person: draft.person, when: draft.when } }); setStep("prepare"); announce(T.published); }}>{T.publish}<Icon name="arrow-right" size="xs" /></Button></div>
                 </TabsContent>
                 <TabsContent value="prepare" className="mt-xl flex flex-col gap-xl">
                   <Section icon="flag" title={T.goal} description={T.prepareWhy}><p className="text-heading-3">{draft.plan?.goal || draft.goal}</p><p className="text-body-small text-muted-foreground">{draft.plan?.person || draft.person}{" \u00b7 "}{draft.plan?.when || draft.when}</p>{!draft.confirmed ? <p className="text-body-small text-warning-text">{T.notPublished}</p> : null}</Section>
                   <Section icon="users" title={T.participants}><DetailList><DetailRow label={draft.person}>{context.focus}</DetailRow><DetailRow label={context.peer}>{context.peerFocus}</DetailRow></DetailList></Section>
                   <Section icon="list-checks" title={T.agenda}><ol className="ml-lg list-decimal space-y-sm text-body-small">{T.agendaItems.map((x) => <li key={x}>{x}</li>)}</ol></Section>
                   <Section icon="help" title={T.mustAsk}><ul className="ml-lg list-disc space-y-sm text-body-small">{T.askItems.map((x) => <li key={x}>{x}</li>)}</ul></Section>
-                  <div className="flex flex-wrap justify-end gap-sm"><Button size="xl" variant="outline" onClick={() => setRehearsal(true)}>{T.rehearsal}</Button><Button size="xl" onClick={() => setStep("review")}>{T.meetingStart}<Icon name="arrow-right" size="xs" /></Button></div>
+                  <div className="flex flex-wrap justify-end gap-sm"><Button size="default" variant="outline" onClick={() => setRehearsal(true)}>{T.rehearsal}</Button><Button size="default" onClick={() => setStep("review")}>{T.meetingStart}<Icon name="arrow-right" size="xs" /></Button></div>
                 </TabsContent>
                 <TabsContent value="review" className="mt-xl flex flex-col gap-xl">
                   <Section icon="edit" title={T.note} description={T.recordWhy}>
                     <Label htmlFor="followup-note">{T.note}</Label><Textarea id="followup-note" rows={5} value={draft.note} onChange={(e) => update({ note: e.target.value, recorded: false, analysed: false })} placeholder={T.notePlaceholder} />
-                    <div className="flex flex-wrap items-center justify-between gap-sm"><Button size="md" variant="link" onClick={() => update({ note: context.sample, recorded: false, analysed: false })}>{T.useExample}</Button><Button size="xl" disabled={!draft.note.trim()} onClick={analyse}>{T.record}</Button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-sm"><Button size="md" variant="link" onClick={() => update({ note: context.sample, recorded: false, analysed: false })}>{T.useExample}</Button><Button size="default" disabled={!draft.note.trim()} onClick={analyse}>{T.record}</Button></div>
                     <p className="text-body-small text-muted-foreground">{T.noAuto}</p>{draft.plan ? <DetailList><DetailRow label={T.confirmedTarget}>{draft.plan.goal}</DetailRow><DetailRow label={T.expected}>{draft.plan.expected}</DetailRow></DetailList> : <p className="text-body-small text-muted-foreground">{T.planNeeded}</p>}
                   </Section>
                   {draft.recorded ? scenarioMessage ? <Section title={scenarioMessage[0]}><p className="text-body-small text-muted-foreground">{scenarioMessage[1]}</p>{scenario === "failed" ? <Button size="md" variant="outline" onClick={() => { setScenario("normal"); update({ analysed: isExample }); }}>{T.retry}</Button> : null}</Section> : draft.analysed ? <>
                     <Section icon="scales" title={T.comparison} description={T.illustrative}>
                       <div className="flex flex-col gap-lg">{[[T.goal, T.partial, context.findings[0]], [T.expected, T.unknown, context.findings[1]], [T.mustAsk, T.unknown, context.findings[2]]].map(([title, state, description]) => <div key={title} className="flex flex-col gap-sm border-b border-dashed border-border pb-lg last:border-b-0"><div className="flex flex-wrap items-center justify-between gap-sm"><span className="text-label">{title}</span><Tag tone="neutral">{state}</Tag></div><p className="text-body-small text-muted-foreground">{description}</p><Button size="md" variant="link" onClick={() => setSource("current")}>{T.evidence}<Icon name="external-link" size="xs" /></Button></div>)}</div>
                     </Section>
-                    <Section icon="calendar" title={T.nextFocus}><p className="text-body-small">{draft.nextGoal || context.next}</p><Button size="xl" onClick={() => { update({ nextGoal: context.next }); announce(T.nextCopied); }}>{T.nextApply}</Button></Section>
-                    {draft.nextGoal ? <Section title={T.nextPending}><Label htmlFor="next-goal">{T.nextPlan}</Label><Textarea id="next-goal" rows={2} value={draft.nextGoal} onChange={(e) => update({ nextGoal: e.target.value })} /><p className="text-body-small text-muted-foreground">{T.beforeAfter}</p><Button size="xl" disabled={!draft.nextGoal.trim()} onClick={nextCycle}>{T.nextStart}<Icon name="arrow-right" size="xs" /></Button></Section> : null}
+                    <Section icon="calendar" title={T.nextFocus}><p className="text-body-small">{draft.nextGoal || context.next}</p><Button size="default" onClick={() => { update({ nextGoal: context.next }); announce(T.nextCopied); }}>{T.nextApply}</Button></Section>
+                    {draft.nextGoal ? <Section title={T.nextPending}><Label htmlFor="next-goal">{T.nextPlan}</Label><Textarea id="next-goal" rows={2} value={draft.nextGoal} onChange={(e) => update({ nextGoal: e.target.value })} /><p className="text-body-small text-muted-foreground">{T.beforeAfter}</p><Button size="default" disabled={!draft.nextGoal.trim()} onClick={nextCycle}>{T.nextStart}<Icon name="arrow-right" size="xs" /></Button></Section> : null}
                   </> : <p className="text-body-small text-muted-foreground">{draft.plan ? T.customAnalysis : T.planNeeded}</p> : null}
                 </TabsContent>
                 <TabsContent value="history" className="mt-xl flex flex-col gap-xl">
@@ -213,7 +213,7 @@ export function ProgressionPreview() {
               </Tabs>
               <div className="flex flex-wrap items-center justify-between gap-lg">
                 <SegmentedControl ariaLabel={T.scope} value={scope} onChange={setScope} size="md" items={[{ value: "mine", label: T.mine }, { value: "team", label: T.team }]} />
-                <Input className="h-control-xl w-full md:w-(--vx-pane-action)" aria-label={T.search} placeholder={T.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+                <Input className="h-control-md w-full md:w-(--vx-pane-action)" aria-label={T.search} placeholder={T.search} value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
               <p className="text-body-small text-muted-foreground">{scope === "team" ? T.teamWhy : T.mineWhy}</p>
               {view === "workbench" ? <>

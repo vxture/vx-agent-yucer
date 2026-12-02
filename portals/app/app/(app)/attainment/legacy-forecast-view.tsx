@@ -1,6 +1,6 @@
+import { Section } from "../components/help-section";
 import {
   EmptyState,
-  Section,
   Table,
   TableBody,
   TableCell,
@@ -195,7 +195,7 @@ export async function AttainmentForecastView({
           wan={money}
         />
       ) : null}
-      <Section icon="archive" title={D.history}>
+      <Section collapsible icon="archive" title={D.history}>
         {!board.history.ok ? null : board.points.length === 0 ? (
           <EmptyState title={T.noHistory} description={T.noHistoryHint} />
         ) : (

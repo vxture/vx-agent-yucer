@@ -162,7 +162,7 @@ export function AssistantSection({ section, compact = false, onResolve }: { read
             <Card key={item.id} className="p-sm">
               <div>
               <Collapsible open={!compact || expanded.includes(item.id)} onOpenChange={open => setExpanded(current => open ? [...current, item.id] : current.filter(id => id !== item.id))}>
-                {compact ? <CollapsibleTrigger className="flex min-h-control-xl w-full items-start justify-between gap-sm text-left" aria-label={`${P.showDetails}: ${item.text}`}>
+                {compact ? <CollapsibleTrigger className="flex min-h-control-md w-full items-start justify-between gap-sm text-left" aria-label={`${P.showDetails}: ${item.text}`}>
                   <span className={`text-body-small ${TONE_TEXT[item.tone ?? "info"]}`}>{item.text}</span>
                   <Icon name={expanded.includes(item.id) ? "chevron-up" : "chevron-down"} size="xs" className="mt-2xs shrink-0 text-muted-foreground" />
                 </CollapsibleTrigger> : <p className={`text-body-small ${TONE_TEXT[item.tone ?? "info"]}`}>{item.text}</p>}

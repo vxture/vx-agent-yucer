@@ -107,7 +107,7 @@ export function AttainmentControls({
       {perspective !== "personal" && view !== "progress" ? (
         <div className="w-44 max-w-full">
           {perspective === "regions" ? <NativeSelect
-            className="h-control-xl text-body-small font-medium"
+            className="h-control-md text-body-small font-medium"
             value={selection} disabled={pending} aria-label={T.scope} onChange={e => select(e.target.value)}>
             {allowWorkspace ? <option value="workspace">{P.company}</option> : null}
             {territories.map(t => <option key={t.id} value={`territory:${t.id}`}>{t.name}</option>)}
@@ -119,7 +119,7 @@ export function AttainmentControls({
       ) : null}
       <div className="w-24">
         <NativeSelect
-          className="h-control-xl text-body-small font-medium"
+          className="h-control-md text-body-small font-medium"
           value={year.slice(1)}
           disabled={pending}
           aria-label={P.periodYear}

@@ -43,7 +43,7 @@ export function CollectionHistory({ id, title, count, mode, revealMatches = fals
   const label = <>{title}<span className="tabular-nums">{count.toLocaleString(locale)}</span></>;
   return <section id={id} aria-label={title} data-collection-history>
     {mode === "list" ? <>
-      <h3 className="mb-sm flex min-h-control-xl items-center gap-xs text-body-small text-muted-foreground">{label}</h3>
+      <h3 className="mb-sm flex min-h-control-md items-center gap-xs text-body-small text-muted-foreground">{label}</h3>
       {children}
     </> : <HistoryDisclosure key={String(revealMatches)} defaultOpen={revealMatches} label={label}>{children}</HistoryDisclosure>}
   </section>;
@@ -56,7 +56,7 @@ function HistoryDisclosure({ defaultOpen, label, children }: {
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return <Collapsible open={open} onOpenChange={setOpen}>
-    <h3><CollapsibleTrigger asChild><Button size="xl" variant="ghost" className="gap-xs text-body-small text-muted-foreground">
+    <h3><CollapsibleTrigger asChild><Button size="default" variant="ghost" className="gap-xs text-body-small text-muted-foreground">
       <Icon name={open ? "chevron-up" : "chevron-down"} size="sm" aria-hidden="true" />{label}
     </Button></CollapsibleTrigger></h3>
     <CollapsibleContent className="pt-sm">{children}</CollapsibleContent>

@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DesignateAccount, type DesignateAccountProps } from "./designate-account";
 import { AccountBasicsForm, type AccountBasicsFormProps } from "./account-basics-form";
 import { OwnerEditor, type OwnerEditorProps } from "./owner-editor";
@@ -30,10 +31,22 @@ interface AccountEdit {
 
 const Ctx = createContext<AccountEdit | null>(null);
 
-export function AccountEditProvider({ canWrite, children }: { readonly canWrite: boolean; readonly children: ReactNode }) {
-  const [active, setActive] = useState<Editor | null>(null);
+export function AccountEditProvider({ canWrite, initialEditor = null, children }: { readonly canWrite: boolean; readonly initialEditor?: Editor | null; readonly children: ReactNode }) {
+  const router = useRouter(), pathname = usePathname(), query = useSearchParams();
+  const [active, setActive] = useState<Editor | null>(canWrite ? initialEditor : null);
   const [focus, setFocus] = useState<"contacts" | null>(null);
   const [contractCreateSeq, setSeq] = useState(0);
+  // A list action is a one-time entry intent, not a persistent editor mode.
+  // Consume only its allowlisted parameter; other context and scroll survive.
+  useEffect(() => {
+    const requested = query.get("edit");
+    if (!canWrite || (requested !== "basics" && requested !== "owner" && requested !== "tier")) return;
+    setFocus(null);
+    setActive(requested);
+    const rest = new URLSearchParams(query.toString());
+    rest.delete("edit");
+    router.replace(`${pathname}${rest.size ? `?${rest.toString()}` : ""}`, { scroll: false });
+  }, [canWrite, pathname, query, router]);
   return (
     <Ctx.Provider
       value={{

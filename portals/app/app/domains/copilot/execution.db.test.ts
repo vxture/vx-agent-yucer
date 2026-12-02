@@ -545,7 +545,10 @@ test("one HTTP confirmed grant atomically saves two existing targets despite the
   assert.deepEqual(read.steps.map(step => step.status), ["succeeded", "succeeded"]);
   assert.equal(read.grants[0]!.remainingActions, 0);
   assert.equal((await readPrivateTask(f.ctx.task, batch.record.id)).ok, false, "old provenance stays historical");
-  assert.deepEqual((await f.store.load(f.scope, batch.record.id))!.references.map(({ kind, id, version }) => ({ kind, id, version })), batch.sources);
+  // References created in the same transaction share a timestamp; their order
+  // is unspecified. Verify every historical identity/version, including count.
+  const byIdentity = (a: { kind: string; id: string }, b: { kind: string; id: string }) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id);
+  assert.deepEqual((await f.store.load(f.scope, batch.record.id))!.references.map(({ kind, id, version }) => ({ kind, id, version })).sort(byIdentity), [...batch.sources].sort(byIdentity));
 }));
 
 test("a later target write failure rolls back all earlier batch writes and receipts", { skip }, () => fixture(async f => {

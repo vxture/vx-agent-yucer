@@ -1,6 +1,7 @@
 "use client";
+import { Section } from "../components/help-section";
 import { useId, useState } from "react";
-import { Button, Card, EmptyState, Icon, Section } from "@vxture/design-system";
+import { Button, Card, EmptyState, Icon } from "@vxture/design-system";
 import type { AnalysisDeal } from "../../domains/pipeline/lib/attainment-analysis";
 import type { AttainmentAnalysis } from "./analysis-board";
 import { attainmentCopy, customerGoalLabel } from "./copy";
@@ -113,7 +114,7 @@ function ProjectRow({
           </time>
         </div>
         <Button
-          size="xl"
+          size="default"
           variant="ghost"
           className="text-body-small"
           aria-expanded={expanded}
@@ -154,7 +155,7 @@ function ProjectRow({
             <div className="flex items-center gap-sm">
               <Button
                 asChild
-                size="xl"
+                size="default"
                 variant="ghost"
                 className="text-body-small"
               >
@@ -370,6 +371,7 @@ export function ProjectDiagnosis({
   return (
     <div data-personal-diagnosis>
       <Section
+        collapsible
         level={3}
         title={personal ? T.myCustomersProjects : T.diagnosis}
         icon="search"

@@ -167,7 +167,7 @@ export function BuyingRoleForm({
         }
       />
       {picked?.stated ? (
-        <Button data-control-kind="drawer-action" size="xl"
+        <Button data-control-kind="drawer-action" size="default"
           variant="ghost"
           disabled={save.pending}
           onClick={() => save.run(() => onRemove(opportunityId, accountId, personId), () => setPersonId(""))}

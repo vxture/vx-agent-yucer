@@ -305,7 +305,9 @@ function SupplementSection({
   help,
   children,
   preview,
+  collapsible = false,
 }: {
+  readonly collapsible?: boolean;
   readonly title: string;
   readonly icon: "wallet" | "flag";
   readonly help: string;
@@ -313,7 +315,7 @@ function SupplementSection({
   readonly preview?: ReactNode;
 }) {
   return (
-    <Section title={title} icon={icon} help={help} data-strategy-supplement={icon === "wallet" ? "resources" : "milestones"}>
+    <Section collapsible={collapsible} title={title} icon={icon} help={help} data-strategy-supplement={icon === "wallet" ? "resources" : "milestones"}>
       {preview ? <StrategyPreviewCard variant="detail" title={title} detail={preview} className="w-full min-w-0">
         <CardContent>{children}</CardContent>
       </StrategyPreviewCard> : <Card className="w-full min-w-0">
@@ -547,7 +549,7 @@ export function StrategyAdvanced({
     timeline
   );
   const legacy = risks.length ? (
-    <Section title={T.risks} icon="shield">
+    <Section collapsible={!onChange} title={T.risks} icon="shield">
       <Card className="min-w-0"><CardContent>
       <div className="flex flex-col gap-md">
         {risks.map((r) => (
@@ -578,10 +580,10 @@ export function StrategyAdvanced({
     </dl>
   );
   const sections = <>
-    {onChange || resource ? <SupplementSection title={T.resources} icon="wallet" help={T.resourcesHelp} preview={onChange ? undefined : resourceSummary(true)}>
+    {onChange || resource ? <SupplementSection collapsible={!onChange} title={T.resources} icon="wallet" help={T.resourcesHelp} preview={onChange ? undefined : resourceSummary(true)}>
       {onChange ? resources : resourceSummary()}
     </SupplementSection> : null}
-    {onChange || milestones.length ? <SupplementSection title={T.milestones} icon="flag" help={T.milestonesHelp}>
+    {onChange || milestones.length ? <SupplementSection collapsible={!onChange} title={T.milestones} icon="flag" help={T.milestonesHelp}>
       {stages}
     </SupplementSection> : null}
   </>;

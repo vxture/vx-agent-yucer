@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Button, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { BusinessTooltipContent, BusinessTooltipDetails } from "./business-tooltip";
+import { SectionActionButton } from "./section-actions";
 import type { BusinessTooltipData } from "../lib/business-tooltip";
 import styles from "./recon-workspace.module.css";
 import { MemberName, useMemberDirectory, useMemberName } from "../lib/member-names";
@@ -49,13 +50,15 @@ export function ReconMemberPicker(props: {
 }
 
 /** Prepare a question without sending, running a model or replacing a draft. */
-export function ReconDiscuss({ prompt }: { readonly prompt: string }) {
+export function ReconDiscuss({ prompt, intent }: { readonly prompt: string; readonly intent?: "primary" | "secondary" }) {
   const client = useOptionalXiaoyuClient(), visibility = useAssistantVisibility();
   const { RECON_TEXT: T } = useMessages();
-  return <Button size="md" variant="ghost" disabled={!client} onClick={() => {
+  const discuss = () => {
     if (!client) return;
     const previous = client.getSnapshot().input.trim();
     client.setInput(previous ? `${previous}\n\n${prompt}` : prompt);
     visibility.open();
-  }}>{T.discuss}</Button>;
+  };
+  return intent ? <SectionActionButton intent={intent} disabled={!client} onClick={discuss}>{T.discuss}</SectionActionButton>
+    : <Button size="md" variant="ghost" disabled={!client} onClick={discuss}>{T.discuss}</Button>;
 }

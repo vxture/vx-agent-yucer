@@ -9,7 +9,7 @@ import { InMemoryPipelineStore, type OpportunityRecord } from "../pipeline/store
 import { InMemoryAccountStore } from "./store";
 import { InMemoryFieldStore } from "./field-store";
 import { listInteractions } from "./field-service";
-import { InMemoryVisitStore, type VisitReceipt } from "./visit-store";
+import { InMemoryVisitStore, type VisitReceipt, type VisitRecord } from "./visit-store";
 import type { VisitPlanContent } from "./lib/visit";
 import { createVisit, readVisit, listVisits, saveVisitPlan, confirmVisitPlan, recordVisitFeedback,
   scheduleVisitAction, recordVisitActionResult, type VisitContext } from "./visit-service";
@@ -120,4 +120,50 @@ test("shared raw feedback is deduplicated and requires all scopes even in an unf
   assert.deepEqual(unwrap(await listInteractions(restricted,{opportunityId:f.a.id})),[]);
   assert.equal(current.feedback.length,2);
   assert.equal((await f.fieldStore.lastContactAt(WS,f.customer.id))?.toISOString(),"2026-01-01T06:00:00.000Z");
+});
+
+test("opportunity visit lists filter real plan and feedback scope before the entry preview limit",async()=>{
+  class OrderedStore extends InMemoryVisitStore {
+    sequence=0;
+    override create(row:VisitRecord){return super.create({...row,createdAt:new Date(Date.UTC(2026,11,1)+this.sequence++*1000)});}
+  }
+  const f=await fixture(new OrderedStore());
+  const target=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Earlier shared meeting",plan:f.plan}));
+  for(let index=0;index<7;index++){
+    unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:`Other topic ${index}`,plan:{...f.plan,opportunityIds:[f.b.id],goals:[]}}));
+  }
+  const all=unwrap(await listVisits(f.ctx,{accountId:f.customer.id}));
+  assert.equal(all.slice(0,5).some(row=>row.id===target.visit.id),false);
+  const matching=unwrap(await listVisits(f.ctx,{accountId:f.customer.id,opportunityId:f.a.id}));
+  assert.deepEqual(matching.slice(0,5).map(row=>row.id),[target.visit.id]);
+  const noPlan=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Unplanned actual discussion"}));
+  unwrap(await recordVisitFeedback(f.ctx,noPlan.visit.id,feedback(noPlan.visit.revision,[f.a.id])));
+  assert.deepEqual(new Set(unwrap(await listVisits(f.ctx,{opportunityId:f.a.id})).map(row=>row.id)),new Set([target.visit.id,noPlan.visit.id]));
+  assert.equal(unwrap(await listVisits(f.ctx,{accountId:f.customer.id,opportunityId:f.b.id})).some(row=>row.id===noPlan.visit.id),false);
+});
+
+test("opportunity visit filter requires visible same-customer targets and preserves customer-only visits",async()=>{
+  const f=await fixture();
+  const customerOnly=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Customer relationship"}));
+  assert.deepEqual(unwrap(await listVisits(f.ctx,{accountId:f.customer.id})).map(row=>row.id),[customerOnly.visit.id]);
+  assert.deepEqual(unwrap(await listVisits(f.ctx,{accountId:f.customer.id,opportunityId:f.a.id})),[]);
+  assert.equal(code(await listVisits(f.ctx,{accountId:f.customer.id,opportunityId:f.foreign.id})),"visit_scope_unavailable");
+  assert.equal(code(await listVisits(f.ctx,{opportunityId:randomUUID()})),"visit_scope_unavailable");
+  assert.equal(code(await listVisits(f.ctx,{accountId:f.customer.id,opportunityId:""})),"invalid_visit_input");
+  const noPipeline={...f.ctx,holder:{permissions:new Set(["account.read"] as const)}};
+  assert.equal(code(await listVisits(noPipeline,{accountId:f.customer.id,opportunityId:f.a.id})),"permission_denied");
+  assert.equal(unwrap(await listVisits(noPipeline,{accountId:f.customer.id})).length,1);
+  const deniedCustomer={...f.ctx,accountStore:scopeAccountStore(f.accountStore,{kind:"own",sub:"someone-else",accountIds:[]})};
+  assert.equal(code(await listVisits(deniedCustomer,{opportunityId:f.a.id})),"not_found");
+});
+
+test("historical visit association stays relevant but cannot bypass whole-meeting revocation",async()=>{
+  const f=await fixture();
+  const initial=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Scope changes",plan:f.plan}));
+  unwrap(await saveVisitPlan(f.ctx,initial.visit.id,{requestId:randomUUID(),revision:initial.visit.revision,plan:{...f.plan,opportunityIds:[f.b.id],goals:[]}}));
+  assert.deepEqual(unwrap(await listVisits(f.ctx,{opportunityId:f.a.id})).map(row=>row.id),[initial.visit.id]);
+  f.pipelineStore.seed([{...f.b,ownerSub:"unreadable-owner"}]);
+  const restricted={...f.ctx,pipelineStore:scopePipelineStore(f.pipelineStore,{kind:"own",sub:ACTOR,accountIds:[]})};
+  assert.deepEqual(unwrap(await listVisits(restricted,{accountId:f.customer.id,opportunityId:f.a.id})),[]);
+  assert.equal(code(await listVisits(restricted,{accountId:f.customer.id,opportunityId:f.b.id})),"visit_scope_unavailable");
 });

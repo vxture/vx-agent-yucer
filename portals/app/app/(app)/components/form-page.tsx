@@ -136,14 +136,14 @@ export function FormActions({
     <div className="border-border flex flex-col gap-md border-t pt-md">
       <div className="gap-sm flex items-center justify-end">
         {destructive ? (
-          <DestructiveButton size="xl" className="mr-auto" disabled={pending || destructive.disabled} confirm={destructive.confirm}>
+          <DestructiveButton size="default" className="mr-auto" disabled={pending || destructive.disabled} confirm={destructive.confirm}>
             {destructive.label}
           </DestructiveButton>
         ) : null}
-        <Button size="xl" variant="secondary" disabled={pending} onClick={onDiscard}>
+        <Button size="default" variant="secondary" disabled={pending} onClick={onDiscard}>
           {discardLabel}
         </Button>
-        <Button size="xl" onClick={onSave} disabled={pending}>
+        <Button size="default" onClick={onSave} disabled={pending}>
           {saveLabel}
         </Button>
       </div>

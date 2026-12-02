@@ -3,7 +3,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import links from "./business-reference.module.css";
-import { Button, Drawer, Icon, Section, SectionHeader } from "@vxture/design-ui";
+import { Button, Drawer, Icon } from "@vxture/design-ui";
+import { Section } from "./help-section";
+import { SectionActionButton } from "./section-actions";
 import { StrategyInfoCard, StrategyInfoContent } from "./strategy-info-card";
 import { collectionDrawerWidth } from "./collection-layout";
 import type { SegmentVocabulary } from "../../domains/strategy/lib/segment-draft";
@@ -34,12 +36,11 @@ export function SegmentOfferings({ vocabulary, selection, disabled, help, onChan
     requestAnimationFrame(() => trigger.current?.focus());
   }
 
-  return <Section>
-    <SectionHeader title={F.offerings} icon="squares-four" titleSuffix={help}
-      action={canManage ? <Button ref={trigger} type="button" size="xl" variant="secondary" disabled={disabled}
-        aria-haspopup="dialog" aria-expanded={draft !== null} onClick={() => setDraft(selection)}>
-        <Icon name="plus" size="sm" />{selected.length ? F.manageOfferings : F.chooseOfferings}
-      </Button> : undefined} />
+  return <Section collapsible title={F.offerings} icon="squares-four" help={help}
+    actions={{ primary: canManage ? <SectionActionButton ref={trigger} type="button" intent="primary" disabled={disabled}
+      aria-haspopup="dialog" aria-expanded={draft !== null} onClick={() => setDraft(selection)}>
+      <Icon name="plus" size="sm" />{selected.length ? F.manageOfferings : F.chooseOfferings}
+    </SectionActionButton> : undefined }}>
     {selected.length ? <div className="@container">
       <div className="grid grid-cols-1 gap-lg @xl:grid-cols-2 @5xl:in-data-workspace-full-width:grid-cols-3" data-segment-offering-grid>
         {selected.map(row => <StrategyInfoCard key={row.key} variant="reference" data-segment-offering={row.kind}><StrategyInfoContent>
@@ -74,8 +75,8 @@ function OfferingDrawer({ vocabulary, original, draft, onChange, onClose, onAppl
   return <Drawer open onClose={onClose} width={collectionDrawerWidth.standard} className="max-w-full" title={F.offerings} closeLabel={T.closed}
     footer={<div className="flex w-full flex-wrap items-center justify-between gap-sm">
       <output className="text-body-small text-muted-foreground">{T.relationSelectedCount} {count}</output>
-      <div className="ml-auto flex gap-sm"><Button data-control-kind="drawer-action" type="button" size="xl" variant="secondary" onClick={onClose}>{T.relationCancel}</Button>
-        <Button data-control-kind="drawer-action" type="button" size="xl" disabled={!dirty} onClick={onApply}>{T.relationApply}</Button></div>
+      <div className="ml-auto flex gap-sm"><Button data-control-kind="drawer-action" type="button" size="default" variant="secondary" onClick={onClose}>{T.relationCancel}</Button>
+        <Button data-control-kind="drawer-action" type="button" size="default" disabled={!dirty} onClick={onApply}>{T.relationApply}</Button></div>
     </div>}>
     <div className="flex min-w-0 flex-col gap-lg" data-business-form data-segment-offering-drawer>
       <OfferingSelectionList options={vocabulary.solutions} ids={draft.solutionIds}

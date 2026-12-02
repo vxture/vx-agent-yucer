@@ -1,0 +1,5 @@
+/* Product view selectors keep DS radio semantics without a full-width track. */
+.switch { display: inline-flex; width: max-content; max-width: 100%; flex-shrink: 0; align-items: stretch; gap: var(--space-xs); overflow-x: auto; border: 0; border-radius: 0; background: transparent; }
+.switch > [role="radio"] { flex: 0 0 auto; border-block-end: var(--border-width-medium) solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: transparent; box-shadow: none; color: var(--muted-foreground); font-weight: var(--body-font-weight); white-space: nowrap; }
+.switch > [role="radio"][aria-checked="true"] { border-block-end-color: var(--primary-text); background: var(--primary-muted); box-shadow: none; color: var(--primary-text); font-weight: var(--label-font-weight); }
+.switch > [role="radio"]:hover { background: var(--muted); color: var(--primary-text); }

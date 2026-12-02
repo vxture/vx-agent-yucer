@@ -19,6 +19,7 @@ import { attainmentCopy } from "./copy";
 import { useLocale } from "../lib/i18n/provider";
 import { planningHref } from "../lib/attainment-workspace";
 import styles from "./workspace.module.css";
+import choiceStyles from "../components/inline-view-switch.module.css";
 import { Discuss } from "./widgets";
 import { makeAnalysisRow } from "./analysis-row";
 import { customerGoalSummary } from "./goal-model";
@@ -150,6 +151,7 @@ export function AttainmentWorkspaceHeader({
             >
               {screen === "team" ? (
                 <SegmentedControl
+                  className={choiceStyles.switch}
                   size="md"
                   value={teamView}
                   onChange={(value) => push({ teamView: value })}
@@ -162,6 +164,7 @@ export function AttainmentWorkspaceHeader({
               ) : null}
               {screen === "regions" ? (
                 <SegmentedControl
+                  className={choiceStyles.switch}
                   size="md"
                   value={metric}
                   onChange={(value) => push({ metric: value })}
@@ -173,6 +176,7 @@ export function AttainmentWorkspaceHeader({
               ) : null}
               {screen === "customers" || screen === "mine" ? (
                 <SegmentedControl
+                  className={choiceStyles.switch}
                   size="md"
                   value={filter}
                   onChange={(value) => push({ filter: value })}
@@ -197,7 +201,7 @@ export function AttainmentWorkspaceHeader({
                 <NativeSelect
                   aria-label={T.scope}
                   wrapperClassName={styles.compactSelect}
-                  className="h-control-md min-h-control-md text-body-small"
+                  className="h-control-xs min-h-control-xs text-body-small"
                   value={scope.startsWith("owner:") ? "personal" : scope}
                   onChange={(event) => push({ scope: event.target.value })}
                   disabled={pending}
@@ -218,7 +222,7 @@ export function AttainmentWorkspaceHeader({
                   aria-label={T.snapshotSelect}
                   wrapperClassName={`${styles.snapshotSelect} max-w-overlay-lg`}
                   value={snapshot ?? reports.at(-1)?.key}
-                  className="h-control-md min-h-control-md text-body-small"
+                  className="h-control-xs min-h-control-xs text-body-small"
                   onChange={(event) => push({ snapshot: event.target.value })}
                 >
                   {[...reports].reverse().map((r) => (
@@ -248,6 +252,7 @@ export function AttainmentWorkspaceHeader({
                   ))}
                 </NativeSelect>
                 <SegmentedControl
+                  className={choiceStyles.switch}
                   size="md"
                   value={periodPart}
                   onChange={(value) =>

@@ -39,7 +39,7 @@ export async function WarRoom({
           page's evaluation cards - each this deal's 0-100 and the one piece
           of work that closes its gap. The same five weigh the dossier's
           score and are set in /admin. */}
-      <FactorCards items={cards} />
+      <FactorCards items={cards} responsive appearance="open" />
       {children ? (
         <div className="mt-md flex flex-col gap-xs">
           {actionsLabel}

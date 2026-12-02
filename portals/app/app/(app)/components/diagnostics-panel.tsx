@@ -1,6 +1,7 @@
 "use client";
 
 import { Section } from "./help-section";
+import { SectionActionButton } from "./section-actions";
 import { type ReactNode, useState, useTransition } from "react";
 import {
   AlertDialog,
@@ -183,18 +184,14 @@ export function DiagnosticsPanel({
 
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex items-center justify-between gap-md">
-        <p className="text-muted-foreground text-body-small">{DIAGNOSTICS_TEXT.probedAt(check.time)}</p>
-        <Button variant="secondary" size="md" disabled={refreshing} onClick={handleRefresh}>
-          {DIAGNOSTICS_TEXT.refresh}
-        </Button>
-      </div>
-
       <Section
+        collapsible
         id="platform-integration"
         icon="server"
         title={DIAGNOSTICS_TEXT.sectionPlatform}
         help={DIAGNOSTICS_TEXT.sectionPlatformHint}
+        action={<p className="text-muted-foreground text-body-small">{DIAGNOSTICS_TEXT.probedAt(check.time)}</p>}
+        actions={{ primary: <SectionActionButton intent="primary" disabled={refreshing} onClick={handleRefresh}>{DIAGNOSTICS_TEXT.refresh}</SectionActionButton> }}
       >
         <p className="text-muted-foreground mb-sm text-body-small">{DIAGNOSTICS_TEXT.readOnlyNote}</p>
         <div className="grid grid-cols-1 gap-md md:grid-cols-2 xl:grid-cols-3">

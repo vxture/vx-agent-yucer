@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useChainView } from "./decision-chain-switch";
 import {
-  Button,
   SegmentedControl,
   StatusBadge,
   Table,
@@ -28,6 +27,8 @@ import { LinkContacts, type LinkContactsProps } from "./link-contacts";
 import { Tag } from "./tag";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
+import viewStyles from "./inline-view-switch.module.css";
 
 // 决策角色 -> 图标 (owner, 2026-09-21: 决策角色在名称后用 tag(icon+文字) 体现).
 // 全部走中性色(Tag 默认 tone="neutral") - 这一行已经有一个真正带颜色语义的
@@ -136,7 +137,6 @@ export function DecisionChainDetail({
     DECISION_ROLE_ABBR,
     STANCE_LABEL,
     INFLUENCE_TIER_LABEL,
-    PANEL_MENU_TEXT,
     COLLAPSE_TEXT,
   } = useMessages();
   const [view, setView] = useState<"table" | "graph">("table");
@@ -147,17 +147,13 @@ export function DecisionChainDetail({
   // 露出触发点再在弹层里说"你不能用"。
   const canOpenLinkForm = linkForm != null && linkForm.canLink && linkForm.contacts.length >= 2;
 
-  // 记录一次关系 moved from the title row into this panel's "⋮" (owner,
-  // 2026-09-23), and the summary panel's 编辑 can ask for it too.
+  // The summary's explicit relation action can open this same authorized drawer.
   useEffect(() => {
     if (relationSeq > 0 && canOpenLinkForm) setLinkOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relationSeq]);
-  const detailMenu = {
-    view: { hint: PANEL_MENU_TEXT.useViewSwitch },
-    edit: canOpenLinkForm ? { onSelect: () => setLinkOpen(true) } : { hint: PANEL_MENU_TEXT.noEditRight },
-    extra: canOpenLinkForm ? [{ id: "relation", label: RELATION_TEXT.title, onSelect: () => setLinkOpen(true) }] : undefined,
-  } as const;
+  const relationAction = canOpenLinkForm ? <SectionActionButton intent="primary" onClick={() => setLinkOpen(true)}>{RELATION_TEXT.title}</SectionActionButton> : undefined;
+  const dealAction = editHref ? <SectionActionButton intent={relationAction ? "secondary" : "primary"} asChild><Link href={editHref}>{CHAIN_TEXT.editOnDeal}</Link></SectionActionButton> : undefined;
 
   const nameOf = (id: string) => contacts.find((c) => c.id === id)?.name ?? id;
   const titleOf = (id: string) => contacts.find((c) => c.id === id)?.title ?? null;
@@ -223,7 +219,12 @@ export function DecisionChainDetail({
   return (
     <div className="flex flex-col gap-lg">
       <CollapsibleSection
-        menu={detailMenu}
+        actions={{ primary: relationAction ?? dealAction, secondary: relationAction ? dealAction : undefined,
+          more: [
+            ...(canOpenLinkForm ? [{ id: "relation", label: RELATION_TEXT.title, onSelect: () => setLinkOpen(true) }] : []),
+            ...(editHref ? [{ id: "deal", label: CHAIN_TEXT.editOnDeal, href: editHref }] : []),
+          ],
+        }}
         summary={COLLAPSE_TEXT.chainDetail(coverage.covered.length, ROLE_ORDER.length, !coverage.economicBuyerUnreachable)}
         tone="raised"
         style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
@@ -263,8 +264,10 @@ export function DecisionChainDetail({
         // 人正要用它, 跟这一session已经改过的上级/下级、联系人、销售负责人
         // 是同一个"展示和编辑混在一起"的形状, 现在改成按需弹出的 Drawer。
         action={
-          <span className="gap-sm flex items-center">
+          <span className="flex items-center">
             <SegmentedControl
+              className={viewStyles.switch}
+              ariaLabel={CHAIN_TEXT.title}
               items={[
                 { value: "table", label: CHAIN_TEXT.viewTable },
                 { value: "graph", label: CHAIN_TEXT.viewGraph },
@@ -272,12 +275,6 @@ export function DecisionChainDetail({
               value={view}
               onChange={setView}
             />
-            {/* 编辑入口跳回具体商机 (YC-021 L2): roles are written on the deal. */}
-            {editHref ? (
-              <Button asChild size="md" variant="ghost">
-                <Link href={editHref}>{CHAIN_TEXT.editOnDeal}</Link>
-              </Button>
-            ) : null}
           </span>
         }
       >

@@ -327,6 +327,7 @@ export function ForecastRoster({ rows, canApply, onApply }: ForecastRosterProps)
           and taking its own explanation with it. */}
       {settled.length > 0 || (narrowed && settledTotal > 0) ? (
         <Section
+          collapsible
           id="forecast-agreed"
           icon="file-text"
           title={FORECAST_RULE_TEXT.rosterAgreed}

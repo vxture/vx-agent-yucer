@@ -8,7 +8,7 @@
 .card :where(h3), .documentCard h3, .cardTitle { font-family:var(--body-font-family); font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--label-font-weight); }
 .card p, .documentCard p { margin:0; }
 .fieldRow { display:grid; grid-template-columns:6.5rem minmax(0,1fr); align-items:start; column-gap:var(--space-sm); row-gap:var(--space-sm); min-width:0; }
-.fieldLabel { display:flex; align-items:center; gap:var(--space-sm); min-height:var(--space-control-xl); color:var(--muted-foreground); white-space:nowrap; font-family:var(--body-font-family); font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--body-font-weight); }
+.fieldLabel { display:flex; align-items:center; gap:var(--space-sm); min-height:var(--space-control-md); color:var(--muted-foreground); white-space:nowrap; font-family:var(--body-font-family); font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--body-font-weight); }
 .fieldLabel > svg { color:var(--primary-text); flex-shrink:0; }
 .fieldValue { min-width:0; padding-block:var(--space-xs); }
 .feedbackInput { font-family:var(--body-font-family); font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--body-font-weight); }

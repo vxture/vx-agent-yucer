@@ -265,7 +265,7 @@ export function TeamCharts({
   });
   const label = (d: { key: string; label: string }) => (
     <span className="flex min-w-0 items-center gap-xs">
-      <UserAvatar alt={d.label} className="size-control-md shrink-0" />
+      <UserAvatar alt={d.label} className="size-control-xs shrink-0" />
       <span className="truncate">{d.label}</span>
     </span>
   );

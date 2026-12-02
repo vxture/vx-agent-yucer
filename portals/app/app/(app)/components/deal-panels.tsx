@@ -14,13 +14,13 @@ import { ContactCard } from "./contact-roster";
 import { InfoRow } from "./info-row";
 import { Tag } from "./tag";
 import { useDealEdit, type DealEditor } from "./deal-edit-context";
+import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
+import { DealFeedbackAction, DealFeedbackBody, useDealFeedback } from "./deal-feedback-context";
+import { SectionActionButton } from "./section-actions";
 
-// 商机详情页的板块 (deal batch 2, 2026-09-25; owner: 参考客户详情页样式, 这两个
-// 是同一级别的). Every panel is the customer page's panel: a CollapsibleSection
-// with a mandatory folded line, its own "⋮" with 查看 / 编辑, raised and
-// veiled (panel-fold norm, design_yucer_120 附录). The page is a server
-// component, so the one thing it cannot hand over - "编辑 opens that drawer" -
-// is resolved here from the editor's NAME through the shared deal-edit context.
+// Main opportunity sections use the DS open surface and heading ladder.
+// Sidebar dossier/customer panels keep their independent compact card surface.
+// Shared editors are resolved by name through the deal editing context.
 
 type Row = { readonly label: string; readonly value: ReactNode };
 
@@ -39,6 +39,7 @@ export interface DealPanelProps {
   readonly editHint?: string;
   /** A title-row button that opens one of this page's editors (推进阶段). */
   readonly primary?: { readonly label: string; readonly editor: DealEditor };
+  readonly recordFollowUp?: boolean;
   readonly children: ReactNode;
 }
 
@@ -54,22 +55,27 @@ export function DealPanel({
   editHref,
   editHint,
   primary,
+  recordFollowUp = false,
   children,
 }: DealPanelProps) {
   const { PANEL_MENU_TEXT } = useMessages();
   const edit = useDealEdit();
-  const editItem: PanelAction =
+  const feedback = useDealFeedback();
+  const editItem: PanelAction | undefined =
     editor && edit?.can[editor]
       ? { onSelect: () => edit.open(editor) }
       : editHref
         ? { href: editHref }
-        : { hint: editor ? PANEL_MENU_TEXT.noEditRight : (editHint ?? PANEL_MENU_TEXT.noEntryHere) };
+        : editor ? { hint: PANEL_MENU_TEXT.noEditRight } : undefined;
   return (
     <CollapsibleSection
+      preserveContent
+      contentSurface="card"
+      reveal={recordFollowUp && feedback?.open}
+      revealKey={recordFollowUp ? feedback?.revealVersion : undefined}
       id={id}
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone="default"
+      level={2}
       icon={icon}
       title={
         <span className="flex flex-wrap items-center gap-xs">
@@ -78,15 +84,15 @@ export function DealPanel({
         </span>
       }
       summary={summary}
-      action={
-        primary && edit?.can[primary.editor] ? (
-          <Button size="md" onClick={() => edit.open(primary.editor)}>
-            {primary.label}
-          </Button>
-        ) : undefined
-      }
-      menu={{ view: viewHref ? { href: viewHref } : "expand", edit: editItem }}
+      actions={{
+        primary: recordFollowUp ? <DealFeedbackAction/> : primary && edit?.can[primary.editor]
+          ? <SectionActionButton intent="primary" onClick={() => edit.open(primary.editor)}>{primary.label}</SectionActionButton> : undefined,
+        secondary: recordFollowUp && primary && edit?.can[primary.editor]
+          ? <SectionActionButton onClick={() => edit.open(primary.editor)}>{primary.label}</SectionActionButton> : undefined,
+      }}
+      menu={{ view: viewHref ? { href: viewHref } : undefined, edit: editItem, editLabel: primary?.label }}
     >
+      {recordFollowUp ? <DealFeedbackBody/> : null}
       {children}
     </CollapsibleSection>
   );
@@ -235,21 +241,23 @@ export function DealSolutionPanel({
   readonly editHref: string | null;
   readonly editHint: string;
 }) {
-  const { DEAL_PAGE_TEXT } = useMessages();
+  const { DEAL_PAGE_TEXT, PANEL_MENU_TEXT } = useMessages();
   const customised = rows.filter((r) => r.customNote);
   return (
     <CollapsibleSection
+      preserveContent
       id="deal-solution"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      contentSurface="card"
+      tone="default"
+      level={2}
       icon="stack"
       title={DEAL_PAGE_TEXT.solutionTitle}
       summary={summary}
-      menu={{ view: "expand", edit: editHref ? { href: editHref } : { hint: editHint } }}
+      actions={{ primary: editHref ? <SectionActionButton intent="primary" asChild><Link href={editHref}>{PANEL_MENU_TEXT.edit}</Link></SectionActionButton> : undefined }}
+      menu={{ edit: editHref ? { href: editHref } : { hint: editHint } }}
     >
       {rows.length === 0 ? (
-        <p className="text-muted-foreground text-body-small">{DEAL_PAGE_TEXT.solutionNone}</p>
+        <p className="text-muted-foreground text-body">{DEAL_PAGE_TEXT.solutionNone}</p>
       ) : (
         <div className="flex flex-col gap-sm">
           <div className="text-muted-foreground text-body-small">
@@ -258,7 +266,7 @@ export function DealSolutionPanel({
           </div>
           <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
             {rows.map((r) => (
-              <div key={r.id} className="flex items-center gap-sm py-2xs text-body-small">
+              <div key={r.id} className="flex items-center gap-sm py-xs text-body">
                 <span className="min-w-0 flex-1 truncate" title={r.product}>
                   {r.product}
                 </span>
@@ -273,9 +281,9 @@ export function DealSolutionPanel({
           </div>
           {customised.length > 0 ? (
             <div className="flex flex-col gap-2xs">
-              <span className="text-muted-foreground text-body-small font-medium">{DEAL_PAGE_TEXT.solutionCustomisations}</span>
+              <SectionHeader level={3} title={DEAL_PAGE_TEXT.solutionCustomisations}/>
               {customised.map((r) => (
-                <p key={r.id} className="text-body-small">
+                <p key={r.id} className="text-body">
                   {r.customNote}
                   <span className="text-muted-foreground"> · {DEAL_PAGE_TEXT.customOn(r.product)}</span>
                 </p>
@@ -322,15 +330,18 @@ export function DealDecisionPanel({
   const edit = useDealEdit();
   return (
     <CollapsibleSection
+      preserveContent
       id="buying-roles-panel"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      contentSurface="card"
+      tone="default"
+      level={2}
       icon="users"
       title={DEAL_PAGE_TEXT.decisionTitle}
       summary={summary}
+      actions={{ primary: edit?.can.roles ? <SectionActionButton intent="primary" onClick={() => edit.open("roles")}>{DEAL_PAGE_TEXT.editRoles}</SectionActionButton> : undefined }}
       menu={{
         view: "expand",
+        editLabel: DEAL_PAGE_TEXT.editRoles,
         edit: edit?.can.roles ? { onSelect: () => edit.open("roles") } : { hint: PANEL_MENU_TEXT.noEditRight },
       }}
     >
@@ -474,10 +485,11 @@ export function DealCustomerPanel({
 /** The crumbs row's "⋮" - every editor of this page in one place, the
  *  customer page's 客户总编辑 (account-header-menu.tsx). The panels' own
  *  menus open the same editors. */
-export function DealHeaderMenu({ linesHref }: { readonly linesHref: string | null }) {
+export function DealHeaderMenu({ linesHref, workspace }: { readonly linesHref: string | null; readonly workspace?: DealWorkspaceActionProps }) {
   const { DS_LABELS, DEAL_PAGE_TEXT, OPPORTUNITY_TEXT } = useMessages();
   const edit = useDealEdit();
   const router = useRouter();
+  if (workspace) return <DealWorkspaceMenu {...workspace}/>;
   if (!edit) return null;
   const items = [
     ...(edit.can.details ? [{ id: "details", label: DEAL_PAGE_TEXT.editDetails, onSelect: () => edit.open("details") }] : []),
@@ -516,7 +528,7 @@ export function DimensionChecks({
         <li key={r.key} className="grid grid-cols-[0.5rem_5.5rem_2.5rem_minmax(0,1fr)] items-center gap-xs py-2xs text-body-small">
           <span className={`size-2 rounded-full ${dot[r.tone]}`} aria-hidden />
           <span className="text-foreground truncate font-medium">{r.label}</span>
-          <span className={`text-[11.5px] font-bold ${ink[r.tone]}`}>{r.verdict}</span>
+          <span className={`text-body-small font-medium ${ink[r.tone]}`}>{r.verdict}</span>
           <span className="text-muted-foreground truncate text-body-small" title={r.work ?? undefined}>
             {r.work ?? ""}
           </span>

@@ -141,6 +141,7 @@ export default async function DomainHomePage({
       />
 
       {recon ? <ReconOverview data={recon} modules={domain.modules.flatMap(m => m.kind === "built" ? [{ key: m.key, label: moduleLabel(m), href: m.href, icon: m.icon, locked: m.state === "locked" }] : [])}/> : deployment ? <DeploymentOverviewPanel summary={deployment} year={year} canViewAttainment={domain.modules.some(m => m.kind === "built" && m.key === "attainment" && m.state === "visible")} /> : <Section
+        collapsible
         icon="chart-bar"
         title={DOMAIN_HOME_TEXT.factsTitle}
         help={DOMAIN_HOME_TEXT.factsWhy}
@@ -183,6 +184,7 @@ export default async function DomainHomePage({
       </Section>}
 
       {!recon ? <Section
+        collapsible
         icon="squares-four"
         title={deployment ? DEPLOYMENT_HOME_TEXT.modulesTitle : DOMAIN_HOME_TEXT.modulesTitle}
         help={DOMAIN_HOME_TEXT.modulesWhy}

@@ -362,19 +362,26 @@ so violating them fails at runtime rather than at review:
   stopgap still needs a TD entry with its recovery condition. Business CSS must
   not globally override foundational controls. `@yucer/shared`'s `brand.ts`
   carries product identity only, never colors, spacing, or type.
-- `@vxture/design-system` and `@vxture/design-ui` are declared at the `latest`
-  dist-tag, NOT locked (owner, 2026-09-10: the DS is not to be locked; use latest).
-  The lockfile still records the exact resolved versions, so a build is
-  reproducible; moving to a newer DS is `pnpm update @vxture/design-system
-  @vxture/design-ui` (or the `ds-upgrade-probe` workflow, which has the org
-  token this machine lacks) followed by a PR. `design-ui` has to be declared at
-  all because components import it directly and pnpm resolves no phantom
-  dependencies. ONE COPY IS STILL THE RULE: the umbrella pins the design-ui it
-  was built against, and `latest` on both is the same version only while the DS
-  team publishes them together - check `pnpm-lock.yaml` for a single
-  `@vxture/design-ui@` entry after every update. Verified 2026-08-26 what two
-  copies do: two `Button`s and two Popover / Tooltip / Fullscreen React
-  contexts, with no error. First applied 2026-09-10: design-system 12.2.0 ->
+- DS versions are EXACTLY PINNED (owner, 2026-12-01: fetch the latest DS now,
+  then require an explicit user instruction for every future DS upgrade).
+  This supersedes the 2026-09-10 instruction to follow `latest`. Do not change
+  DS, UI or their resolved tokens during unrelated product work, dependency
+  refreshes or security maintenance without a new explicit DS upgrade request.
+  Current approved set: `@vxture/design-system` 17.0.0,
+  `@vxture/design-ui` 14.0.0, transitive `@vxture/design-tokens` 6.0.0.
+  Keep exact manifest versions and the committed pnpm lockfile; never use a
+  dist-tag, caret, tilde or wildcard for the direct DS/UI dependencies.
+  Dependabot continues to ignore `@vxture/*`. Once explicitly instructed to
+  upgrade, verify official package metadata, match the direct UI version to
+  the umbrella's exact dependency, use `pnpm add --save-exact`, review migration
+  notes, validate and follow the normal PR flow. The manual `ds-upgrade-probe`
+  is an alternative registry-read path, not standing upgrade authorization.
+  `design-ui` must remain declared because product components import it
+  directly and pnpm resolves no phantom dependencies. ONE COPY IS STILL THE
+  RULE: check the lockfile for one UI version and matching umbrella dependency.
+  Two copies silently create independent Button / Popover / Tooltip / Fullscreen
+  React contexts (verified 2026-08-26).
+  Historical upgrades: first applied 2026-09-10: design-system 12.2.0 ->
   12.3.1, which still pins design-ui 9.1.0 (its latest).
   2026-09-26: design-system 12.5.0 -> 13.4.0, design-ui 9.3.0 -> 10.3.0 (one
   copy each). The product header is the DS's single-product view (03 section

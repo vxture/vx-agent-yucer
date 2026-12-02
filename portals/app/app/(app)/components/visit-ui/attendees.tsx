@@ -70,7 +70,7 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd, al
       {unresolved ? <span className={styles.unknown}>{T.unknown}</span> : null}
       {!selected.length ? <span className={styles.placeholder}>{T.empty}</span> : null}
       <PopoverTrigger asChild>
-        <Button type="button" size="icon-xl" variant="ghost" disabled={disabled} className={styles.trigger}
+        <Button type="button" size="icon-default" variant="ghost" disabled={disabled} className={styles.trigger}
           aria-label={`${T.title}: ${selectionLabel}`}>
           <Icon name="plus" size="sm" />
         </Button>

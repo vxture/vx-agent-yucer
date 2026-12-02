@@ -1,4 +1,6 @@
 "use client";
+import { Section } from "../components/help-section";
+import { SectionActionButton } from "../components/section-actions";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -7,7 +9,6 @@ import {
   Checkbox,
   EmptyState,
   Icon,
-  Section,
   Table,
   TableBody,
   TableCell,
@@ -63,6 +64,7 @@ export function PeriodAttainment({
     balances = rollingDifferences(rows, carry, data.observedAt);
   return (
     <Section
+      collapsible
       level={3}
       title={T.quarterTotal}
       icon="calendar"
@@ -432,20 +434,17 @@ export function CompanyReading({ data }: { data: AttainmentAnalysis }) {
     goals = customerGoalSummary(data);
   return (
     <>
-      <Section level={3} title={T.companyTotal} icon="target">
+      <Section collapsible level={3} title={T.companyTotal} icon="target">
         <SummaryMetrics data={data} row={row} />
 
       </Section>
       <PeriodAttainment data={data} row={row} />
       <Section
+        collapsible
         level={3}
         title={T.regionTotal}
         icon="map-pin"
-        action={
-          <BusinessLink href={attainmentPageHref("regions", data.period)}>
-            {T.compareRegions}
-          </BusinessLink>
-        }
+        actions={{ secondary: <SectionActionButton asChild><Link href={attainmentPageHref("regions", data.period)}>{T.compareRegions}</Link></SectionActionButton> }}
       >
         {regions.length ? (
           <Card className={styles.sectionCard}>
@@ -486,7 +485,7 @@ export function RegionalReading({
     row = makeAnalysisRow(data, scope, name);
   return (
     <>
-      <Section level={3} title={T.regionTotal} icon="target">
+      <Section collapsible level={3} title={T.regionTotal} icon="target">
         <SummaryMetrics data={data} row={row} />
       </Section>
       <PeriodAttainment data={data} row={row} />
@@ -509,7 +508,7 @@ export function PersonalReading({
   return (
     <>
       <SummaryMetrics data={data} row={row} personal />
-      {first && periodPhase(data.period, data.observedAt) !== "ended" && <div className={styles.diagnosisLead}><Icon name="lightbulb" size="sm" className="text-primary-text" /><div><strong className="font-medium">{T.prioritize} {first.account.name}: {T[dealDiagnosis(first.deal, data.observedAt, data.review?.[first.deal.id]).kind]}</strong><p className="mt-xs text-body-small text-muted-foreground">{first.deal.name}</p></div><Button size="xl" variant="ghost" className="ml-auto text-body-small" onClick={() => document.querySelector("[data-personal-diagnosis]")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}><Icon name="arrow-down" size="sm" />{T.viewNext}</Button></div>}
+      {first && periodPhase(data.period, data.observedAt) !== "ended" && <div className={styles.diagnosisLead}><Icon name="lightbulb" size="sm" className="text-primary-text" /><div><strong className="font-medium">{T.prioritize} {first.account.name}: {T[dealDiagnosis(first.deal, data.observedAt, data.review?.[first.deal.id]).kind]}</strong><p className="mt-xs text-body-small text-muted-foreground">{first.deal.name}</p></div><Button size="default" variant="ghost" className="ml-auto text-body-small" onClick={() => document.querySelector("[data-personal-diagnosis]")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}><Icon name="arrow-down" size="sm" />{T.viewNext}</Button></div>}
       <ProjectDiagnosis data={data} scope={scope} personal filter={filter} />
     </>
   );

@@ -38,6 +38,7 @@ import {
 } from "../lib/permission-tree";
 import { Tag } from "./tag";
 import { TreeToggle, TreeToggleSpacer } from "./tree-toggle";
+import viewStyles from "./inline-view-switch.module.css";
 
 /* 权限策略 - 业务域 / 模块 / 页面 / 操作, one tree in one table (owner,
  * 2026-09-09; the reference is the platform console's permission tree; the
@@ -649,8 +650,8 @@ export function PermissionTreeTable({
 
   return (
     <div className="gap-md flex flex-col">
-      {/* ONE TOOLBAR ROW (owner, 2026-09-09: 展开操作、显示切换同一操作行): the
-          expand-to buttons on the left, the 滑块式 view switch on the right. */}
+      {/* Keep the tree's visibility filter with its expand tools. It changes
+          rows within this table rather than navigating to another panel. */}
       <div className="gap-sm flex flex-wrap items-center justify-between">
         <div className="gap-sm flex items-center">
           <span className="text-muted-foreground text-body-small">{T.expandTo}</span>
@@ -669,6 +670,7 @@ export function PermissionTreeTable({
           </ButtonGroup>
         </div>
         <SegmentedControl<PermissionView>
+          className={viewStyles.switch}
           size="sm"
           value={view}
           onChange={onViewChange}

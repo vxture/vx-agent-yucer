@@ -13,20 +13,20 @@ export const PRODUCT_TITLE_ON_LADDER =
   "gap-[calc(var(--vx-spacing)*2)] [&>img]:size-icon-xl [&>span.font-brand]:text-lg [&>span.text-xl:not(.font-brand)]:text-lg [&>[data-slot=header-superscript]]:items-center";
 
 /** A 32px hit area does not dictate the glyph size. */
-export const HEADER_ICON_CONTROL = "size-control-xl";
+export const HEADER_ICON_CONTROL = "size-control-md";
 export const HEADER_LARGE_ICON = "[&_svg]:size-icon-lg";
 
 /** ShellToolbox uses content-box and padding, so normalize its outer box. */
 export const TOOLBOX_ON_LADDER =
-  "p-0 [&_[data-slot^=shell-toolbox-]]:m-0 [&_[data-slot^=shell-toolbox-]]:box-border [&_[data-slot^=shell-toolbox-]]:size-control-xl [&_[data-slot^=shell-toolbox-]_svg]:size-icon-sm";
+  "p-0 [&_[data-slot^=shell-toolbox-]]:m-0 [&_[data-slot^=shell-toolbox-]]:box-border [&_[data-slot^=shell-toolbox-]]:size-control-md [&_[data-slot^=shell-toolbox-]_svg]:size-icon-sm";
 
 /** Keep the native 32px avatar inside a matching 32px trigger. */
-export const AVATAR_ON_LADDER = "size-control-xl";
+export const AVATAR_ON_LADDER = "size-control-md";
 
 /** Text controls share the same 32px height as the icon controls. */
-export const HEADER_TEXT_CONTROL = "h-control-xl";
-export const HEADER_SEARCH_CONTROL = "[&_.h-control-md]:h-control-xl";
+export const HEADER_TEXT_CONTROL = "h-control-md";
+export const HEADER_SEARCH_CONTROL = "[&_.h-icon-xl]:h-control-md";
 
 /** Scope identity stays fully visible, with no hover/open width jump. */
 export const HEADER_SCOPE_CONTROL =
-  "h-control-xl w-auto max-w-none shrink-0 hover:w-auto aria-expanded:w-auto [&>span]:overflow-visible [&>span]:text-clip";
+  "h-control-md w-auto max-w-none shrink-0 hover:w-auto aria-expanded:w-auto [&>span]:overflow-visible [&>span]:text-clip";

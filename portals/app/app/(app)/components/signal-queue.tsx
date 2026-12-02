@@ -14,7 +14,9 @@ import type { SourceSummary, NoticeKind } from "../../platform/official-feed/typ
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
 import { useEffect, type ReactNode, useMemo, useState, useTransition } from "react";
 import { Button, Combobox, Drawer, Field, FieldLabel, Icon, Input, NativeSelect,
-  Section, Textarea, useListPagination } from "@vxture/design-ui";
+  Textarea, useListPagination } from "@vxture/design-ui";
+import { Section } from "./help-section";
+import { SectionActionButton } from "./section-actions";
 import { formatNumber } from "@vxture/shared";
 import { ActionMenu, FilterBar } from "./business-controls";
 import { ModuleHeadline } from "./module-headline";
@@ -139,7 +141,7 @@ export function SignalQueue(props: SignalQueueProps) {
     <ModuleHeadline moduleKey="signal"
       description={<span className={styles.summary}><span>{R.summaryPending} <strong>{pendingCount}</strong> {R.unitSignals}</span><span aria-hidden="true">|</span><span>{R.summaryRecent} <strong>{all.filter(s => s.ageDays <= 7).length}</strong> {R.unitSignals}</span></span>}
       tags={<><ReconFilter active={scope === "all" && !match} onClick={reset}>{R.all} <strong>{all.length}</strong></ReconFilter><ReconFilter active={scope === "pending" && !match} tone="info" onClick={() => { setMatch(""); changeScope("pending"); }}>{R.pending} <strong>{pendingCount}</strong></ReconFilter><ReconFilter active={scope === "processed"} onClick={() => { setMatch(""); changeScope("processed"); }}>{R.processed} <strong>{all.length - pendingCount}</strong></ReconFilter><ReconFilter active={match === "unmatched"} tone="warning" onClick={() => { reset(); setScope("pending"); setMatch("unmatched"); }}>{R.summaryUnmatched} <strong>{all.filter(s => isPendingSignal(s.record) && !s.record.accountId).length}</strong></ReconFilter></>}
-      pageActions={{ primary: props.canTriage ? <Button size="xl" disabled={pending} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs"/>{W.register}</Button> : undefined,
+      pageActions={{ primary: props.canTriage ? <Button size="default" disabled={pending} onClick={() => openDialog({ kind: "register" })}><Icon name="plus" size="xs"/>{W.register}</Button> : undefined,
         context: <SignalAcquisitionStatus sources={props.officialSources ?? []} signals={props.rawItems.map(s => s.record)} arda={props.sourceStatus} request={acquisitionRequest}/>,
         secondary: <ReconHint asChild data={{
           description: !props.feedConfigured ? W.syncDisabled : props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint,
@@ -148,7 +150,7 @@ export function SignalQueue(props: SignalQueueProps) {
             { label: R.ingestCount, value: String(props.rawItems.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).length) }],
           note: !props.canSync ? props.syncDenial : undefined,
         }}><span className="inline-flex" tabIndex={pending || fetchPending || !props.feedConfigured || !props.canSync ? 0 : undefined}>
-          <Button size="xl" variant="outline" disabled={pending || fetchPending || !props.feedConfigured || !props.canSync} onClick={() => props.discovery.revision ? void fetchUpdates() : setScopeOpen(true)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
+          <Button size="default" variant="outline" disabled={pending || fetchPending || !props.feedConfigured || !props.canSync} onClick={() => props.discovery.revision ? void fetchUpdates() : setScopeOpen(true)}><Icon name="refresh" size="xs"/>{W.sync}</Button>
         </span></ReconHint>,
         more: <ActionMenu label={R.sourceScope} items={[{ id: "scope", icon: "target", label: D.title, onSelect: () => setScopeOpen(true) }, { id: "source", icon: "info", label: R.sourceScope, onSelect: () => setSourceOpen(true) }]}/> }} />
     <Section>
@@ -168,7 +170,7 @@ export function SignalQueue(props: SignalQueueProps) {
     {props.relatedReadFailed ? <p role="status" className="text-body-small text-muted-foreground">{W.dataUnavailable}</p> : null}
     {error && !dialog ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}
-      <Button asChild size="xl" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
+      <Button asChild size="default" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
     {receipt?.recorded !== undefined ? <p role="status" className="text-body-small text-muted-foreground">{W.sync} +{receipt.recorded} / {T.markDuplicate} {receipt.duplicates ?? 0}</p> : null}
     {receipt?.ok && !receipt.queued && !receipt.deferred && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
     <div className={styles.stack}>{props.groups.filter(g => !focusScope || g.key === focusScope).map(g => (
@@ -305,10 +307,10 @@ function SignalDialog({ dialog, accounts, pending, error, onClose, onSubmit }: {
   const disabled = pending || (dialog.kind === "match" ? !form.accountId : dialog.kind === "dismiss" ? !form.reason || (form.reason === "other" && !form.note.trim()) : !form.companyName.trim());
   return <Drawer className="max-w-[100vw]" open width="md" title={titles[dialog.kind]} description={descriptions[dialog.kind]} onClose={onClose}
     footer={<div className="flex items-center justify-end gap-sm pb-[calc(var(--space-6xl)-var(--space-lg)+env(safe-area-inset-bottom,0px))]">
-      <Button size="xl" variant="secondary" disabled={pending} onClick={onClose}>{DS_LABELS.confirmCancel}</Button>
-      {dialog.kind === "dismiss" ? <Button size="xl" type="submit" form="signal-decision-form" disabled={disabled}
+      <Button size="default" variant="secondary" disabled={pending} onClick={onClose}>{DS_LABELS.confirmCancel}</Button>
+      {dialog.kind === "dismiss" ? <Button size="default" type="submit" form="signal-decision-form" disabled={disabled}
         variant="destructive" confirmExempt={descriptions.dismiss}>{pending ? DS_LABELS.confirmPending : labels.dismiss}</Button>
-        : <Button size="xl" type="submit" form="signal-decision-form" disabled={disabled}>{pending ? DS_LABELS.confirmPending : labels[dialog.kind]}</Button>}
+        : <Button size="default" type="submit" form="signal-decision-form" disabled={disabled}>{pending ? DS_LABELS.confirmPending : labels[dialog.kind]}</Button>}
     </div>}>
     <form id="signal-decision-form" data-business-fields className="flex flex-col gap-md pb-[calc(var(--space-6xl)+env(safe-area-inset-bottom,0px))]" onSubmit={e => { e.preventDefault(); if (!disabled) onSubmit(form); }}>
     {error ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
@@ -362,11 +364,11 @@ function SignalResultGroup({ group, render, onEdit, focusId }: {
     const timer = window.setTimeout(() => document.querySelector(`[data-signal="${CSS.escape(focusId!)}"]`)?.scrollIntoView({ block: "nearest" }), 100);
     return () => window.clearTimeout(timer);
   }, [focusId, focusIndex, pagination.page]);
-  return <section className={discoveryStyles.group} aria-label={group.title}>
-    <header className={discoveryStyles.groupHeader}><Icon name={group.key === "account" ? "users" : group.key === "market" ? "target" : "globe"} size="sm"/><h2>{group.title}</h2><span>{group.items.length}</span>
-      <ReconHint data={{ description: group.why, rows: [] }}><Icon name="info" size="xs"/></ReconHint>{onEdit ? <Button size="md" variant="ghost" onClick={onEdit}>{D.edit}</Button> : null}
-    </header>
+  return <Section collapsible reveal={focusIndex >= 0} revealKey={focusId} className={discoveryStyles.group} aria-label={group.title}
+    title={<span className="inline-flex min-w-0 items-center gap-sm"><span>{group.title}</span><span className="text-body-small font-normal tabular-nums text-muted-foreground">{group.items.length}</span></span>}
+    icon={group.key === "account" ? "users" : group.key === "market" ? "target" : "globe"} help={group.why}
+    actions={{ primary: onEdit ? <SectionActionButton intent="primary" onClick={onEdit}>{D.edit}</SectionActionButton> : undefined }}>
     {group.items.length ? pagination.pageRows.map(render) : <p className={discoveryStyles.empty}>{D.empty}</p>}
     {group.items.length > pagination.pageSize ? <PaginationFooter pagination={pagination} total={group.items.length} filteredTotal={group.items.length}/> : null}
-  </section>;
+  </Section>;
 }

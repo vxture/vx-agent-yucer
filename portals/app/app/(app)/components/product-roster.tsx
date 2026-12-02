@@ -428,7 +428,7 @@ export function ProductRoster({
         count={shown.length}
         notice={selectedProducts.length ? <span className="text-body-small text-muted-foreground" role="status">{TABLE_TOOLBAR_TEXT.selectedRecords(selectedProducts.length)}</span> : undefined}
         actions={pricing ? <>
-          {selectedProducts.length ? <Button size="xl" variant="ghost" onClick={() => changeSelection([])}>{TABLE_TOOLBAR_TEXT.clearSelection}</Button> : null}
+          {selectedProducts.length ? <Button size="default" variant="ghost" onClick={() => changeSelection([])}>{TABLE_TOOLBAR_TEXT.clearSelection}</Button> : null}
           <RowActions label={W.listActions(CATALOG_TEXT.productRoster)} items={[
             {id:"price-history",label:CATALOG_TEXT.priceHistory,icon:"clock-counter-clockwise",onSelect:()=>openHistory("all")},
           ]}/></> : undefined}

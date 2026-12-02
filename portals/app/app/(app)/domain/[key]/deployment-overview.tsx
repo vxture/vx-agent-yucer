@@ -15,7 +15,7 @@ type Text = Dictionary["DEPLOYMENT_HOME_TEXT"];
 export function DeploymentYearControl({ year, label, submit }: { readonly year: number; readonly label: string; readonly submit: string }) {
   return <form action="/domain/deployment" method="get" className="flex flex-wrap items-center gap-xs">
     <label htmlFor="deployment-year" className="text-body-small text-muted-foreground">{label}</label>
-    <Input id="deployment-year" name="year" type="number" min={2000} max={2200} required defaultValue={year} className="h-control-xl w-24" />
+    <Input id="deployment-year" name="year" type="number" min={2000} max={2200} required defaultValue={year} className="h-control-md w-24" />
     <PageActionButton type="submit">{submit}</PageActionButton>
   </form>;
 }

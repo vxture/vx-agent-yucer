@@ -45,7 +45,7 @@ export function AccountRegistrationAssistant({
       <Field className="min-w-0 flex-1"><FieldLabel htmlFor={id} className="sr-only">{T.assistHint}</FieldLabel>
         <Input id={id} maxLength={4000} value={text} onChange={event => onTextChange(event.target.value)} placeholder={T.assistPlaceholder} disabled={busy} />
       </Field>
-      <Button type="submit" size="xl" disabled={busy || !text.trim()}><Icon name="magic-wand" size="sm" />
+      <Button type="submit" size="default" disabled={busy || !text.trim()}><Icon name="magic-wand" size="sm" />
         {error ? T.assistRetry : messages.length ? T.assistSend : T.assistBegin}
       </Button>
     </form>;

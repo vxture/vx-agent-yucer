@@ -412,6 +412,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
           it (the 项目交付 finding, 2026-09-07). */}
       {closed.length > 0 || (narrowed && closedTotal > 0) ? (
         <Section
+          collapsible
           id="collections-closed"
           icon="file-text"
           title={DELIVERY_TEXT.rosterClosed}

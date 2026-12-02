@@ -9,6 +9,7 @@ import { confidenceTone } from "../lib/view-model";
 import { Tag } from "./tag";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
+import { SectionActionButton } from "./section-actions";
 
 // The theatre's next move.
 //
@@ -160,6 +161,9 @@ export function TheatrePlan({
   const [showSilent, setShowSilent] = useState(false);
   // Folded: proposals still waiting for a person.
   const pendingSummary = proposals.length > 0 ? COLLAPSE_TEXT.planPending(proposals.length) : COLLAPSE_TEXT.planNone;
+  const collaborationHref = `/copilot?account=${encodeURIComponent(accountId)}`;
+  const actions = { primary: <SectionActionButton intent="primary" asChild><Link href={collaborationHref}><Icon name="sparkles" size="sm"/>{PROPOSAL_TEXT.analyze}</Link></SectionActionButton>,
+    more: [{ id: "queue", label: PROPOSAL_TEXT.viewInQueue, href: collaborationHref, icon: "clipboard" as const }] };
 
   const capCounts = new Map<string, number>();
   for (const p of proposals) {
@@ -221,9 +225,7 @@ export function TheatrePlan({
   if (proposals.length === 0) {
     return (
       <CollapsibleSection
-      // This panel's own "⋮" (owner, 2026-09-23): proposals are decided in the
-      // queue (ADR-003), so view and edit both go there.
-      menu={{ view: { href: "/copilot" }, edit: { href: "/copilot" } }} summary={pendingSummary}
+      actions={actions} summary={pendingSummary}
         tone="raised"
         style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
         icon="target"
@@ -259,9 +261,7 @@ export function TheatrePlan({
 
   return (
     <CollapsibleSection
-      // This panel's own "⋮" (owner, 2026-09-23): proposals are decided in the
-      // queue (ADR-003), so view and edit both go there.
-      menu={{ view: { href: "/copilot" }, edit: { href: "/copilot" } }} summary={pendingSummary}
+      actions={actions} summary={pendingSummary}
       tone="raised"
       style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
       icon="target"

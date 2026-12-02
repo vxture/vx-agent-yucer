@@ -22,10 +22,10 @@
 .periodGroup {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  border: var(--border-width-thin) solid var(--border);
-  height: var(--spacing-control-md);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  height: var(--spacing-control-xs);
   flex: 0 0 auto;
   max-width: 100%;
   padding-inline: var(--space-2xs);
@@ -435,12 +435,21 @@
   background: var(--info-muted);
   font-size: var(--body-font-size);
 }
-.diagnosisToolbar {
+.diagnosisActions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: var(--space-sm);
+}
+.diagnosisSection, .evidenceSection { container-type: inline-size; min-width: 0; }
+.diagnosisChoices { display: inline-flex; min-width: 0; max-width: 100%; }
+.diagnosisSelect { display: none; width: 8rem; max-width: 100%; }
+@container (width < 40rem) {
+  .diagnosisChoices { display: none; }
+  .diagnosisSelect { display: inline-flex; }
+  .diagnosisSection > div:first-child, .evidenceSection > div:first-child:has([role="tablist"], select) { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .diagnosisSection > div:first-child > div:last-child, .evidenceSection > div:first-child:has([role="tablist"], select) > div:last-child { grid-column: 1 / -1; grid-row: 2; justify-self: end; margin-block-start: var(--space-xs); }
 }
 .regionalIssue {
   padding: var(--space-md) var(--space-lg);

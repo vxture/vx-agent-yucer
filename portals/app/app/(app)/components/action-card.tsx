@@ -46,12 +46,12 @@ export function ActionCard({
   const { RISK_TEXT, JUDGEMENT_ACTION_TEXT } = useMessages();
   const [open, setOpen] = useState(false);
   return (
-    <div className={`bg-muted/30 rounded-e-md border-s-[3px] px-md py-xs ${ROW_EDGE[EDGE[severity]]}`}>
+    <div data-deal-row="action" className={`bg-muted/30 rounded-e-md border-s-[3px] px-md py-xs ${ROW_EDGE[EDGE[severity]]}`}>
       <div className="flex flex-wrap items-center gap-x-sm gap-y-2xs">
         {source ? (
           <span className={source === "model" ? SOURCE_CHIP_MODEL : SOURCE_CHIP}>{RISK_TEXT.source[source]}</span>
         ) : null}
-        <span className="text-foreground min-w-0 text-[13px] font-bold">{title}</span>
+        <span data-deal-row-title className="text-foreground min-w-0 text-[13px] font-bold">{title}</span>
         {meta ? <span className="text-muted-foreground text-[11px]">{meta}</span> : null}
         {children ? <span className="ml-auto flex flex-none items-center gap-2xs">{children}</span> : null}
       </div>

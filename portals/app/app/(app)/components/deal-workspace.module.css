@@ -1,0 +1,78 @@
+.root {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-lg);
+  container-type: inline-size;
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+}
+
+.navigation {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  max-width: 100%;
+}
+
+.root .primaryTabs {
+  height: var(--space-control-md);
+  max-width: 100%;
+  overflow: visible;
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+}
+
+.root .primaryTabs > [role="tab"] {
+  height: 100%;
+  border-inline-end: var(--border-width-thin) dashed var(--border);
+  padding-inline: var(--space-sm);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+  font-weight: var(--body-font-weight);
+}
+
+.root .primaryTabs > [role="tab"]:last-child { border-inline-end: 0; }
+
+.root .primaryTabs > [role="tab"][data-state="active"] {
+  background: var(--primary-muted);
+  color: var(--primary-text);
+  font-weight: var(--label-font-weight);
+}
+
+.root .primaryTabs > [role="tab"][data-state="active"]::after {
+  inset-inline: var(--space-sm);
+  height: var(--border-width-thick);
+}
+
+.compact { display: none; }
+.compact select {
+  height: var(--space-control-md);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+}
+
+.panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.panel[hidden] { display: none; }
+.panel :is(section, article, div)[id] { scroll-margin-block-start: calc(var(--space-control-md) + 2 * var(--space-md)); }
+
+/* Product-owned analysis rows remain open; source/status chips keep their tone. */
+.panel [data-deal-row] {
+  background: none;
+  border-radius: 0;
+  border-block-end: var(--border-width-thin) dashed var(--border);
+  padding-block: var(--space-sm);
+}
+.panel [data-deal-row="proposal"] { border-block-start: 0; border-inline-end: 0; }
+.panel [data-deal-row-title] { font-size: var(--body-font-size); line-height: var(--body-line-height); font-weight: var(--label-font-weight); }
+
+@container (width < 76rem) {
+  .root .primaryTabs { display: none; }
+  .compact { display: block; width: min(100%, 10rem); }
+}

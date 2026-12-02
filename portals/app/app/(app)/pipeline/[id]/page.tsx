@@ -1,11 +1,17 @@
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
-import { Section } from "../../components/help-section";
+import { DealContentCard, DealContentSection } from "../../components/deal-content-section";
+import { SectionActionButton } from "../../components/section-actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
+import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
+import { DealHandoff } from "../../components/deal-handoff";
+import { buildDealHandoff } from "../../lib/deal-handoff";
+import { DEAL_WORKSPACE_COPY } from "../../lib/deal-workspace-copy";
+import { dealActivity } from "../../lib/deal-activity";
 import { resolveDealWorkspace } from "../../lib/deal-workspace";
 import { DealMeetingButton } from "../../components/deal-meeting";
 import { buildDealMeetingPackAction } from "../meeting-pack-action";
@@ -105,7 +111,6 @@ import { draftReviewNarrative } from "../review-narrative-action";
 import { REVIEW_CAPABILITY } from "../../../domains/copilot/lib/review-narrative";
 import { adviseOnPrice } from "../price-advice-action";
 import { PRICE_CAPABILITY } from "../../../domains/copilot/lib/price-advice";
-import { AnalysisTabs } from "../../components/analysis-tabs";
 import { ExitChecks } from "../../components/exit-checks";
 import { checkStage, dealFactsFrom } from "../../../domains/pipeline/lib/exit-criteria";
 import { EvidenceSlots, type EvidenceRow } from "../../components/evidence-slots";
@@ -152,7 +157,6 @@ import { FoldedList, DimensionChecks, ProcessTitles,
   DealCustomerPanel,
   DealDecisionPanel,
   DealDossierPanel,
-  DealHeaderMenu,
   DealPanel,
   DealSolutionPanel,
   PanelSub,
@@ -328,7 +332,7 @@ export default async function OpportunityDetailPage({
       listProjects(
         { ...ctx, store: getDeliveryStore() },
         { accountId: opportunity.accountId },
-      ),
+      ).catch(() => null),
       cachedFeed({
         workspaceId: session.workspaceId,
         sub: session.user.sub,
@@ -426,9 +430,9 @@ export default async function OpportunityDetailPage({
   // or a missed milestone pulls a reported green down, and the stored column
   // does not know that. An unreadable view falls back to what was reported.
   const projectHealth = await Promise.all(
-    (projects.ok ? projects.value : []).map(async (pr) => {
-      const pv = await projectView({ ...ctx, store: getDeliveryStore() }, pr.id);
-      return pv.ok ? pv.value.derivedHealth : pr.health;
+    (projects?.ok ? projects.value : []).map(async (pr) => {
+      const pv = await projectView({ ...ctx, store: getDeliveryStore() }, pr.id).catch(() => null);
+      return pv?.ok ? pv.value.derivedHealth : pr.health;
     }),
   );
 
@@ -455,7 +459,7 @@ export default async function OpportunityDetailPage({
     pipelineStore: session.stores.pipeline(),
   };
   const [interactions, commitments] = await Promise.all([
-    listInteractions(fieldCtx, { opportunityId: id, limit: 50 }),
+    listInteractions(fieldCtx, { opportunityId: id }),
     listCommitments(fieldCtx, { opportunityId: id }),
   ]);
 
@@ -467,6 +471,8 @@ export default async function OpportunityDetailPage({
     opportunity.createdAt,
   );
   const briefNow = new Date();
+  const interactionList = interactions.ok ? interactions.value : [];
+  const activity = dealActivity(interactionList, briefNow);
   // For 卡在谁身上: names for the people a commitment or the chain points at,
   // and when anyone last spoke with this deal's buyers.
   const contactName = new Map((account.ok ? account.value.contacts : []).map((c) => [c.id, c.name]));
@@ -546,7 +552,7 @@ export default async function OpportunityDetailPage({
 
   // Rival mentions, found in the notes rather than inferred. The words are the
   // evidence; naming an opponent nobody wrote down would be fabrication.
-  const rivalMentionsAll = (interactions.ok ? interactions.value : []).filter((n: { rawNote: string }) =>
+  const rivalMentionsAll = activity.effective.filter((n: { rawNote: string }) =>
     POSITION_TEXT.rivalWords.some((w) => n.rawNote.includes(w)),
   );
   const rivalMentions = rivalMentionsAll
@@ -557,12 +563,11 @@ export default async function OpportunityDetailPage({
       text: n.rawNote,
     }));
 
-  const canRecord = can(
-    fieldCtx.holder,
-    fieldCtx.entitlement,
-    "account.upsert",
-    "data",
-  ).allowed;
+  const canRecordInteraction = can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed;
+  const canCreateCommitment = canRecordInteraction && can(session.authz, session.entitlement, "account.commitment.upsert", "ui").allowed;
+  const canSettleCommitment = can(session.authz, session.entitlement, "account.commitment.settle", "ui").allowed;
+  const canRemoveCommitment = can(session.authz, session.entitlement, "account.commitment.upsert", "ui").allowed;
+  const canAsk = can(session.authz, session.entitlement, "copilot.ask", "ui").allowed;
 
   // ---- 栏1 ----------------------------------------------------------------
   // THE DEAL PAGE IS THE CUSTOMER PAGE'S SIBLING (deal batch 2; owner,
@@ -573,6 +578,7 @@ export default async function OpportunityDetailPage({
   // the old metric strip (amount, win rate, close date, owner) and the header
   // tags are gone - each figure now sits in the one panel that owns it.
   const locale = await resolveLocale();
+  const DT = DEAL_WORKSPACE_COPY[locale];
   const probability = probabilityDisplay(opportunity, stageDefinitions);
   const canEditTerms = can(session.authz, session.entitlement, "pipeline.opportunity.update", "ui").allowed;
   const linesHref = canEditTerms && opportunity.closedAt === null ? `/pipeline/${id}/lines` : null;
@@ -710,7 +716,7 @@ export default async function OpportunityDetailPage({
   // 客户信息 - the customer in brief, COUNTS not names (owner 2026-09-25).
   // Name and level are 交易档案's 客户 row; the title is the way to the rest.
   const contractList = accountContracts?.ok ? accountContracts.value : null;
-  const projectTones = (projects.ok ? projects.value : []).map((pr, i) => projectHealth[i] ?? pr.health);
+  const projectTones = (projects?.ok ? projects.value : []).map((pr, i) => projectHealth[i] ?? pr.health);
   const customerRows = [
     { label: DEAL_PAGE_TEXT.customerIndustryRegion, value: industryRegion || notSet },
     {
@@ -744,7 +750,7 @@ export default async function OpportunityDetailPage({
       : []),
     {
       label: DEAL_PAGE_TEXT.customerProjects,
-      value: DEAL_PAGE_TEXT.projectsCount(
+      value: !projects?.ok ? DT.unavailable : DEAL_PAGE_TEXT.projectsCount(
         projectTones.length,
         projectTones.filter((h) => h === "red").length,
         projectTones.filter((h) => h === "amber").length,
@@ -761,7 +767,7 @@ export default async function OpportunityDetailPage({
   const findings = brief.cells.filter((c) => c.tone !== "good").length;
   const stageText = stageLabelFor(opportunity.stage, stageDefinitions, STAGE_LABEL);
   const daysInStage =
-    opportunity.status === "open"
+    opportunity.status === "open" && history.ok
       ? Math.max(0, Math.floor((briefNow.getTime() - (lastStageChangeAt ?? opportunity.createdAt).getTime()) / 86_400_000))
       : null;
   const closeDate = (opportunity.closedAt ?? opportunity.expectedCloseAt)?.toISOString().slice(0, 10) ?? null;
@@ -796,9 +802,6 @@ export default async function OpportunityDetailPage({
         })
       : null;
   const slip = claims.ok ? claims.value.slippage : null;
-  // 交易清单 · 变更史's count: the claim log and the stage journal are one
-  // history (change-history.tsx merges them), so the tab counts both.
-  const changeCount = (claims.ok ? claims.value.events.length : 0) + (history.ok ? history.value.length : 0);
   // 本阶段退出核验 (incr/0087, R1): the current stage's criteria against what
   // this page already read. A refused read is 无法判断, never met.
   const filledSlots = evidence.ok
@@ -833,18 +836,16 @@ export default async function OpportunityDetailPage({
     ...(closeDate ? [DEAL_PAGE_TEXT.closeOn(closeDate)] : []),
     ...(slip && slip.pushes > 0 ? [DEAL_PAGE_TEXT.slipped(slip.pushes, slip.pushedDays)] : []),
   ].join(COLLAPSE_TEXT.separator);
-  const interactionList = interactions.ok ? interactions.value : [];
-  const lastTouch = interactionList.reduce<Date | null>(
-    (m, n) => (m === null || n.occurredAt > m ? n.occurredAt : m),
-    null,
-  );
-  const recentTouches = interactionList.filter((n) => briefNow.getTime() - n.occurredAt.getTime() <= 30 * 86_400_000).length;
+  const lastTouch = activity.latest;
+  const recentTouches = activity.recentCount;
   const requirement = opportunity.requirement?.trim() || null;
   // 商机评估 (incr/0091-0092): five dimensions, one set on the cards, in the
   // dossier's score and in /admin's weights (owner 2026-09-25/26). The facts
   // are what this page already read.
   const dayOf = (d: Date) => Math.max(0, Math.floor((briefNow.getTime() - d.getTime()) / 86_400_000));
   const openCommitments = (commitments.ok ? commitments.value : []).filter((c) => c.status === "open");
+  const overdueCommitments = openCommitments.filter(commitment => commitment.dueAt < briefNow);
+  const nextCommitment = [...openCommitments].sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())[0];
   const theirLate = openCommitments.filter((c) => c.direction === "they_owe" && c.dueAt < briefNow);
   // One assembly with 预测检视台 (deal batch 9d): lib/deal-score.ts.
   const competitionFacts = competition.ok ? competitionFactsFrom(competition.value) : undefined;
@@ -862,7 +863,7 @@ export default async function OpportunityDetailPage({
             lastContactAt: buyerRecency.ok ? (buyerRecency.value.lastContactAt.get(p.id) ?? null) : null,
           }))
         : null,
-      interactions: interactionList,
+      interactions: activity.effective,
       rivalWords: POSITION_TEXT.rivalWords,
       competition: competitionFacts,
       commitments: commitments.ok ? commitments.value : [],
@@ -1013,7 +1014,7 @@ export default async function OpportunityDetailPage({
     }
   };
   const askAbout = (what: string) =>
-    `/copilot?account=${opportunity.accountId}&ask=${encodeURIComponent(JUDGEMENT_ACTION_TEXT.reanalyseQuestion(opportunity.name, what))}`;
+    `/copilot?opportunity=${encodeURIComponent(id)}&account=${encodeURIComponent(opportunity.accountId)}&ask=${encodeURIComponent(JUDGEMENT_ACTION_TEXT.reanalyseQuestion(opportunity.name, what))}`;
   const judgementEvidence = (j: (typeof problems)[number]) => (
     <div className="flex flex-col gap-xs">
       {j.rule ? <p className="text-muted-foreground text-body-small">{j.rule}</p> : null}
@@ -1110,13 +1111,9 @@ export default async function OpportunityDetailPage({
         node: (
           <CommitmentActionCard
             key={`settle-${a.commitmentId}`}
-            accountId={opportunity.accountId}
-            opportunityId={id}
-            commitmentId={a.commitmentId}
             statement={a.statement}
             severity={a.severity}
             reason={a.reason}
-            onSettle={settleCommitment}
           />
         ),
       });
@@ -1124,16 +1121,8 @@ export default async function OpportunityDetailPage({
     // state_roles / approve_discount are dimension items; adjudicate is 栏3's.
   }
   actionItems.sort((x, y) => x.rank - y.rank || y.weight - x.weight);
-  const DIMENSION_PANEL: Record<string, string> = {
-    value: "reasons",
-    consensus: "process",
-    competition: "competition",
-    engagement: "comms",
-    progress: "progress",
-  };
   const assessmentCards = score.dimensions.map((d) => ({
     id: d.dimension,
-    href: `#${DIMENSION_PANEL[d.dimension]}`,
     label: DEAL_SCORE_TEXT.factor[d.dimension] ?? d.dimension,
     note: gapText(d.gap, d.score !== null),
     value: d.score === null ? "—" : String(d.score),
@@ -1432,59 +1421,454 @@ export default async function OpportunityDetailPage({
     .filter((c) => c.status === "active")
     .map((c) => ({ id: c.id, name: c.name, title: c.title ?? null }));
   const meetingChoices = contactChoices.filter((c) => chainIds.has(c.id));
-  const workspaceTimeline = (fullNotes = false) => interactions.ok ? (
+  const workspaceTimeline = () => interactions.ok ? (
     <InteractionTimeline
       items={interactions.value.map((i) => ({ ...i, actorName: memberNameOf.get(i.actorSub) ?? null }))}
-      rows fullNotes={fullNotes} limit={fullNotes ? undefined : 3}
+      rows fullNotes
       currentSub={session.user.sub}
       onDelete={deleteFollowUp.bind(null, opportunity.accountId, id)}
     />
   ) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(interactions.violations, LOAD_ERROR)} />;
-  const workspacePlan = (
-    <>
-      {opportunity.status !== "open" ? <p className="text-body-small text-muted-foreground">{WX.closed}</p> : null}
-      <Section icon="flag" title={WX.goalTitle} help={WX.goalHint} action={<Link href={`/pipeline/${id}#progress`} className="text-label no-underline transition-colors hover:text-primary-text focus-visible:ring-2 focus-visible:ring-ring">{WX.contextLink}</Link>}>
-        <p className="text-label">{stageText}</p>
-        {exitCheck && exitCheck.total > 0 ? <ExitChecks check={exitCheck} filledSlots={filledSlots ?? new Set()} hrefPrefix={`/pipeline/${id}`} /> : <p className="text-body-small text-muted-foreground">{WX.criteriaNone}</p>}
-      </Section>
-      <Section icon="lightbulb" title={WX.planTitle} help={WX.planHint}
-        action={canDraftPlan ? <PlanDraftButton opportunityId={id} onGenerate={generatePlanAction} /> : undefined}>
-        {planItems.length > 0 && opportunity.status === "open" ? <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} /> : <p className="text-body-small text-muted-foreground">{WX.planEmpty}</p>}
-      </Section>
-      <Section icon="book-open" title={WX.recentTitle}>{workspaceTimeline()}</Section>
-    </>
-  );
   const workspacePreparation = (
     <>
-      <VisitEntry accountId={opportunity.accountId} opportunityId={id}/>
-      <Section icon="clipboard" title={WX.preparationTitle} help={WX.preparationHint}>
-        {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
+      <div id="deal-visits"><VisitEntry mode="opportunity" accountId={opportunity.accountId} opportunityId={id} allowNew={opportunity.status === "open" && canRecordInteraction && canAsk}/></div>
+      <details>
+        <summary className="cursor-pointer text-body text-muted-foreground">{DT.prepSupport}</summary>
+      <div className="mt-md flex min-w-0 flex-col gap-md">
+        <p className="text-body-small text-muted-foreground">{WX.preparationHint}</p>
+        <DealContentCard>{!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : !chain.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(chain.violations, LOAD_ERROR)} /> : opportunity.status === "open" ? <>
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}
           <div className="flex flex-wrap items-center gap-sm">
             <DealMeetingButton opportunityId={id} people={meetingChoices} onBuild={buildDealMeetingPackAction} />
-            <Button size="xl" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
+            <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
           </div>
-        </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}
-      </Section>
-      <Section icon="calendar" title={WX.promisesTitle}>
-        {!commitments.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(commitments.violations, LOAD_ERROR)} /> : openCommitments.length ? <div className="flex flex-col gap-sm">{openCommitments.map((c) => <div key={c.id} className="flex flex-wrap items-baseline justify-between gap-sm border-b border-dashed border-border pb-sm text-body-small"><span>{c.statement}</span><span className="text-muted-foreground">{DIRECTION_LABEL[c.direction]} / {c.dueAt.toISOString().slice(0, 10)}</span></div>)}</div> : <p className="text-body-small text-muted-foreground">{WX.promisesEmpty}</p>}
-      </Section>
+        </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}</DealContentCard>
+      </div>
+      </details>
     </>
   );
   const workspaceFeedback = (
     <>
       <p className="text-body-small text-muted-foreground">{WX.feedbackHint}</p>
-      {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
-      <Button size="xl" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
+      {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp hideHeading accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
+      <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
     </>
   );
-  const workspaceHistory = <Section icon="clock-counter-clockwise" title={WX.history} help={WX.historyHint}>{workspaceTimeline(true)}</Section>;
+
+
+  const overviewPanel = <>
+    <DealContentSection collapsible icon="lightbulb" title={<span className="flex min-w-0 flex-wrap items-baseline gap-x-lg gap-y-xs">
+        <span>{DT.needBrief}</span>
+        <span className="min-w-0 whitespace-pre-wrap break-words text-body font-normal">{requirement ?? DEAL_PAGE_TEXT.requirementNone}</span>
+        <span className="inline-flex min-w-0 flex-wrap gap-x-lg gap-y-xs text-body-small font-normal">
+          <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{DT.amount}</span><span>{formatMoney(amountValue, opportunity.currency)}</span></span>
+          <span className="inline-flex flex-wrap gap-xs"><span className="text-muted-foreground">{closedDeal ? DT.closed : DT.close}</span><span>{closeDate ?? DT.none}</span></span>
+        </span>
+      </span>}>
+      <dl className="grid min-w-0 grid-cols-1 gap-x-lg gap-y-md text-body @3xl:grid-cols-2">
+        {([
+          { slot: "pain", label: DT.customerProblem, missing: DT.problemMissing },
+          { slot: "metrics", label: DT.expectedOutcome, missing: DT.outcomeMissing },
+        ] as const).map(item => {
+          const row = reasonRows.find(row => row.slot === item.slot);
+          return <div key={item.slot} className="flex min-w-0 flex-col gap-xs border-b border-dashed border-border pb-md">
+            <dt className="text-body-small text-muted-foreground">{item.label}</dt>
+            <dd className={`min-w-0 whitespace-pre-wrap break-words ${!evidence.ok || !row?.statement ? "text-muted-foreground" : ""}`}>{!evidence.ok ? DT.unavailable : row?.statement ?? item.missing}</dd>
+            {evidence.ok && row?.statement ? <dd className="flex min-w-0 flex-wrap items-center gap-x-sm gap-y-xs text-body-small text-muted-foreground"><span>{row.grounded ? DT.grounded : DT.ungrounded}</span>{row.meta}</dd> : null}
+          </div>;
+        })}
+        <div className="flex min-w-0 flex-col gap-xs">
+          <dt className="text-body-small text-muted-foreground">{DT.configuredScope}</dt>
+          <dd className={`min-w-0 whitespace-pre-wrap break-words ${!lineRows.ok || !solutionLines.length ? "text-muted-foreground" : ""}`}>
+            {!lineRows.ok ? DT.unavailable : solutionLines.length ? solutionLines.map(line => `${productName.get(line.productId)?.name ?? DT.productUnknown} ${line.quantity}${productName.has(line.productId) ? ` ${unitName.get(productName.get(line.productId)!.unitId) ?? ""}` : ""}`).join(" / ") : DT.scopeMissing}
+          </dd>
+          {lineRows.ok && solutionLines.length ? <dd className="text-body-small text-muted-foreground">{DT.scopeBasis}</dd> : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-xs">
+          <dt className="text-body-small text-muted-foreground">{DT.nearestCommitment}</dt>
+          <dd className={`min-w-0 whitespace-pre-wrap break-words ${closedDeal || !commitments.ok || !nextCommitment ? "text-muted-foreground" : ""}`}>{closedDeal ? DT.commitmentClosed : !commitments.ok ? DT.unavailable : nextCommitment?.statement ?? DT.commitmentMissing}</dd>
+          {!closedDeal && commitments.ok && nextCommitment ? <dd className="flex flex-wrap items-center gap-x-sm gap-y-xs text-body-small text-muted-foreground">
+            <span>{DIRECTION_LABEL[nextCommitment.direction]} / {nextCommitment.dueAt.toISOString().slice(0, 10)}</span>
+            {nextCommitment.ownerSub ? <MemberName sub={nextCommitment.ownerSub}/> : null}
+            {nextCommitment.dueAt < briefNow ? <Tag tone="danger">{DT.overdue}</Tag> : null}
+          </dd> : null}
+        </div>
+      </dl>
+    </DealContentSection>
+    {closedDeal ? (
+              <DealReview
+                draft={draft}
+                onNarrate={draftReviewNarrative}
+                canNarrate={canRunAdvisor(session.authz, session.entitlement, REVIEW_CAPABILITY).allowed}
+                opportunityId={id}
+                status={opportunity.status}
+                entitled={can(session.authz, session.entitlement, "pipeline.winloss.view", "ui").allowed}
+                canRecord={can(session.authz, session.entitlement, "pipeline.winloss.record", "ui").allowed}
+                exitReason={exit?.ok && exit.value ? (EXIT_REASON_LABEL[exit.value.reasonCode] ?? exit.value.reasonCode) : null}
+                review={
+                  review?.ok && review.value
+                    ? {
+                        ...review.value,
+                        // The rival by row (0094); older reviews keep their typed text.
+                        competitor: review.value.competitorId ? competitorName(review.value.competitorId) : review.value.competitor,
+                      }
+                    : null
+                }
+                knownRivals={competitionView?.competitors.map((c) => c.name) ?? []}
+                reasons={(reviewReasons?.ok ? reviewReasons.value : []).map((r) => ({
+                  id: r.id,
+                  name: r.name,
+                  forWon: r.forWon,
+                  forLost: r.forLost,
+                }))}
+                onRecord={recordReview}
+              />
+            ) : null}
+    <DealPanel
+              id="verdict"
+              icon="target"
+              title={WAR_ROOM_TEXT.title}
+              // 商机评估分 on the title (owner 2026-09-26: 对照客户评估) - the
+              // card that owns the five dimensions was the only panel in 栏2
+              // without a number, while all six below wear theirs. The disc in
+              // 栏1 keeps the band and the biggest loss; this is the figure.
+              tags={
+                <Tag tone={
+                  dealScoreBand(score.score) === "good" ? "success" : dealScoreBand(score.score) === "warn" ? "warning" : "danger"
+                }>
+                  {score.score}
+                </Tag>
+              }
+              summary={verdictSummary}
+              viewHref={opportunity.accountId ? `/copilot?opportunity=${encodeURIComponent(id)}&account=${encodeURIComponent(opportunity.accountId)}` : undefined}
+              editHint={PANEL_MENU_TEXT.derived}
+            >
+              <WarRoom
+                cards={assessmentCards}
+                actionsLabel={
+                  <PanelSub
+                    action={
+                      <Button size="md" variant="ghost" className={LIGHT_BUTTON} asChild>
+                        <Link
+                          href={`/copilot?opportunity=${encodeURIComponent(id)}&account=${encodeURIComponent(opportunity.accountId)}&ask=${encodeURIComponent(
+                            WAR_ROOM_TEXT.analyseQuestion(opportunity.name, findings),
+                          )}`}
+                        >
+                          {JUDGEMENT_ACTION_TEXT.analyse}
+                        </Link>
+                      </Button>
+                    }
+                  >
+                    {JUDGEMENT_ACTION_TEXT.listTitle}
+                  </PanelSub>
+                }
+              >
+                {closedDeal || actionItems.length === 0 ? (
+                  <p className="text-muted-foreground text-body">{closedDeal ? DT.closedNote : JUDGEMENT_ACTION_TEXT.empty}</p>
+                ) : (
+                  <FoldedList items={actionItems.map((x) => x.node)} />
+                )}
+              </WarRoom>
+            </DealPanel>
+
+  </>;
+  const discoveryPanels = <>
+    <DealPanel
+              id="reasons"
+              icon="lightbulb"
+              title={DEAL_SCORE_TEXT.factor.value}
+              tags={<>{dimTag("value")}<Tag tone="neutral">{DT.evidence} {evidence.ok ? `${reasonRows.filter(row => row.statement).length} / ${reasonRows.length}` : DT.unavailable}</Tag></>}
+              summary={evidence.ok ? reasonsSummary : DT.unavailable}
+              editHint={canRecordEvidence ? PANEL_MENU_TEXT.noEntryHere : PANEL_MENU_TEXT.noEditRight}
+            >
+              {dimChecks("value", ["pain", "metrics", "statusQuo"])}
+              {/* The requirement is what was STATED when the deal was opened;
+                  the slots below are the EVIDENCE for it. Two kinds of thing,
+                  so the slots get their own heading rather than reading as
+                  three more rows of the sentence above. */}
+              <p className={`text-body whitespace-pre-wrap ${requirement ? "text-foreground" : "text-muted-foreground"}`}>
+                <span className="text-muted-foreground">{DEAL_PAGE_TEXT.requirement}：</span>
+                {requirement ?? DEAL_PAGE_TEXT.requirementNone}
+              </p>
+              <dl className="flex flex-wrap items-baseline gap-x-sm gap-y-xs text-body">
+                <dt className="text-muted-foreground">{DT.budget}</dt>
+                <dd>{opportunity.customerBudget == null ? DT.none : formatMoney(opportunity.customerBudget, opportunity.currency)}</dd>
+                {opportunity.customerBudget != null && opportunity.customerBudgetAt ? <dd className="text-body-small text-muted-foreground">{opportunity.customerBudgetAt.toISOString().slice(0, 10)}</dd> : null}
+              </dl>
+              <PanelSub>{DEAL_PAGE_TEXT.reasonsTitle}</PanelSub>
+              {evidence.ok ? (<EvidenceSlots
+                opportunityId={id}
+                rows={reasonRows}
+                marks={Object.fromEntries(
+                  (
+                    [
+                      ["pain", "pain"],
+                      ["metrics", "metrics"],
+                      ["status_quo", "statusQuo"],
+                    ] as const
+                  ).flatMap(([slot, key]) => {
+                    const m = markOf("value", key);
+                    return m ? [[slot, m]] : [];
+                  }),
+                )}
+                citable={citable}
+                canRecord={canRecordEvidence}
+                onRecord={recordEvidenceAction}
+              />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(evidence.violations, LOAD_ERROR)} />}
+            </DealPanel>
+  </>;
+  const decisionPanels = <>
+    {account.ok && chain.ok && roles.ok ? (<DealDecisionPanel
+            summary={decisionSummary}
+            people={[...decisionPeople, ...unroledPeople]}
+            warning={decisionWarning}
+            findings={roleFindings}
+            // 决策流程 / 签约流程 are 栏2 买方共识's, not repeated here (owner
+            // 2026-09-26, reversing the 09-25 两处都要: 栏2 留、栏1 撤). 栏1
+            // keeps who the people are; how they decide is the dimension's.
+          />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(!account.ok ? account.violations : !chain.ok ? chain.violations : !roles.ok ? roles.violations : [], LOAD_ERROR)} />}
+    <DealPanel
+              id="process"
+              icon="workflow"
+              title={DEAL_SCORE_TEXT.factor.consensus}
+              tags={dimTag("consensus")}
+              summary={
+                !evidence.ok ? DT.unavailable : processRows.every((r) => !r.statement)
+                  ? DEAL_PAGE_TEXT.processUnwritten
+                  : DEAL_PAGE_TEXT.reasonsFilled(processRows.filter((r) => r.statement).length, processRows.length)
+              }
+              editHint={canRecordEvidence ? PANEL_MENU_TEXT.noEntryHere : PANEL_MENU_TEXT.noEditRight}
+            >
+              {dimChecks("consensus", ["process"])}
+              {evidence.ok ? processSlots : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(evidence.violations, LOAD_ERROR)} />}
+            </DealPanel>
+  </>;
+  const workspacePlan = <>
+    <DealPanel
+              id="progress"
+              recordFollowUp
+              icon="flag"
+              title={DEAL_SCORE_TEXT.factor.progress}
+              summary={progressSummary}
+              tags={<>{dimTag("progress")}<Tag tone="neutral">{DEAL_PAGE_TEXT.progressSummary(stageText, daysInStage)}</Tag></>}
+              editor="stage"
+              primary={opportunity.status === "open" ? { label: OPPORTUNITY_TEXT.advanceTitle, editor: "stage" } : undefined}
+            >
+              {dimChecks("progress", ["exit"])}
+              <StageTrack
+                stage={opportunity.stage}
+                open={opportunity.status === "open"}
+                stageDefinitions={stageDefinitions}
+                moves={history.ok ? history.value : []}
+                current={exitCheck}
+              />
+              <div className="text-muted-foreground flex flex-wrap items-center gap-x-md gap-y-2xs text-body-small">
+                <Tag tone={FORECAST_TONE[opportunity.forecastCategory as ForecastCategory]}>
+                  {FORECAST_LABEL[opportunity.forecastCategory as ForecastCategory]}
+                </Tag>
+                <span title={probability.overridden ? PIPELINE_TEXT.probabilityHintOverridden(probability.stageDefault) : PIPELINE_TEXT.probabilityHintDefault}>
+                  {probability.value === null ? "-" : DEAL_PAGE_TEXT.probability(probability.value)}
+                </span>
+                {closeDate ? (
+                  <span>{opportunity.closedAt ? `${OPPORTUNITY_TEXT.closedAt} ${closeDate}` : DEAL_PAGE_TEXT.closeOn(closeDate)}</span>
+                ) : null}
+                {/* 滑动史 (YC-065 R2): pushes beside the date they moved;
+                    each push is a row in 变更史 below. */}
+                {slip && slip.pushes > 0 ? (
+                  <a href="#deal-roster">
+                    <Tag tone={slip.pushes >= 2 || slip.crossedQuarter ? "danger" : "warning"}>
+                      {DEAL_PAGE_TEXT.slipped(slip.pushes, slip.pushedDays)}
+                    </Tag>
+                  </a>
+                ) : null}
+              </div>
+              {exitCheck ? (
+                <>
+                  {/* The 退出条件 indicator lives on this heading, not in the
+                      checklist above - the criteria below are its detail. */}
+                  <PanelSub>
+                    {exitCheck.total > 0 ? DEAL_PAGE_TEXT.exitTitlePlain : DEAL_PAGE_TEXT.exitNone}
+                    {exitCheck.total > 0 && markOf("progress", "exit")?.work ? (
+                      <span
+                        className={`ml-sm ${markOf("progress", "exit")!.tone === "bad" ? "text-destructive-text" : "text-(color:--warning-text)"}`}
+                      >
+                        {markOf("progress", "exit")!.work}
+                      </span>
+                    ) : null}
+                  </PanelSub>
+                  {exitCheck.total > 0 ? <ExitChecks check={exitCheck} filledSlots={filledSlots ?? new Set()} /> : null}
+                </>
+              ) : null}
+              <PanelSub
+                action={canDraftPlan ? <PlanDraftButton opportunityId={id} onGenerate={generatePlanAction} /> : undefined}
+              >
+                {DEAL_PAGE_TEXT.plan}
+              </PanelSub>
+              {/* The plan's own proposals only. A promise 证据抽取 proposed is
+                  decided in 交易清单 · 承诺, beside the promises it joins
+                  (owner 2026-09-26: 承诺/变更史另起一张清单卡). */}
+              {planItems.length > 0 && opportunity.status === "open" ? (
+                <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} />
+              ) : null}
+            </DealPanel>
+    <DealContentSection collapsible id="deal-commitments" icon="calendar" title={DT.commitments}
+      actions={{ primary: canCreateCommitment ? <SectionActionButton intent="primary" asChild><Link href={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}>{FIELD_TEXT.commitCreate}</Link></SectionActionButton> : undefined }}
+      action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
+      <span>{DT.promises} {commitments.ok ? openCommitments.length : DT.unavailable}</span>
+      {commitments.ok && overdueCommitments.length ? <Tag tone="danger">{overdueCommitments.length} {DT.overdue}</Tag> : null}
+    </span>}>
+      {commitments.ok ? (<div className="flex flex-col gap-sm">
+                      {commitmentItems.length > 0 ? (
+                        <AdvisorFinding items={commitmentItems} onAdjudicate={adjudicateProposals} />
+                      ) : null}
+                      <CommitmentList
+                        accountId={opportunity.accountId}
+                        opportunityId={id}
+                        items={commitments.value}
+                        evidence={interactionList.map((i) => ({
+                          id: i.id,
+                          label: `${i.occurredAt.toISOString().slice(0, 10)} ${CHANNEL_LABEL[i.channel] ?? i.channel}`,
+                        }))}
+                        canWrite={canSettleCommitment}
+                        canCreate={canCreateCommitment}
+                        hideCreateLink
+                        canSettle={canSettleCommitment}
+                        canRemove={canRemoveCommitment}
+                        captureHref={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}
+                        onSettle={settleCommitment}
+                        currentSub={session.user.sub}
+                        onDelete={deleteCommitment}
+                        rows
+                      />
+                    </div>) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(commitments.violations, LOAD_ERROR)} />}
+    </DealContentSection>
+  </>;
+  const competitionPanel = (<DealPanel
+              id="competition"
+              icon="shield"
+              title={DEAL_SCORE_TEXT.factor.competition}
+              tags={dimTag("competition")}
+              summary={competition.ok ? competitionSummary : DT.unavailable}
+            >
+              {dimChecks("competition")}
+              {competitionView ? (
+                <CompetitionPanel
+                  opportunityId={id}
+                  rivals={competitionView.field.rivals.map((r) => ({
+                    competitorId: r.competitorId,
+                    name: competitorName(r.competitorId),
+                    isIncumbent: r.isIncumbent,
+                    winRate: competitionView.winRates.get(r.competitorId) ?? null,
+                  }))}
+                  outNames={competitionView.field.out.map(competitorName)}
+                  onlyUs={competitionView.field.onlyUs}
+                  criteria={competitionView.criteria.map((c) => ({
+                    id: c.id,
+                    statement: c.statement,
+                    shapedBy: c.shapedBy,
+                    fit: c.fit,
+                    fitNote: c.fitNote,
+                  }))}
+                  knownNames={competitionView.competitors.map((c) => c.name)}
+                  canRecord={canRecordCompetition}
+                  onRecord={recordCompetitorAction}
+                  onSaveCriterion={saveCriterionAction}
+                  onRemoveCriterion={removeCriterionAction}
+                />
+              ) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(!competition.ok ? competition.violations : [], LOAD_ERROR)} />}
+              {rivalMentions.length > 0 || !competitionFacts?.known ? <RivalMentions mentions={rivalMentions} /> : null}
+            </DealPanel>);
+  const workspaceHistory = (<DealPanel
+              id="comms"
+              icon="chat-dots"
+              title={DT.timeline}
+              tags={<>{dimTag("engagement")}<Tag tone="neutral">{DT.last} {!interactions.ok ? DT.unavailable : lastTouch ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(lastTouch) : DT.never}</Tag></>}
+              summary={
+                !interactions.ok ? DT.unavailable : lastTouch
+                  ? DEAL_PAGE_TEXT.commsSummary(
+                      Math.max(0, Math.floor((briefNow.getTime() - lastTouch.getTime()) / 86_400_000)),
+                      recentTouches,
+                    )
+                  : DEAL_PAGE_TEXT.commsNone
+              }
+              editHint={PANEL_MENU_TEXT.noEntryHere}
+            >
+              {dimChecks("engagement")}
+              {workspaceTimeline()}
+            </DealPanel>);
+  const solutionPanel = lineRows.ok ? (<DealSolutionPanel
+            source={sourceView ? sourceView.solution.name : null}
+            scenario={sourceView ? sourceView.solution.scenario : null}
+            rows={solutionRows}
+            summary={solutionSummary}
+            editHref={linesHref}
+            editHint={opportunity.closedAt !== null ? OPPORTUNITY_TEXT.lineClosedHint : PANEL_MENU_TEXT.noEditRight}
+          />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />;
+  const businessPanels = <>
+    <DealPanel id="deal-terms" icon="receipt" title={DT.terms} summary={`${formatMoney(amountValue, opportunity.currency)} / ${closeDate ?? DT.none}`}
+      editor="terms" primary={{ label: DT.editTerms, editor: "terms" }}>
+      <dl className="grid grid-cols-1 gap-md text-body sm:grid-cols-2">
+        {[
+          { label: DT.amount, value: formatMoney(amountValue, opportunity.currency) },
+          { label: closedDeal ? DT.closed : DT.close, value: closeDate ?? DT.none },
+          { label: DT.forecast, value: <Tag tone={FORECAST_TONE[opportunity.forecastCategory as ForecastCategory]}>{FORECAST_LABEL[opportunity.forecastCategory as ForecastCategory]}</Tag> },
+          { label: DT.probability, value: probability.value === null ? DT.none : DEAL_PAGE_TEXT.probability(probability.value) },
+          { label: DT.contractType, value: contractTypeName ?? DT.none },
+          { label: DT.businessForm, value: businessFormName ?? DT.none },
+        ].map(row => <div key={row.label} className="flex min-w-0 flex-col gap-xs"><dt className="text-body-small text-muted-foreground">{row.label}</dt><dd>{row.value}</dd></div>)}
+      </dl>
+    </DealPanel>
+    <DealContentSection collapsible id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
+      actions={{ primary: linesHref ? <SectionActionButton intent="primary" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></SectionActionButton> : undefined }}>
+      {lineRows.ok ? (<LineEditor
+                      hideTitle
+                      currency={opportunity.currency}
+                      opportunityId={id}
+                      lines={dealLines.map((l) => ({
+                        productId: l.productId,
+                        quantity: l.quantity,
+                        unitPrice: l.unitPrice,
+                        amount: l.amount,
+                        needsApproval: l.needsApproval,
+                        approved: l.approved,
+                      }))}
+                      products={(productRows.ok ? productRows.value : []).map((p) => ({
+                        id: p.id,
+                        name: p.name,
+                        unit: unitName.get(p.unitId) ?? "",
+                      }))}
+                      canEdit={false}
+                      canApprove={can(session.authz, session.entitlement, "pipeline.discount.approve", "ui").allowed}
+                      concession={concession}
+                      onAdvisePrice={canAdvisePrice ? adviseOnPrice : undefined}
+                      closed={opportunity.closedAt !== null}
+                      onSave={saveOpportunityLines}
+                      onApprove={approveDiscount}
+                    />) : <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(lineRows.violations, LOAD_ERROR)} />}
+    </DealContentSection>
+    <DealContentSection collapsible id="deal-history" icon="clock-counter-clockwise" title={DT.history}>
+      {history.ok && claims.ok ? (
+                    <ChangeHistory
+                      claims={claims.ok ? claims.value.events : []}
+                      stages={history.value}
+                      stageDefinitions={stageDefinitions}
+                      actorNames={Object.fromEntries([...memberNameOf].filter((e): e is [string, string] => e[1] != null))}
+                      categoryLabel={FORECAST_LABEL}
+                    />
+                  ) : (
+                    <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(!history.ok ? history.violations : !claims.ok ? claims.violations : [], LOAD_ERROR)} />
+                  )}
+    </DealContentSection>
+    <DealHandoff data={buildDealHandoff({ workspaceId: session.workspaceId, accountId: opportunity.accountId, opportunityId: id, contracts: accountContracts, projects, now: briefNow })}
+      accountHref={account.ok ? `/account/${encodeURIComponent(opportunity.accountId)}#account-business` : undefined}/>
+  </>;
+
 
   return (
     // TWO PANES, BOTH SERVER-RENDERED - lib/sidebar-slot.ts. DealEditProvider
     // renders no DOM, so the aside and the centre stay direct children of the
     // shell's body row while sharing the editors' state.
-    <DealEditProvider
+    <DealEditProvider key={id}
       can={{
         details: canEditTerms,
         terms: canEditTerms,
@@ -1506,24 +1890,6 @@ export default async function OpportunityDetailPage({
             facts={dossierFacts}
             more={dossierMore}
             open={opportunity.status === "open"}
-          />
-          {/* 决策分析 - 栏1's second panel (owner 2026-09-25: 决策链改为决策分析，放在第二位). */}
-          <DealDecisionPanel
-            summary={decisionSummary}
-            people={[...decisionPeople, ...unroledPeople]}
-            warning={decisionWarning}
-            findings={roleFindings}
-            // 决策流程 / 签约流程 are 栏2 买方共识's, not repeated here (owner
-            // 2026-09-26, reversing the 09-25 两处都要: 栏2 留、栏1 撤). 栏1
-            // keeps who the people are; how they decide is the dimension's.
-          />
-          <DealSolutionPanel
-            source={sourceView ? sourceView.solution.name : null}
-            scenario={sourceView ? sourceView.solution.scenario : null}
-            rows={solutionRows}
-            summary={solutionSummary}
-            editHref={linesHref}
-            editHint={opportunity.closedAt !== null ? OPPORTUNITY_TEXT.lineClosedHint : PANEL_MENU_TEXT.noEditRight}
           />
           {opportunity.accountId ? (
             <DealCustomerPanel
@@ -1547,7 +1913,7 @@ export default async function OpportunityDetailPage({
             {/* Crumbs INSIDE 栏2 (owner, 2026-09-24: 只有 header 可以跨栏), the
                 page's editors on the right - the customer page's crumbs row. */}
             <div>
-              <PageActionCrumbs more={<DealHeaderMenu linesHref={linesHref} />}>
+              <PageActionCrumbs>
                 <PageCrumbs trail={[{ label: DOMAIN_LABEL.pipeline, href: "/pipeline" }]} current={opportunity.name} />
               </PageActionCrumbs>
               {/* The editors, shared by the crumbs "⋮" and the panels' own -
@@ -1620,425 +1986,19 @@ export default async function OpportunityDetailPage({
               />
             </div>
 
-            <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step}
-              plan={workspacePlan} prepare={workspacePreparation} feedback={workspaceFeedback} history={workspaceHistory}>
-            {/* 态势判决 - 判决 → 建议 → 动作 (owner ruling 2026-09-05). The five
-                cells stand until batch 8's five-dimension cards; the judgements
-                and this deal's proposals sit under them, where the verdict is
-                argued with. Each action card is its own client island binding
-                one server action and one error dictionary. */}
-            <DealPanel
-              id="verdict"
-              icon="target"
-              title={WAR_ROOM_TEXT.title}
-              // 商机评估分 on the title (owner 2026-09-26: 对照客户评估) - the
-              // card that owns the five dimensions was the only panel in 栏2
-              // without a number, while all six below wear theirs. The disc in
-              // 栏1 keeps the band and the biggest loss; this is the figure.
-              tags={
-                <Tag tone={
-                  dealScoreBand(score.score) === "good" ? "success" : dealScoreBand(score.score) === "warn" ? "warning" : "danger"
-                }>
-                  {score.score}
-                </Tag>
-              }
-              summary={verdictSummary}
-              viewHref={opportunity.accountId ? `/copilot?account=${opportunity.accountId}` : undefined}
-              editHint={PANEL_MENU_TEXT.derived}
-            >
-              <WarRoom
-                cards={assessmentCards}
-                actionsLabel={
-                  <PanelSub
-                    action={
-                      <Button size="md" variant="ghost" className={LIGHT_BUTTON} asChild>
-                        <Link
-                          href={`/copilot?account=${opportunity.accountId}&ask=${encodeURIComponent(
-                            WAR_ROOM_TEXT.analyseQuestion(opportunity.name, findings),
-                          )}`}
-                        >
-                          {JUDGEMENT_ACTION_TEXT.analyse}
-                        </Link>
-                      </Button>
-                    }
-                  >
-                    {JUDGEMENT_ACTION_TEXT.listTitle}
-                  </PanelSub>
-                }
-              >
-                {actionItems.length === 0 ? (
-                  <p className="text-muted-foreground text-body-small">{JUDGEMENT_ACTION_TEXT.empty}</p>
-                ) : (
-                  <FoldedList items={actionItems.map((x) => x.node)} />
-                )}
-              </WarRoom>
-            </DealPanel>
-
-            {/* 结局与复盘, above the progress on a closed deal (YC-072). */}
-            {closedDeal ? (
-              <DealReview
-                draft={draft}
-                onNarrate={draftReviewNarrative}
-                canNarrate={canRunAdvisor(session.authz, session.entitlement, REVIEW_CAPABILITY).allowed}
-                opportunityId={id}
-                status={opportunity.status}
-                entitled={can(session.authz, session.entitlement, "pipeline.winloss.view", "ui").allowed}
-                canRecord={can(session.authz, session.entitlement, "pipeline.winloss.record", "ui").allowed}
-                exitReason={exit?.ok && exit.value ? (EXIT_REASON_LABEL[exit.value.reasonCode] ?? exit.value.reasonCode) : null}
-                review={
-                  review?.ok && review.value
-                    ? {
-                        ...review.value,
-                        // The rival by row (0094); older reviews keep their typed text.
-                        competitor: review.value.competitorId ? competitorName(review.value.competitorId) : review.value.competitor,
-                      }
-                    : null
-                }
-                knownRivals={competitionView?.competitors.map((c) => c.name) ?? []}
-                reasons={(reviewReasons?.ok ? reviewReasons.value : []).map((r) => ({
-                  id: r.id,
-                  name: r.name,
-                  forWon: r.forWon,
-                  forLost: r.forLost,
-                }))}
-                onRecord={recordReview}
-              />
-            ) : null}
-
-
-            {/* 需求价值 - 商机评估's first dimension (owner 2026-09-26: 栏2 下方板块按五维构建，名称、顺序与上面一致); was 购买理由. */}
-            {/* 购买理由 (YC-069 §07) - why they would buy, and the pull of doing
-                nothing: 痛点 / 量化价值 / 不作为 (购买证据槽, incr/0085), under
-                the requirement stated when the deal was opened. */}
-            <DealPanel
-              id="reasons"
-              icon="lightbulb"
-              title={DEAL_SCORE_TEXT.factor.value}
-              tags={dimTag("value")}
-              summary={reasonsSummary}
-              editHint={canRecordEvidence ? PANEL_MENU_TEXT.noEntryHere : PANEL_MENU_TEXT.noEditRight}
-            >
-              {dimChecks("value", ["pain", "metrics", "statusQuo"])}
-              {/* The requirement is what was STATED when the deal was opened;
-                  the slots below are the EVIDENCE for it. Two kinds of thing,
-                  so the slots get their own heading rather than reading as
-                  three more rows of the sentence above. */}
-              <p className={`text-body-small whitespace-pre-wrap ${requirement ? "text-foreground" : "text-muted-foreground"}`}>
-                <span className="text-muted-foreground">{DEAL_PAGE_TEXT.requirement}：</span>
-                {requirement ?? DEAL_PAGE_TEXT.requirementNone}
-              </p>
-              <PanelSub>{DEAL_PAGE_TEXT.reasonsTitle}</PanelSub>
-              <EvidenceSlots
-                opportunityId={id}
-                rows={reasonRows}
-                marks={Object.fromEntries(
-                  (
-                    [
-                      ["pain", "pain"],
-                      ["metrics", "metrics"],
-                      ["status_quo", "statusQuo"],
-                    ] as const
-                  ).flatMap(([slot, key]) => {
-                    const m = markOf("value", key);
-                    return m ? [[slot, m]] : [];
-                  }),
-                )}
-                citable={citable}
-                canRecord={canRecordEvidence}
-                onRecord={recordEvidenceAction}
-              />
-            </DealPanel>
-
-
-            {/* 买方共识 - the second dimension; was 决策流程. The people are 栏1's 决策分析. */}
-            {/* 决策流程 - 栏2's second panel (owner 2026-09-25): 决策流程 and
-                签约流程, one row each, 展开详情 on the right. The people are
-                栏1's 决策链. */}
-            <DealPanel
-              id="process"
-              icon="workflow"
-              title={DEAL_SCORE_TEXT.factor.consensus}
-              tags={dimTag("consensus")}
-              summary={
-                processRows.every((r) => !r.statement)
-                  ? DEAL_PAGE_TEXT.processUnwritten
-                  : DEAL_PAGE_TEXT.reasonsFilled(processRows.filter((r) => r.statement).length, processRows.length)
-              }
-              editHint={canRecordEvidence ? PANEL_MENU_TEXT.noEntryHere : PANEL_MENU_TEXT.noEditRight}
-            >
-              {dimChecks("consensus", ["process"])}
-              {processSlots}
-            </DealPanel>
-
-
-            {/* 推进节奏 - the third dimension (owner 2026-09-26: 放在第三个); was 推进进程. */}
-            {/* 推进进程 - the single home of stage, win rate, close date and the
-                forecast bucket; the plan is the two sides' commitments; the
-                stage journal is its history. 推进阶段 opens the drawer. */}
-            <DealPanel
-              id="progress"
-              icon="flag"
-              title={DEAL_SCORE_TEXT.factor.progress}
-              summary={progressSummary}
-              tags={<>{dimTag("progress")}<Tag tone="neutral">{DEAL_PAGE_TEXT.progressSummary(stageText, daysInStage)}</Tag></>}
-              editor="stage"
-              primary={opportunity.status === "open" ? { label: OPPORTUNITY_TEXT.advanceTitle, editor: "stage" } : undefined}
-            >
-              {dimChecks("progress", ["exit"])}
-              <StageTrack
-                stage={opportunity.stage}
-                open={opportunity.status === "open"}
-                stageDefinitions={stageDefinitions}
-                moves={history.ok ? history.value : []}
-                current={exitCheck}
-              />
-              <div className="text-muted-foreground flex flex-wrap items-center gap-x-md gap-y-2xs text-body-small">
-                <Tag tone={FORECAST_TONE[opportunity.forecastCategory as ForecastCategory]}>
-                  {FORECAST_LABEL[opportunity.forecastCategory as ForecastCategory]}
-                </Tag>
-                <span title={probability.overridden ? PIPELINE_TEXT.probabilityHintOverridden(probability.stageDefault) : PIPELINE_TEXT.probabilityHintDefault}>
-                  {probability.value === null ? "-" : DEAL_PAGE_TEXT.probability(probability.value)}
-                </span>
-                {closeDate ? (
-                  <span>{opportunity.closedAt ? `${OPPORTUNITY_TEXT.closedAt} ${closeDate}` : DEAL_PAGE_TEXT.closeOn(closeDate)}</span>
-                ) : null}
-                {/* 滑动史 (YC-065 R2): pushes beside the date they moved;
-                    each push is a row in 变更史 below. */}
-                {slip && slip.pushes > 0 ? (
-                  <a href="#deal-roster">
-                    <Tag tone={slip.pushes >= 2 || slip.crossedQuarter ? "danger" : "warning"}>
-                      {DEAL_PAGE_TEXT.slipped(slip.pushes, slip.pushedDays)}
-                    </Tag>
-                  </a>
-                ) : null}
-              </div>
-              {exitCheck ? (
-                <>
-                  {/* The 退出条件 indicator lives on this heading, not in the
-                      checklist above - the criteria below are its detail. */}
-                  <PanelSub>
-                    {exitCheck.total > 0 ? DEAL_PAGE_TEXT.exitTitlePlain : DEAL_PAGE_TEXT.exitNone}
-                    {exitCheck.total > 0 && markOf("progress", "exit")?.work ? (
-                      <span
-                        className={`ml-sm ${markOf("progress", "exit")!.tone === "bad" ? "text-destructive-text" : "text-(color:--warning-text)"}`}
-                      >
-                        {markOf("progress", "exit")!.work}
-                      </span>
-                    ) : null}
-                  </PanelSub>
-                  {exitCheck.total > 0 ? <ExitChecks check={exitCheck} filledSlots={filledSlots ?? new Set()} /> : null}
-                </>
-              ) : null}
-              <PanelSub
-                action={canDraftPlan ? <PlanDraftButton opportunityId={id} onGenerate={generatePlanAction} /> : undefined}
-              >
-                {DEAL_PAGE_TEXT.plan}
-              </PanelSub>
-              {/* The plan's own proposals only. A promise 证据抽取 proposed is
-                  decided in 交易清单 · 承诺, beside the promises it joins
-                  (owner 2026-09-26: 承诺/变更史另起一张清单卡). */}
-              {planItems.length > 0 ? (
-                <AdvisorFinding items={planItems} onAdjudicate={adjudicateProposals} />
-              ) : null}
-            </DealPanel>
-
-
-            {/* 竞争位置 - the fourth dimension: the rivals and the buyer's
-                decision criteria on record (incr/0094), then the verbatim
-                rival mentions in the follow-ups. */}
-            <DealPanel
-              id="competition"
-              icon="shield"
-              title={DEAL_SCORE_TEXT.factor.competition}
-              tags={dimTag("competition")}
-              summary={competitionSummary}
-            >
-              {dimChecks("competition")}
-              {competitionView ? (
-                <CompetitionPanel
-                  opportunityId={id}
-                  rivals={competitionView.field.rivals.map((r) => ({
-                    competitorId: r.competitorId,
-                    name: competitorName(r.competitorId),
-                    isIncumbent: r.isIncumbent,
-                    winRate: competitionView.winRates.get(r.competitorId) ?? null,
-                  }))}
-                  outNames={competitionView.field.out.map(competitorName)}
-                  onlyUs={competitionView.field.onlyUs}
-                  criteria={competitionView.criteria.map((c) => ({
-                    id: c.id,
-                    statement: c.statement,
-                    shapedBy: c.shapedBy,
-                    fit: c.fit,
-                    fitNote: c.fitNote,
-                  }))}
-                  knownNames={competitionView.competitors.map((c) => c.name)}
-                  canRecord={canRecordCompetition}
-                  onRecord={recordCompetitorAction}
-                  onSaveCriterion={saveCriterionAction}
-                  onRemoveCriterion={removeCriterionAction}
-                />
-              ) : null}
-              {rivalMentions.length > 0 || !competitionFacts?.known ? <RivalMentions mentions={rivalMentions} /> : null}
-            </DealPanel>
-
-
-            {/* 互动热度 - the fifth dimension; was 沟通记录 - the follow-ups are its evidence. */}
-            {/* 沟通记录 (renamed from 记录, YC-069): follow-ups only. Capture is
-                the deck beside this page, anchored to this deal. */}
-            <DealPanel
-              id="comms"
-              icon="chat-dots"
-              title={DEAL_SCORE_TEXT.factor.engagement}
-              tags={dimTag("engagement")}
-              summary={
-                lastTouch
-                  ? DEAL_PAGE_TEXT.commsSummary(
-                      Math.max(0, Math.floor((briefNow.getTime() - lastTouch.getTime()) / 86_400_000)),
-                      recentTouches,
-                    )
-                  : DEAL_PAGE_TEXT.commsNone
-              }
-              editHint={PANEL_MENU_TEXT.noEntryHere}
-            >
-              {dimChecks("engagement")}
-              {interactions.ok ? (
-                <InteractionTimeline
-                  items={interactions.value.map((i) => ({ ...i, actorName: memberNameOf.get(i.actorSub) ?? null }))}
-                  // Five, not twenty (owner 2026-09-26: 对照客户详情页) - at 20
-                  // nothing ever folded and twelve follow-ups made this the
-                  // tallest block in 栏2. The component's own toggle opens the
-                  // rest in place; the customer page keeps them behind a tab.
-                  limit={5}
-                  rows
-                  currentSub={session.user.sub}
-                  onDelete={deleteFollowUp.bind(null, opportunity.accountId, id)}
-                />
-              ) : (
-                <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(interactions.violations, LOAD_ERROR)} />
-              )}
-            </DealPanel>
-
-            {/* 交易清单 - the customer page's 阵地清单 (owner 2026-09-26:
-                承诺/变更史另起一张清单卡). The five dimension panels above stay
-                指标 + 证据 only; this card holds what is list-shaped - the
-                priced lines, the open promises, and every change - one tab
-                each, with its own 查看 / 编辑. The 报价 tab keeps approving
-                beside the line; editing is /lines, and the workspace's quote
-                list is /quote (#468). */}
-            <AnalysisTabs
-              id="deal-roster"
-              icon="table"
-              title={DEAL_PAGE_TEXT.rosterTitle}
-              collapsible={{
-                summary: DEAL_PAGE_TEXT.rosterSummary(
-                  dealLines.length === 0
-                    ? DEAL_PAGE_TEXT.quoteNone
-                    : DEAL_PAGE_TEXT.quoteSummary(dealLines.length, pendingLines),
-                  openCommitments.length,
-                  changeCount,
-                ),
+            <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step} canRecord={canRecordInteraction && account.ok}
+              summary={{
+                name: opportunity.name, number: opportunity.opportunityNo,
+                customer: account.ok ? { name: accountName, href: `/account/${encodeURIComponent(opportunity.accountId)}` } : undefined,
+                owner: <span className="inline-flex items-center gap-xs" aria-label={DT.owner}>{opportunity.ownerSub ? <MemberName sub={opportunity.ownerSub}/> : DT.none}</span>,
+                status: <Tag tone={opportunity.status === "won" ? "success" : opportunity.status === "lost" ? "danger" : opportunity.status === "abandoned" ? "neutral" : "info"}>{DT[opportunity.status]}</Tag>,
+                stage: <span className="inline-flex items-center" aria-label={DT.stage}><Tag tone={STAGE_TONE[opportunity.stage] ?? "neutral"}>{stageText}</Tag></span>,
+                actions: <DealWorkspaceActions opportunityId={id} accountId={opportunity.accountId} open={opportunity.status === "open"}
+                  linesHref={linesHref} canRecord={canRecordInteraction && account.ok} canAsk={canAsk} canVisit={canRecordInteraction && canAsk && account.ok} canViewAccount={account.ok}/>,
               }}
-              // Steered, not fixed on the first tab - the customer page's rule
-              // (阵地清单: 默认展开第一个有内容的 tab). A deal whose close date
-              // has been pushed opens on 变更史, because that is what the 滑动
-              // tag in 推进节奏 links here to show; otherwise the priced lines.
-              defaultKey={
-                slip && slip.pushes > 0
-                  ? "history"
-                  : dealLines.length > 0
-                    ? "quote"
-                    : openCommitments.length > 0
-                      ? "commitments"
-                      : "history"
-              }
-              tabs={[
-                {
-                  key: "quote",
-                  label: DEAL_PAGE_TEXT.quoteTitle,
-                  count: dealLines.length,
-                  view: { href: "/quote" },
-                  edit: linesHref
-                    ? { href: linesHref }
-                    : { hint: opportunity.closedAt !== null ? OPPORTUNITY_TEXT.lineClosedHint : PANEL_MENU_TEXT.noEditRight },
-                  content: (
-                    <LineEditor
-                      hideTitle
-                      currency={opportunity.currency}
-                      opportunityId={id}
-                      lines={dealLines.map((l) => ({
-                        productId: l.productId,
-                        quantity: l.quantity,
-                        unitPrice: l.unitPrice,
-                        amount: l.amount,
-                        needsApproval: l.needsApproval,
-                        approved: l.approved,
-                      }))}
-                      products={(productRows.ok ? productRows.value : []).map((p) => ({
-                        id: p.id,
-                        name: p.name,
-                        unit: unitName.get(p.unitId) ?? "",
-                      }))}
-                      canEdit={false}
-                      canApprove={can(session.authz, session.entitlement, "pipeline.discount.approve", "ui").allowed}
-                      concession={concession}
-                      onAdvisePrice={canAdvisePrice ? adviseOnPrice : undefined}
-                      closed={opportunity.closedAt !== null}
-                      onSave={saveOpportunityLines}
-                      onApprove={approveDiscount}
-                    />
-                  ),
-                },
-                {
-                  key: "commitments",
-                  label: FIELD_TEXT.commitTitle,
-                  count: commitments.ok ? commitments.value.length : 0,
-                  view: { hint: PANEL_MENU_TEXT.noListPage },
-                  edit: { hint: PANEL_MENU_TEXT.noEntryHere },
-                  content: commitments.ok ? (
-                    <div className="flex flex-col gap-sm">
-                      {commitmentItems.length > 0 ? (
-                        <AdvisorFinding items={commitmentItems} onAdjudicate={adjudicateProposals} />
-                      ) : null}
-                      <CommitmentList
-                        accountId={opportunity.accountId}
-                        opportunityId={id}
-                        items={commitments.value}
-                        evidence={interactionList.map((i) => ({
-                          id: i.id,
-                          label: `${i.occurredAt.toISOString().slice(0, 10)} ${CHANNEL_LABEL[i.channel] ?? i.channel}`,
-                        }))}
-                        canWrite={canRecord}
-                        captureHref={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}
-                        onSettle={settleCommitment}
-                        currentSub={session.user.sub}
-                        onDelete={deleteCommitment}
-                        rows
-                      />
-                    </div>
-                  ) : null,
-                },
-                {
-                  key: "history",
-                  label: DEAL_PAGE_TEXT.history,
-                  count: changeCount,
-                  view: { hint: PANEL_MENU_TEXT.noListPage },
-                  edit: { hint: PANEL_MENU_TEXT.derived },
-                  content: history.ok ? (
-                    <ChangeHistory
-                      claims={claims.ok ? claims.value.events : []}
-                      stages={history.value}
-                      stageDefinitions={stageDefinitions}
-                      actorNames={Object.fromEntries([...memberNameOf].filter((e): e is [string, string] => e[1] != null))}
-                      categoryLabel={FORECAST_LABEL}
-                    />
-                  ) : (
-                    <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(history.violations, LOAD_ERROR)} />
-                  ),
-                },
-              ]}
-            />
-
+              discovery={<>{discoveryPanels}{solutionPanel}</>} strategy={<>{decisionPanels}{competitionPanel}</>} business={businessPanels}
+              progress={<>{workspacePlan}{workspacePreparation}{workspaceHistory}</>} feedback={workspaceFeedback}>
+              {overviewPanel}
             </DealWorkspace>
 
           </div>
