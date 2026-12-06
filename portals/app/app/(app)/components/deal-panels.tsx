@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { Button, Icon, SectionHeader, StatusBadge, Tooltip, TooltipTrigger, type IconName } from "@vxture/design-ui";
 import { ActionMenu } from "./business-controls";
 import { useMessages } from "../lib/i18n/provider";
-import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
+import dossierStyles from "./account-dossier.module.css";
 import { CollapsibleSection, type PanelAction } from "./collapsible-section";
 import { ContactCard } from "./contact-roster";
 import { InfoRow } from "./info-row";
@@ -17,9 +18,10 @@ import { useDealEdit, type DealEditor } from "./deal-edit-context";
 import { DealWorkspaceMenu, type DealWorkspaceActionProps } from "./deal-workspace-actions";
 import { DealFeedbackAction, DealFeedbackBody, useDealFeedback } from "./deal-feedback-context";
 import { SectionActionButton } from "./section-actions";
+import { ObjectDossierTitle } from "./object-dossier-title";
 
 // Main opportunity sections use the DS open surface and heading ladder.
-// Sidebar dossier/customer panels keep their independent compact card surface.
+// Sidebar dossier/customer facts share one open, compact reading surface.
 // Shared editors are resolved by name through the deal editing context.
 
 type Row = { readonly label: string; readonly value: ReactNode };
@@ -133,10 +135,10 @@ export function DealDossierPanel({
   return (
     <CollapsibleSection
       id="deal-dossier"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
-      icon="folder"
+      tone="default"
+      contentSurface="open"
+      className={dossierStyles.section}
+      icon={OPPORTUNITY_ICON}
       summary={summary}
       menu={{
         view: "expand",
@@ -158,27 +160,12 @@ export function DealDossierPanel({
             : []),
         ],
       }}
-      title={
-        <span className="flex flex-col">
-          <span className="flex min-w-0 items-center gap-xs">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                {/* Up to two lines, then cut (owner 2026-09-26): a deal's name
-                    is its identity - truncating it after six characters hid
-                    the half that told two deals apart. */}
-                <span className="line-clamp-2 min-w-0 break-words">{title}</span>
-              </TooltipTrigger>
-              <TooltipContent>{title}</TooltipContent>
-            </Tooltip>
-          </span>
-          <span className="text-muted-foreground text-body-small font-normal">{opportunityNo}</span>
-        </span>
-      }
+      title={<ObjectDossierTitle name={title} number={opportunityNo} />}
     >
       <div className="flex flex-col gap-md">
-        {badges}
+        <div className={dossierStyles.badges}>{badges}</div>
         <div className="border-primary/10 dark:border-primary/20 border-t" />
-        <dl className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
+        <dl className={`${dossierStyles.facts} ${dossierStyles.dealFacts}`}>
           {facts.map((f) => (
             <InfoRow key={f.label} label={f.label}>
               {f.value}
@@ -189,7 +176,7 @@ export function DealDossierPanel({
             UNDER the facts, one list, and the toggle stays at the bottom -
             it used to sit between the two and split the information. */}
         {more.length > 0 && moreOpen ? (
-          <dl className="divide-primary/10 dark:divide-primary/20 -mt-md flex flex-col divide-y divide-dashed border-t border-dashed border-primary/10 dark:border-primary/20">
+          <dl className={`${dossierStyles.facts} ${dossierStyles.dealFacts}`}>
             {more.map((f) => (
               <InfoRow key={f.label} label={f.label}>
                 {f.value}
@@ -445,9 +432,9 @@ export function DealCustomerPanel({
   return (
     <CollapsibleSection
       id="deal-customer"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone="default"
+      contentSurface="open"
+      className={dossierStyles.section}
       icon="buildings"
       // 客户信息 (owner 2026-09-25): the title IS the way to the customer
       // page - underlined on hover, the tooltip says where it goes.
@@ -465,7 +452,7 @@ export function DealCustomerPanel({
       menu={{ view: { href }, edit: { hint: DEAL_PAGE_TEXT.customerReadOnly } }}
     >
       <div className="flex flex-col gap-sm">
-        <dl className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
+        <dl className={`${dossierStyles.facts} ${dossierStyles.dealFacts}`}>
           {rows.map((f) => (
             <InfoRow key={f.label} label={f.label}>
               {f.value}

@@ -6,6 +6,7 @@ import { Button, Drawer, Icon, Tooltip, TooltipTrigger } from "@vxture/design-ui
 import type { AccountOverviewSummary } from "../../domains/account/overview-read";
 import { loadAccountOpportunities } from "../account/overview-actions";
 import { ACCOUNT_OPPORTUNITY_COPY } from "../lib/account-overview-copy";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { MemberName } from "../lib/member-names";
 import { compactParts } from "../lib/view-model";
@@ -31,7 +32,7 @@ export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
   return <>
     <Tooltip>
       <TooltipTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.opportunityTrigger} onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)}>
-        <span className={styles.opportunityIcon}><Icon name="kanban" size="sm" aria-hidden="true" /></span>
+        <span className={styles.opportunityIcon}><Icon name={OPPORTUNITY_ICON} size="sm" aria-hidden="true" /></span>
         <span className={styles.opportunityDetails}>
         <span className={styles.opportunityNumbers}>
           <span>{text.open} <span className={`${styles.opportunityValue} tabular-nums`}>{summary.open}</span></span>
@@ -76,7 +77,7 @@ function OpportunityDrawer({ accountId, onClose }: Readonly<{ accountId: string;
           return <section key={group} className="flex flex-col gap-sm">
             <h3 className="text-body font-medium">{text[group]} <span className="tabular-nums text-muted-foreground">{items.length}</span></h3>
             {items.map(item => <article key={item.id} className="flex min-w-0 flex-col gap-xs border-b border-border py-sm">
-              <Link href={`/pipeline/${item.id}`} className="inline-flex items-start gap-xs text-body no-underline hover:text-primary-text focus-visible:text-primary-text"><Icon name="kanban" size="sm" className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{item.name}</span></Link>
+              <Link href={`/pipeline/${item.id}`} className="inline-flex items-start gap-xs text-body no-underline hover:text-primary-text focus-visible:text-primary-text"><Icon name={OPPORTUNITY_ICON} size="sm" className="shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{item.name}</span></Link>
               <div className="flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
                 <span>{item.opportunityNo}</span><span>{item.stageName ?? STAGE_LABEL[item.stage] ?? item.stage}</span>
                 <Tag tone={item.status === "won" ? "success" : item.status === "lost" ? "danger" : "neutral"}>{text.status[item.status]}</Tag>

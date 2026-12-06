@@ -14,30 +14,31 @@ async function fixture(
     c: Client,
   ) => Promise<void>,
 ) {
-  const c = new Client({ connectionString: process.env.DATABASE_URL }),
+  const c = new Client({ connectionString: process.env.TEST_ADMIN_DATABASE_URL ?? process.env.DATABASE_URL }),
     s = { workspaceId: randomUUID(), actorSub: "knowledge-owner" };
   await c.connect();
   try {
     await fn(new PrismaKnowledgeStore(), new PrismaTaskStore(), s, c);
   } finally {
-    await c.query("RESET ROLE");
-    for (const table of [
-      "agent_task_knowledge",
-      "agent_business_knowledge_revision",
-      "agent_business_knowledge",
-      "agent_task_turn",
-      "agent_task_checkpoint",
-      "agent_task_draft",
-      "agent_task_session",
-      "agent_task_reference",
-      "agent_task",
-      "agent_message",
-      "agent_session",
-    ])
-      await c.query(`DELETE FROM yucer_agent.${table} WHERE workspace_id=$1`, [
-        s.workspaceId,
-      ]);
-    await c.end();
+    try {
+      await c.query("RESET ROLE");
+      for (const table of [
+        "agent_task_knowledge",
+        "agent_business_knowledge_revision",
+        "agent_business_knowledge",
+        "agent_task_turn",
+        "agent_task_checkpoint",
+        "agent_task_draft",
+        "agent_task_session",
+        "agent_task_reference",
+        "agent_task",
+        "agent_message",
+        "agent_session",
+      ])
+        await c.query(`DELETE FROM yucer_agent.${table} WHERE workspace_id=$1`, [
+          s.workspaceId,
+        ]);
+    } finally { await c.end(); }
   }
 }
 const data = (s: TaskScope) => ({

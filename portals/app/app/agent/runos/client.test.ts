@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { RunosClient, type RunosConfig, type RunosContext } from "./client";
 import { RunosError, parseToolError, transportError, shouldRetry } from "./errors";
 import { TASK_ID_MAX_LENGTH } from "./types";
+import { ExecutionDeadlineError } from "../deadline";
 
 const CFG: RunosConfig = {
   baseUrl: "http://runos.test",
@@ -55,6 +56,82 @@ const rpcOk = (result: unknown) =>
 
 const toolError = (body: Record<string, unknown>) =>
   rpcOk({ isError: true, content: [{ type: "text", text: JSON.stringify(body) }] });
+
+test("an expired task deadline refuses all tool entry points before mint or transport", async () => {
+  let minted = 0, fetched = 0;
+  const client = new RunosClient(CFG, {
+    mintToken: async req => { minted++; return { accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }; },
+    fetchImpl: async () => { fetched++; return rpcOk({ structuredContent: {} }); },
+  });
+  const ctx = { ...CTX, deadlineAt: Date.now() - 1 };
+  await assert.rejects(client.discover({ query: "CRM" }, ctx), ExecutionDeadlineError);
+  await assert.rejects(client.resolve("crm", ctx), ExecutionDeadlineError);
+  await assert.rejects(client.invoke({ capability_id: "crm", operation: "read", arguments: {} }, ctx), ExecutionDeadlineError);
+  assert.equal(await client.reportOutcome({ outcome: "success" } as never, ctx), false);
+  assert.equal(minted, 0); assert.equal(fetched, 0);
+});
+
+test("the absolute tool deadline includes token exchange and aborts its actual signal", async () => {
+  let signal: AbortSignal | undefined, fetched = 0;
+  const client = new RunosClient(CFG, {
+    mintToken: (_req, opts) => new Promise((_resolve, reject) => {
+      signal = opts?.signal;
+      signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    }),
+    fetchImpl: async () => { fetched++; return rpcOk({ structuredContent: {} }); },
+  });
+  await assert.rejects(client.resolve("crm", { ...CTX, deadlineAt: Date.now() + 30 }), ExecutionDeadlineError);
+  assert.equal(signal?.aborted, true); assert.equal(fetched, 0);
+});
+
+test("tool discovery, loading and invocation cancel in-flight response bodies at the task deadline", async () => {
+  for (const operation of ["discover", "resolve", "invoke"] as const) {
+    let signal: AbortSignal | undefined, bodyAborted = false;
+    const client = new RunosClient(CFG, {
+      mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+      fetchImpl: async (_url, init) => {
+        signal = init.signal as AbortSignal;
+        return new Response(new ReadableStream({ start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"jsonrpc":'));
+          signal!.addEventListener("abort", () => { bodyAborted = true; controller.error(signal!.reason); }, { once: true });
+        } }));
+      },
+    });
+    const ctx = { ...CTX, deadlineAt: Date.now() + 30 };
+    const pending = operation === "discover" ? client.discover({ query: "CRM" }, ctx) : operation === "resolve"
+      ? client.resolve("crm", ctx) : client.invoke({ capability_id: "crm", operation: "read", arguments: {} }, ctx);
+    await assert.rejects(pending, ExecutionDeadlineError);
+    assert.equal(signal?.aborted, true, operation); assert.equal(bodyAborted, true, operation);
+  }
+});
+
+test("external cancellation terminates a Runos transport without converting it into a retryable tool error", async () => {
+  const controller = new AbortController(), reason = new Error("task stopped");
+  let signal: AbortSignal | undefined;
+  const client = new RunosClient(CFG, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: (_url, init) => new Promise((_resolve, reject) => {
+      signal = init.signal as AbortSignal;
+      signal.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    }),
+  });
+  const pending = client.invoke({ capability_id: "crm", operation: "read", arguments: {} }, { ...CTX, signal: controller.signal });
+  const timer = setTimeout(() => controller.abort(reason), 20);
+  try { await assert.rejects(pending, error => error === reason); }
+  finally { clearTimeout(timer); }
+  assert.equal(signal?.aborted, true);
+});
+
+test("the legacy per-call body timeout still has a retryable Runos error without a task deadline", async () => {
+  const client = new RunosClient({ ...CFG, timeoutMs: 20 }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async (_url, init) => new Response(new ReadableStream({ start(controller) {
+      init.signal!.addEventListener("abort", () => controller.error(init.signal!.reason), { once: true });
+    } })),
+  });
+  await assert.rejects(client.discover({ query: "CRM" }, CTX), (error: unknown) =>
+    error instanceof RunosError && error.errorClass === "gateway_timeout" && error.retryable === true);
+});
 
 // --- Call context -----------------------------------------------------------
 

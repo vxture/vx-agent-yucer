@@ -35,6 +35,8 @@ Domain documents use the strict org underscore family `{kind}_{domain}_{NNN}_{sl
 | `design_yucer_310_account-management-overview.md` | 客户管理主页的信息分组、两视图、授权聚合、行业字典及协作接续；CM-00设计和CM-01本地实施 |
 | `design_yucer_320_opportunity-command-workspace.md` | 商机详情：六主板块、事实与动作总览、知识与协作归属、去重／草稿／本单范围及后续智能批次 |
 
+| `design_yucer_330_settlement-workspace.md` | 合同、交付、回款与续约的独立标题／内容卡、当前范围与分币种、失败和续约通知期语义；本地改造 |
+
 ## Subdirectories
 
 - `decisions/` - architecture decision records (`ADR-NNN`, append-only, stable IDs)

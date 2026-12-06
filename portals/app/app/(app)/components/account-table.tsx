@@ -27,6 +27,7 @@ import { ContactPreview } from "./contact-preview";
 import { AccountOpportunityPreview } from "./account-opportunity-preview";
 import { AccountCondition, AccountStatus } from "./account-condition";
 import { ACCOUNT_ROW_ACTION_COPY, ACCOUNT_SORT_COPY } from "../lib/account-overview-copy";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { recomputeAccountHealth } from "../account/actions";
 
 import { useLocale, useMessages } from "../lib/i18n/provider";
@@ -220,7 +221,7 @@ export function AccountTable({
           {
             id: "deal",
             label: actionText.deal,
-            icon: "kanban",
+            icon: OPPORTUNITY_ICON,
             disabled: !actionAccess?.deal,
             hint: !actionAccess?.deal ? actionText.dealDenied : undefined,
             onSelect: () => router.push(`/pipeline/new?account=${encodeURIComponent(row.id)}`),

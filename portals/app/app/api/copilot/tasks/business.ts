@@ -1,4 +1,13 @@
 import { isReconForm, reconFormFields, validateReconFields, RECON_FORM_ACTIONS } from "../../../domains/copilot/lib/recon-form";
+import { prepareAccountOpportunityForm, opportunityFormConfiguration } from "../../../domains/copilot/account-opportunity-forms";
+import { OPPORTUNITY_ACTIONS } from "../../../domains/copilot/lib/account-opportunity-form";
+import { prepareVisitTaskForm,visitTaskConfiguration,runVisitTaskAdvice } from "../../../domains/copilot/visit-task-adapter";
+import { prepareSettlementForm,settlementFormConfiguration } from "../../../domains/copilot/settlement-forms";
+import { isSettlementModule } from "../../../domains/copilot/lib/settlement-form";
+import { queryVisitTask,readVisitTaskSnapshot } from "./visit-detail";
+import { visitTaskContext } from "../../../domains/copilot/visit-task-context";
+import { listVisits } from "../../../domains/account/visit-service";
+import { listSettlementRecords,querySettlementDetail,readSettlementSnapshot,settlementSnapshotMatchesRecord } from "./settlement-detail";
 import { listLeads, listSignals } from "../../../domains/signal/service";
 import { listProjects } from "../../../domains/delivery/service";
 import { readTargetAnalysis } from "../../../domains/pipeline/target-analysis";
@@ -10,6 +19,7 @@ import {
   listStrategyTypes,
 } from "../../../domains/strategy/type-service";
 import { formContract } from "../../../domains/copilot/business-tools";
+import { queryBusinessDetail, DETAIL_RECORD_ID, readBusinessDetailSnapshot, businessDetailMatchesRecord } from "./business-detail";
 import { businessQueryPage, validBusinessField } from "../../../domains/copilot/lib/business-query";
 import { emptyStrategyResult } from "../../../domains/strategy/lib/strategy-result";
 import { createHash } from "node:crypto";
@@ -69,6 +79,12 @@ export async function businessRecords(
   kind: string,
   year?: number,
 ): Promise<{ object: TaskObject; data: unknown }[]> {
+  if(isSettlementModule(kind))return listSettlementRecords(session,kind);
+  if(kind==="visit"){
+    const visits=await listVisits(visitTaskContext(session));
+    if(!visits.ok)throw Error("permission_denied");
+    return visits.value.map(data=>({object:{kind:"visit",id:data.id},data}));
+  }
   const base = {
     workspaceId: session.workspaceId,
     sub: session.user.sub,
@@ -101,15 +117,6 @@ export async function businessRecords(
     case "campaign": {
       const result=await listCampaigns(strategy);
       if(!result.ok)throw Error("permission_denied");return result.value.map(data=>({object:{kind,id:data.id},data}));
-    }
-    case "project": {
-      const {getDeliveryStore}=await import("../../../domains/shared/registry");
-      const result=await listProjects({...base,store:getDeliveryStore()});
-      if(!result.ok)throw Error("permission_denied");
-      const accounts=await listAccounts({...base,store:session.stores.account()});
-      if(!accounts.ok)throw Error("permission_denied");
-      const visible=new Set(accounts.value.map(row=>row.id));
-      return result.value.filter(row=>visible.has(row.accountId)).map(data=>({object:{kind:"project" as const,id:data.id},data}));
     }
     case "sales_target": {
       const data =await readTargetAnalysis({...base,
@@ -200,7 +207,10 @@ export function businessBindings(
 ) {
   return {
     access: accessSource(session),
+    analyzeVisit:async(input:Record<string,unknown>,control?:import("../../../agent/deadline").ExecutionControl,modelDeps?:Parameters<typeof runVisitTaskAdvice>[3])=>runVisitTaskAdvice(session,input as unknown as Parameters<typeof runVisitTaskAdvice>[1],undefined,modelDeps,control),
     async contract(module: FormModule, year = new Date().getFullYear()) {
+      if(module==="visit")return {...formContract(module),configuration:await visitTaskConfiguration(session) as Record<string,unknown>};
+      if(isSettlementModule(module))return {...formContract(module),configuration:await settlementFormConfiguration(session,module) as Record<string,unknown>};
       const base = {
         workspaceId: session.workspaceId,
         sub: session.user.sub,
@@ -228,6 +238,13 @@ export function businessBindings(
         const rows=await Promise.all([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx),listMarketDivisions(ctx),listSegments({...base,store:strategy})]);
         configuration.vocabulary=Object.fromEntries(["industries","customerTypes","customerSizes","customerNatures","regions","segments"].map((k,i)=>[k,rows[i]?.ok?rows[i].value.map(row => ({ id: row.id, name: row.name })):[]]));
         configuration.owner="Current user; assignment uses the original customer service.";
+      }
+      if (module === "opportunity") {
+        if (!can(session.authz, session.entitlement, "pipeline.view", "data").allowed) throw Error("permission_denied");
+        const { stages, types, forms } = await opportunityFormConfiguration(session);
+        configuration.vocabulary = { stages: stages.filter(stage => !stage.isTerminal).map(stage => ({ id: stage.stageCode, name: stage.name, sortOrder: stage.sortOrder })),
+          contractTypes: types.map(row => ({ id: row.id, name: row.name })), businessForms: forms.map(row => ({ id: row.id, name: row.name })) };
+        configuration.actions = OPPORTUNITY_ACTIONS.filter(action => can(session.authz, session.entitlement, ({ edit: "pipeline.opportunity.update", advance: "pipeline.opportunity.advance", commitment: "account.commitment.upsert" } as const)[action], "data").allowed);
       }
       if (module === "sales_plan") {
         if (
@@ -268,9 +285,12 @@ export function businessBindings(
     async query(input: Record<string, unknown>) {
       if (
         !Object.keys(input).every((k) =>
-          ["kind", "id", "query", "year", "offset", "limit", "fields", "textOffset"].includes(k),
+          ["kind", "id", "query", "year", "offset", "limit", "fields", "textOffset", "section", "recordId","accountId","opportunityId"].includes(k),
         ) ||
         typeof input.kind !== "string" ||
+        ([input.accountId,input.opportunityId].some(value=>value!==undefined&&(typeof value!=="string"||!UUID.test(value)))||input.kind!=="visit"&&(input.accountId!==undefined||input.opportunityId!==undefined)) ||
+        (input.section !== undefined && (typeof input.section !== "string" || input.section.length > 80 || !input.id || !["account", "opportunity","visit","contract","project","instalment"].includes(input.kind))) ||
+        (input.recordId !== undefined && (typeof input.recordId !== "string" || !DETAIL_RECORD_ID.test(input.recordId) || !input.id || !["account", "opportunity","visit","contract","project","instalment"].includes(input.kind))) ||
         (input.offset !== undefined && (!Number.isSafeInteger(input.offset) || Number(input.offset) < 0 || Number(input.offset) > 1000000)) ||
         (input.limit !== undefined && (!Number.isSafeInteger(input.limit) || Number(input.limit) < 1 || Number(input.limit) > 20)) ||
         (input.fields !== undefined && (!Array.isArray(input.fields) || input.fields.length < 1 || input.fields.length > 10 || !input.fields.every(validBusinessField))) ||
@@ -285,25 +305,52 @@ export function businessBindings(
             Number(input.year) > 2200))
       )
         throw Error("business_query_denied");
+      if(input.kind==="visit")return queryVisitTask(session,input as unknown as Parameters<typeof queryVisitTask>[1],accessSource(session));
+      if(isSettlementModule(input.kind)&&typeof input.id==="string")return querySettlementDetail(session,input as unknown as Parameters<typeof querySettlementDetail>[1],accessSource(session));
+      if ((input.kind === "account" || input.kind === "opportunity") && typeof input.id === "string") {
+        return queryBusinessDetail(session, input as unknown as Parameters<typeof queryBusinessDetail>[1], accessSource(session));
+      }
       const rows = await businessRecords(
           session,
           input.kind,
           input.year as number | undefined,
         );
+      const bindSource = input.kind === "account" || input.kind === "opportunity" || isSettlementModule(input.kind) ? async (object: TaskObject): Promise<TaskSource | null> => {
+        if(isSettlementModule(object.kind)){
+          const snapshot=await readSettlementSnapshot(session,object);
+          if(!snapshot)return null;
+          const initial=rows.find(row=>row.object.id===object.id)?.data;
+          if(!settlementSnapshotMatchesRecord(snapshot,initial))throw Error("source_changed");
+          return {...snapshot.object,version:snapshot.version};
+        }
+        const snapshot = await readBusinessDetailSnapshot(session, object);
+        if (!snapshot) return null;
+        // A row changed after the initial list must not acquire the newer
+        // source version while returning its older values to the model.
+        const initial = rows.find(row => row.object.id === object.id);
+        if (!initial || !businessDetailMatchesRecord(snapshot, initial.data)) throw Error("source_changed");
+        return { ...snapshot.object, version: snapshot.version };
+      } : source;
       return businessQueryPage(rows, {
         id: input.id as string | undefined, query: input.query as string | undefined,
         offset: input.offset as number | undefined, limit: input.limit as number | undefined,
         fields: input.fields as string[] | undefined,
         textOffset: input.textOffset as number | undefined,
-      }, accessSource(session), source);
+      }, accessSource(session), bindSource);
     },
     async prepare(form: BusinessForm) {
       fieldsFor(form.module, form.fields);
+      const visit=await prepareVisitTaskForm(session,form,source,accessSource(session));if(visit)return visit;
+      const settlement=await prepareSettlementForm(session,form,source,accessSource(session));if(settlement)return settlement;
+      const precise = await prepareAccountOpportunityForm(session, form, source, accessSource(session));
+      if (precise) return precise;
       const permissions = {
+        visit:"account.interaction.record",contract:"delivery.contract.upsert",project:"delivery.project.upsert",instalment:"delivery.revenue.upsert",
         campaign: "campaign.upsert",
         execution: "campaign.execution.upsert",
         lead: "signal.lead.upsert",
         account: "account.upsert",
+        opportunity: "pipeline.opportunity.update",
         segment: "strategy.segment.upsert",
         solution: "catalog.solution.upsert",
         strategy: form.targetId

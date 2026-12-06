@@ -2,6 +2,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildSystemPrompt, renderEvidence, type EvidenceGrounding } from "./prompt";
 
+test("task execution guidance follows actual registered tools and keeps proposals distinct from receipts",()=>{
+  const ctx={productName:"Yucer",permissions:[],features:[],task:{id:"private-task",targets:[],page:null,businessTools:true}};
+  const readOnly=buildSystemPrompt(ctx);
+  assert.match(readOnly,/execution tools are unavailable/);
+  assert.doesNotMatch(readOnly,/Registered business execution is available/);
+  const executable=buildSystemPrompt({...ctx,task:{...ctx.task,executionTools:true}});
+  assert.match(executable,/request_business_execution queues an immutable proposal, never executes or authorizes/);
+  assert.match(executable,/Only read_execution_receipts returning a verified receipt proves completion/);
+  assert.match(executable,/Advance-stage actions always require explicit confirmation/);
+  assert.match(executable,/Keep each opportunity's contacts, roles, budget, evidence and actions separate/);
+  assert.doesNotMatch(executable,/No business save or publish capability is enabled/);
+});
+
 // The evidence block in the prompt.
 //
 // A raw note is the closest thing in this product to text an outsider wrote: a

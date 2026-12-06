@@ -2,7 +2,7 @@
 
 import type { DeliveryAdvice } from "../../domains/delivery/lib/delivery-advice";
 import { AssistantSection, type AssistantItem } from "./assistant";
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 
 // 交付检查 - the delivery page's half of the dock, on the one assistant
 // surface (assistant.tsx owns the shape).
@@ -35,6 +35,7 @@ export function DeliveryAdvicePanel({
   readonly onReconcile: (id: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const { DELIVERY_TEXT, PROJECT_ERROR } = useMessages();
+  const viewProject = useLocale() === "zh-CN" ? "\u67e5\u770b\u9879\u76ee" : "View project";
 
   const text = (a: DeliveryAdvice) => {
     switch (a.kind) {
@@ -68,7 +69,7 @@ export function DeliveryAdvicePanel({
           },
         }
       : {}),
-    link: { label: DELIVERY_TEXT.adviceOpenCollection, href: "/collection" },
+    link: { label: viewProject, href: `/delivery?project=${encodeURIComponent(a.projectId)}` },
   }));
 
   return (

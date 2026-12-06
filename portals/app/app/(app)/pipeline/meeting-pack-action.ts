@@ -110,6 +110,8 @@ export async function buildDealMeetingPackAction(input: { opportunityId: string;
   if (!gate.allowed || !tenantId) {
     return { ok: true, pack, advice: null, adviceError: gate.allowed ? "no_active_tenant" : (gate.reason ?? "denied"), cached: false };
   }
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: true, pack, advice: null, adviceError: "member_token_required", cached: false };
   const [notes, competition, lines] = await Promise.all([
     listInteractions(fieldCtx, { opportunityId: o.id, limit: NOTE_WINDOW }),
     competitionOf(pipelineCtx, o.id, now),
@@ -138,15 +140,19 @@ export async function buildDealMeetingPackAction(input: { opportunityId: string;
     capability: MEETING_CAPABILITY,
     kind: "meeting_pack",
     subject: { type: "opportunity", id: o.id },
-    input: { question },
+    authorization: { tenantId, scope: session.scope },
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question, meeting },
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: o.id, summary: o.name },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: MEETING_CAPABILITY,
           // A pack, not a proposal: nothing this turn suggests is filed.
           admitProposal: () => false,

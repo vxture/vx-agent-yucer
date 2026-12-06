@@ -1,9 +1,11 @@
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { Card, EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
+import { resolveLocale } from "../../lib/i18n/locale";
+import { loadFailureText } from "../../lib/load-failure";
 import { can } from "../../../authz/decide";
 import { getCatalogStore, getDeliveryStore } from "../../../domains/shared/registry";
 import { listProjects } from "../../../domains/delivery/service";
@@ -27,7 +29,8 @@ export default async function ProjectFormPage({
 }: {
   readonly searchParams: Promise<{ id?: string; account?: string }>;
 }) {
-  const { DOMAIN_LABEL, DELIVERY_TEXT } = await getMessages();
+  const { DOMAIN_LABEL, DELIVERY_TEXT, LOAD_ERROR, SHELL_TEXT } = await getMessages();
+  const zh = await resolveLocale() === "zh-CN";
   const session = await resolveAppSession();
   if (!session) return null;
   if (!can(session.authz, session.entitlement, "delivery.project.upsert", "ui").allowed) redirect("/delivery");
@@ -47,20 +50,30 @@ export default async function ProjectFormPage({
   const rows = projects.ok ? projects.value : [];
   const accountRows = accounts.ok ? accounts.value : [];
   const { id, account } = await searchParams;
-  const found = id ? rows.find((p) => p.id === id) : undefined;
+  const editRequested = id !== undefined;
+  const found = editRequested ? rows.find((p) => p.id === id) : undefined;
   const editable = found && !["delivered", "closed", "cancelled"].includes(found.status) ? found : undefined;
+  const title = editRequested ? DELIVERY_TEXT.editProjectTitle : DELIVERY_TEXT.newProjectTitle;
+  const issue = !projects.ok
+    ? { title: SHELL_TEXT.loadFailed, description: loadFailureText(projects.violations, LOAD_ERROR) }
+    : editRequested && !found
+      ? { title: zh ? "\u9879\u76ee\u4e0d\u53ef\u7528" : "Project unavailable", description: zh ? "\u672a\u627e\u5230\u53ef\u7f16\u8f91\u7684\u9879\u76ee\uff0c\u8bf7\u8fd4\u56de\u4ea4\u4ed8\u6e05\u5355\u91cd\u65b0\u9009\u62e9\u3002" : "No editable project was found. Return to the delivery list and select a project." }
+      : editRequested && !editable
+        ? { title: zh ? "\u9879\u76ee\u5df2\u7ed3\u675f" : "Project has ended", description: zh ? "\u5df2\u4ea4\u4ed8\u3001\u5173\u95ed\u6216\u53d6\u6d88\u7684\u9879\u76ee\u4e0d\u80fd\u5728\u6b64\u4fee\u6539\u3002" : "Delivered, closed and cancelled projects cannot be edited here." }
+        : undefined;
 
   return (
     <ViewLayout>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]}
-        current={editable ? DELIVERY_TEXT.editProjectTitle : DELIVERY_TEXT.newProjectTitle}
+        current={title}
       />
       <ViewHeader
-        title={editable ? DELIVERY_TEXT.editProjectTitle : DELIVERY_TEXT.newProjectTitle}
-        help={editable ? DELIVERY_TEXT.editProjectWhy : DELIVERY_TEXT.newProjectWhy}
+        title={title}
+        help={editRequested ? DELIVERY_TEXT.editProjectWhy : DELIVERY_TEXT.newProjectWhy}
       />
-      <ProjectForm
+      <Card className="min-w-0 p-lg">
+      {issue ? <EmptyState title={issue.title} description={issue.description} /> : <ProjectForm
         key={editable ? editable.id : "new"}
         existingNos={rows.map((p) => p.projectNo)}
         accounts={accountRows.map((a) => ({ id: a.id, name: a.name }))}
@@ -84,7 +97,8 @@ export default async function ProjectFormPage({
         }
         onCreate={createProjectAction}
         onSave={saveProject}
-      />
+      />}
+      </Card>
     </ViewLayout>
   );
 }

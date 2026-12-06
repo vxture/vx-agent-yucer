@@ -17,8 +17,8 @@ import type { CopilotContext } from "./service";
 // (YC-042 §04 / §08; deal batch 0b). Five things happen here and nowhere else:
 //
 //   1. GATE      the capability's host feature and copilot.use (YC-042 §03).
-//   2. FINGERPRINT  capability + subject + input -> the run id. Same input,
-//                same run: a cache hit costs no model call and no charge.
+//   2. FINGERPRINT  verified identity + authorization + subject + complete input
+//                -> stable business run id. Only a closed snapshot may reuse.
 //   3. ADMIT     the platform's answer for yucer.advisor.runs (TD-035: still
 //                the pool read until C2 names an admit field). Refused means
 //                the caller shows its rule-only part - the product does not
@@ -27,8 +27,9 @@ import type { CopilotContext } from "./service";
 //   5. CALL      the caller's generation, handed the Atlas tags (featureId =
 //                the capability, businessId / applicationId = the run id).
 //
-// The result is cached under the fingerprint (agent_briefing, incr/0083) so
-// the next identical ask is served from the row. Rules never come through
+// A closed-snapshot result is cached under the fingerprint (agent_briefing,
+// incr/0083). Dynamic research has no source revalidation receipt and must
+// regenerate even when the question is unchanged. Rules never come through
 // here: they are local functions, free, and the fallback when a run is not
 // admitted (YC-042 §05).
 
@@ -42,8 +43,16 @@ export interface AdvisorRunRequest<T> {
   readonly capability: Capability;
   readonly kind: BriefingKind;
   readonly subject: { readonly type: BriefingSubject; readonly id: string };
+  /** Current verified authorization, never an access token or client claim. */
+  readonly authorization: { readonly tenantId: string; readonly scope: unknown };
   /** Everything the generation reads. Serialised canonically for the fingerprint. */
   readonly input: unknown;
+  /**
+   * Opt in only for a complete authorized input and snapshotOnly generation:
+   * no history, playbooks, external research or dynamic business reads. Other
+   * results cannot be revalidated and must never be served from this cache.
+   */
+  readonly cache?: { readonly mode: "input_snapshot"; readonly version: string };
   /** Called only on a miss, after admission and the charge. */
   readonly generate: (run: {
     readonly runId: string;
@@ -65,10 +74,13 @@ export async function runAdvisor<T>(
 ): Promise<RuleResult<AdvisorRunOutcome<T>>> {
   const gate = canRunAdvisor(ctx.holder, ctx.entitlement, req.capability);
   if (!gate.allowed) return denied(gate);
+  if (!req.authorization.tenantId) return fail(violation("tenant_required", "the verified tenant is required", "tenantId"));
 
-  const { runId, key } = runKey(req);
-  const hit = await ctx.store.findBriefing(ctx.workspaceId, key);
-  if (hit) return ok({ content: hit.content as T, runId, cached: true });
+  const { runId, key } = runKey(ctx, req);
+  if (req.cache) {
+    const hit = await ctx.store.findBriefing(ctx.workspaceId, key);
+    if (hit) return ok({ content: hit.content as T, runId, cached: true });
+  }
 
   const meter = deps.meter ?? defaultAdvisorMeter();
   if (!meter.admit(ctx.entitlement).ok) {
@@ -82,7 +94,7 @@ export async function runAdvisor<T>(
   });
   if (!generated.ok) return generated;
 
-  await ctx.store.saveBriefing(ctx.workspaceId, {
+  if (req.cache) await ctx.store.saveBriefing(ctx.workspaceId, {
     ...key,
     capability: req.capability,
     content: generated.value,
@@ -104,21 +116,32 @@ export async function runAdvisor<T>(
  */
 export async function peekAdvisor<T>(
   ctx: CopilotContext,
-  req: Pick<AdvisorRunRequest<T>, "capability" | "kind" | "subject" | "input">,
+  req: Pick<AdvisorRunRequest<T>, "capability" | "kind" | "subject" | "input" | "authorization" | "cache">,
 ): Promise<AdvisorRunOutcome<T> | null> {
+  if (!req.cache || !req.authorization.tenantId) return null;
   if (!canRunAdvisor(ctx.holder, ctx.entitlement, req.capability).allowed) return null;
-  const { runId, key } = runKey(req);
+  const { runId, key } = runKey(ctx, req);
   const hit = await ctx.store.findBriefing(ctx.workspaceId, key);
   return hit ? { content: hit.content as T, runId, cached: true } : null;
 }
 
-function runKey(req: Pick<AdvisorRunRequest<unknown>, "capability" | "kind" | "subject" | "input">) {
+function runKey(ctx: CopilotContext, req: Pick<AdvisorRunRequest<unknown>, "capability" | "kind" | "subject" | "input" | "authorization" | "cache">) {
   const inputHash = inputFingerprint({
     capability: req.capability,
     kind: req.kind,
     subjectType: req.subject.type,
     subjectId: req.subject.id,
-    input: req.input,
+    input: {
+      // Separate all legacy rows, including rows created before source closure.
+      cacheContract: "advisor-source-closure-v2",
+      workspaceId: ctx.workspaceId,
+      actorSub: ctx.sub,
+      tenantId: req.authorization.tenantId,
+      scope: req.authorization.scope,
+      permissions: [...ctx.holder.permissions].sort(),
+      cache: req.cache ?? null,
+      value: req.input,
+    },
   });
   return {
     runId: runIdOf(inputHash),

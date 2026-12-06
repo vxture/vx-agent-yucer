@@ -4,8 +4,8 @@ import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
 import {
   getDeliveryStore,
-  getPipelineStore,
 } from "../../domains/shared/registry";
+import { listAccounts } from "../../domains/account/service";
 import { listRenewals } from "../../domains/delivery/service";
 import { listRenewedProjectIds } from "../../domains/pipeline/service";
 import { RenewalRoster, type RenewalRow } from "../components/renewal-roster";
@@ -52,10 +52,10 @@ export default async function RenewalPage() {
     entitlement: session.entitlement,
   };
 
-  const renewed = await listRenewedProjectIds({
-    ...base,
-    store: session.stores.pipeline(),
-  });
+  const [renewed, accounts] = await Promise.all([
+    listRenewedProjectIds({ ...base, store: session.stores.pipeline() }),
+    listAccounts({ ...base, store: session.stores.account() }),
+  ]);
   if (!renewed.ok) {
     return (
       <EmptyState
@@ -78,10 +78,14 @@ export default async function RenewalPage() {
     );
   }
 
+  const accountNames = new Map(accounts.ok ? accounts.value.map(account => [account.id, account.name]) : []);
   const rows: RenewalRow[] = candidates.value.map((c) => ({
     projectId: c.project.id,
     projectNo: c.project.projectNo,
     projectName: c.project.name,
+    accountId: c.project.accountId,
+    accountName: accountNames.get(c.project.accountId) ?? null,
+    deadlineAt: c.project.endsAt?.toISOString().slice(0, 10) ?? null,
     // From the project, not from the verdict. A renewal already open still has
     // a term running out, and reading the figure off the verdict made the
     // column say "no end date" for a project that has one.
@@ -109,7 +113,7 @@ export default async function RenewalPage() {
         moduleKey="renewal"
         tags={
           <>
-            <StatusBadge tone="success">{RENEWAL_TEXT.tagRenewalDue(due.length)}</StatusBadge>
+            <StatusBadge tone={due.length > 0 ? "warning" : "success"}>{RENEWAL_TEXT.tagRenewalDue(due.length)}</StatusBadge>
             {lapsed.length > 0 ? (
               <StatusBadge tone="danger">
                 {RENEWAL_TEXT.tagRenewalLapsed(lapsed.length)}

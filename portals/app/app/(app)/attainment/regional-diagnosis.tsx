@@ -20,6 +20,7 @@ import { makeAnalysisRow } from "./analysis-row";
 import { dealDiagnosis } from "./deal-diagnosis";
 import { attainmentCopy } from "./copy";
 import { useLocale } from "../lib/i18n/provider";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { BusinessLink, Discuss, Hint, Owner } from "./widgets";
 import { moneyScale } from "./format";
 import { attainmentPageHref } from "../lib/attainment-pages";
@@ -195,7 +196,7 @@ export function RegionalDiagnosis({
                       <div className={styles.regionalIssueHeading}>
                         <div className="flex min-w-0 flex-wrap items-center gap-sm">
                           <Icon
-                            name="folder"
+                            name={OPPORTUNITY_ICON}
                             size="sm"
                             className="text-primary-text"
                           />

@@ -15,20 +15,28 @@ import type { AppSession } from "../../(app)/lib/session";
 import { PERM_CODES } from "../../authz/catalog";
 import { getAuthzStore } from "../../authz/store";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
-import { getAccountStore, getCatalogStore, getStrategyStore, getSalesPlanStore } from "../shared/registry";
+import { getAccountStore, getCatalogStore, getStrategyStore, getSalesPlanStore, getPipelineStore } from "../shared/registry";
 import { listProductUnits, upsertProduct } from "../catalog/service";
 import { emptyStrategyResult } from "../strategy/lib/strategy-result";
 import { emptyContent, planVersions } from "../planning/plan-model";
 import { unwrap } from "../shared/result";
+import { getPrismaClient } from "../../lib/db";
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 
 test("isolated native chain links market, solution, strategy publication and company-plan commitment through UUID receipts", {skip}, async()=>{
   const pg=new Client({connectionString:process.env.TEST_ADMIN_DATABASE_URL??process.env.DATABASE_URL});await pg.connect();
   const workspaceId=randomUUID(),otherWorkspace=randomUUID();
-  const session={workspaceId,user:{sub:"xy05-owner"},scope:{kind:"workspace"},authz:{permissions:new Set(PERM_CODES)},entitlement:{...EMPTY_ENTITLEMENT,workspace_id:workspaceId,product:"yucer",tier:"enterprise"},stores:{account:()=>getAccountStore()}} as unknown as AppSession;
+  const session={workspaceId,user:{sub:"xy05-owner"},scope:{kind:"workspace"},authz:{permissions:new Set(PERM_CODES)},entitlement:{...EMPTY_ENTITLEMENT,workspace_id:workspaceId,product:"yucer",tier:"enterprise"},stores:{account:()=>getAccountStore(),pipeline:()=>getPipelineStore()}} as unknown as AppSession;
   const scope={workspaceId,actorSub:session.user.sub},store=new PrismaTaskStore();
   const source=(o:TaskObject)=>readTaskSource(session,o);
-  const task:TaskContext={...scope,sub:scope.actorSub,holder:session.authz,entitlement:session.entitlement,store,sessions:new PrismaCopilotStore(),source,refresh:async()=>task,business:businessBindings(session,source)};
+  const task:TaskContext={...scope,sub:scope.actorSub,holder:session.authz,entitlement:session.entitlement,store,sessions:new PrismaCopilotStore(),source,refresh:async()=>task,business:businessBindings(session,source),
+    continuity:{readReceipts:async ids=>{
+      const db=await getPrismaClient();
+      const receipts=await db.agentExecutionReceipt.findMany({where:{...scope,id:{in:[...ids]}}});
+      const grants=await db.agentExecutionGrant.findMany({where:{...scope,id:{in:receipts.map(receipt=>receipt.grantId)}}});
+      return receipts.map(receipt=>({...receipt,result:receipt.result as unknown as BusinessReceipt,
+        confirmedByUser:grants.some(grant=>grant.id===receipt.grantId&&grant.taskId===receipt.taskId&&grant.confirmedIds.includes(receipt.stepId))}));
+    }}};
   const ctx:ExecutionContext={task,sessionHash:createHash("sha256").update("xy05-login").digest("hex"),write:(...args)=>writeBusinessForm(session,...args)};
   let previous:{taskId:string;receiptId:string}|undefined;
   const completed:BusinessReceipt[]=[];

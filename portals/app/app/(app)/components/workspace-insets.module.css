@@ -78,6 +78,9 @@
   padding: var(--yucer-scroll-clearance) 0 0;
   box-shadow: none;
 }
+.leftPane[data-sidebar-size="detail"] .leftDock {
+  width: var(--vx-container-xs);
+}
 .leftScroll {
   height: 100%;
   min-height: 0;

@@ -5,6 +5,7 @@ import { RERANK_QUERY_MAX_CHARS, parseRerankScores, type RerankCandidate } from 
 import { LOCAL_DEADLINE_MARGIN_MS, profileSettings, type CallProfile } from "./profiles";
 import { cachedRouteCatalog, fitToRoute, type RouteCapacity } from "./routes";
 import type { ChatRequest, ChatResponse, StreamFrame } from "./types";
+import { checkExecution, executionScope, executionSleep, ExecutionDeadlineError, type ExecutionControl } from "../deadline";
 
 /** Env reader shape. Matches lib/status.ts rather than NodeJS.ProcessEnv:
  * once next-env.d.ts is generated ProcessEnv requires NODE_ENV, so a caller
@@ -31,7 +32,7 @@ export interface AtlasConfig {
   routeCatalog?: boolean;
 }
 
-export interface AtlasContext {
+export interface AtlasContext extends ExecutionControl {
   /** Both are mandatory upstream; s2s.ts refuses to mint a token without them. */
   workspaceId: string;
   tenantId: string;
@@ -77,7 +78,7 @@ export interface AtlasDeps {
   fetchImpl?: FetchLike;
   /** Injected so tests do not need an IdP. */
   mintToken?: typeof mintS2SToken;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   /** How much longer than Atlas's budget this client waits (profiles.ts). */
   deadlineMarginMs?: number;
 }
@@ -86,12 +87,10 @@ export interface AtlasDeps {
  *  this is not worth holding the member's answer for. */
 const RERANK_DEADLINE_MS = 8_000;
 
-const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export class AtlasClient {
   private readonly fetchImpl: FetchLike;
   private readonly mint: typeof mintS2SToken;
-  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   private readonly marginMs: number;
 
   constructor(
@@ -100,7 +99,7 @@ export class AtlasClient {
   ) {
     this.fetchImpl = deps.fetchImpl ?? (globalThis.fetch as FetchLike);
     this.mint = deps.mintToken ?? mintS2SToken;
-    this.sleep = deps.sleep ?? defaultSleep;
+    this.sleep = deps.sleep ?? executionSleep;
     this.marginMs = deps.deadlineMarginMs ?? LOCAL_DEADLINE_MARGIN_MS;
   }
 
@@ -109,6 +108,14 @@ export class AtlasClient {
    * the per-call parameters (profiles.ts); anything in `req` overrides it.
    */
   async chat(profile: CallProfile, req: Omit<ChatRequest, "stream" | "taskId">, ctx: AtlasContext): Promise<ChatResponse> {
+    if (!ctx.signal && ctx.deadlineAt === undefined) return this.chatScoped(profile, req, ctx);
+    const scope = executionScope(ctx);
+    try { return await this.chatScoped(profile, req, { ...ctx, signal: scope.signal }); }
+    finally { scope.dispose(); }
+  }
+
+  private async chatScoped(profile: CallProfile, req: Omit<ChatRequest, "stream" | "taskId">, ctx: AtlasContext): Promise<ChatResponse> {
+    checkExecution(ctx);
     const draft = this.body(profile, req, ctx, false);
     const body = fitToRoute(draft, await this.routeOf(draft.endpointCode, ctx));
     try {
@@ -130,10 +137,15 @@ export class AtlasClient {
    *  cancels upstream and answers with a code - is the one that stops. */
   private chatOnce(body: ChatRequest, ctx: AtlasContext): Promise<ChatResponse> {
     return this.withRetry(async () => {
-      const { res, json } = await this.requestJson("POST", "/v1/chat", body, ctx, (body.timeoutMs ?? 0) + this.marginMs);
+      const remaining = ctx.deadlineAt === undefined ? Infinity : ctx.deadlineAt - Date.now();
+      // Atlas requires at least one second. Do not start a metered attempt
+      // when even its minimum request budget no longer fits the task.
+      if (remaining < 1000) throw new ExecutionDeadlineError();
+      const attemptBody = ctx.deadlineAt === undefined ? body : { ...body, timeoutMs: Math.min(body.timeoutMs ?? this.cfg.timeoutMs, Math.floor(remaining)) };
+      const { res, json } = await this.requestJson("POST", "/v1/chat", attemptBody, ctx, (attemptBody.timeoutMs ?? 0) + this.marginMs);
       if (!res.ok) throw parseAtlasError(res.status, json);
       return json as ChatResponse;
-    });
+    }, ctx);
   }
 
   /**
@@ -153,44 +165,59 @@ export class AtlasClient {
     req: Omit<ChatRequest, "stream" | "taskId">,
     ctx: AtlasContext,
   ): AsyncGenerator<StreamFrame, void, void> {
+    if (!ctx.signal && ctx.deadlineAt === undefined) { yield* this.chatStreamScoped(profile, req, ctx); return; }
+    const scope = executionScope(ctx);
+    try { yield* this.chatStreamScoped(profile, req, { ...ctx, signal: scope.signal }); }
+    finally { scope.dispose(); }
+  }
+
+  private async *chatStreamScoped(
+    profile: CallProfile,
+    req: Omit<ChatRequest, "stream" | "taskId">,
+    ctx: AtlasContext,
+  ): AsyncGenerator<StreamFrame, void, void> {
+    checkExecution(ctx);
     const draft = this.body(profile, req, ctx, true);
     const body = fitToRoute(draft, await this.routeOf(draft.endpointCode, ctx));
-    const { res, controller } = await this.postStreaming("/v1/chat", body, ctx);
-    if (!res.ok) {
-      // READ THEN ABORT, in that order. Aborting first errors the body, json()
-      // swallows that into null, and parseAtlasError falls through to its
-      // generic branch - so GRANT_DENIED, QUOTA_EXCEEDED and RATE_LIMITED all
-      // collapse to a bare "403"/"429" with no message, no requestId and no
-      // retryAfterMs. The refusal that tells an operator what to fix is the one
-      // thing worth keeping from a failed call.
-      const body = await this.json(res);
-      controller.abort();
-      throw parseAtlasError(res.status, body);
-    }
-    if (!res.body) {
-      controller.abort();
-      throw new AtlasError({ code: "EMPTY_STREAM", status: res.status, message: "atlas returned no stream body" });
-    }
-
-    // The controller is handed to parseSse, whose finally block aborts it. That
-    // block runs on EVERY exit - the done sentinel, a thrown error frame, and
-    // the .return() a consumer triggers by abandoning this generator - which is
-    // what makes abandonment stop the upstream generation instead of merely
-    // stopping our reading of it.
-    for await (const frame of parseSse(res.body, { controller, idleMs: this.cfg.timeoutMs })) {
-      if (frame.type === "error") {
-        // Not every error frame ends the exchange. UPSTREAM_FRAME_UNPARSEABLE
-        // is the one code Atlas documents as "the stream itself continues" - a
-        // single malformed upstream frame. Throwing on it would discard a good
-        // answer already in progress, the mirror of the bug the mid-stream
-        // handling exists to prevent. parseSse already applies this reasoning
-        // to its OWN parse failures; Atlas's equivalent signal gets it too.
-        if (frame.code === "UPSTREAM_FRAME_UNPARSEABLE") continue;
-        throw streamFrameError(frame.code, frame.message, frame.retryable);
+    const { res, controller, dispose } = await this.postStreaming("/v1/chat", body, ctx);
+    try {
+      if (!res.ok) {
+        // READ THEN ABORT, in that order. Aborting first errors the body, json()
+        // swallows that into null, and parseAtlasError falls through to its
+        // generic branch - so GRANT_DENIED, QUOTA_EXCEEDED and RATE_LIMITED all
+        // collapse to a bare "403"/"429" with no message, no requestId and no
+        // retryAfterMs. The refusal that tells an operator what to fix is the one
+        // thing worth keeping from a failed call.
+        const body = await this.json(res);
+        controller.abort();
+        throw parseAtlasError(res.status, body);
       }
-      yield frame;
-      if (frame.type === "done") return;
-    }
+      if (!res.body) {
+        controller.abort();
+        throw new AtlasError({ code: "EMPTY_STREAM", status: res.status, message: "atlas returned no stream body" });
+      }
+
+      // The controller is handed to parseSse, whose finally block aborts it. That
+      // block runs on EVERY exit - the done sentinel, a thrown error frame, and
+      // the .return() a consumer triggers by abandoning this generator - which is
+      // what makes abandonment stop the upstream generation instead of merely
+      // stopping our reading of it.
+      for await (const frame of parseSse(res.body, { controller, idleMs: this.cfg.timeoutMs })) {
+        if (frame.type === "error") {
+          // Not every error frame ends the exchange. UPSTREAM_FRAME_UNPARSEABLE
+          // is the one code Atlas documents as "the stream itself continues" - a
+          // single malformed upstream frame. Throwing on it would discard a good
+          // answer already in progress, the mirror of the bug the mid-stream
+          // handling exists to prevent. parseSse already applies this reasoning
+          // to its OWN parse failures; Atlas's equivalent signal gets it too.
+          if (frame.code === "UPSTREAM_FRAME_UNPARSEABLE") continue;
+          throw streamFrameError(frame.code, frame.message, frame.retryable);
+        }
+        yield frame;
+        if (frame.type === "done") return;
+      }
+      checkExecution(ctx);
+    } finally { dispose(); }
   }
 
   /**
@@ -229,12 +256,18 @@ export class AtlasClient {
    * caller then proceeds exactly as it did before the catalog existed.
    */
   async routeFor(profile: CallProfile, ctx: AtlasContext): Promise<RouteCapacity | null> {
-    return this.routeOf(endpointFor(profileSettings(profile).task), ctx);
+    if (!ctx.signal && ctx.deadlineAt === undefined) return this.routeOf(endpointFor(profileSettings(profile).task), ctx);
+    const scope = executionScope(ctx);
+    try { return await this.routeOf(endpointFor(profileSettings(profile).task), { ...ctx, signal: scope.signal }); }
+    finally { scope.dispose(); }
   }
 
   private async routeOf(endpointCode: string | undefined, ctx: AtlasContext): Promise<RouteCapacity | null> {
+    checkExecution(ctx);
     if (!endpointCode || !this.cfg.enabled || !this.cfg.routeCatalog) return null;
-    const catalog = await cachedRouteCatalog(this.cfg.baseUrl, () => this.modelRoutes(ctx));
+    const catalog = await cachedRouteCatalog(this.cfg.baseUrl, () => this.modelRoutes(ctx), Date.now,
+      !ctx.signal && ctx.deadlineAt === undefined);
+    checkExecution(ctx);
     return catalog?.routes.get(endpointCode) ?? null;
   }
 
@@ -259,8 +292,7 @@ export class AtlasClient {
       workspaceId: ctx.workspaceId,
       tenantId: ctx.tenantId,
       taskId: ctx.taskId,
-      applicationType: "agent",
-      applicationId: ctx.applicationId,
+      ...(ctx.applicationId ? { applicationType: "agent" as const, applicationId: ctx.applicationId } : {}),
       requestId: ctx.requestId,
       featureId: ctx.featureId,
       businessId: ctx.businessId,
@@ -337,8 +369,9 @@ export class AtlasClient {
       maxTokens: settings.maxTokens,
       timeoutMs: settings.timeoutMs,
       tenantId: ctx.tenantId,
-      applicationType: "agent",
-      applicationId: ctx.applicationId,
+      // Atlas requires the pair in both directions. An optional applicationId
+      // must not leave a lone applicationType that the runtime rejects.
+      ...(ctx.applicationId ? { applicationType: "agent" as const, applicationId: ctx.applicationId } : {}),
       requestId: ctx.requestId,
       featureId: ctx.featureId,
       businessId: ctx.businessId,
@@ -364,10 +397,12 @@ export class AtlasClient {
     path: string,
     body: unknown,
     ctx: AtlasContext,
-  ): Promise<{ res: Response; controller: AbortController }> {
-    const controller = new AbortController();
-    const res = await this.request("POST", path, body, ctx, controller);
-    return { res, controller };
+  ): Promise<{ res: Response; controller: AbortController; dispose: () => void }> {
+    const scope = executionScope(ctx);
+    try {
+      const res = await this.request("POST", path, body, ctx, scope.controller);
+      return { res, controller: scope.controller, dispose: scope.dispose };
+    } catch (error) { scope.dispose(); throw error; }
   }
 
   private async request(
@@ -386,16 +421,7 @@ export class AtlasClient {
         message: "ATLAS_BASE_URL is not set; the model plane is unreachable",
       });
     }
-    const token = await this.mint({
-      audience: "atlas",
-      // A member behind the call gets an OBO ticket so the far-side audit names
-      // a person; background work gets a service ticket.
-      mode: ctx.subjectToken ? "obo" : "service",
-      workspaceId: ctx.workspaceId,
-      tenantId: ctx.tenantId,
-      subjectToken: ctx.subjectToken,
-    });
-
+    checkExecution(ctx);
     const controller = externalController ?? new AbortController();
     let expired = false;
     const timer = setTimeout(() => {
@@ -404,6 +430,24 @@ export class AtlasClient {
     }, deadlineMs);
 
     try {
+      const token = await this.mint({
+        audience: "atlas",
+        // A member behind the call gets an OBO ticket so the far-side audit names
+        // a person; background work gets a service ticket.
+        mode: ctx.subjectToken ? "obo" : "service",
+        workspaceId: ctx.workspaceId,
+        tenantId: ctx.tenantId,
+        subjectToken: ctx.subjectToken,
+      }, { signal: controller.signal });
+      checkExecution(ctx);
+      controller.signal.throwIfAborted();
+      let requestBody = body;
+      if (path === "/v1/chat" && ctx.deadlineAt !== undefined) {
+        const remaining = Math.floor(ctx.deadlineAt - Date.now());
+        if (remaining < 1000) throw new ExecutionDeadlineError();
+        const chat = body as ChatRequest;
+        requestBody = { ...chat, timeoutMs: Math.min(chat.timeoutMs ?? this.cfg.timeoutMs, remaining) };
+      }
       return await this.fetchImpl(`${this.cfg.baseUrl}${path}`, {
         method,
         headers: {
@@ -411,10 +455,11 @@ export class AtlasClient {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
         signal: controller.signal,
       });
     } catch (e) {
+      checkExecution(ctx);
       // A synchronous call only gets its headers when generation ENDS, so this
       // is the deadline a long answer runs into. It used to escape as a bare
       // AbortError - not an AtlasError, so it reached the member as a generic
@@ -452,27 +497,31 @@ export class AtlasClient {
     ctx: AtlasContext,
     deadlineMs: number = this.cfg.timeoutMs,
   ): Promise<{ res: Response; json: unknown }> {
-    const controller = new AbortController();
-    const res = await this.request(method, path, body, ctx, controller, deadlineMs);
-
-    const timer = setTimeout(() => controller.abort(), deadlineMs);
+    const scope = executionScope(ctx);
+    const controller = scope.controller;
     try {
-      const json = await this.json(res);
-      // json() is deliberately tolerant - it turns an unreadable body into null
-      // so a non-JSON error envelope is still carried. That tolerance would
-      // silently swallow a timeout, so the abort is checked explicitly and a
-      // truncated read is reported as what it is.
-      if (controller.signal.aborted) {
-        throw new AtlasError({
-          code: "BODY_TIMEOUT",
-          status: res.status,
-          message: `atlas did not finish sending within ${deadlineMs}ms`,
-        });
+      const res = await this.request(method, path, body, ctx, controller, deadlineMs);
+
+      const timer = setTimeout(() => controller.abort(), deadlineMs);
+      try {
+        const json = await this.json(res);
+        checkExecution(ctx);
+        // json() is deliberately tolerant - it turns an unreadable body into null
+        // so a non-JSON error envelope is still carried. That tolerance would
+        // silently swallow a timeout, so the abort is checked explicitly and a
+        // truncated read is reported as what it is.
+        if (controller.signal.aborted) {
+          throw new AtlasError({
+            code: "BODY_TIMEOUT",
+            status: res.status,
+            message: `atlas did not finish sending within ${deadlineMs}ms`,
+          });
+        }
+        return { res, json };
+      } finally {
+        clearTimeout(timer);
       }
-      return { res, json };
-    } finally {
-      clearTimeout(timer);
-    }
+    } finally { scope.dispose(); }
   }
 
   private async json(res: Response): Promise<unknown> {
@@ -487,17 +536,21 @@ export class AtlasClient {
     }
   }
 
-  private async withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  private async withRetry<T>(fn: () => Promise<T>, ctx: AtlasContext): Promise<T> {
     let attempt = 0;
     for (;;) {
       try {
+        checkExecution(ctx);
         return await fn();
       } catch (e) {
+        checkExecution(ctx);
         if (!(e instanceof AtlasError) || attempt >= this.cfg.maxRetries) throw e;
         const policy: RetryPolicy = e.retry;
         if (policy.kind === "no") throw e;
         const delay = policy.kind === "after" ? policy.delayMs : backoffMs(attempt);
-        await this.sleep(delay);
+        if (ctx.deadlineAt !== undefined && delay >= ctx.deadlineAt - Date.now()) throw new ExecutionDeadlineError();
+        await this.sleep(delay, ctx.signal);
+        checkExecution(ctx);
         attempt += 1;
       }
     }

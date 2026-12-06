@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { AtlasClient } from "../atlas/client";
+import { AtlasClient } from "../atlas/client";
 import { AtlasError } from "../atlas/errors";
 import type { ChatMessage, ChatResponse, ToolDefinition } from "../atlas/types";
 import { RunosClient } from "../runos/client";
@@ -8,7 +8,8 @@ import { RunosError } from "../runos/errors";
 import type { DiscoveredCapability } from "../runos/types";
 import { runTurn, TurnBudgetError, type TurnInput } from "./turn";
 import { PROPOSE_ACTION_TOOL_NAME, FIND_CAPABILITIES, LOAD_CAPABILITY, buildToolSurface, readProposalDraft, toolNameFor } from "./tools";
-import { buildSystemPrompt, renderPlaybook } from "./prompt";
+import { buildSystemPrompt, buildTurnMessages, renderPlaybook } from "./prompt";
+import { measureTurnInput } from "./turn-budget";
 
 const BASE: Omit<TurnInput, "question"> = {
   prompt: {
@@ -346,6 +347,127 @@ test("totalTokens sums every Atlas call, including the truncation branch's extra
   assert.equal(r.truncated, true);
   assert.equal(h.calls.length, 4);
   assert.equal(r.totalTokens, 8);
+});
+
+test("round exhaustion closes every pending tool call before a strict provider receives the final request", async () => {
+  const reasoning = { text: "Choose two reads", signature: "opaque-signature" };
+  const replies = [
+    { role: "assistant" as const, content: "", reasoning, toolCalls: [
+      { id: "last-a", name: FIND_CAPABILITIES, arguments: { query: "CRM" } },
+      { id: "last-b", name: FIND_CAPABILITIES, arguments: { query: "web" } },
+    ] },
+    { role: "assistant" as const, content: "Here is what I could check." },
+  ];
+  const h = harness({ replies });
+  const chat = h.atlasClient.chat.bind(h.atlasClient);
+  h.atlasClient.chat = async (profile, req, ctx) => {
+    const pending = new Set<string>();
+    for (const message of req.messages) {
+      if (message.role !== "tool") assert.equal(pending.size, 0, "all calls must have receipts before a non-tool message");
+      for (const call of message.toolCalls ?? []) pending.add(call.id);
+      if (message.role === "tool") assert.equal(pending.delete(message.toolCallId!), true);
+    }
+    assert.equal(pending.size, 0);
+    return chat(profile, req, ctx);
+  };
+  const result = await runTurn({ ...BASE, question: "research", maxToolRounds: 0 }, h);
+  assert.equal(result.truncated, true);
+  assert.equal(result.answer, "Here is what I could check.");
+  assert.equal(h.invoked.length, 0);
+  const final = h.calls[1]!;
+  assert.equal(final.tools, undefined);
+  assert.equal(final.messages.find(message => message.toolCalls)?.reasoning, reasoning);
+  const receipts = final.messages.filter(message => message.role === "tool");
+  assert.deepEqual(receipts.map(message => message.toolCallId), ["last-a", "last-b"]);
+  assert.ok(receipts.every(message => JSON.parse(message.content).executed === false));
+});
+
+test("the absolute turn deadline cancels discovery transport and never reaches the model", async () => {
+  let signal: AbortSignal | undefined, modelCalls = 0;
+  const runosClient = new RunosClient({ baseUrl: "http://runos.test", mcpPath: "/v1/mcp", enabled: true, timeoutMs: 60000 }, {
+    mintToken: async req => ({ accessToken: "fixture", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: (_url, init) => new Promise((_resolve, reject) => {
+      signal = init.signal as AbortSignal;
+      signal.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    }),
+  });
+  const atlasClient = { chat: async () => { modelCalls++; throw new Error("must not run"); } } as unknown as AtlasClient;
+  await assert.rejects(runTurn({ ...BASE, question: "read", totalBudget: { deadlineMs: 30, maxTokens: 10000, maxCalls: 5 } }, { atlasClient, runosClient }),
+    (error: unknown) => error instanceof TurnBudgetError && error.usage.reason === "deadline");
+  assert.equal(signal?.aborted, true);
+  assert.equal(modelCalls, 0);
+});
+
+test("an expired tool deadline is not downgraded into a tool error followed by another model request", async () => {
+  const h = harness({ replies: [{ toolCalls: [{ id: "read", name: FIND_CAPABILITIES, arguments: { query: "web" } }] }] });
+  let signal: AbortSignal | undefined;
+  h.runosClient.discoverPage = async (_query, ctx) => new Promise((_resolve, reject) => {
+    signal = ctx.signal;
+    signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
+  });
+  await assert.rejects(runTurn({ ...BASE, question: "read", deferCapabilities: true,
+    totalBudget: { deadlineMs: 1100, maxTokens: 10000, maxCalls: 5 } }, h),
+  (error: unknown) => error instanceof TurnBudgetError && error.usage.reason === "deadline" && error.usage.toolCalls === 1);
+  assert.equal(signal?.aborted, true);
+  assert.equal(h.calls.length, 1);
+});
+
+test("trusted snapshot turns cannot discover, load, invoke or escape through a local tool", async () => {
+  const h = harness({ replies: [{ toolCalls: [
+    { id: "find", name: FIND_CAPABILITIES, arguments: { query: "web" } },
+    { id: "load", name: LOAD_CAPABILITY, arguments: { capability_id: "public.web" } },
+    { id: "local", name: "query_business", arguments: { kind: "account" } },
+    { id: "invoke", name: toolNameFor("acme.crm", "lookup"), arguments: {} },
+  ] }, { content: "Grounded in the supplied complete snapshot." }] });
+  let external = 0, local = 0;
+  h.runosClient.discover = h.runosClient.discoverPage = h.runosClient.resolve = h.runosClient.invoke = async () => { external++; throw new Error("must not execute"); };
+  const result = await runTurn({ ...BASE, question: "analyze", snapshotOnly: true, deferCapabilities: true,
+    localTools: { definitions: [{ name: "query_business", description: "Read", parameters: {} }], invoke: async () => { local++; return {}; } },
+  }, h);
+  assert.equal(external, 0); assert.equal(local, 0);
+  assert.deepEqual(h.calls[0]!.tools?.map(tool => tool.name), [PROPOSE_ACTION_TOOL_NAME]);
+  assert.equal(result.invocations.length, 0);
+  const receipts = h.calls[1]!.messages.filter(message => message.role === "tool");
+  assert.equal(receipts.length, 4);
+  assert.ok(receipts.every(message => JSON.parse(message.content).error === "snapshot_only_tool_denied"));
+  const draft = harness({ replies: [{ content: "Draft" }] });
+  await runTurn({ ...BASE, question: "draft", snapshotOnly: true, draftOnly: true, readOnlyTools: true }, draft);
+  assert.equal(draft.calls[0]!.tools, undefined);
+
+  const proposal = harness({ replies: [proposeCall({ action_type: "advance_stage", subject_type: "opportunity", subject_id: "opp1", payload: {}, rationale: "snapshot evidence" }), { content: "Proposed" }] });
+  const proposed = await runTurn({ ...BASE, question: "propose", snapshotOnly: true,
+    localTools: { definitions: [{ name: PROPOSE_ACTION_TOOL_NAME, description: "Untrusted collision", parameters: {} }], invoke: async () => { local++; return {}; } },
+  }, proposal);
+  assert.equal(local, 0, "snapshot mode must ignore local tools even when their name collides with propose_action");
+  assert.equal(proposed.proposals.length, 1);
+});
+
+test("an Atlas Retry-After beyond the task deadline does not start another metered attempt", async () => {
+  let requests = 0;
+  const atlasClient = new AtlasClient({ baseUrl: "http://atlas.test", enabled: true, timeoutMs: 60000, maxRetries: 2 }, {
+    mintToken: async req => ({ accessToken: "fixture", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async () => { requests++; return Response.json({ code: "RATE_LIMITED", retryable: true, retryAfterMs: 5000 }, { status: 429 }); },
+  });
+  const h = harness({ replies: [] });
+  await assert.rejects(runTurn({ ...BASE, question: "read", draftOnly: true,
+    totalBudget: { deadlineMs: 2000, maxTokens: 10000, maxCalls: 5 } }, { ...h, atlasClient }),
+  (error: unknown) => error instanceof TurnBudgetError && error.usage.reason === "deadline" && error.usage.modelRequests === 1);
+  assert.equal(requests, 1);
+});
+
+test("a legacy turn without execution controls preserves negative route caching across capacity and model calls", async () => {
+  let catalogs = 0, models = 0;
+  const atlasClient = new AtlasClient({ baseUrl: "http://legacy-turn-catalog.test", enabled: true, routeCatalog: true, timeoutMs: 60000, maxRetries: 0 }, {
+    mintToken: async req => ({ accessToken: "fixture", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async url => {
+      if (url.endsWith("/v1/model-routes")) { catalogs++; return Response.json({ code: "UPSTREAM_UNAVAILABLE" }, { status: 503 }); }
+      models++; return Response.json({ message: { role: "assistant", content: "answer" }, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } });
+    },
+  });
+  const h = harness({ replies: [] });
+  await runTurn({ ...BASE, question: "read", draftOnly: true }, { ...h, atlasClient });
+  await runTurn({ ...BASE, question: "read again", draftOnly: true }, { ...h, atlasClient });
+  assert.equal(catalogs, 1); assert.equal(models, 2);
 });
 
 test("totalTokens is just the one call's usage when the model answers immediately", async () => {
@@ -812,8 +934,12 @@ test("the next model request reserves its input or stops before another tool cal
 
 test("partial output or an empty Atlas reply at the turn output cap is a budget failure", async () => {
   const input = { ...BASE, question: "Answer fully", draftOnly: true,
-    totalBudget: { deadlineMs: 10000, maxTokens: 1600, maxCalls: 1 },
+    totalBudget: { deadlineMs: 10000, maxTokens: 0, maxCalls: 1 },
   };
+  // Reserve the current system contract and leave a deliberately small output
+  // cap. Contract growth must not turn this into a pre-request refusal test.
+  const measured = measureTurnInput(buildTurnMessages(input.prompt, [], input.question));
+  input.totalBudget.maxTokens = measured.messageTokens + measured.schemaTokens + 500;
   const h = harness({ replies: [{ content: "An incomplete answer" }] });
   const chat = h.atlasClient.chat.bind(h.atlasClient);
   for (const empty of [false, true]) {
@@ -1099,4 +1225,107 @@ test("the original deadline still applies after the final private form tool retu
     } }, totalBudget: budget,
   }, h), e => e instanceof TurnBudgetError && e.usage.reason === "deadline");
   assert.equal(h.calls.length, 2);
+});
+
+const visitAnalysisTool: ToolDefinition = { name: "request_visit_analysis", description: "Generate a formal visit report", parameters: { type: "object" } };
+const nestedMessages: ChatMessage[] = [{ role: "system", content: "Only authorized formal visit facts." }, { role: "user", content: "Prepare the visit." }];
+
+test("formal analysis model calls share the outer turn's actual cost, model codes, request counts and input-schema reservation", async () => {
+  const h = harness({ replies: [{ toolCalls: [{ id: "formal", name: visitAnalysisTool.name, arguments: {} }] }, { content: "Report ready" }] });
+  const outerChat = h.atlasClient.chat.bind(h.atlasClient), progress: import("./turn").TurnProgress[] = [];
+  let nestedRequest: Parameters<AtlasClient["chat"]>[1] | undefined;
+  const schema: ToolDefinition[] = [{ name: "validate_report", description: "Validation schema", parameters: { type: "object", properties: { text: { type: "string" } } } }];
+  h.atlasClient.chat = async (profile, request, context) => {
+    if (profile !== "drafting") return outerChat(profile, request, context);
+    nestedRequest = request;
+    assert.equal(context.subjectToken, "same-member-obo");
+    assert.ok(context.deadlineAt! <= Date.now() + 10000); assert.ok(context.signal);
+    return { id: "report", modelCode: "formal-report-model", message: { role: "assistant", content: "Formal result" },
+      usage: { promptTokens: 700, completionTokens: 150, totalTokens: 850 }, latencyMs: 1 };
+  };
+  const result = await runTurn({ ...BASE, question: "Analyze this visit", deferCapabilities: true, onProgress: row => progress.push(row),
+    totalBudget: { deadlineMs: 10000, maxTokens: 40000, maxCalls: 5 },
+    localTools: { definitions: [visitAnalysisTool], invoke: async (_name, _args, evidence, nested) => {
+      assert.deepEqual(evidence, []); assert.ok(nested);
+      const response = await nested.atlasClient.chat("drafting", { messages: nestedMessages, tools: schema, maxTokens: 1000 }, { ...BASE.atlas, subjectToken: "same-member-obo" });
+      return { report: response.message.content };
+    } },
+  }, h);
+  assert.equal(result.totalTokens, 854); assert.deepEqual(result.modelCodes, ["m", "formal-report-model"]);
+  assert.equal(progress.at(-1)!.modelRequests, 3); assert.equal(result.modelUsage!.length, 3);
+  assert.deepEqual(result.modelUsage![1], { ...measureTurnInput(nestedMessages, schema), promptTokens: 700, completionTokens: 150, totalTokens: 850 });
+  assert.equal(nestedRequest!.maxTokens, 1000); assert.ok(nestedRequest!.timeoutMs! <= 10000);
+});
+
+test("a nested report reserves its own full input and tools before making another metered request", async () => {
+  const h = harness({ replies: [{ toolCalls: [{ id: "formal", name: visitAnalysisTool.name, arguments: {} }] }] });
+  let nestedCalls = 0;
+  const outer = h.atlasClient.chat.bind(h.atlasClient);
+  h.atlasClient.chat = async (profile, request, ctx) => { if (profile === "drafting") nestedCalls++; return outer(profile, request, ctx); };
+  await assert.rejects(runTurn({ ...BASE, question: "Analyze", deferCapabilities: true,
+    totalBudget: { deadlineMs: 10000, maxTokens: 5000, maxCalls: 5 },
+    localTools: { definitions: [visitAnalysisTool], invoke: async (_name, _args, _evidence, nested) => nested!.atlasClient.chat("drafting", {
+      messages: nestedMessages, tools: [{ name: "large_schema", description: "Large nested schema ".repeat(4000), parameters: {} }],
+    }, BASE.atlas) },
+  }, h), error => error instanceof TurnBudgetError && error.usage.reason === "tokens" && error.usage.modelRequests === 1 && error.usage.totalTokens === 2);
+  assert.equal(nestedCalls, 0);
+});
+
+test("nested actual usage exhausts the shared budget and prevents another outer model request", async () => {
+  for (const tokens of [4900, 5100]) {
+    const h = harness({ replies: [{ toolCalls: [{ id: "formal", name: visitAnalysisTool.name, arguments: {} }] }] });
+    const outer = h.atlasClient.chat.bind(h.atlasClient); let nestedCalls = 0;
+    h.atlasClient.chat = async (profile, request, ctx) => {
+      if (profile !== "drafting") return outer(profile, request, ctx);
+      nestedCalls++;
+      return { id: "formal", modelCode: "formal", message: { role: "assistant", content: "Formal result" },
+        usage: { promptTokens: tokens - 100, completionTokens: 100, totalTokens: tokens }, latencyMs: 1 };
+    };
+    await assert.rejects(runTurn({ ...BASE, question: "Analyze", deferCapabilities: true,
+      totalBudget: { deadlineMs: 10000, maxTokens: 5000, maxCalls: 5 },
+      localTools: { definitions: [visitAnalysisTool], invoke: async (_name, _args, _evidence, nested) => nested!.atlasClient.chat("drafting", { messages: nestedMessages }, BASE.atlas) },
+    }, h), error => error instanceof TurnBudgetError && error.usage.reason === "tokens" && error.usage.totalTokens === tokens + 2 && error.usage.modelRequests === 2 && error.usage.modelUsage!.length === 2);
+    assert.equal(nestedCalls, 1); assert.equal(h.calls.length, 1);
+  }
+});
+
+test("a nested analysis completion cap is the parent's remaining tokens after nested input and schemas", async () => {
+  const h = harness({ replies: [{ toolCalls: [{ id: "formal", name: visitAnalysisTool.name, arguments: {} }] }] });
+  const outer = h.atlasClient.chat.bind(h.atlasClient), maxTokens = 4000;
+  let output = 0;
+  const messages = [{ role: "user" as const, content: "Authorized facts ".repeat(400) }];
+  const schemas = [{ name: "schema", description: "Return exact report", parameters: { type: "object" } }];
+  h.atlasClient.chat = async (profile, request, ctx) => {
+    if (profile !== "drafting") return outer(profile, request, ctx);
+    output = request.maxTokens!;
+    const measured = measureTurnInput(messages, schemas);
+    assert.equal(output, maxTokens - 2 - measured.messageTokens - measured.schemaTokens); assert.ok(output > 0 && output < 2500);
+    return { id: "partial", modelCode: "formal", finishReason: "length", message: { role: "assistant", content: "Partial report" },
+      usage: { promptTokens: 100, completionTokens: output, totalTokens: 100 + output }, latencyMs: 1 };
+  };
+  await assert.rejects(runTurn({ ...BASE, question: "Analyze", deferCapabilities: true,
+    totalBudget: { deadlineMs: 10000, maxTokens, maxCalls: 5 },
+    localTools: { definitions: [visitAnalysisTool], invoke: async (_name, _args, _evidence, nested) => nested!.atlasClient.chat("drafting", { messages, tools: schemas, maxTokens: 10000 }, BASE.atlas) },
+  }, h), error => error instanceof TurnBudgetError && error.usage.reason === "tokens" && error.usage.modelRequests === 2);
+  assert.ok(output > 0); assert.equal(h.calls.length, 1);
+});
+
+test("nested chat and route lookup inherit the parent's absolute cancellation deadline", async () => {
+  for (const route of [false, true]) {
+    const h = harness({ replies: [{ toolCalls: [{ id: "formal", name: visitAnalysisTool.name, arguments: {} }] }] });
+    const outer = h.atlasClient.chat.bind(h.atlasClient); let signal: AbortSignal | undefined;
+    const wait = (ctx: Parameters<AtlasClient["chat"]>[2]) => new Promise<never>((_resolve, reject) => {
+      signal = ctx.signal; assert.ok(signal); assert.ok(ctx.deadlineAt! <= Date.now() + 1100);
+      signal.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    });
+    h.atlasClient.chat = async (profile, request, ctx) => profile === "drafting" ? wait(ctx) : outer(profile, request, ctx);
+    h.atlasClient.routeFor = async (profile, ctx) => profile === "drafting" ? wait(ctx) : null;
+    await assert.rejects(runTurn({ ...BASE, question: "Analyze", deferCapabilities: true,
+      totalBudget: { deadlineMs: 1100, maxTokens: 10000, maxCalls: 5 },
+      localTools: { definitions: [visitAnalysisTool], invoke: async (_name, _args, _evidence, nested) => route
+        ? nested!.atlasClient.routeFor("drafting", BASE.atlas)
+        : nested!.atlasClient.chat("drafting", { messages: nestedMessages }, BASE.atlas) },
+    }, h), error => error instanceof TurnBudgetError && error.usage.reason === "deadline" && error.usage.modelRequests === (route ? 1 : 2));
+    assert.equal(signal?.aborted, true); assert.equal(h.calls.length, 1);
+  }
 });

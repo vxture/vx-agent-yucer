@@ -4,6 +4,7 @@ import { AtlasClient, backoffMs, parseSse, type AtlasConfig, type AtlasContext }
 import { AtlasError } from "./errors";
 import { endpointFor, endpointMap, COPILOT_TASKS } from "./endpoints";
 import type { StreamFrame } from "./types";
+import { ExecutionDeadlineError } from "../deadline";
 
 const CFG: AtlasConfig = { baseUrl: "http://atlas.test", timeoutMs: 5_000, maxRetries: 2, enabled: true };
 
@@ -346,4 +347,89 @@ test("a call that outlives its deadline fails with a code, not a bare AbortError
   } finally {
     delete process.env.ATLAS_PROFILE_TRIAGE_TIMEOUT_MS;
   }
+});
+
+test("an expired absolute deadline refuses before token mint, route discovery or model transport", async () => {
+  let minted = 0, fetched = 0;
+  const client = new AtlasClient({ ...CFG, routeCatalog: true }, {
+    mintToken: async req => { minted++; return { accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }; },
+    fetchImpl: async () => { fetched++; return ok(); },
+  });
+  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...CTX, deadlineAt: Date.now() - 1 }), ExecutionDeadlineError);
+  assert.equal(minted, 0); assert.equal(fetched, 0);
+});
+
+test("Retry-After outside the absolute task budget never sleeps or starts a second model attempt", async () => {
+  const h = harness([() => jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 10000 }), () => ok()]);
+  await assert.rejects(h.client.chat("dialogue", { messages: [] }, { ...CTX, deadlineAt: Date.now() + 2000 }), ExecutionDeadlineError);
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.slept, []);
+  assert.ok(Number(h.calls[0]!.body.timeoutMs) <= 2000);
+  assert.ok(!("deadlineAt" in h.calls[0]!.body)); assert.ok(!("signal" in h.calls[0]!.body));
+});
+
+test("each retry recalculates the remaining budget after waiting", async () => {
+  let calls = 0;
+  const client = new AtlasClient(CFG, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async () => { calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 200 }); },
+  });
+  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...CTX, deadlineAt: Date.now() + 1150 }), ExecutionDeadlineError);
+  assert.equal(calls, 1, "the second attempt cannot fit Atlas's minimum timeout after the wait");
+});
+
+test("a slow mint cannot start a model request whose minimum timeout no longer fits", async () => {
+  let calls = 0;
+  const client = new AtlasClient(CFG, {
+    mintToken: async req => {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return { accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode };
+    },
+    fetchImpl: async () => { calls++; return ok(); },
+  });
+  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...CTX, deadlineAt: Date.now() + 1150 }), ExecutionDeadlineError);
+  assert.equal(calls, 0);
+});
+
+test("external cancellation ends the real retry wait and prevents a later model attempt", async () => {
+  const controller = new AbortController(), reason = new Error("cancelled task");
+  let calls = 0;
+  const client = new AtlasClient(CFG, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async () => { calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 10000 }); },
+  });
+  const pending = client.chat("dialogue", { messages: [] }, { ...CTX, signal: controller.signal });
+  const timer = setTimeout(() => controller.abort(reason), 20);
+  try { await assert.rejects(pending, error => error === reason); }
+  finally { clearTimeout(timer); }
+  assert.equal(calls, 1);
+});
+
+test("the absolute deadline aborts a pending token mint before any Atlas request", async () => {
+  let signal: AbortSignal | undefined, fetched = 0;
+  const client = new AtlasClient(CFG, {
+    mintToken: (_req, opts) => new Promise((_resolve, reject) => {
+      signal = opts?.signal;
+      signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    }),
+    fetchImpl: async () => { fetched++; return ok(); },
+  });
+  await assert.rejects(client.models({ ...CTX, deadlineAt: Date.now() + 30 }), ExecutionDeadlineError);
+  assert.equal(signal?.aborted, true); assert.equal(fetched, 0);
+});
+
+test("the absolute deadline cancels an Atlas body read after headers arrive", async () => {
+  let signal: AbortSignal | undefined, bodyAborted = false;
+  const client = new AtlasClient(CFG, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async (_url, init) => {
+      signal = init.signal as AbortSignal;
+      return new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"unfinished":'));
+        signal!.addEventListener("abort", () => { bodyAborted = true; controller.error(signal!.reason); }, { once: true });
+      } }));
+    },
+  });
+  await assert.rejects(client.models({ ...CTX, deadlineAt: Date.now() + 30 }), ExecutionDeadlineError);
+  assert.equal(signal?.aborted, true); assert.equal(bodyAborted, true);
 });

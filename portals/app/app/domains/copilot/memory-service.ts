@@ -5,7 +5,8 @@ import { recordAuditEvent } from "../../audit/lib/record";
 import { runTurn } from "../../agent/orchestrator/turn";
 import { featureKeysFor } from "../../entitlement/capability";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
-import type { TaskContext } from "./task-service";
+import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
+import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import type { TaskBundle } from "./task-store";
 import type { TurnDeps } from "./turn-service";
 import {
@@ -115,6 +116,10 @@ export async function memoryUsable(
     return false;
   }
   if (!(await validSources(ctx, r.sources))) return false;
+  // A derived memory must retain selected material identity as well as its
+  // business/memory source versions. Skip only the task's memory recursion:
+  // this function validates the immutable parents below, including revisions.
+  if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
   try {
     await checkKnowledgeDependencies(ctx, r.knowledgeSources ?? []);
   } catch (e) {
@@ -132,6 +137,8 @@ export async function memoryUsable(
       return false;
   }
   const live = await ctx.memory.get(scope(ctx), r.id);
+  // Selected material can be corrected while parent dependencies are read.
+  if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
   return (
     !!live &&
     live.revision === r.revision &&
@@ -153,6 +160,8 @@ export async function checkTaskMemory(
 }
 async function legalTask(ctx: TaskContext, id: string, content = false) {
   demand(UUID.test(id), "not_found");
+  const verified = await verifyPrivateTaskSources(ctx, id);
+  demand(verified.ok, verified.ok ? "source_changed" : verified.violations[0]?.code ?? "source_changed");
   const meta = await ctx.store.load(scope(ctx), id);
   demand(meta, "not_found");
   demand(await validSources(ctx, meta.references), "source_changed");
@@ -162,6 +171,13 @@ async function legalTask(ctx: TaskContext, id: string, content = false) {
   const all = await ctx.store.load(scope(ctx), id, true);
   demand(all && all.task.revision === meta.task.revision, "task_conflict");
   return all;
+}
+async function lineageDependencies(ctx: TaskContext, taskId: string) {
+  try { return await collectTaskLineageDependencies(ctx, taskId); }
+  catch (error) {
+    if (error instanceof TaskLineageDependencyError) throw new MemoryRefusal(error.code);
+    throw error;
+  }
 }
 async function safeRow(ctx: TaskContext, r: PrivateMemory) {
   // Stopped own text is still manageable if its business sources and parents
@@ -259,9 +275,7 @@ export async function createPrivateMemory(ctx: TaskContext, input: unknown) {
       fields.kind !== "fact" || sources.length > 0,
       "memory_fact_requires_source",
     );
-    const parents = task
-      ? await now.memory.dependencies(scope(now), task.task.id)
-      : [];
+    const inherited = task ? await lineageDependencies(now, task.task.id) : { parents: [], knowledgeSources: [] };
     const data: NewMemory = {
       ...scope(now),
       requestId: v.requestId,
@@ -270,8 +284,8 @@ export async function createPrivateMemory(ctx: TaskContext, input: unknown) {
       taskId: task?.task.id ?? null,
       messageIds: [],
       sources,
-      parents,
-      knowledgeSources: task && now.knowledge ? await now.knowledge.dependencies(scope(now), task.task.id) : [],
+      parents: inherited.parents,
+      knowledgeSources: inherited.knowledgeSources,
     };
     const r = await now.memory.create(data);
     demand(
@@ -522,7 +536,7 @@ export async function captureTaskMemories(
     now = await fresh(ctx);
     const live = await legalTask(now, taskId);
     demand(live.task.revision === b.task.revision, "task_conflict");
-    const parents = await now.memory.dependencies(scope(now), taskId),
+    const inherited = await lineageDependencies(now, taskId),
       saved = [];
     const existing = await now.memory.list(scope(now));
     const candidates = [];
@@ -565,8 +579,8 @@ export async function captureTaskMemories(
           id,
           version,
         })),
-        parents,
-        knowledgeSources: now.knowledge ? await now.knowledge.dependencies(scope(now), taskId) : [],
+        parents: inherited.parents,
+        knowledgeSources: inherited.knowledgeSources,
       });
       saved.push(r);
       await recordAuditEvent({

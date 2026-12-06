@@ -4,8 +4,11 @@ import { Section } from "./help-section";
 import { DataTable, FilterBar } from "./business-controls";
 
 import { useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Button,
+  Card,
+  CardContent,
   EmptyState,
   Field,
   FieldDescription,
@@ -17,7 +20,7 @@ import {
   useToast,
 } from "@vxture/design-ui";
 import { DialogForm } from "./dialog-form";
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 import {
   FilterSlot,
   RowActions,
@@ -26,7 +29,7 @@ import {
 } from "./table-fittings";
 import { allowedRevenueMoves, type RevenueStatus } from "../../domains/delivery/lib/revenue";
 
-// 回款清单 - the catalogue module's pattern, applied to the collections
+// Collection roster - the catalogue module pattern, applied to the collections
 // schedule.
 //
 // TWO SECTIONS. What is still owed is this month's work; what is settled or
@@ -74,7 +77,7 @@ export interface CollectionRosterProps {
   readonly onDelete?: (projectId: string, instalmentId: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
-/* 排序取值: what each sortable column ORDERS ON. Not always what the cell
+/* Sort accessors: what each sortable column orders on, not always what its cell
    renders - a money cell sorts on the raw amount, not its formatted string. */
 const SORT_ON = {
   project: (r: CollectionRow) => r.projectName,
@@ -91,21 +94,22 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
     REVENUE_STATUS_LABEL,
     TABLE_TOOLBAR_TEXT,
   } = useMessages();
+  const locale = useLocale();
   const sorted = useTableSort<CollectionRow>([], SORT_ON);
   const { toast } = useToast();
   const [pending, start] = useTransition();
-  // 选择列 - one of the three standard fittings (table-fittings.tsx). One state
+  // One settlement dialog is shared across both tables.
   // across both tables: the keys are instalment ids.
   const [settling, setSettling] = useState<CollectionRow | null>(null);
   const [amount, setAmount] = useState("");
-  // 工具行. One query across both tables, as on 项目交付: somebody chasing one
+  // One query across both tables, as on delivery: somebody chasing one
   // instalment by project name does not know whether it has settled yet.
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
   /* Searches the PROJECT NAME only, which is the one free-text field the row
-     shows. The instalment has no name of its own - it is 第 N 期 of a project,
-     and a number is what the 期次 column is for. */
+     shows. The instalment has no name of its own, only its project sequence,
+     and the sequence is shown with the project identity. */
   const match = (r: CollectionRow) => {
     const q = query.trim().toLowerCase();
     return (
@@ -117,7 +121,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
 
   const isClosed = (r: CollectionRow) =>
     r.status === "settled" || r.status === "written_off";
-  /* Denominators off the UNFILTERED rows - "2 / 9 条" is only true if the 9
+  /* Denominators use the unfiltered rows: "2 / 9" is only true if the 9
      never saw the filter. */
   const openTotal = rows.filter((r) => !isClosed(r)).length;
   const closedTotal = rows.filter(isClosed).length;
@@ -155,24 +159,22 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
   const columns = [
     {
       id: "project",
-  sortable: true,
+      sortable: true,
       header: DELIVERY_TEXT.colProject,
       cell: (r: CollectionRow) => (
-        <TableTitleCell
-          title={r.projectName}
-          description={DELIVERY_TEXT.instalmentSeq(r.sequence)}
-          tooltip={r.projectName}
-        />
+        <Link href={`/delivery?project=${encodeURIComponent(r.projectId)}`} className="block min-w-0 hover:text-primary-text">
+          <TableTitleCell title={r.projectName}
+            description={DELIVERY_TEXT.instalmentSeq(r.sequence)} tooltip={r.projectName} />
+        </Link>
       ),
     },
     {
       id: "planned",
       header: DELIVERY_TEXT.colPlanned,
-      // 金额列走 DS 的 numeric 档（design-ui 8.0.0）：右对齐 + 一档右内
-      // 边距 + tabular-nums。本地那个 MoneyCell 就是手搓的同一件事。
+      // DS numeric columns provide right alignment and tabular digits.
       sortable: true,
       align: "money" as const,
-      cell: (r: CollectionRow) => r.plannedAmount.toLocaleString(),
+      cell: (r: CollectionRow) => `${r.currency} ${r.plannedAmount.toLocaleString(locale)}`,
     },
     {
       id: "actual",
@@ -190,7 +192,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
               r.actualAmount < r.plannedAmount ? "text-(color:--warning-text)" : undefined
             }
           >
-            {r.actualAmount.toLocaleString()}
+            {r.currency} {r.actualAmount.toLocaleString(locale)}
           </span>
         ),
     },
@@ -240,7 +242,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
   ];
 
   /* THE KEY ACTION IS OUT IN THE OPEN, the rest behind the dots - the shape
-     the renewal table settled on. 登记回款 is what people come to this page to
+     the renewal table settled on. Registering payment is what people come here to
      do; leaving it two clicks deep inside a menu costs the page's purpose. The
      dots keep the FULL set beside it, so nothing is reachable only through the
      shortcut. */
@@ -316,13 +318,12 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
   };
 
   /* THE FIXED COLUMNS ARE FIXED AND EVERYTHING ELSE IS DIVIDED EQUALLY
-     (owner, 2026-09-06). 选择 / 序号 / 操作 carry a width and no other column
+     (owner, 2026-09-06). Selection, index and actions carry a width; no other column
      does; table-fixed hands out the remainder in equal shares by itself. */
   const table = (list: readonly CollectionRow[], empty: ReactNode) => {
     return (
-      <div
-        className={`[&_table]:table-fixed [&_thead_th:last-child]:w-[8rem]`}
-      >
+      <Card className="min-w-0 overflow-hidden">
+        <CardContent className="p-0 [&_table]:table-fixed [&_thead_th:last-child]:w-[8rem]">
         <DataTable
           labels={DATA_TABLE_LABELS}
           indexStart={1}
@@ -334,7 +335,8 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
           rowActions={rowActions}
           empty={empty}
         />
-      </div>
+        </CardContent>
+      </Card>
     );
   };
 
@@ -409,7 +411,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
 
       {/* Holds its place while narrowed even with nothing left in it - a
           section that vanishes under a keyword takes its own explanation with
-          it (the 项目交付 finding, 2026-09-07). */}
+          it (the delivery finding, 2026-09-07). */}
       {closed.length > 0 || (narrowed && closedTotal > 0) ? (
         <Section
           collapsible
@@ -456,7 +458,7 @@ export function CollectionRoster({ rows, canWrite, onMove, onDelete }: Collectio
           }}
         >
           <Field>
-            <FieldLabel>{DELIVERY_TEXT.settleAmount}</FieldLabel>
+            <FieldLabel>{DELIVERY_TEXT.settleAmount}{" \u00b7 "}{settling.currency}</FieldLabel>
             <Input
               value={amount}
               inputMode="decimal"

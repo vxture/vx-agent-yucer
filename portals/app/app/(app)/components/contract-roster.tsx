@@ -6,6 +6,8 @@ import type { RenewalRisk, RenewalRiskLevel } from "../../domains/delivery/lib/r
 import { useEffect, useState, useTransition } from "react";
 import {
   Button,
+  Card,
+  CardContent,
   Drawer,
   Field,
   FieldDescription,
@@ -13,7 +15,6 @@ import {
   Icon,
   Input,
   NativeSelect,
-  PanelCard,
   PanelItem,
   PanelList,
   StatusBadge,
@@ -21,6 +22,9 @@ import {
   type StatusBadgeTone,
 } from "@vxture/design-ui";
 import { ConfirmDestructive } from "./confirm-destructive";
+import { ActionMenu } from "./business-controls";
+import { Section, SectionHeader } from "./help-section";
+import { SectionActionButton, type SectionMenuItem } from "./section-actions";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { formatMoney } from "../lib/view-model";
 import type { InstalledRevenue } from "../../domains/delivery/lib/contract";
@@ -31,10 +35,8 @@ import { useAccountEdit } from "./account-edit-context";
 
 // 阵地清单「合同」tab (incr/0076, L4 batch one).
 //
-// ONE CARD, NOT TWO (owner, 2026-09-22): contracts, their lines and 已购态 all
-// answer "what does this customer hold right now", so they live in one tab of
-// the existing roster rather than as a 合同总览 card beside a 已购态 card.
-// 白地 joins it in batch six, renewal lineage in batch two.
+// One customer-owned collection: the asset summary and each contract use an
+// independent DS heading and one content card, without an enclosing card.
 //
 // DISPLAY AND EDIT ARE SEPARATE: the tab shows, and every change opens a
 // Drawer from a button - never a form inline in the roster.
@@ -265,39 +267,30 @@ export function ContractRoster(props: ContractRosterProps) {
     });
 
   return (
-    <div className="flex flex-col gap-md">
-      {props.canWrite && !props.hideCreateAction ? (
-        <div className="flex justify-end">
-          <Button size="md" variant="secondary" onClick={() => setEditing({ mode: "new" })}>
-            {CONTRACT_TEXT.add}
-          </Button>
-        </div>
-      ) : null}
-
-      {props.contracts.length === 0 ? (
-        <div className="flex flex-col gap-md">
-          <p className="text-muted-foreground text-body-small">{CONTRACT_TEXT.empty}</p>
-          {/* No contract yet, but deals in play may carry a budget - the 在谈
-              half of 商机占比 does not wait for a signature. */}
+    <div className="@container flex min-w-0 flex-col gap-xl">
+      <Section collapsible level={3} icon="coins" title={CONTRACT_TEXT.assetOverview}
+        actions={{ primary: props.canWrite && !props.hideCreateAction ? <SectionActionButton intent="primary" disabled={pending} onClick={() => setEditing({ mode: "new" })}>{CONTRACT_TEXT.add}</SectionActionButton> : undefined }}>
+        <Card className="min-w-0" data-contract-content-card><CardContent className="flex min-w-0 flex-col gap-lg">
+        {props.contracts.length === 0 ? <>
+          <p className="text-muted-foreground text-body">{CONTRACT_TEXT.empty}</p>
           {props.wallet && props.wallet.withBudget > 0 ? <WalletRollupBlock rollup={props.wallet} /> : null}
-        </div>
-      ) : (
-        <>
-          <PanelCard title={CONTRACT_TEXT.revenueTitle} description={CONTRACT_TEXT.revenueHint}>
+        </> : <div className="grid min-w-0 grid-cols-1 gap-lg @3xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-sm">
+            <SectionHeader level={3} title={CONTRACT_TEXT.revenueTitle} help={CONTRACT_TEXT.revenueHint} divider={false}/>
             {props.revenue.rows.length === 0 ? (
-              <p className="text-muted-foreground text-body-small">{CONTRACT_TEXT.revenueNone}</p>
+              <p className="text-muted-foreground text-body">{CONTRACT_TEXT.revenueNone}</p>
             ) : (
               <PanelList>
                 {props.revenue.rows.flatMap((r) => [
                   <PanelItem
                     key={`${r.currency}-annualized`}
-                    main={<span className="text-foreground text-body-small">{CONTRACT_TEXT.revenueAnnualized(r.inForce)}</span>}
-                    trail={<span className="text-body-small tabular-nums">{formatMoney(r.annualized, r.currency, locale)}</span>}
+                    main={<span className="text-foreground text-body">{CONTRACT_TEXT.revenueAnnualized(r.inForce)}</span>}
+                    trail={<span className="text-body tabular-nums">{formatMoney(r.annualized, r.currency, locale)}</span>}
                   />,
                   <PanelItem
                     key={`${r.currency}-lifetime`}
-                    main={<span className="text-foreground text-body-small">{CONTRACT_TEXT.revenueLifetime(r.signed)}</span>}
-                    trail={<span className="text-body-small tabular-nums">{formatMoney(r.lifetime, r.currency, locale)}</span>}
+                    main={<span className="text-foreground text-body">{CONTRACT_TEXT.revenueLifetime(r.signed)}</span>}
+                    trail={<span className="text-body tabular-nums">{formatMoney(r.lifetime, r.currency, locale)}</span>}
                   />,
                 ])}
               </PanelList>
@@ -310,19 +303,20 @@ export function ContractRoster(props: ContractRosterProps) {
                 <WalletRollupBlock rollup={props.wallet} />
               </div>
             ) : null}
-          </PanelCard>
+          </div>
 
-          <PanelCard title={CONTRACT_TEXT.ownedTitle} description={CONTRACT_TEXT.ownedHint}>
+          <div className="flex min-w-0 flex-col gap-sm">
+            <SectionHeader level={3} title={CONTRACT_TEXT.ownedTitle} help={CONTRACT_TEXT.ownedHint} divider={false}/>
             {props.owned.length === 0 ? (
-              <p className="text-muted-foreground text-body-small">{CONTRACT_TEXT.ownedEmpty}</p>
+              <p className="text-muted-foreground text-body">{CONTRACT_TEXT.ownedEmpty}</p>
             ) : (
               <PanelList>
                 {props.owned.map((o) => (
                   <PanelItem
                     key={o.productId}
-                    main={<span className="text-foreground text-body-small">{productName(o.productName)}</span>}
+                    main={<span className="text-foreground text-body">{productName(o.productName)}</span>}
                     trail={
-                      <span className="flex items-center gap-xs text-body-small tabular-nums">
+                      <span className="flex flex-wrap items-center gap-xs text-body tabular-nums">
                         <span>{CONTRACT_TEXT.qty(String(o.quantity))}</span>
                         {o.runsUntil ? <Tag>{CONTRACT_TEXT.lineUntil(o.runsUntil)}</Tag> : null}
                       </span>
@@ -331,10 +325,11 @@ export function ContractRoster(props: ContractRosterProps) {
                 ))}
               </PanelList>
             )}
-          </PanelCard>
+          </div>
 
           {props.whitespace ? (
-            <PanelCard title={CONTRACT_TEXT.whitespaceTitle} description={CONTRACT_TEXT.whitespaceHint}>
+            <div className="flex min-w-0 flex-col gap-sm border-t border-dashed border-border pt-md @3xl:col-span-2">
+              <SectionHeader level={3} title={CONTRACT_TEXT.whitespaceTitle} help={CONTRACT_TEXT.whitespaceHint} divider={false}/>
               {props.whitespace.state === "unknown" ? (
                 <p className="text-muted-foreground text-body-small">{CONTRACT_TEXT.whitespaceUnknown}</p>
               ) : props.whitespace.items.length === 0 ? (
@@ -346,45 +341,44 @@ export function ContractRoster(props: ContractRosterProps) {
                   ))}
                 </div>
               )}
-            </PanelCard>
+            </div>
           ) : null}
+        </div>}
+        </CardContent></Card>
+      </Section>
 
-          {props.contracts.map((c) => (
-            <PanelCard
+          {props.contracts.map((c) => {
+            const canRenew = props.canRenew && c.status === "active" && !c.renewedByNo;
+            const canEditLines = props.canWrite && c.status !== "terminated";
+            const more: SectionMenuItem[] = [
+              ...(props.canRenew && c.status !== "draft" ? [{ id: "outcome", label: CONTRACT_TEXT.recordOutcome, icon: "clipboard" as const, disabled: pending, onSelect: () => setOutcomeFor(c) }] : []),
+              ...(props.canWrite ? [{ id: "edit", label: CONTRACT_TEXT.drawerEdit, icon: "edit" as const, disabled: pending, onSelect: () => setEditing({ mode: "edit", row: c }) }] : []),
+              ...(canEditLines ? [{ id: "line", label: CONTRACT_TEXT.addLine, icon: "plus" as const, disabled: pending, onSelect: () => setLineFor({ contract: c, line: null }) }] : []),
+              ...(props.canWrite && c.status === "draft" ? [{ id: "remove", label: CONTRACT_TEXT.removeContract, icon: "trash" as const, disabled: pending, danger: true as const,
+                confirmExempt: "Opens the existing draft-contract deletion confirmation.", onSelect: () => setRemovingContract(c) }] : []),
+            ];
+            return <Section
               key={c.id}
-              tone={PHASE_TONE[c.phase]}
+              id={`contract-${c.id}`}
+              aria-label={c.name}
+              level={3}
+              icon="receipt"
+              collapsible
               title={
-                <span className="inline-flex items-center gap-xs">
-                  <span>{c.name}</span>
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-xs">
+                  <span className="min-w-0 break-words">{c.name}</span>
+                  <StatusBadge tone={PHASE_TONE[c.phase]}>{phaseLabel[c.phase]}</StatusBadge>
                   <span className="text-muted-foreground text-body-small font-normal">{c.contractNo}</span>
                 </span>
               }
-              action={
-                <span className="flex items-center gap-xs">
-                  <StatusBadge tone={PHASE_TONE[c.phase]}>{phaseLabel[c.phase]}</StatusBadge>
-                  {props.canRenew && c.status === "active" && !c.renewedByNo ? (
-                    <Button size="md" variant="ghost" onClick={() => setEditing({ mode: "renew", row: c })}>
-                      {CONTRACT_TEXT.renew}
-                    </Button>
-                  ) : null}
-                  {props.canRenew && c.status !== "draft" ? (
-                    <Button size="md" variant="ghost" onClick={() => setOutcomeFor(c)}>
-                      {CONTRACT_TEXT.recordOutcome}
-                    </Button>
-                  ) : null}
-                  {props.canWrite ? (
-                    <Button size="md" variant="ghost" onClick={() => setEditing({ mode: "edit", row: c })}>
-                      {CONTRACT_TEXT.edit}
-                    </Button>
-                  ) : null}
-                  {props.canWrite && c.status === "draft" ? (
-                    <Button size="md" variant="ghost" onClick={() => setRemovingContract(c)}>
-                      {CONTRACT_TEXT.removeContract}
-                    </Button>
-                  ) : null}
-                </span>
-              }
+              actions={{
+                primary: canRenew ? <SectionActionButton intent="primary" disabled={pending} onClick={() => setEditing({ mode: "renew", row: c })}>{CONTRACT_TEXT.renew}</SectionActionButton>
+                  : props.canWrite ? <SectionActionButton intent="primary" disabled={pending} onClick={() => setEditing({ mode: "edit", row: c })}>{CONTRACT_TEXT.edit}</SectionActionButton> : undefined,
+                secondary: canRenew && props.canWrite ? <SectionActionButton disabled={pending} onClick={() => setEditing({ mode: "edit", row: c })}>{CONTRACT_TEXT.edit}</SectionActionButton> : undefined,
+                more,
+              }}
             >
+              <Card className="min-w-0" data-contract-content-card><CardContent className="flex min-w-0 flex-col gap-md">
               <div className="flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
                 <span>
                   {c.termStart && c.termEnd ? CONTRACT_TEXT.term(c.termStart, c.termEnd) : CONTRACT_TEXT.termOpen}
@@ -418,9 +412,8 @@ export function ContractRoster(props: ContractRosterProps) {
                     <Icon name="chevron-right" size="xs" className="text-muted-foreground shrink-0 transition-transform group-open/d:rotate-90" />
                     <Tag tone={RISK_TONE[c.renewalRisk.level]}>{CONTRACT_TEXT.renewalRisk(c.renewalRisk.level)}</Tag>
                   </summary>
-                  {/* Framed (polish, 2026-09-24): opened, the basis ran straight
-                      into the line items below with nothing between them. */}
-                  <ul className="bg-muted/40 border-border text-muted-foreground mt-2xs flex flex-col gap-3xs rounded-md border px-sm py-xs">
+                  {/* Evidence stays in the content card, separated without a nested surface. */}
+                  <ul className="border-border text-muted-foreground mt-xs flex flex-col gap-xs border-l pl-md">
                     {c.renewalRisk.basis.length === 0 ? (
                       <li>{CONTRACT_TEXT.renewalRiskNone}</li>
                     ) : (
@@ -432,7 +425,9 @@ export function ContractRoster(props: ContractRosterProps) {
 
               {/* 续约记录 - append-only, so there is no edit or remove here. */}
               {c.events.length > 0 ? (
-                <ul className="mt-xs flex flex-col gap-3xs text-body-small text-muted-foreground">
+                <div className="flex min-w-0 flex-col gap-sm">
+                <SectionHeader level={3} title={CONTRACT_TEXT.renewalHistory}/>
+                <ul className="flex flex-col gap-xs text-body-small text-muted-foreground">
                   {c.events.map((e) => (
                     <li key={e.id}>
                       <span className="tabular-nums">{e.occurredAt}</span> {eventText(e)}
@@ -441,10 +436,11 @@ export function ContractRoster(props: ContractRosterProps) {
                     </li>
                   ))}
                 </ul>
+                </div>
               ) : null}
 
               {/* 明细 heading: the lines were the only unlabelled block on the card. */}
-              <p className="text-muted-foreground mt-sm text-label-small font-bold">{CONTRACT_TEXT.linesHeading}</p>
+              <SectionHeader level={3} title={CONTRACT_TEXT.linesHeading}/>
               {c.lines.length === 0 ? (
                 <p className="mt-xs text-muted-foreground text-body-small">{CONTRACT_TEXT.noLines}</p>
               ) : (
@@ -453,29 +449,24 @@ export function ContractRoster(props: ContractRosterProps) {
                     <PanelItem
                       key={l.id}
                       main={
-                        <span className="text-foreground text-body-small">
+                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-xs text-foreground text-body">
                           {productName(l.productName)}{" "}
-                          <span className="text-muted-foreground">
+                          <span className="text-muted-foreground text-body-small">
                             {CONTRACT_TEXT.qty(String(l.quantity))} · {formatMoney(l.unitPrice, l.currency, locale)}
                           </span>
                         </span>
                       }
                       trail={
-                        <span className="flex items-center gap-xs">
+                        <span className="flex flex-wrap items-center justify-end gap-xs">
                           {l.termEnd ? <Tag>{CONTRACT_TEXT.lineUntil(l.termEnd)}</Tag> : null}
-                          <span className="text-foreground text-body-small tabular-nums whitespace-nowrap">
+                          <span className="text-foreground text-body tabular-nums whitespace-nowrap">
                             {formatMoney(l.amount, l.currency, locale)}
                           </span>
-                          {props.canWrite && c.status !== "terminated" ? (
-                            <>
-                              <Button size="md" variant="ghost" onClick={() => setLineFor({ contract: c, line: l })}>
-                                {CONTRACT_TEXT.edit}
-                              </Button>
-                              <Button size="md" variant="ghost" onClick={() => setRemoving({ contract: c, line: l })}>
-                                {CONTRACT_TEXT.removeLine}
-                              </Button>
-                            </>
-                          ) : null}
+                          {canEditLines ? <ActionMenu disabled={pending} label={`${CONTRACT_TEXT.linesHeading}: ${productName(l.productName)}`} items={[
+                            { id: "edit", label: CONTRACT_TEXT.edit, icon: "edit", onSelect: () => setLineFor({ contract: c, line: l }) },
+                            { id: "remove", label: CONTRACT_TEXT.removeLine, icon: "trash", danger: true,
+                              confirmExempt: "Opens the existing contract-line removal confirmation.", onSelect: () => setRemoving({ contract: c, line: l }) },
+                          ]}/> : null}
                         </span>
                       }
                     />
@@ -483,24 +474,14 @@ export function ContractRoster(props: ContractRosterProps) {
                 </PanelList>
               )}
 
-              <div className="mt-xs flex items-center justify-between">
                 {c.lineTotal !== null && c.lines.length > 0 ? (
-                  <span className="text-muted-foreground text-body-small tabular-nums">
+                  <span className="text-muted-foreground text-body-small tabular-nums self-end">
                     {CONTRACT_TEXT.lineTotal} {formatMoney(c.lineTotal, c.currency, locale)}
                   </span>
-                ) : (
-                  <span />
-                )}
-                {props.canWrite && c.status !== "terminated" ? (
-                  <Button size="md" variant="secondary" onClick={() => setLineFor({ contract: c, line: null })}>
-                    {CONTRACT_TEXT.addLine}
-                  </Button>
                 ) : null}
-              </div>
-            </PanelCard>
-          ))}
-        </>
-      )}
+              </CardContent></Card>
+            </Section>;
+          })}
 
       <ContractDrawer
         target={editing}

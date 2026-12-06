@@ -1,4 +1,5 @@
 import { COPILOT_CHAT_FEATURE, runCopilotTurn } from "./turn-service";
+import { checkExecution, type ExecutionControl } from "../../agent/deadline";
 import type { RunosClient } from "../../agent/runos/client";
 // A streamed copilot turn.
 //
@@ -6,13 +7,12 @@ import type { RunosClient } from "../../agent/runos/client";
 // streaming changes WHEN things happen, not what happens, and the ordering is
 // the whole difficulty. A streamed turn must still end with exactly the same
 // durable state as a non-streamed one - the question persisted, the answer
-// persisted, the proposals written and gated - and it must do so even when the
-// client disconnects halfway through reading.
+// persisted, the proposals written and gated. Explicit request cancellation
+// stops the turn and prevents an obsolete assistant result being committed.
 //
 // So the shape is: yield tokens as they arrive, accumulate, and persist in a
 // finally block that runs whether the stream completed, errored, or was
-// abandoned. A turn that streamed beautifully and lost its proposals is worse
-// than one that never streamed.
+// abandoned; a cancelled HTTP request retains only its question.
 //
 // Tool calls are NOT streamed. The orchestrator's tool loop needs whole
 // responses to decide whether to call again, so a turn that uses tools falls
@@ -32,7 +32,7 @@ import { defaultTurnMeter, type TurnMeter } from "../../usage/lib/copilot-turns"
 import type { CopilotContext } from "./service";
 import type { SessionRecord } from "./store";
 
-export interface StreamTurnInput {
+export interface StreamTurnInput extends ExecutionControl {
   question: string;
   sessionId?: string;
   tenantId: string;
@@ -63,8 +63,8 @@ export interface StreamDeps {
  * The persistence contract is the same as the non-streamed path:
  *   - the question is written BEFORE the model is called, so a failure cannot
  *     lose it;
- *   - whatever the model produced is written in a finally block, so an
- *     abandoned stream still leaves a transcript.
+ *   - non-cancelled model output is written in a finally block, so abandoning
+ *     a generator alone still leaves a transcript; HTTP abort discards output.
  *
  * So is the metering contract (2026-09-15: this path had none, and it is the
  * path every workspace WITHOUT copilot.suggest takes - free and starter, where
@@ -83,6 +83,7 @@ export async function* streamCopilotTurn(
   input: StreamTurnInput,
   deps: StreamDeps,
 ): AsyncGenerator<StreamEvent, void, void> {
+  if (input.signal?.aborted) return;
   // Event transport must not remove the tools available to the same member.
   // Research uses the shared tool loop and emits only its completed answer;
   // persistence, authorization, session locking and metering remain shared.
@@ -201,6 +202,8 @@ async function* streamUnlockedTurn(
   );
 
   const atlas: AtlasContext = {
+    signal: input.signal,
+    deadlineAt: input.deadlineAt,
     workspaceId: ctx.workspaceId,
     tenantId: input.tenantId,
     subjectToken: input.subjectToken,
@@ -223,6 +226,7 @@ async function* streamUnlockedTurn(
 
   try {
     for await (const frame of deps.atlasClient.chatStream("dialogue", { messages }, atlas)) {
+      checkExecution(input);
       if (frame.type === "text") {
         answer += frame.delta;
         yield { type: "delta", text: frame.delta };
@@ -232,19 +236,21 @@ async function* streamUnlockedTurn(
       // tool_call frames cannot occur - no tools are offered on this path - but
       // if the model emits one anyway it is ignored rather than half-applied.
     }
+    checkExecution(input);
   } catch (e) {
     // A mid-stream error frame arrives here as a throw, which is why the Atlas
     // client converts it: the HTTP status was already 200 and a status-only
     // reader would have called this a success.
     failure =
-      e instanceof AtlasError
+      input.signal?.aborted
+        ? { code: "turn_failed", message: "the model turn was interrupted", retryable: false }
+        : e instanceof AtlasError
         ? { code: `atlas_${e.code}`, message: e.message, retryable: e.retry.kind !== "no" }
         : { code: "turn_failed", message: String(e), retryable: false };
   } finally {
     // Runs on completion, on error, and when the consumer abandons the
-    // generator. Whatever the model actually produced is durable either way -
-    // a partial answer the member read must not vanish from the transcript.
-    if (answer.length > 0) {
+    // generator. Explicit HTTP cancellation supersedes this partial answer.
+    if (answer.length > 0 && !input.signal?.aborted) {
       await ctx.store.appendMessage(ctx.workspaceId, {
         sessionId: session.id,
         role: "assistant",

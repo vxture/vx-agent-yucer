@@ -6,6 +6,7 @@ import type { AnalysisDeal } from "../../domains/pipeline/lib/attainment-analysi
 import type { AttainmentAnalysis } from "./analysis-board";
 import { attainmentCopy, customerGoalLabel } from "./copy";
 import { useLocale } from "../lib/i18n/provider";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { BusinessLink, Discuss, Hint, Owner, Tiers } from "./widgets";
 import { CooperationEditor } from "./cooperation-editor";
 import { dealDiagnosis } from "./deal-diagnosis";
@@ -64,7 +65,7 @@ function ProjectRow({
       <div className={styles.projectRowMain}>
         <div className={styles.projectRowIdentity}>
           <div className={styles.projectTitle}>
-            <BusinessLink href={`/pipeline/${d.id}`} icon="folder">
+            <BusinessLink href={`/pipeline/${d.id}`} icon={OPPORTUNITY_ICON}>
               {d.name}
             </BusinessLink>
             <span className={styles.categoryBadge}>{category}</span>

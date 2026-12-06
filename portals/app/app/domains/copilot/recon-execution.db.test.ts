@@ -5,7 +5,7 @@ import { Client } from "pg";
 import { PERM_CODES } from "../../authz/catalog";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
 import type { AppSession } from "../../(app)/lib/session";
-import { getAccountStore, getSignalStore } from "../shared/registry";
+import { getAccountStore, getSignalStore, getPipelineStore } from "../shared/registry";
 import { PrismaTaskStore } from "./task-prisma-store";
 import { PrismaCopilotStore } from "./prisma-store";
 import { TASK_RULE_VERSION } from "./lib/task-contract";
@@ -30,7 +30,7 @@ async function fixture(work:(f:Awaited<ReturnType<typeof setup>>)=>Promise<void>
 }
 async function setup(){
   const pg=new Client({connectionString:process.env.TEST_ADMIN_DATABASE_URL??process.env.DATABASE_URL});await pg.connect();
-  const session={workspaceId:randomUUID(),user:{sub:"recon-owner"},scope:{kind:"workspace"},authz:{permissions:new Set(PERM_CODES)},entitlement:{...EMPTY_ENTITLEMENT,product:"yucer",tier:"enterprise"},stores:{account:()=>getAccountStore(),signal:()=>getSignalStore()}} as unknown as AppSession;
+  const session={workspaceId:randomUUID(),user:{sub:"recon-owner"},scope:{kind:"workspace"},authz:{permissions:new Set(PERM_CODES)},entitlement:{...EMPTY_ENTITLEMENT,product:"yucer",tier:"enterprise"},stores:{account:()=>getAccountStore(),pipeline:()=>getPipelineStore(),signal:()=>getSignalStore()}} as unknown as AppSession;
   session.entitlement.workspace_id=session.workspaceId;
   const scope={workspaceId:session.workspaceId,actorSub:session.user.sub},store=new PrismaTaskStore(),source=(o:Parameters<typeof readTaskSource>[1])=>readTaskSource(session,o);
   const task:TaskContext={...scope,sub:scope.actorSub,holder:session.authz,entitlement:session.entitlement,store,sessions:new PrismaCopilotStore(),source,refresh:async()=>task,business:businessBindings(session,source)};

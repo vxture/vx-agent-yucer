@@ -1,12 +1,17 @@
 import { validateReconFields } from "./recon-form";
 import { validFieldEvidence, type FormFieldEvidence } from "./form-evidence";
 import { SEGMENT_TEXT_LIMITS } from "../../strategy/lib/segment-text-limits";
+import { VISIT_TASK_FIELDS,validateVisitTaskFields } from "./visit-task-form";
+import { SETTLEMENT_FIELDS,isSettlementModule,validateSettlementFields } from "./settlement-form";
 import { CATALOG_TEXT_LIMITS } from "../../catalog/lib/text-limits";
 import { validStrategyResult } from "../../strategy/lib/strategy-result";
 import { UUID, type TaskSource } from "./task-contract";
+import { OPPORTUNITY_FIELDS, validateOpportunityFields } from "./account-opportunity-form";
 export const BUSINESS_FORM_CONTRACT = "business-form/1";
 export const FORM_MODULES = [
+  "visit","contract","project","instalment",
   "account",
+  "opportunity",
   "campaign",
   "execution",
   "lead",
@@ -17,6 +22,11 @@ export const FORM_MODULES = [
 ] as const;
 export type FormModule = (typeof FORM_MODULES)[number];
 export const FORM_FIELDS: Record<FormModule, readonly string[]> = {
+  visit:VISIT_TASK_FIELDS,
+  contract:SETTLEMENT_FIELDS.contract,
+  project:SETTLEMENT_FIELDS.project,
+  instalment:SETTLEMENT_FIELDS.instalment,
+  opportunity: OPPORTUNITY_FIELDS,
   campaign: ["campaignNo", "name", "planId", "segmentId", "channel", "budgetAmount", "currency", "ownerSub", "startsAt", "endsAt"],
   execution: ["campaignId", "title", "actionType", "assigneeSub", "dueAt", "status"],
   lead: ["companyName", "contactName", "subject", "summary", "accountId", "contactId", "ownerSub", "nextFollowUpOn", "campaignId"],
@@ -76,7 +86,7 @@ export function fieldsFor(module: FormModule, value: unknown): FormFields {
         (module === "segment"
           ? SEGMENT_TEXT_LIMITS.name
           : module === "campaign" ? 255 : module === "solution"
-            ? CATALOG_TEXT_LIMITS.name
+            ? CATALOG_TEXT_LIMITS.name : ["opportunity","contract","project"].includes(module) ? 255
             : 200))
   )
     throw Error("invalid_form_fields");
@@ -99,6 +109,9 @@ export function fieldsFor(module: FormModule, value: unknown): FormFields {
   const invalid = () => {
     throw Error("invalid_form_fields");
   };
+  if(module==="visit")validateVisitTaskFields(fields);
+  if(isSettlementModule(module))validateSettlementFields(module,fields);
+  if (module === "opportunity") validateOpportunityFields(fields);
   if (module === "account") {
     for (const k of ["region","province","industryId","segmentId","customerTypeId","customerSizeId","customerNatureId","creditCode","website","parentId"]) {
       if (k in fields && fields[k] !== null && (typeof fields[k] !== "string" || String(fields[k]).length > 500)) invalid();
@@ -146,7 +159,7 @@ export function fieldsFor(module: FormModule, value: unknown): FormFields {
       Number(fields.year) > 2200)
   )
     invalid();
-  if (fields.result !== undefined && !validStrategyResult(fields.result))
+  if (module==="strategy" && fields.result !== undefined && !validStrategyResult(fields.result))
     throw Error("invalid_form_fields");
   if (
     fields.content !== undefined &&
@@ -228,7 +241,14 @@ export function mergeForm(
     throw Error("form_target_changed");
   const next = fieldsFor(module, patch),
     manual = new Set(previous?.manualFields ?? []);
+  if (["opportunity","visit","contract","project","instalment"].includes(module) && previous?.fields.action && next.action !== undefined && next.action !== previous.fields.action) throw Error("form_action_changed");
   const fields = mergeFormFields(previous?.fields ?? {}, next, manual, human);
+  if(module==="instalment"&&fields.action==="transition"&&next.to!==undefined&&next.to!=="settled"){
+    delete fields.actualAmount;delete fields.at;manual.delete("actualAmount");manual.delete("at");
+  }
+  if (module === "opportunity") validateOpportunityFields(fields);
+  if(module==="visit")validateVisitTaskFields(fields);
+  if(isSettlementModule(module))validateSettlementFields(module,fields);
   return {
     module,
     targetId,
@@ -294,15 +314,19 @@ export function readBusinessForm(text: string): BusinessForm {
 }
 export function formHref(form: BusinessForm, taskId: string, key: string) {
   const route = {
+    visit:"/copilot",contract:"/account",project:"/delivery",instalment:"/collection",
     campaign: "/campaign/create",
     execution: "/campaign/new",
     lead: "/lead/new",
     account: "/account/new",
+    opportunity: "/pipeline",
     segment: "/segment/new",
     solution: "/solution/new",
     strategy: "/strategy/new",
     sales_plan: "/planning",
   }[form.module];
+  if (["opportunity","visit","contract","project","instalment"].includes(form.module) || (form.module === "account" && form.targetId))
+    return `/copilot?${new URLSearchParams({ task: taskId, form: key })}`;
   const query = new URLSearchParams({ xyTask: taskId, xyForm: key });
   if (form.targetId)
     query.set(form.module === "execution" ? "execution" : "id", form.targetId);

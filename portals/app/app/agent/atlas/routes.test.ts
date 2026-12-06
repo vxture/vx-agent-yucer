@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AtlasClient, type AtlasConfig } from "./client";
 import { cachedRouteCatalog, describeRouteCapacity, fitToRoute, parseRouteCatalog, resetRouteCatalogCache, routesNotInUse } from "./routes";
+import { ExecutionDeadlineError } from "../deadline";
 
 const CATALOG = {
   endpoints: [
@@ -49,6 +50,111 @@ test("the catalog is read once and shared; an unreadable one is not retried at o
   assert.equal(await cachedRouteCatalog("http://b", broken), null);
   assert.equal(await cachedRouteCatalog("http://b", broken), null);
   assert.equal(fails, 1);
+  resetRouteCatalogCache();
+});
+
+test("a short task deadline cancels its catalog read without waiting for another task's pending read", async () => {
+  resetRouteCatalogCache();
+  const pending: Array<{ signal: AbortSignal; resolve: (response: Response) => void }> = [];
+  let models = 0;
+  const client = new AtlasClient({ baseUrl: "http://independent-deadline.test", timeoutMs: 10000, maxRetries: 0, enabled: true, routeCatalog: true }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: (url, init) => {
+      if (!url.endsWith("/v1/model-routes")) { models++; throw new Error("must not start a model"); }
+      return new Promise<Response>((resolve, reject) => {
+        const signal = init.signal as AbortSignal;
+        pending.push({ signal, resolve });
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    },
+  });
+  const ctx = { workspaceId: "w", tenantId: "t", taskId: "long" };
+  const first = client.routeFor("dialogue", { ...ctx, deadlineAt: Date.now() + 5000 });
+  while (!pending.length) await new Promise(resolve => setImmediate(resolve));
+  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...ctx, taskId: "short", deadlineAt: Date.now() + 30 }), ExecutionDeadlineError);
+  assert.equal(pending.length, 2, "cancelable callers own independent transports on a cache miss");
+  assert.equal(pending[0]!.signal.aborted, false);
+  assert.equal(pending[1]!.signal.aborted, true);
+  assert.equal(models, 0);
+  pending[0]!.resolve(Response.json(CATALOG));
+  assert.equal((await first)?.contextWindow, 64000);
+  assert.equal((await client.routeFor("dialogue", { ...ctx, taskId: "cached" }))?.contextWindow, 64000);
+  assert.equal(pending.length, 2, "successfully completed metadata stays cached");
+  resetRouteCatalogCache();
+});
+
+test("cancelling the first catalog reader does not cancel or negatively cache another task's read", async () => {
+  resetRouteCatalogCache();
+  const pending: Array<{ signal: AbortSignal; resolve: (response: Response) => void }> = [];
+  const client = new AtlasClient({ baseUrl: "http://independent-abort.test", timeoutMs: 10000, maxRetries: 0, enabled: true, routeCatalog: true }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: (_url, init) => new Promise<Response>((resolve, reject) => {
+      const signal = init.signal as AbortSignal;
+      pending.push({ signal, resolve });
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }),
+  });
+  const ctx = { workspaceId: "w", tenantId: "t", taskId: "first" }, controller = new AbortController(), reason = new Error("stop first");
+  const first = client.routeFor("dialogue", { ...ctx, signal: controller.signal });
+  const rejected = assert.rejects(first, error => error === reason);
+  const second = client.routeFor("dialogue", { ...ctx, taskId: "second", deadlineAt: Date.now() + 5000 });
+  while (pending.length < 2) await new Promise(resolve => setImmediate(resolve));
+  controller.abort(reason);
+  await rejected;
+  assert.equal(pending[0]!.signal.aborted, true); assert.equal(pending[1]!.signal.aborted, false);
+  const third = client.routeFor("dialogue", { ...ctx, taskId: "third", deadlineAt: Date.now() + 5000 });
+  while (pending.length < 3) await new Promise(resolve => setImmediate(resolve));
+  pending[1]!.resolve(Response.json(CATALOG)); pending[2]!.resolve(Response.json(CATALOG));
+  assert.equal((await second)?.contextWindow, 64000); assert.equal((await third)?.contextWindow, 64000);
+  resetRouteCatalogCache();
+});
+
+test("direct routeFor honors an already expired deadline before consulting a completed cache", async () => {
+  resetRouteCatalogCache();
+  let requests = 0;
+  const client = new AtlasClient({ baseUrl: "http://route-expired.test", timeoutMs: 10000, maxRetries: 0, enabled: true, routeCatalog: true }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async () => { requests++; return Response.json(CATALOG); },
+  });
+  const ctx = { workspaceId: "w", tenantId: "t", taskId: "first" };
+  await client.routeFor("dialogue", ctx);
+  await assert.rejects(client.routeFor("dialogue", { ...ctx, deadlineAt: Date.now() - 1 }), ExecutionDeadlineError);
+  assert.equal(requests, 1);
+  resetRouteCatalogCache();
+});
+
+test("default routeFor callers keep shared pending reads and the existing unreadable catalog cache", async () => {
+  resetRouteCatalogCache();
+  let reads = 0, finish!: (response: Response) => void;
+  const client = new AtlasClient({ baseUrl: "http://default-shared-catalog.test", timeoutMs: 10000, maxRetries: 0, enabled: true, routeCatalog: true }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async () => { reads++; return new Promise<Response>(resolve => { finish = resolve; }); },
+  });
+  const ctx = { workspaceId: "w", tenantId: "t", taskId: "default" };
+  const first = client.routeFor("dialogue", ctx), second = client.routeFor("dialogue", ctx);
+  while (!finish) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(reads, 1);
+  finish(Response.json({ code: "UPSTREAM_UNAVAILABLE" }, { status: 503 }));
+  assert.deepEqual(await Promise.all([first, second]), [null, null]);
+  assert.equal(await client.routeFor("dialogue", ctx), null);
+  assert.equal(reads, 1, "default failures remain cached for the existing 60-second retry interval");
+  resetRouteCatalogCache();
+});
+
+test("default chat callers retain negative route caching while still making their own model requests", async () => {
+  resetRouteCatalogCache();
+  let catalogs = 0, models = 0;
+  const client = new AtlasClient({ baseUrl: "http://default-chat-catalog.test", timeoutMs: 10000, maxRetries: 0, enabled: true, routeCatalog: true }, {
+    mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
+    fetchImpl: async url => {
+      if (url.endsWith("/v1/model-routes")) { catalogs++; return Response.json({ code: "UPSTREAM_UNAVAILABLE" }, { status: 503 }); }
+      models++; return Response.json({ message: { role: "assistant", content: "answer" }, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } });
+    },
+  });
+  const ctx = { workspaceId: "w", tenantId: "t", taskId: "default" };
+  await client.chat("dialogue", { messages: [] }, ctx);
+  await client.chat("dialogue", { messages: [] }, ctx);
+  assert.equal(catalogs, 1); assert.equal(models, 2);
   resetRouteCatalogCache();
 });
 

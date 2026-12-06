@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, FieldLabel, Input, NativeSelect, Section, StatusBadge } from "@vxture/design-ui";
+import { useRouter } from "next/navigation";
+import { Card, CardContent, Field, FieldLabel, Input, NativeSelect } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
-import { FormFields, FormPage, useFormSubmit } from "./form-page";
+import { FormActions, FormFields, FormPage, useFormSubmit } from "./form-page";
 
-// 新增回款期次 - a page, like the milestone and project forms.
+// Create a collection instalment on a dedicated page.
 //
 // The collection page could only MOVE instalments that already existed, so a
 // plan could not be started from the product. NO STATUS field: a new instalment
@@ -19,11 +20,15 @@ export function InstalmentForm({
   projects,
   milestones,
   initialProjectId,
+  returnHref = "/collection",
+  scopeLabel,
   onCreate,
 }: {
   readonly projects: readonly { id: string; name: string; currency: string }[];
   readonly milestones: readonly { id: string; projectId: string; name: string; sequence: number }[];
   readonly initialProjectId?: string;
+  readonly returnHref?: string;
+  readonly scopeLabel?: string;
   readonly onCreate: (input: {
     projectId: string;
     milestoneId: string;
@@ -32,14 +37,15 @@ export function InstalmentForm({
     dueAt: string | null;
   }) => Promise<Saved>;
 }) {
-  const { DELIVERY_TEXT, INSTALMENT_FORM_ERROR } = useMessages();
+  const { DELIVERY_TEXT, INSTALMENT_FORM_ERROR, DS_LABELS } = useMessages();
+  const router = useRouter();
   const preset = projects.find((p) => p.id === initialProjectId);
   const [projectId, setProjectId] = useState(preset?.id ?? "");
   const [milestoneId, setMilestoneId] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(preset?.currency ?? "");
   const [dueAt, setDueAt] = useState("");
-  const submit = useFormSubmit("/collection");
+  const submit = useFormSubmit(returnHref);
 
   const gates = milestones.filter((m) => m.projectId === projectId);
   const amountValue = Number(amount);
@@ -48,8 +54,9 @@ export function InstalmentForm({
   return (
     <FormPage
       form={
-        <Section icon="coins">
+        <Card className="min-w-0"><CardContent>
           <div className="gap-xl flex flex-col">
+            {scopeLabel ? <p className="text-muted-foreground text-body-small">{scopeLabel}</p> : null}
             <FormFields>
               <Field>
                 <FieldLabel>{DELIVERY_TEXT.instalmentProject}</FieldLabel>
@@ -95,22 +102,21 @@ export function InstalmentForm({
               </Field>
             </FormFields>
             <p className="text-muted-foreground text-body-small">{DELIVERY_TEXT.instalmentHint}</p>
-            <div className="flex items-center gap-md">
-              <Button
-                disabled={submit.pending || !ready}
-                onClick={() =>
-                  submit.run(
-                    () => onCreate({ projectId, milestoneId, plannedAmount: amountValue, currency: currency.trim(), dueAt: dueAt === "" ? null : dueAt }),
-                    (c) => INSTALMENT_FORM_ERROR[c] ?? INSTALMENT_FORM_ERROR.denied,
-                  )
-                }
-              >
-                {DELIVERY_TEXT.instalmentCreate}
-              </Button>
-              {submit.err ? <StatusBadge tone="danger">{submit.err}</StatusBadge> : null}
-            </div>
+            <FormActions
+              pending={submit.pending} saveDisabled={!ready}
+              saveLabel={DELIVERY_TEXT.instalmentCreate} discardLabel={DS_LABELS.confirmCancel}
+              onDiscard={() => router.push(returnHref)} error={submit.err}
+              onSave={() => {
+                if (!ready) return;
+                submit.run(
+                  () => onCreate({ projectId, milestoneId, plannedAmount: amountValue,
+                    currency: currency.trim(), dueAt: dueAt === "" ? null : dueAt }),
+                  code => INSTALMENT_FORM_ERROR[code] ?? INSTALMENT_FORM_ERROR.denied,
+                );
+              }}
+            />
           </div>
-        </Section>
+        </CardContent></Card>
       }
     />
   );

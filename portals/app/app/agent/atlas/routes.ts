@@ -110,16 +110,29 @@ const cache = new Map<string, Entry>();
 const inflight = new Map<string, Promise<RouteCatalog | null>>();
 
 /**
- * The catalog for one Atlas base URL, read at most once per FRESH_MS. Null
- * when it cannot be read - callers then behave as before the catalog existed.
+ * Completed metadata is reusable per Atlas base URL. Callers with their own
+ * cancellation lifetime use an independent read on a miss: sharing a pending
+ * transport would also share its owner's deadline and cancellation signal.
  */
 export async function cachedRouteCatalog(
   baseUrl: string,
   read: () => Promise<unknown>,
   now: () => number = Date.now,
+  sharePending = true,
 ): Promise<RouteCatalog | null> {
   const hit = cache.get(baseUrl);
   if (hit && hit.until > now()) return hit.catalog;
+  if (!sharePending) {
+    try {
+      const catalog = parseRouteCatalog(await read());
+      cache.set(baseUrl, { catalog, until: now() + FRESH_MS });
+      return catalog;
+    } catch {
+      // A task's own abort must not poison the shared metadata cache or an
+      // unrelated task still fetching its catalog. Its caller checks control.
+      return null;
+    }
+  }
   let pending = inflight.get(baseUrl);
   if (!pending) {
     pending = read()

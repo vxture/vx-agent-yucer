@@ -567,16 +567,73 @@ export const en: Dictionary = {
     checked: "Save results checked. Unverified items remain pending. If saved in the original editor, open the business record to verify.", unavailable: "Save status needs verification", changed: "The form or business context changed. Review it again before confirming.", unknown: "Save results could not be verified. Check again; changes will not be submitted twice.", partial: "Some changes are unfinished. Check results before handling the remaining items.",
     reviewTitle: (count: number) => `Confirm ${count} changes`, reviewHint: "Review the changes below. Accepting saves business records. Publishing requires separate confirmation.", noChanges: "This form has no field changes.", cancel: "Back to review", redoHint: "Tell Xiaoyu what to revise. Manually edited fields remain protected.", feedback: "Revision instructions", feedbackPlaceholder: "For example: shorten the second name and keep the other content.", unsent: "The composer has unsent content. Handle it before sending revision instructions.", sendRedo: "Send instructions", redoRequest: (titles: string, feedback: string) => `Revise the pending forms: ${titles}. Instructions: ${feedback}. Preserve manually edited fields and update the drafts for my review.`,
   },
-  XIAOYU_EXECUTION:{failureReasons:{"unsupported_batch_dependency":"These changes depend on each other. Review them before saving separately.","batch_incomplete":"Some selected items are already saved. Check results and handle only the remaining items.","execution_interrupted":"Save results are unverified. Check the save status first.","invalid_form_relation":"A related record is unavailable or out of scope. Choose again.","invalid_form_owner":"Choose an active workspace member.","lead_final":"This lead has ended and cannot be changed.","campaign_settled":"This campaign has ended and cannot be changed.","campaign_completed":"This campaign is completed or cancelled; its actions cannot be changed.","duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Authorization covers only the selected form versions for 15 minutes; business permissions still apply.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
+  XIAOYU_EXECUTION:{failureReasons:{
+    native_creation_already_saved: "This task form already created a record. Open its saved result to continue editing.",
+    native_form_changed: "The page and current draft differ. Review them before saving.",
+    native_batch_requires_review: "This form has a batch authorization. Return to the workspace to review and execute that batch.",
+    settlement_detail_unavailable: "Delivery data is temporarily unavailable. Your inputs are retained; retry shortly.",
+    visit_task_unavailable: "Visit data is temporarily unavailable. Your inputs are retained; retry shortly.",
+    operation_not_registered: "Use the registered save or publication flow after review.",
+
+    invalid_form_action: "This operation is not supported. Choose a registered operation.",
+    form_action_fields_mixed: "Prepare separate drafts for edits, stage advancement and commitments.",
+    form_action_changed: "This draft has a fixed operation. Prepare another draft for a different operation.",
+    account_edit_field_not_registered: "This action edits customer basics only. Use the dedicated actions for tier, ownership or plans.",
+    saved_target_required: "Choose a currently accessible customer or opportunity.",
+    stage_action_not_registered: "Only forward moves between open stages are supported. Check the current stage.",
+    stage_check_unavailable: "Stage conditions cannot be verified. Retry shortly.",
+    exit_unmet_reason_required: "Explain why you want to advance with outstanding stage conditions.",
+    business_detail_unavailable: "Business details are temporarily unavailable. Your draft is retained; retry shortly.",
+"unsupported_batch_dependency":"These changes depend on each other. Review them before saving separately.","batch_incomplete":"Some selected items are already saved. Check results and handle only the remaining items.","execution_interrupted":"Save results are unverified. Check the save status first.","invalid_form_relation":"A related record is unavailable or out of scope. Choose again.","invalid_form_owner":"Choose an active workspace member.","lead_final":"This lead has ended and cannot be changed.","campaign_settled":"This campaign has ended and cannot be changed.","campaign_completed":"This campaign is completed or cancelled; its actions cannot be changed.","duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Authorization covers only the selected form versions for 15 minutes; business permissions still apply.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
   "proposal_unavailable": "Step no longer current",
   "denied": "Execution details are no longer accessible."
 },
   XIAOYU_RESEARCH: {"incomplete": "This turn did not finish. Only usage is retained; unreviewed content is withheld.", "limit_tokens": "Model token limit reached.", "deadline": "Time limit reached.", "tool_calls": "Tool call limit reached.", "modelRequests": "Model requests", "toolCalls": "Tool calls", "title": "Research sources and usage", "duration": "Analysis duration", "tokens": "Model tokens", "calls": "Capability calls", "source": "Source", "noExternal": "No external source was retrieved in this turn. It is not a verified web search.", "scope": "Private to you and this workspace. Tool calls do not establish business saves."},
   XIAOYU_FORMS:{
+  visit: "Visit",
+  contract: "Contract",
+  project: "Delivery project",
+  instalment: "Payment schedule",
+  nativeUnknown: "The save result is unverified. Keep this page and save again to check the same request; do not create a duplicate.",
+
+  opportunity: "Opportunity",
   campaign: "Campaign",
   execution: "Campaign action",
   lead: "Demand lead",
 supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retain this draft",retainAll:"Retain all edits",expandAll:"Expand all forms",draftOnly:"Private task draft only; no business record saved",partialSync:"Some drafts could not sync. Your inputs are retained; check the affected items and retry.",choose:"Choose an option",empty:"To supplement",referenceUnavailable:"Reference needs review",choicesUnavailable:"Checking available choices. Retry if they remain unavailable.",editingOriginal:"Review this item in the original form shown above.",extracted:"Extracted from source; review required",yes:"Yes",no:"No",structured:"Structured details; open the original form",values:{
+    create: "Create",
+    save_plan: "Save plan",
+    confirm_plan: "Confirm plan",
+    feedback: "Record feedback",
+    correct_feedback: "Correct feedback",
+    schedule_action: "Schedule action",
+    action_result: "Record result",
+    publish_report: "Publish selected findings",
+    cancel: "Cancel project",
+    milestone: "Update milestone",
+    line: "Contract line",
+    renewal_outcome: "Record renewal outcome",
+    renew: "Renew contract",
+    transition: "Update payment",
+    draft: "Draft",
+    terminated: "Terminated",
+    one_off: "One-off delivery",
+    subscription: "Subscription",
+    invoiced: "Invoiced",
+    settled: "Settled",
+    overdue: "Overdue",
+    written_off: "Written off",
+    planned: "Planned",
+    missed: "Delayed",
+    downgraded: "Downsized renewal",
+    lost: "Not renewed",
+
+    edit: "Edit opportunity",
+    advance: "Advance stage",
+    commitment: "Add commitment",
+    we_owe: "We owe",
+    they_owe: "They owe",
+
     outreach: "Outreach",
     content: "Content",
     event: "Event",
@@ -586,7 +643,46 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     in_progress: "In progress",
     done: "Done",
     skipped: "Skipped",
-"standard": "Standard customer", "key": "Key account", "strategic": "Strategic account", "active": "Active", "paused": "Paused", "retired": "Retired", "existing": "Existing product", "new": "New product", "focus": "Focus", "validate": "Validate", "company": "Company plan", "regions": "Regional plan", "revenue": "Revenue", "new_logo": "New customers", "gross_margin": "Gross margin", "pipeline": "Pipeline", "true": "Yes", "false": "No"},reviewDone:"Finish review",openOriginal:"Open original editor",account:"Customer registration",before:"Before",after:"Proposed",unchanged:"Unchanged",labels:{
+"standard": "Standard customer", "key": "Key account", "strategic": "Strategic account", "active": "Active", "paused": "Paused", "retired": "Retired", "existing": "Existing product", "new": "New product", "focus": "Focus", "validate": "Validate", "company": "Company plan", "regions": "Regional plan", "revenue": "Revenue", "new_logo": "New customers", "gross_margin": "Gross margin", "pipeline": "Pipeline", "true": "Yes", "false": "No"},reviewDone:"Finish review",openOriginal:"Open original editor",account:"Customer details",before:"Before",after:"Proposed",unchanged:"Unchanged",labels:{
+    contractNo: "Contract number",
+    totalAmount: "Contract amount",
+    termStart: "Service starts",
+    termEnd: "Service ends",
+    noticeDays: "Notice days",
+    signedAt: "Signed on",
+    parentContractId: "Original contract",
+    lineId: "Contract line",
+    productId: "Product",
+    quantity: "Quantity",
+    unitPrice: "Unit price",
+    eventType: "Renewal outcome",
+    projectNo: "Project number",
+    managerSub: "Project manager",
+    contractAmount: "Contract amount",
+    engagementType: "Delivery model",
+    milestoneId: "Milestone",
+    sequence: "Sequence",
+    completedAt: "Completed on",
+    acceptanceAt: "Accepted on",
+    acceptanceBy: "Accepted by",
+    projectId: "Delivery project",
+    plannedAmount: "Planned amount",
+    actualAmount: "Received amount",
+    at: "Payment date",
+
+    action: "Operation",
+    requirement: "Opportunity need",
+    amount: "Opportunity amount",
+    expectedCloseAt: "Expected close",
+    customerBudget: "Customer budget",
+    contractTypeId: "Contract type",
+    businessFormId: "Business form",
+    to: "Target stage",
+    reason: "Advancement reason",
+    statement: "Commitment",
+    direction: "Direction",
+    counterpartContactId: "Counterpart contact",
+
     campaignNo: "Campaign number",
     planId: "Strategy",
     channel: "Channel",
@@ -1201,6 +1297,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   COMPLETENESS_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
   region_unknown: "Select a sales region from region settings.",
   segment_unknown: "The selected market segment is unavailable. Refresh and try again.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
@@ -1635,13 +1733,17 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     renewalAdviceLapsed: (name: string, days: number) =>
       `"${name}" ended its term ${days} days ago and no renewal is open.`,
     renewalAdviceWatch: (name: string) =>
-      `"${name}" is coming up, but delivery itself is shaky - look at the delivery before the renewal.`,
+      `"${name}" is in its renewal window, but delivery itself is shaky - review delivery before the renewal.`,
     renewalAdviceNoEndDate: (name: string) =>
       `"${name}" is a subscription with no end date, so its renewal will never surface on its own.`,
     renewalAdviceNoAmount: (name: string) =>
-      `"${name}" is coming up and there is no contract amount to carry forward.`,
+      `"${name}" is in its renewal window and there is no contract amount to carry forward.`,
     renewalAdviceDueSoon: (name: string, days: number) =>
       `"${name}" has ${days} days left on its term and can be renewed now.`,
+    renewalAdviceNoticeSoon: (name: string, days: number) =>
+      `"${name}" has ${days} days until its contract notice deadline. Arrange the renewal now.`,
+    renewalAdviceNoticeMissed: (name: string, days: number) =>
+      `"${name}" passed its contract notice deadline ${days} days ago. Review the renewal approach.`,
     rowCount: (n: number) => `${n} due`,
     searchHint: "Project name or number",
     filterAllRisk: "All renewal risk",
@@ -1772,6 +1874,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     cached: "Same input as last time - the earlier advice, not charged again",
   },
   PRICE_ADVICE_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
     ...GATE_ERROR,
     not_found: "Not found, or not in this workspace.",
     no_active_tenant: "This workspace is not connected to a platform tenant, so the model cannot be called",
@@ -1846,6 +1950,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     noPeople: "No one on this deal's decision chain yet - add people there first",
   },
   DEAL_MEETING_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
     turn_in_progress: "This conversation is still processing. Wait for it to finish.",
 
@@ -1877,6 +1983,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     dropped: (n: number) => `${n} more were not shown: a figure not from this deal, or a citation that did not match`,
   },
   DEAL_SITUATION_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
     turn_in_progress: "This conversation is still processing. Wait for it to finish.",
 
@@ -2230,6 +2338,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     why: (goal: string, rationale: string | null) => (rationale ? `For "${goal}": ${rationale}` : `For "${goal}"`),
   },
   NEXT_ACTION_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
   invalid_retry: "Refresh this conversation before retrying.",
   turn_in_progress: "Wait for the current conversation turn to finish.",
     ...GATE_ERROR,
@@ -2252,6 +2362,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     cached: "Same input as last time - the earlier briefing, not charged again",
   },
   FORECAST_BRIEF_ERROR: {
+    member_token_required: "Refresh your sign-in before continuing.",
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
     turn_in_progress: "This conversation is still processing. Wait for it to finish.",
 
@@ -2643,6 +2755,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
       "You do not have permission to change the assistant's authority - deciding one proposal and deciding that proposals no longer need deciding are different acts.",
   },
   AUTONOMY_ERROR: {
+    not_executable: "This proposal cannot run from its current state. Check its latest status.",
     ...GATE_ERROR,
     unknown_autonomy_mode: "Unknown authority level",
   },
@@ -2827,6 +2940,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   ACCOUNT_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
   hierarchy_invalid: "Please select the customer relationships again",
   child_not_found: "The selected subsidiary is unavailable",
   hierarchy_changed: "Customer assignments changed. Refresh and review again",
@@ -2894,6 +3009,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   CATALOG_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
   quantity_precision: "Quantity supports up to two decimals and a maximum of 9,999,999,999.99.",
   product_unavailable: "This product is retired. Refresh and choose an available product.",
   type_unavailable: "This type is retired. Choose an active type.",
@@ -3724,6 +3840,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   RELATION_TEXT: {
+    recordCompact: "Record link",
     title: "Record a relationship",
     description:
       'The relationship graph is append-only: when a relationship changes you add a new edge rather than rewriting the old one - "who reported to whom last quarter" is a fact the chain analysis has to read.',
@@ -4300,6 +4417,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     lead_unowned: "This lead has no owner yet - assign it before qualifying it.",
   },
   PROPOSAL_ERROR: {
+    execution_transaction_conflict: "This execution has not started. Finish the current operation and try again.",
     exit_unmet_reason_required: "Exit criteria of this stage are not met - move it on the deal page, with a reason",
     contact_not_on_account: "The person in the proposal is not one of this customer's contacts, so it was not written",
     unknown_decision_role: "The proposal names a role that does not exist",
@@ -4369,6 +4487,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
       "The assistant could not answer this time. Nothing on this record changed.",
   },
   REVIEW_ERROR: {
+    member_token_required: "Refresh your sign-in before continuing.",
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
     review_too_long: "Lessons allow 4000 characters and competitor names allow 200.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
     turn_in_progress: "This conversation is still processing. Wait for it to finish.",
@@ -4405,6 +4525,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     unknown: "Could not load the data. Please try again.",
   },
   SEGMENT_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
   segment_text_too_long: "Text exceeds its limit. Check each field count and shorten it before saving.",
   need_summary_too_long: "Shared needs must be at most 60 characters.",
     number_taken: "This number is in use. Refresh and try again.",
@@ -4454,6 +4575,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   PLAN_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
     empty_question: "Enter a strategy direction or request first",
     invalid_retry: "Send a new request to continue",
     quota_exceeded: "Assistant allowance exhausted",
@@ -6042,6 +6164,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   CONSISTENCY_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
     invalid_retry: "This question was answered or its conversation changed. Refresh before retrying.",
     turn_in_progress: "This conversation is still processing. Wait for it to finish.",
 
@@ -6152,6 +6276,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   CONTRACT_TEXT: {
+  assetOverview: "Installed overview",
+  renewalHistory: "Renewal history",
     tab: "Contracts",
     empty: "No contracts on file",
     readFailed: "Contracts could not be read - refresh shortly. This does not mean there are none.",
@@ -8570,12 +8696,15 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     factContractType: "Contract type",
     factBusinessForm: "Business form",
     factSource: "Source",
-    sourceCampaign: (name: string) => `Campaign · ${name}`,
+    sourceCampaign: (name: string) => `Campaign \u00b7 ${name}`,
+    sourceCampaignUnavailable: "Campaign (unavailable)",
+    sourceRenewal: (name: string) => `Renewal project - ${name}`,
+    sourceRenewalUnavailable: "Renewal project (unavailable)",
     sourceDirect: "Entered directly",
     factTerritory: "Sales territory",
     factCreated: "Created",
     factBudget: "Customer project budget",
-    factTeam: "Presales / delivery",
+    factTeam: "Customer presales / delivery",
     notSet: "Not set",
     amountLabel: "Amount",
     amountNone: "Not priced",
@@ -8606,7 +8735,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     roleUnset: "role not set",
     editRoles: "Edit buying roles",
     customerTitle: (name: string) => `Customer · ${name}`,
-    customerInfoTitle: "Customer",
+    customerInfoTitle: "Customer context",
     customerTitleHint: (name: string) => `Open the customer: ${name}`,
     customerName: "Name",
     customerIndustryRegion: "Industry · region",
@@ -9054,6 +9183,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     unknown: "Not saved - try again later",
   },
   PLAN_DRAFT_ERROR: {
+    snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
+    member_token_required: "Refresh your sign-in before continuing.",
     ...GATE_ERROR,
     not_found: "No such deal, or it belongs to another workspace",
     no_active_tenant: "This workspace has no platform tenant yet, so the model cannot be called",

@@ -48,6 +48,8 @@ export async function extractEvidence(
 ): Promise<void> {
   const tenantId = tenantIdOf(session);
   if (!tenantId || !note.text.trim()) return;
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return;
   const base = {
     workspaceId: session.workspaceId,
     sub: session.user.sub,
@@ -112,6 +114,8 @@ export async function extractEvidence(
     capability: EVIDENCE_CAPABILITY,
     kind: "evidence_extract",
     subject: { type: "opportunity", id: opportunityId },
+    authorization: { tenantId, scope: session.scope },
+    cache: { mode: "input_snapshot", version: "1" },
     input: { question },
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
@@ -119,8 +123,10 @@ export async function extractEvidence(
         {
           question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: opportunityId, summary: deal.value.name },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: EVIDENCE_CAPABILITY,
           admitProposal: (p) =>
             p.actionType === EVIDENCE_ACTION_TYPE

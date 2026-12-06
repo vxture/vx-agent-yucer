@@ -46,6 +46,65 @@ async function fixture() {
 }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 
+test("explicit carry continues one task across boards without replacing their defaults", async () => {
+  const f = await fixture(); f.pointers.set("strategy", f.first.id); f.pointers.set("segment", f.second.id);
+  const strategy = f.sessions.get({ scope: "strategy" }), segment = f.sessions.get({ scope: "segment" });
+  await f.sessions.activate(strategy); strategy.client.setInput("Keep the continuing question"); strategy.client.setNotes("Keep private decisions");
+  assert.equal(f.sessions.carry(strategy), true);
+  const carried = f.sessions.get({ scope: "segment" }); assert.equal(carried, strategy);
+  await f.sessions.activate(carried);
+  assert.equal(carried.client.getSnapshot().bundle?.task.goal, "Strategy discussion");
+  assert.equal(f.pointers.get("segment"), f.second.id);
+  f.sessions.clearCarry(); assert.equal(f.sessions.get({ scope: "segment" }), segment);
+  await f.sessions.activate(segment); assert.equal(segment.client.getSnapshot().bundle?.task.id, f.second.id);
+  assert.equal(strategy.client.getSnapshot().input, "Keep the continuing question");
+  assert.equal(strategy.client.getSnapshot().notes, "Keep private decisions");
+  assert.ok(f.calls.every(call => call.method === "GET"));
+});
+
+test("an explicit editor task supersedes carried selection while visits remain independent", async () => {
+  const f = await fixture(); f.pointers.set("strategy", f.first.id);
+  const strategy = f.sessions.get({ scope: "strategy" }); await f.sessions.activate(strategy);
+  assert.equal(f.sessions.carry(strategy), true);
+  const visit = f.sessions.get({ scope: "visit:new:account:none" }); assert.notEqual(visit, strategy);
+  assert.equal(f.sessions.carriedTaskId(), f.first.id);
+  const editor = f.sessions.get({ scope: "segment", explicit: true, taskId: f.second.id });
+  await f.sessions.activate(editor); assert.equal(editor.client.getSnapshot().bundle?.task.id, f.second.id);
+  assert.equal(f.sessions.carriedTaskId(), null);
+  assert.notEqual(f.sessions.get({ scope: "segment" }), strategy);
+  assert.equal(f.pointers.has("segment"), false);
+});
+
+test("a changed history selection cannot silently carry the old task and identity reset clears carry", async () => {
+  const f = await fixture(); f.pointers.set("strategy", f.first.id);
+  const strategy = f.sessions.get({ scope: "strategy" }); await f.sessions.activate(strategy);
+  assert.equal(f.sessions.carry(strategy), true);
+  await strategy.client.select(f.second.id);
+  assert.notEqual(f.sessions.get({ scope: "segment" }), strategy);
+  assert.equal(f.sessions.carriedTaskId(), null);
+  assert.equal(f.sessions.carry(strategy), true); f.sessions.suspendAll();
+  assert.equal(f.sessions.carriedTaskId(), null); assert.equal(strategy.client.getSnapshot().bundle, null);
+  assert.equal(f.sessions.carry(strategy), false);
+});
+
+test("carrying the same client across module scopes revalidates before showing it and preserves private drafts", async () => {
+  const f = await fixture(); f.pointers.set("strategy", f.first.id);
+  const strategy = f.sessions.get({ scope: "strategy" }); await f.sessions.activate(strategy, "strategy");
+  strategy.client.setInput("Keep my unsent question"); strategy.client.setNotes("Keep private notes");
+  assert.equal(f.sessions.carry(strategy), true);
+  const carried = f.sessions.get({ scope: "segment" }); assert.equal(carried, strategy);
+  let release!: (response: Response) => void;
+  f.setHook(async call => call.url.endsWith(f.first.id) && call.method === "GET" ? new Promise<Response>(resolve => { release = resolve; }) : undefined);
+  const before = f.calls.length, checking = f.sessions.activate(carried, "segment");
+  assert.equal(carried.client.getSnapshot().revalidating, true);
+  while (!release) await tick();
+  assert.ok(f.calls.slice(before).some(call => call.method === "GET" && call.url.endsWith(f.first.id)));
+  release(Response.json(await f.bundle(f.first.id))); await checking;
+  assert.equal(carried.client.getSnapshot().revalidating, false);
+  assert.equal(carried.client.getSnapshot().input, "Keep my unsent question"); assert.equal(carried.client.getSnapshot().notes, "Keep private notes");
+  const reads = f.calls.length; await f.sessions.activate(carried, "segment"); assert.equal(f.calls.length, reads);
+});
+
 test("ordinary boards start blank independently and restore only their own opaque pointers", async () => {
   const f = await fixture(); f.pointers.set("strategy",f.first.id);
   const strategy = f.sessions.get({scope:"strategy"}), segment = f.sessions.get({scope:"segment"});

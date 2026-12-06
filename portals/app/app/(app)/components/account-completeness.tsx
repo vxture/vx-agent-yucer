@@ -10,6 +10,7 @@ import { CollapsibleSection } from "./collapsible-section";
 import { SectionActionButton } from "./section-actions";
 import { useAccountEdit } from "./account-edit-context";
 import Link from "next/link";
+import styles from "./account-dossier.module.css";
 
 // What is missing from this customer, and who can answer it.
 //
@@ -37,6 +38,7 @@ export interface CompletenessGap {
 }
 
 export interface AccountCompletenessProps {
+  readonly surface?: "card" | "panel";
   readonly accountId: string;
   readonly gaps: readonly CompletenessGap[];
   readonly canFill: boolean;
@@ -63,6 +65,7 @@ export function AccountCompleteness({
   onFill,
   onAsk,
   canAsk = false,
+  surface = "card",
 }: AccountCompletenessProps) {
   const { COMPLETENESS_TEXT, COMPLETENESS_ERROR, COPILOT_TEXT, ACCOUNT_TEXT, COLLAPSE_TEXT, BATCH_COMPLETE_TEXT } = useMessages();
   const edit = useAccountEdit();
@@ -109,9 +112,10 @@ export function AccountCompleteness({
       actions={{ primary: <SectionActionButton intent="primary" asChild><Link href="/account/complete">{BATCH_COMPLETE_TEXT.title}</Link></SectionActionButton> }}
       // Same fix as the assessment card: a title without its icon.
       icon="list-checks"
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone={surface === "panel" ? "default" : "raised"}
+      style={surface === "panel" ? undefined : CARD_VEIL_STYLE}
+      className={surface === "panel" ? styles.section : CARD_VEIL_CLASS}
+      contentSurface={surface === "panel" ? "open" : undefined}
       title={
         <span className="inline-flex items-center gap-xs whitespace-nowrap">
           <span>{COMPLETENESS_TEXT.title}</span>
@@ -123,7 +127,7 @@ export function AccountCompleteness({
       {derivable.map((g) => (
         <div key={g.field} className="flex items-center justify-between gap-md">
           <span className="flex flex-col gap-3xs">
-            <span className="text-foreground text-sm">
+            <span className={surface === "panel" ? "text-foreground text-body" : "text-foreground text-sm"}>
               {COMPLETENESS_TEXT.fields[g.field] ?? g.field}
               {": "}
               {g.basis?.code === "industry_segment" ? g.basis.segment : g.suggestion}
@@ -161,7 +165,7 @@ export function AccountCompleteness({
           disappears. The model route stays below for when nobody knows. */}
       {askable.map((g) => (
         <div key={`fill-${g.field}`} className="flex items-center justify-between gap-md">
-          <span className="text-foreground text-body-small">
+          <span className={surface === "panel" ? "text-foreground text-body" : "text-foreground text-body-small"}>
             {COMPLETENESS_TEXT.notFilled(COMPLETENESS_TEXT.fields[g.field] ?? g.field)}
           </span>
           {edit?.canWrite ? (

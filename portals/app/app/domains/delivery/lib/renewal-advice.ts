@@ -15,6 +15,8 @@
 export type RenewalAdviceKind =
   /** The term has already ended and nothing is open. */
   | "lapsed"
+  /** The contract term is still running; its notice deadline was missed. */
+  | "notice_missed"
   /** A subscription with no end date - the renewal will never surface at all. */
   | "no_end_date"
   /** Due, and delivery health says watch. */
@@ -30,8 +32,9 @@ export interface RenewalAdvice {
   readonly projectId: string;
   readonly projectNo: string;
   readonly projectName: string;
-  /** Days to the end of term; negative once lapsed, null when there is none. */
+  /** Days to the notice deadline when anchored; otherwise the project end. */
   readonly daysToEnd: number | null;
+  readonly anchorContractNo?: string | null;
 }
 
 export interface RenewalAdviceRow {
@@ -44,11 +47,14 @@ export interface RenewalAdviceRow {
   readonly risk: "low" | "watch" | null;
   /** Why it is not due, when it is not - `assessRenewal`'s own reason code. */
   readonly notDueReason: string | null;
+  /** Contract-backed dates refer to the notice deadline, not term expiry. */
+  readonly anchorContractNo?: string | null;
 }
 
 /** Worst first, so the dock's top item is the one to act on. */
 const ORDER: readonly RenewalAdviceKind[] = [
   "lapsed",
+  "notice_missed",
   "watch_risk",
   "no_end_date",
   "no_amount",
@@ -69,6 +75,7 @@ export function analyseRenewals(
         projectNo: r.projectNo,
         projectName: r.projectName,
         daysToEnd: r.daysToEnd,
+        anchorContractNo: r.anchorContractNo ?? null,
       });
 
     // NOT DUE IS MOSTLY SILENCE, with one exception. `too_far_out` is a
@@ -81,7 +88,7 @@ export function analyseRenewals(
       continue;
     }
 
-    if (r.daysToEnd !== null && r.daysToEnd < 0) at("lapsed");
+    if (r.daysToEnd !== null && r.daysToEnd < 0) at(r.anchorContractNo ? "notice_missed" : "lapsed");
     else at(r.risk === "watch" ? "watch_risk" : "due_soon");
 
     // Said IN ADDITION to the timing finding, not instead of it: a due renewal

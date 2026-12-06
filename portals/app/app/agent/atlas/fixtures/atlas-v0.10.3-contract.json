@@ -1,0 +1,405 @@
+{
+  "fingerprint": "c1-ccd1b2cb48f8",
+  "errorCodes": [
+    {
+      "code": "APPLICATION_ID_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "APPLICATION_TYPE_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "APPLICATION_TYPE_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "AUTH_ISSUER_NOT_CONFIGURED",
+      "retryable": false
+    },
+    {
+      "code": "CANDIDATE_POOL_TOO_LARGE",
+      "retryable": false
+    },
+    {
+      "code": "CHAT_MESSAGES_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "CHAT_MESSAGES_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "CHAT_THINKING_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "CHAT_TIMEOUT_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "CLIENT_ABORTED",
+      "retryable": false
+    },
+    {
+      "code": "CONTEXT_LENGTH_EXCEEDED",
+      "retryable": false
+    },
+    {
+      "code": "DEADLINE_EXCEEDED",
+      "retryable": false
+    },
+    {
+      "code": "EMBED_TEXTS_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "EMBED_TEXTS_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "ENDPOINT_NOT_ROUTABLE",
+      "retryable": false
+    },
+    {
+      "code": "HEALTH_TOKEN_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "HEALTH_TOKEN_INVALID_MODE",
+      "retryable": false
+    },
+    {
+      "code": "HEALTH_TOKEN_MISSING",
+      "retryable": false
+    },
+    {
+      "code": "HEALTH_TOKEN_MISSING_ACT",
+      "retryable": false
+    },
+    {
+      "code": "HEALTH_TOKEN_WRONG_SCOPE",
+      "retryable": false
+    },
+    {
+      "code": "INVALID_APPLICATION_ID",
+      "retryable": false
+    },
+    {
+      "code": "INVALID_TENANT_ID",
+      "retryable": false
+    },
+    {
+      "code": "INVALID_WINDOW",
+      "retryable": false
+    },
+    {
+      "code": "MODEL_NOT_IMPLEMENTED",
+      "retryable": false
+    },
+    {
+      "code": "MODEL_NOT_ROUTABLE",
+      "retryable": false
+    },
+    {
+      "code": "MODEL_RUNTIME_STREAM_FAILED",
+      "retryable": true
+    },
+    {
+      "code": "NOT_ENTITLED",
+      "retryable": false
+    },
+    {
+      "code": "OUTPUT_BUDGET_EXHAUSTED",
+      "retryable": false
+    },
+    {
+      "code": "PARSE_PAGES_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "PARSE_PAGES_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "PARSE_TASK_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "PARSE_TASK_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "PAYLOAD_TOO_LARGE",
+      "retryable": false
+    },
+    {
+      "code": "PROVIDER_UNAVAILABLE",
+      "retryable": true
+    },
+    {
+      "code": "QUOTA_EXCEEDED",
+      "retryable": false
+    },
+    {
+      "code": "RATE_LIMITED",
+      "retryable": true
+    },
+    {
+      "code": "REQUEST_BODY_MALFORMED",
+      "retryable": false
+    },
+    {
+      "code": "RERANK_CANDIDATES_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "RERANK_CANDIDATES_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "RERANK_QUERY_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "S2S_TOKEN_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "S2S_TOKEN_INVALID_MODE",
+      "retryable": false
+    },
+    {
+      "code": "S2S_TOKEN_MISSING",
+      "retryable": false
+    },
+    {
+      "code": "S2S_TOKEN_MISSING_ACT",
+      "retryable": false
+    },
+    {
+      "code": "S2S_TOKEN_WRONG_SCOPE",
+      "retryable": false
+    },
+    {
+      "code": "TARGET_SELECTOR_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "TASK_ID_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "TASK_PROFILE_NOT_ROUTABLE",
+      "retryable": false
+    },
+    {
+      "code": "TENANCY_SCOPE_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "TENANCY_SCOPE_UNAVAILABLE",
+      "retryable": false
+    },
+    {
+      "code": "TENANT_ID_REQUIRED",
+      "retryable": false
+    },
+    {
+      "code": "THINKING_MODE_UNSUPPORTED",
+      "retryable": false
+    },
+    {
+      "code": "TOOL_CALLING_UNSUPPORTED",
+      "retryable": false
+    },
+    {
+      "code": "UNKNOWN_FILTER",
+      "retryable": false
+    },
+    {
+      "code": "UPSTREAM_ACCOUNT_REFUSED",
+      "retryable": false
+    },
+    {
+      "code": "UPSTREAM_FRAME_UNPARSEABLE",
+      "retryable": true
+    },
+    {
+      "code": "UPSTREAM_REJECTED_REQUEST",
+      "retryable": false
+    },
+    {
+      "code": "USAGE_TYPE_INVALID",
+      "retryable": false
+    },
+    {
+      "code": "WORKSPACE_ID_REQUIRED",
+      "retryable": false
+    }
+  ],
+  "requests": {
+    "/v1/chat": [
+      {
+        "kind": "always",
+        "fields": [
+          "taskId"
+        ],
+        "code": "TASK_ID_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "tenantId"
+        ],
+        "code": "TENANT_ID_REQUIRED"
+      },
+      {
+        "kind": "oneOf",
+        "fields": [
+          "modelCode",
+          "endpointCode",
+          "taskProfile"
+        ],
+        "code": "TARGET_SELECTOR_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "messages"
+        ],
+        "code": "CHAT_MESSAGES_REQUIRED"
+      },
+      {
+        "kind": "requiredWith",
+        "fields": [
+          "applicationType"
+        ],
+        "given": [
+          "applicationId"
+        ],
+        "code": "APPLICATION_TYPE_REQUIRED"
+      },
+      {
+        "kind": "requiredWith",
+        "fields": [
+          "applicationId"
+        ],
+        "given": [
+          "applicationId"
+        ],
+        "code": "APPLICATION_ID_REQUIRED"
+      }
+    ],
+    "/v1/embed": [
+      {
+        "kind": "always",
+        "fields": [
+          "taskId"
+        ],
+        "code": "TASK_ID_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "workspaceId"
+        ],
+        "code": "WORKSPACE_ID_REQUIRED"
+      },
+      {
+        "kind": "oneOf",
+        "fields": [
+          "modelCode",
+          "endpointCode",
+          "taskProfile"
+        ],
+        "code": "TARGET_SELECTOR_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "texts"
+        ],
+        "code": "EMBED_TEXTS_REQUIRED"
+      }
+    ],
+    "/v1/rerank": [
+      {
+        "kind": "always",
+        "fields": [
+          "taskId"
+        ],
+        "code": "TASK_ID_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "workspaceId"
+        ],
+        "code": "WORKSPACE_ID_REQUIRED"
+      },
+      {
+        "kind": "oneOf",
+        "fields": [
+          "modelCode",
+          "endpointCode",
+          "taskProfile"
+        ],
+        "code": "TARGET_SELECTOR_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "query"
+        ],
+        "code": "RERANK_QUERY_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "candidates"
+        ],
+        "code": "RERANK_CANDIDATES_REQUIRED"
+      }
+    ],
+    "/v1/parse": [
+      {
+        "kind": "always",
+        "fields": [
+          "taskId"
+        ],
+        "code": "TASK_ID_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "workspaceId"
+        ],
+        "code": "WORKSPACE_ID_REQUIRED"
+      },
+      {
+        "kind": "oneOf",
+        "fields": [
+          "modelCode",
+          "endpointCode",
+          "taskProfile"
+        ],
+        "code": "TARGET_SELECTOR_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "task"
+        ],
+        "code": "PARSE_TASK_REQUIRED"
+      },
+      {
+        "kind": "always",
+        "fields": [
+          "pages"
+        ],
+        "code": "PARSE_PAGES_REQUIRED"
+      }
+    ]
+  }
+}

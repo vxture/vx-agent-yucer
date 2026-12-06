@@ -1,4 +1,4 @@
-import { peekAdvisor } from "../../domains/copilot/advisor";
+import { peekAdvisor, type AdvisorRunRequest } from "../../domains/copilot/advisor";
 import { listProposals } from "../../domains/copilot/service";
 import {
   NEXT_ACTION_CAPABILITY,
@@ -9,7 +9,7 @@ import {
 import { listExitCriteria, listStageDefinitions } from "../../domains/pipeline/service";
 import { getCopilotStore } from "../../domains/shared/registry";
 import { getMessages } from "../lib/i18n/server";
-import type { AppSession } from "../lib/session";
+import { tenantIdOf, type AppSession } from "../lib/session";
 import { exitSnapshotFor } from "./exit-snapshot";
 import type { SituationFrame } from "./deal-situation-data";
 
@@ -64,12 +64,14 @@ export async function nextActionFrameFor(session: AppSession, situation: Situati
 }
 
 /** What runAdvisor keys the run on - the deck's check and the action must agree. */
-export function nextActionRun(frame: NextActionFrame) {
+export function nextActionRun(frame: NextActionFrame, authorization: AdvisorRunRequest<unknown>["authorization"]) {
   return {
     capability: NEXT_ACTION_CAPABILITY,
     kind: "next_action",
     subject: { type: "opportunity", id: frame.opportunityId },
-    input: { question: frame.question },
+    authorization,
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question: frame.question, facts: frame.input },
   } as const;
 }
 
@@ -94,5 +96,5 @@ export async function nextActionDue(session: AppSession, frame: NextActionFrame,
   const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const mine = filed.value.filter((p) => p.capability === NEXT_ACTION_CAPABILITY);
   if (mine.some((p) => p.status === "proposed" || p.createdAt.getTime() >= dayStart)) return false;
-  return (await peekAdvisor(ctx, nextActionRun(frame))) === null;
+  return (await peekAdvisor(ctx, nextActionRun(frame, { tenantId: tenantIdOf(session) ?? "", scope: session.scope }))) === null;
 }

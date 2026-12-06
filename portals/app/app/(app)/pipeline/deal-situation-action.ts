@@ -37,6 +37,8 @@ export async function briefDealSituation(opportunityId: string): Promise<Situati
   if (!gate.allowed) return { ok: false, error: gate.reason ?? "denied" };
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const frame = await situationFrameFor(session, opportunityId);
   if (!frame) return { ok: false, error: "not_found" };
@@ -49,15 +51,17 @@ export async function briefDealSituation(opportunityId: string): Promise<Situati
     store: getCopilotStore(),
   };
   const run = await runAdvisor<SituationRun>(copilotCtx, {
-    ...situationRun(frame),
+    ...situationRun(frame, { tenantId, scope: session.scope }),
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question: frame.question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: opportunityId, summary: frame.input.dealName },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: SITUATION_CAPABILITY,
           // A finding, not a proposal: nothing this turn suggests is filed.
           admitProposal: () => false,

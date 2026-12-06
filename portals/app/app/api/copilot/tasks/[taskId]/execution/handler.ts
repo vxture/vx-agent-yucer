@@ -1,5 +1,5 @@
 import {
-  continueExecution, proposeExecution, grantExecution, executeStep, executeConfirmedSaveBatch, readExecutions, revokeExecution, type ExecutionContext,
+  continueExecution, proposeExecution, grantExecution, executeStep, executeConfirmedSaveBatch, readExecutions, revokeExecution, saveNativeTaskForm, type ExecutionContext,
 } from "../../../../../domains/copilot/execution-service";
 import { violationEnvelope } from "../../../../../platform/envelope";
 import { privateRequest, readTaskBody } from "../../http";
@@ -62,7 +62,8 @@ async function mutate(request: Request, taskId: string, resolve: () => Promise<E
       throw Error("invalid_execution_request");
     const { action, ...input } = value;
     let result: unknown;
-    if (action === "propose")
+    if(action==="native_save") result=await saveNativeTaskForm(ctx,taskId,input);
+    else if (action === "propose")
       result = await proposeExecution(ctx, taskId, input);
     else if (action === "grant") {
       const grant = await grantExecution(ctx, taskId, input);

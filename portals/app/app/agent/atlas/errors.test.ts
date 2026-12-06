@@ -45,7 +45,7 @@ test("provider outages get backoff - the fallback chain is already exhausted", (
     { kind: "backoff" },
   );
   assert.deepEqual(new AtlasError({ code: "MODEL_NOT_ROUTABLE", status: 503, message: "x" }).retry, {
-    kind: "backoff",
+    kind: "no",
   });
 });
 

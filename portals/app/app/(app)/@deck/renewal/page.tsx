@@ -51,6 +51,7 @@ export default async function RenewalDeck() {
       amount: c.draft?.amount ?? c.project.contractAmount?.amount ?? null,
       risk: c.verdict.kind === "due" ? c.verdict.risk : null,
       notDueReason: c.verdict.kind === "not_due" ? c.verdict.reason : null,
+      anchorContractNo: c.anchor?.contractNo ?? null,
     })),
   );
 

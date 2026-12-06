@@ -20,6 +20,7 @@ import { CollapsibleSection } from "./collapsible-section";
 import { SectionActionButton } from "./section-actions";
 import { Tag } from "./tag";
 import { rollupChains, type DealChainFacts } from "../../domains/account/lib/chain-rollup";
+import styles from "./account-dossier.module.css";
 
 // 决策链主从视图 (owner, 2026-09-20: 设计图严格对齐 - 先做，别再等我确认).
 //
@@ -96,9 +97,11 @@ const CAP = 3;
 export function ChainSummaryList({
   emptyTitle,
   emptyDescription,
+  surface = "card",
 }: {
   readonly emptyTitle: string;
   readonly emptyDescription: string;
+  readonly surface?: "card" | "panel";
 }) {
   const { CHAIN_TEXT, COLLAPSE_TEXT, PANEL_MENU_TEXT, DECISION_ROLE_LABEL, RELATION_TEXT } = useMessages();
   const { chains, setActiveId, requestRelation } = useChainView();
@@ -111,10 +114,12 @@ export function ChainSummaryList({
     edit: first.canRecordRelation ? { onSelect: recordRelation } : undefined,
     editLabel: RELATION_TEXT.title,
   } : undefined;
-  const actions = first ? { primary: <SectionActionButton intent="primary" onClick={first.canRecordRelation ? recordRelation : () => setActiveId(first.id)}>{first.canRecordRelation ? RELATION_TEXT.title : PANEL_MENU_TEXT.view}</SectionActionButton> } : undefined;
+  const actions = first ? { primary: <SectionActionButton intent="primary" onClick={first.canRecordRelation ? recordRelation : () => setActiveId(first.id)}>{first.canRecordRelation ? surface === "panel" ? RELATION_TEXT.recordCompact : RELATION_TEXT.title : PANEL_MENU_TEXT.view}</SectionActionButton> } : undefined;
   if (chains.length === 0) {
     return (
-      <CollapsibleSection summary={COLLAPSE_TEXT.chainsNone} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
+      <CollapsibleSection summary={COLLAPSE_TEXT.chainsNone} tone={surface === "panel" ? "default" : "raised"} icon="graph"
+        style={surface === "panel" ? undefined : CARD_VEIL_STYLE} className={surface === "panel" ? styles.section : CARD_VEIL_CLASS}
+        contentSurface={surface === "panel" ? "open" : undefined} title={CHAIN_TEXT.title}>
         <EmptyState title={emptyTitle} description={emptyDescription} />
       </CollapsibleSection>
     );
@@ -136,9 +141,11 @@ export function ChainSummaryList({
   const rollup = chains.length > 1 ? rollupChains(chains.map((c) => c.facts)) : null;
 
   return (
-    <CollapsibleSection summary={unreachedSummary} actions={actions} menu={chainMenu} tone="raised" icon="graph" style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS} title={CHAIN_TEXT.title}>
+    <CollapsibleSection summary={unreachedSummary} actions={actions} menu={chainMenu} tone={surface === "panel" ? "default" : "raised"} icon="graph"
+      style={surface === "panel" ? undefined : CARD_VEIL_STYLE} className={surface === "panel" ? styles.section : CARD_VEIL_CLASS}
+      contentSurface={surface === "panel" ? "open" : undefined} title={CHAIN_TEXT.title}>
       {rollup ? (
-        <div className="border-border bg-muted/40 mb-sm flex flex-col gap-2xs rounded-md border p-sm text-body-small">
+        <div className={surface === "panel" ? styles.chainRollup : "border-border bg-muted/40 mb-sm flex flex-col gap-2xs rounded-md border p-sm text-body-small"}>
           <span className="font-bold">{CHAIN_TEXT.rollupTitle(rollup.deals, rollup.people)}</span>
           <span className="gap-xs flex flex-wrap items-center">
             <span className="text-muted-foreground">{CHAIN_TEXT.rollupCovered}</span>
@@ -168,23 +175,24 @@ export function ChainSummaryList({
               key={c.id}
               type="button"
               onClick={() => setActiveId(c.id)}
-              className="gap-sm border-border hover:bg-accent flex items-center border-b py-sm text-left last:border-b-0"
+              className={surface === "panel" ? styles.chainRow : "gap-sm border-border hover:bg-accent flex items-center border-b py-sm text-left last:border-b-0"}
             >
-              <span className="bg-primary-muted text-primary-text flex h-lg w-lg flex-none items-center justify-center rounded-full">
+              <span className={surface === "panel" ? styles.chainMarker : "bg-primary-muted text-primary-text flex h-lg w-lg flex-none items-center justify-center rounded-full"}>
                 <Icon name="graph" size="sm" />
               </span>
-              <div className="min-w-0 flex-1">
+              <div className={surface === "panel" ? styles.chainDetails : "min-w-0 flex-1"}>
                 <div className="flex items-center justify-between gap-sm">
-                  <span className="text-body-small truncate font-bold">{c.title}</span>
-                  <span className="text-muted-foreground text-body-small whitespace-nowrap">
+                  <span className={surface === "panel" ? styles.chainName : "text-body-small truncate font-bold"}>{c.title}</span>
+                  {surface !== "panel" ? <span className="text-muted-foreground text-body-small whitespace-nowrap">
                     {c.coveredCount}/{c.totalRoles}
-                  </span>
+                  </span> : null}
                 </div>
-                <div className="text-muted-foreground truncate text-body-small">
+                <div className={surface === "panel" ? styles.chainMeta : "text-muted-foreground truncate text-body-small"}>
                   {reachSummary}
                   {suffix}
                 </div>
               </div>
+              {surface === "panel" ? <span className={styles.chainCount}>{c.coveredCount}/{c.totalRoles}</span> : null}
             </button>
           );
         })}

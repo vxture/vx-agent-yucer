@@ -14,6 +14,7 @@ import {
 import type { ForecastRow } from "../components/forecast-roster";
 import { applySuggestedCategory } from "../forecast/actions";
 import { useLocale, useMessages } from "../lib/i18n/provider";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { attainmentCopy } from "./copy";
 import { BusinessLink, Discuss, Owner } from "./widgets";
 import { dealDiagnosis } from "./deal-diagnosis";
@@ -177,7 +178,7 @@ export function ForecastWorkbench({
                         }}
                       >
                         <Icon
-                          name="folder"
+                          name={OPPORTUNITY_ICON}
                           size="sm"
                           className="text-primary-text"
                         />

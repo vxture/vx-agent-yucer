@@ -113,6 +113,9 @@ jobs:
           node scripts/guardrails/check-design-pins.mjs
           node --test scripts/guardrails/check-design-pins.test.mjs
 
+      - name: Database role lane inventory and CI wiring
+        run: node --test scripts/ci/db-test-lanes.test.mjs scripts/ci/http-handler-tests.test.mjs
+
       - name: Existing increments are immutable (TD-028)
         env:
           DDL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -259,6 +262,11 @@ jobs:
           set -o pipefail
           pnpm --filter @yucer/app test:lcov | tee "$RUNNER_TEMP/test.log"
 
+      - name: Run dynamic-route HTTP handlers
+        run: |
+          pnpm --filter @yucer/app exec node --enable-source-maps --import tsx --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov-http.info ../../scripts/ci/http-handler-tests.mjs
+          node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info portals/app/coverage/lcov-http.info
+
       # Node writes SF: paths relative to ITS cwd; the scanner resolves them
       # against the repo root. The script also refuses to write a report whose
       # paths do not exist - a report the scanner cannot match comes back as a
@@ -270,6 +278,11 @@ jobs:
         run: |
           node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/image-provenance.info" scripts/ci/assert-image-provenance.test.mjs
           node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info "$RUNNER_TEMP/image-provenance.info"
+
+      - name: Database lane inventory regression checks and coverage
+        run: |
+          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/db-lanes.info" scripts/ci/db-test-lanes.test.mjs scripts/ci/http-handler-tests.test.mjs
+          node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info "$RUNNER_TEMP/db-lanes.info"
 
       - name: Xiaoyu supply probe regression checks and coverage
         run: |
@@ -369,6 +382,9 @@ jobs:
           name: coverage-python
           path: coverage-python
 
+      - name: Merge database role coverage
+        run: node scripts/ci/merge-lcov.mjs coverage-db/lcov-db.info coverage-db/lcov-db-admin.info coverage-db/lcov-db-service.info
+
       # The offline half was already rewritten in test-coverage; this is the
       # same transform for the half db-contract deliberately left alone.
       - name: Make db coverage paths repo-root relative
@@ -403,7 +419,9 @@ jobs:
   db-contract:
     name: db-contract
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Both role lanes execute serially, including each suite's pool cleanup.
+    # Preserve the full inventory rather than racing fixtures to fit 10 min.
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -454,6 +472,7 @@ jobs:
         run: pnpm --filter @yucer/app exec prisma generate
 
       - name: Apply the DDL, in the order db-init.yml applies it
+        id: db-schema
         # Same sequence as .github/workflows/db-init.yml: the three-part baseline
         # then incr/ in name order. If these two ever disagree, this lane stops
         # testing what actually ships - so the order is copied deliberately and
@@ -470,7 +489,8 @@ jobs:
             run -f "$f"
           done
 
-      - name: Run the DB-backed tests
+      - name: Run administrator DB tests
+        if: ${{ always() && !cancelled() && steps.db-schema.outcome == 'success' }}
         # ONLY the *.db.test.ts files, not the whole suite. DATABASE_URL flips
         # prismaEnabled(), so the shared registry would hand Prisma stores to
         # tests written against the in-memory ones - a green run here would then
@@ -479,15 +499,20 @@ jobs:
         # The same files self-skip in the ordinary suite, so they stay visible
         # (as skipped) to anyone running pnpm test on a laptop.
         #
-        # `test:db:lcov` rather than `test:db` (TD-020): identical files, env and
-        # exit-code semantics, plus a coverage report. This half is the ONLY
-        # place the Prisma adapters execute, so without it Sonar reads a number
-        # in which none of them ran - which is how a PR adding 94 passing db
-        # tests was failed for "0.0% Coverage on New Code". `test:db` stays for
-        # laptops, where the extra instrumentation is just noise.
-        run: pnpm --filter @yucer/app test:db:lcov
+        # The inventory partitions every discovered DB suite exactly once. Old
+        # DDL/fixture suites retain administrator access; service-role application
+        # acceptance uses the separate mandatory step below. Failures in either
+        # step fail this same required job; a failure cannot skip the other lane.
+        run: node scripts/ci/db-test-lanes.mjs admin
         env:
           DATABASE_URL: postgresql://postgres@localhost:5432/vxturebiz_yucer_ci
+
+      - name: Run service-role DB tests
+        if: ${{ always() && !cancelled() && steps.db-schema.outcome == 'success' }}
+        run: node scripts/ci/db-test-lanes.mjs service
+        env:
+          DATABASE_URL: postgresql://yucer_svc@localhost:5432/vxturebiz_yucer_ci
+          TEST_ADMIN_DATABASE_URL: postgresql://postgres@localhost:5432/vxturebiz_yucer_ci
 
       # Paths are left relative to portals/app here and rewritten in `sonar`,
       # deliberately: this is a REQUIRED check and lcov-to-repo-root.mjs exits
@@ -498,7 +523,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coverage-db
-          path: portals/app/coverage/lcov-db.info
+          path: |
+            portals/app/coverage/lcov-db-admin.info
+            portals/app/coverage/lcov-db-service.info
           retention-days: 7
           # Loud, not warn. A missing report here is not a flake - it means the
           # test command stopped producing one, and the merge downstream would

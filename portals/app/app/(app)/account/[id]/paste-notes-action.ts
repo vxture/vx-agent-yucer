@@ -22,6 +22,8 @@ export async function structureMeetingNotes(
   if (!session) return { ok: false, error: "not_authenticated" };
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const base = {
     workspaceId: session.workspaceId,
@@ -44,6 +46,7 @@ export async function structureMeetingNotes(
     {
       question: structureQuestion(account.name, rawText),
       tenantId,
+      subjectToken,
       subject: { type: "account", id: accountId, summary: account.name },
       evidence: evidenceResult.ok ? evidenceResult.value : undefined,
       autopilotActive: false,

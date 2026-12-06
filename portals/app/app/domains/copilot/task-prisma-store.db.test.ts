@@ -5,11 +5,13 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { Client } from "pg";
 import { PrismaTaskStore } from "./task-prisma-store";
+import type { TaskSeed } from "./task-store";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaPipelineStore } from "../pipeline/prisma-store";
 import { PrismaAccountStore } from "../account/prisma-store";
 import { TASK_RULE_VERSION, type TaskScope } from "./lib/task-contract";
 import { taskArtifacts } from "./lib/task-artifacts";
+import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
 import {
   createPrivateTask,
   readPrivateTask,
@@ -33,30 +35,75 @@ const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(
   fn: (store: PrismaTaskStore, scope: TaskScope, c: Client) => Promise<void>,
 ) {
-  const c = new Client({ connectionString: process.env.DATABASE_URL });
+  const c = new Client({ connectionString: process.env.TEST_ADMIN_DATABASE_URL ?? process.env.DATABASE_URL });
   await c.connect();
   const scope = { workspaceId: randomUUID(), actorSub: "task-owner" };
   try {
     await fn(new PrismaTaskStore(), scope, c);
   } finally {
-    await c.query("RESET ROLE");
-    for (const table of [
-      "agent_task_turn",
-      "agent_task_checkpoint",
-      "agent_task_draft",
-      "agent_task_session",
-      "agent_task_reference",
-      "agent_task",
-      "agent_message",
-      "agent_session",
-    ]) {
-      await c.query(`DELETE FROM yucer_agent.${table} WHERE workspace_id=$1`, [
-        scope.workspaceId,
-      ]);
-    }
-    await c.end();
+    try {
+      await c.query("RESET ROLE");
+      for (const table of [
+        "agent_task_turn",
+        "agent_task_checkpoint",
+        "agent_task_draft",
+        "agent_task_session",
+        "agent_task_reference",
+        "agent_task",
+        "agent_message",
+        "agent_session",
+      ]) {
+        await c.query(`DELETE FROM yucer_agent.${table} WHERE workspace_id=$1`, [
+          scope.workspaceId,
+        ]);
+      }
+    } finally { await c.end(); }
   }
 }
+
+test("seeded task creation commits initial inheritance, notes, references and checkpoint exactly once", { skip }, async () => fixture(async (store, scope, db) => {
+  const parent = await store.create(scope, "Parent phase", TASK_RULE_VERSION, [], randomUUID());
+  await store.mutate(scope, parent.id, parent.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Retained private note" } });
+  const original = (await store.load(scope, parent.id, true))!, draft = original.drafts[0]!;
+  const source = { kind: "account" as const, id: randomUUID(), version: "known-v1" }, requestId = randomUUID();
+  const seed: TaskSeed = { drafts: [{ key: "notes", text: draft.text }], inheritance: { version: TASK_INHERITANCE_VERSION, mode: "selected",
+    parentTaskId: parent.id, parentRevision: original.task.revision, selection: [taskDraftInheritanceIdentity(draft)], sources: [source], selectedTargets: [{ kind: source.kind, id: source.id }] } };
+  const refs = [{ ...source, role: "target" as const }];
+  const tasks = await Promise.all([store.createSeeded(scope, "Child phase", TASK_RULE_VERSION, refs, requestId, seed),
+    new PrismaTaskStore().createSeeded(scope, "Child phase", TASK_RULE_VERSION, refs, requestId, seed)]);
+  assert.equal(tasks[0]!.id, tasks[1]!.id); assert.notEqual(tasks[0]!.sessionId, parent.sessionId);
+  assert.equal(tasks[0]!.requestId, requestId);
+  assert.equal((await store.findByRequest(scope, requestId))?.id, tasks[0]!.id);
+  assert.equal(await store.findByRequest({ ...scope, actorSub: "other" }, requestId), null);
+  assert.equal(await store.findByRequest({ ...scope, workspaceId: randomUUID() }, requestId), null);
+  const child = (await store.load(scope, tasks[0]!.id, true))!;
+  assert.equal(child.task.revision, 1); assert.equal(child.drafts.length, 2); assert.equal(child.references.length, 1);
+  assert.equal(child.checkpoint?.taskRevision, 1); assert.equal(child.checkpoint?.lastSeq, 0);
+  assert.equal(child.messages.length, 0); assert.equal(child.turns.length, 0); assert.equal(child.legacy.length, 0);
+  assert.equal(readTaskInheritance(child.drafts.find(row => row.key === TASK_INHERITANCE_KEY)!.text)?.parentTaskId, parent.id);
+  assert.deepEqual((await store.systemDrafts(scope, child.task.id)).map(row => row.key), [TASK_INHERITANCE_KEY]);
+  assert.deepEqual(await store.systemDrafts({ ...scope, actorSub: "other" }, child.task.id), []);
+  await assert.rejects(store.createSeeded(scope, "Changed goal", TASK_RULE_VERSION, refs, requestId, seed), /request_conflict/);
+  await assert.rejects(store.createSeeded(scope, "Child phase", TASK_RULE_VERSION, refs, requestId, { ...seed, inheritance: { ...seed.inheritance!, parentTaskId: randomUUID() } }), /request_conflict/);
+  const counts = await db.query("SELECT count(*)::int AS n FROM yucer_agent.agent_task WHERE workspace_id=$1 AND request_id=$2", [scope.workspaceId, requestId]);
+  assert.equal(counts.rows[0].n, 1);
+  assert.equal(await store.load({ ...scope, actorSub: "other" }, child.task.id, true), null);
+  assert.equal(await store.load({ ...scope, workspaceId: randomUUID() }, child.task.id, true), null);
+}));
+
+test("a failed seed insert rolls session, task, references, drafts and checkpoint back together", { skip }, async () => fixture(async (store, scope, db) => {
+  const requestId = randomUUID(), ref = { kind: "account" as const, id: randomUUID(), version: "v1", role: "target" as const };
+  // An unpaired surrogate reaches the JSONB insert after task/ref creation and
+  // is refused by PostgreSQL. It must not leave a resumable half-seeded task.
+  await assert.rejects(store.createSeeded(scope, "Must roll back", TASK_RULE_VERSION, [ref], requestId,
+    { drafts: [{ key: "notes", text: "\ud800" }] }));
+  for (const table of ["agent_session", "agent_task", "agent_task_reference", "agent_task_draft", "agent_task_checkpoint"]) {
+    const result = await db.query(`SELECT count(*)::int AS n FROM yucer_agent.${table} WHERE workspace_id=$1`, [scope.workspaceId]);
+    assert.equal(result.rows[0].n, 0, table);
+  }
+  const retry = await store.createSeeded(scope, "Must roll back", TASK_RULE_VERSION, [ref], requestId, { drafts: [{ key: "notes", text: "Safe private text" }] });
+  assert.equal((await store.load(scope, retry.id, true))?.drafts[0]?.text, "Safe private text");
+}));
 
 test(
   "Unicode receipt truncation cannot roll back a completed answer and its source closure",

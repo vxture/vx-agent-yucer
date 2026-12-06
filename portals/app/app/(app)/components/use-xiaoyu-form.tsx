@@ -14,6 +14,7 @@ import {
 import type { TaskBundle } from "../../domains/copilot/task-store";
 import { UUID } from "../../domains/copilot/lib/task-contract";
 import { useOptionalXiaoyuClient } from "./xiaoyu-provider";
+import { XiaoyuNativeSave,NATIVE_SAVE_EVENT,type NativeSaveEvent,type NativeSaveReceipt } from "../lib/xiaoyu-native-save";
 type Binding = { taskId: string; key: string; revision: number };
 const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -39,6 +40,9 @@ export function useXiaoyuForm(
     "off" | "loading" | "ready" | "dirty" | "error"
   >("off");
   const [reload, setReload] = useState(0);
+  const nativeSave=useRef<XiaoyuNativeSave|null>(null);
+  if(!nativeSave.current)nativeSave.current=new XiaoyuNativeSave();
+  const [nativePending,setNativePending]=useState(false);
   const fieldNames = JSON.stringify(Object.keys(values));
   const publishContext=explicit?.publishContext!==false;
   useEffect(() => {
@@ -97,6 +101,7 @@ export function useXiaoyuForm(
     };
   }, [module, targetId, taskId, key, reload]);
   const sync = useCallback(async () => {
+    if(nativeSave.current?.snapshot)throw Error("native_save_unknown");
     // Drain edits made while the preceding request was in flight before allowing
     // a model turn to read the private form. Never swallow a failed sync.
     while (inflight.current) await inflight.current;
@@ -153,6 +158,46 @@ export function useXiaoyuForm(
       if (inflight.current === run) inflight.current = null;
     }
   }, [taskId, key]);
+  const saveNative=useCallback(async():Promise<NativeSaveReceipt>=>{
+    const before=structuredClone(current.current.values), id=generation.current;
+    const pending=nativeSave.current?.snapshot;
+    if(pending&&(pending.taskId!==taskId||pending.key!==key||pending.module!==module||pending.targetId!==targetId||
+      Object.entries(pending.fields).some(([field,value])=>!equal(before[field],value))))throw Error("native_save_unknown");
+    try{
+      const result=await nativeSave.current!.save(async()=>{
+        if(!binding.current||!taskId||!key)throw Error("native_binding_unavailable");
+        await sync();
+        if(id!==generation.current||!equal(before,current.current.values))throw Error("native_form_changed");
+        const b=await withTaskDraftWrite(taskId,async()=>{
+          const response=await fetch(`/api/copilot/tasks/${taskId}`,{cache:"no-store"});
+          if(!response.ok)throw Error("native_binding_unavailable");
+          const latest=await response.json() as TaskBundle;
+          const existing=latest.drafts.find(draft=>draft.key===key&&draft.contractVersion==="business-form/1");
+          if(existing&&equal(readBusinessForm(existing.text).fields,before))return latest;
+          const saved=await fetch(`/api/copilot/tasks/${taskId}`,{method:"PATCH",headers:{"content-type":"application/json"},
+            body:JSON.stringify({action:"business_form",revision:latest.task.revision,key,fields:before})});
+          if(!saved.ok)throw Error("native_form_changed");
+          return await saved.json() as TaskBundle;
+        });
+        const row=b.drafts.find(d=>d.key===key&&d.contractVersion==="business-form/1");
+        if(!row)throw Error("form_changed");
+        const form=readBusinessForm(row.text);
+        if(form.module!==module||form.targetId!==targetId||!equal(before,current.current.values)||id!==generation.current)throw Error("native_form_changed");
+        // Reject unrendered draft fields. The current page confirms only values
+        // that it actually provided to its registered native binding.
+        if(Object.keys(form.fields).some(field=>!Object.hasOwn(before,field)||!equal(form.fields[field],before[field])))throw Error("native_form_changed");
+        return {taskId,key,draftId:row.id,module,targetId,fields:form.fields};
+      });
+      setNativePending(false);return result;
+    }finally{setNativePending(!!nativeSave.current?.snapshot);}
+  },[taskId,key,module,targetId,sync]);
+  useEffect(()=>{
+    if(explicit||review||!taskId||!key)return;
+    const save=(event:Event)=>{const detail=(event as CustomEvent<NativeSaveEvent>).detail;
+      if(detail.taskId===taskId&&detail.key===key)detail.requests.push(saveNative);};
+    window.addEventListener(NATIVE_SAVE_EVENT,save);
+    return()=>window.removeEventListener(NATIVE_SAVE_EVENT,save);
+  },[taskId,key,saveNative,explicit,review]);
   const register = review?.register;
   const registerRef = useRef(register); registerRef.current = register;
   useEffect(() => { registerRef.current?.(sync); return () => registerRef.current?.(null); }, [sync]);
@@ -166,6 +211,7 @@ export function useXiaoyuForm(
   },[state]);
   const signature = JSON.stringify(values);
   useEffect(() => {
+    if(nativeSave.current?.snapshot)return;
     if (!binding.current) return;
     if (Object.entries(values).every(([k, v]) => equal(v, baseline.current[k])))
       return;
@@ -187,7 +233,7 @@ export function useXiaoyuForm(
       window.removeEventListener("xiaoyu:refresh-forms", refresh);
     };
   }, [sync]);
-  return { state, sync, retry: () => setReload((n) => n + 1) };
+  return { state, sync, saveNative, nativePending, retry: () => setReload((n) => n + 1) };
 }
 export function XiaoyuFormNotice({
   binding,
@@ -196,6 +242,7 @@ export function XiaoyuFormNotice({
 }) {
   const { XIAOYU_FORMS: T } = useMessages();
   if (binding.state === "off") return null;
+  if(binding.nativePending)return <Banner tone="warning" title={T.nativeUnknown}/>;
   return (
     <div className="mb-md">
       <Banner

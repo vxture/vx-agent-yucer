@@ -90,6 +90,7 @@ async function readPageRows(
 export async function businessQueryPage(
   rows: readonly BusinessRow[], options: BusinessQueryOptions, access: TaskSource,
   source: (object: TaskObject) => Promise<TaskSource | null>,
+  tokenBudget = BUSINESS_QUERY_TOKENS,
 ) {
   const query = (options.query ?? "").toLocaleLowerCase();
   const matched = rows.filter(row => (!options.id || row.object.id === options.id) &&
@@ -126,7 +127,7 @@ export async function businessQueryPage(
   for (;;) {
     for (let level = 0; level <= 3; level++) {
       const result = build(level, count);
-      if (estimateTokens(JSON.stringify(result)) <= BUSINESS_QUERY_TOKENS) return result;
+      if (estimateTokens(JSON.stringify(result)) <= tokenBudget) return result;
     }
     // At least one row always survives so pagination cannot silently stall.
     if (count <= 1) throw Error("business_query_too_large");

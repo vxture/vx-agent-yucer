@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../../(app)/lib/business-icons";
 
 import type { ComponentProps, ReactNode } from "react";
 import { Button, Checkbox, EmptyState, Icon, Label, Textarea } from "@vxture/design-ui";
@@ -206,7 +207,7 @@ export function VisitSettlementStage({ canSettle, items, selected, receipts, pen
             </label>
             <Tag tone={receipts.includes(item.id) ? "success" : "neutral"}>{receipts.includes(item.id) ? `${T.receipt} R-${item.id}` : T.pending}</Tag>
           </header>
-          <ReadonlyRow icon={item.id === "action" ? "flag" : item.id === "account" ? "buildings" : "kanban"} label={T.target}><p>{item.target}</p></ReadonlyRow>
+          <ReadonlyRow icon={item.id === "action" ? "flag" : item.id === "account" ? "buildings" : OPPORTUNITY_ICON} label={T.target}><p>{item.target}</p></ReadonlyRow>
           <ReadonlyRow icon="file-text" label={COPY.proposedContent}><p>{item.text}</p></ReadonlyRow>
           <div className={styles.actions}><Button size="md" variant="ghost" onClick={e => onDifference(item.id, e.currentTarget)}><Icon name="book-open" size="xs"/>{T.difference}</Button></div>
         </article>)}</div>

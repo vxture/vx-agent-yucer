@@ -36,6 +36,8 @@ export function RenewalAdvicePanel({
     switch (a.kind) {
       case "lapsed":
         return RENEWAL_TEXT.renewalAdviceLapsed(a.projectName, Math.abs(a.daysToEnd ?? 0));
+      case "notice_missed":
+        return RENEWAL_TEXT.renewalAdviceNoticeMissed(a.projectName, Math.abs(a.daysToEnd ?? 0));
       case "watch_risk":
         return RENEWAL_TEXT.renewalAdviceWatch(a.projectName);
       case "no_end_date":
@@ -43,15 +45,17 @@ export function RenewalAdvicePanel({
       case "no_amount":
         return RENEWAL_TEXT.renewalAdviceNoAmount(a.projectName);
       case "due_soon":
-        return RENEWAL_TEXT.renewalAdviceDueSoon(a.projectName, a.daysToEnd ?? 0);
+        return a.anchorContractNo
+          ? RENEWAL_TEXT.renewalAdviceNoticeSoon(a.projectName, a.daysToEnd ?? 0)
+          : RENEWAL_TEXT.renewalAdviceDueSoon(a.projectName, a.daysToEnd ?? 0);
     }
   };
 
   const tone = (a: RenewalAdvice): AssistantItem["tone"] =>
-    a.kind === "lapsed" ? "danger" : a.kind === "due_soon" ? "info" : "warn";
+    a.kind === "lapsed" || a.kind === "notice_missed" ? "danger" : a.kind === "due_soon" ? "info" : "warn";
 
   const actionable = (a: RenewalAdvice) =>
-    a.kind === "lapsed" || a.kind === "watch_risk" || a.kind === "due_soon";
+    a.kind === "lapsed" || a.kind === "notice_missed" || a.kind === "watch_risk" || a.kind === "due_soon";
 
   const items: AssistantItem[] = advice.map((a) => ({
     id: a.id,
@@ -68,7 +72,7 @@ export function RenewalAdvicePanel({
           },
         }
       : {}),
-    link: { label: RENEWAL_TEXT.viewDelivery, href: "/delivery" },
+    link: { label: RENEWAL_TEXT.viewDelivery, href: `/delivery?project=${encodeURIComponent(a.projectId)}` },
     more: [{ id: "accounts", label: RENEWAL_TEXT.renewalAdviceOpenAccounts, href: "/account" }],
   }));
 

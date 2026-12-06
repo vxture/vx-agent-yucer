@@ -1,0 +1,61 @@
+/* Object dossiers share an open surface and the DS heading ladder. */
+.dossier {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.section { min-width: 0; }
+.section + .section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-md);
+}
+.identity { display: flex; min-width: 0; flex-direction: column; gap: var(--space-3xs); }
+.badges { padding-block: var(--space-xs); }
+.facts { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.facts > div { align-items: baseline; }
+.facts dd { font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.dealFacts dd { white-space: normal; overflow-wrap: anywhere; }
+.owner { border-top: 1px solid var(--border); padding-top: var(--space-sm); }
+.contacts { min-width: 0; }
+.contactRow {
+  display: grid;
+  grid-template-columns: 1lh minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--body-font-size);
+  line-height: var(--body-line-height);
+}
+.contactRow:last-child { border-bottom: 0; }
+.contactAvatar { width: 1lh; height: 1lh; color: var(--muted-foreground); }
+.contactDetails { display: flex; min-width: 0; flex-direction: column; gap: var(--space-3xs); }
+.contactName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contactMeta, .contactDate {
+  color: var(--muted-foreground);
+  font-size: var(--body-small-font-size);
+  line-height: var(--body-small-line-height);
+}
+.contactMeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contactAside { display: flex; align-items: flex-end; flex-direction: column; gap: var(--space-3xs); }
+.contactRecency { display: inline-flex; align-items: center; gap: var(--space-3xs); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); font-variant-numeric: tabular-nums; }
+.contactDate { font-variant-numeric: tabular-nums; }
+.chainRollup { display: flex; min-width: 0; flex-direction: column; gap: var(--space-xs); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
+.chainRow {
+  display: grid;
+  grid-template-columns: var(--spacing-icon-sm) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-xs);
+  padding-block: var(--space-sm);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.chainRow:hover { background: var(--accent); }
+.chainRow:last-child { border-bottom: 0; }
+.chainMarker { display: flex; align-items: center; height: 1lh; color: var(--primary-text); }
+.chainDetails { display: flex; min-width: 0; flex-direction: column; gap: var(--space-3xs); }
+.chainName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--body-font-size); line-height: var(--body-line-height); }
+.chainMeta, .chainCount { color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
+.chainMeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chainCount { white-space: nowrap; font-variant-numeric: tabular-nums; }

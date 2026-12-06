@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { TaskArtifacts } from "./lib/task-artifacts";
+import { TASK_INHERITANCE_KEY, serializeTaskInheritance, type TaskInheritance } from "./lib/task-inheritance";
 import type {
   TaskObject,
   TaskScope,
@@ -10,6 +11,8 @@ import type {
 export interface TaskRecord extends TaskScope {
   id: string;
   sessionId: string;
+  /** Persisted by both stores; optional for older transported task fixtures. */
+  requestId?: string;
   requestHash: string;
   goal: string;
   status: TaskState;
@@ -77,7 +80,24 @@ export interface TaskMutation {
   draft?: { key: string; text: string; contractVersion?: "private-notes/1" | "business-form/1" };
   legacySessionId?: string;
 }
+export interface TaskSeedDraft {
+  key: string;
+  text: string;
+  contractVersion?: TaskDraft["contractVersion"];
+}
+export interface TaskSeed {
+  drafts: TaskSeedDraft[];
+  inheritance?: TaskInheritance;
+}
+export const TASK_SYSTEM_DRAFT_KEYS = ["task-inheritance", "task-continuity", "execution-receipt"] as const;
 export interface TaskStore {
+  findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null>;
+  /** Latest server metadata only; never loads conversation or ordinary notes. */
+  systemDrafts(scope: TaskScope, taskId: string): Promise<TaskDraft[]>;
+  createSeeded(
+    scope: TaskScope, goal: string, ruleVersion: string, references: Omit<TaskReference, "referenceId">[],
+    requestId: string, seed: TaskSeed,
+  ): Promise<TaskRecord>;
   create(
     scope: TaskScope,
     goal: string,
@@ -131,6 +151,30 @@ export function taskCreationFingerprint(
     .update(JSON.stringify({ goal, targets }))
     .digest("hex");
 }
+
+/** Normalize before touching storage; seeded requests bind their complete
+ * selected snapshot, never only a goal/target pair from the legacy path. */
+export function taskSeedDrafts(seed: TaskSeed): Required<TaskSeedDraft>[] {
+  if (!seed || !Array.isArray(seed.drafts) || seed.drafts.length > 20 || Object.keys(seed).some(key => !["drafts", "inheritance"].includes(key))) throw Error("invalid_task_inheritance");
+  if (seed.inheritance?.mode === "fresh_sources" && seed.drafts.length) throw Error("invalid_task_inheritance");
+  const drafts: Required<TaskSeedDraft>[] = [];
+  for (const draft of seed.drafts) {
+    if (!draft || Object.keys(draft).some(key => !["key", "text", "contractVersion"].includes(key)) ||
+      typeof draft.key !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(draft.key) || draft.key === TASK_INHERITANCE_KEY ||
+      typeof draft.text !== "string" || draft.text.length > 10000 || drafts.some(old => old.key === draft.key) ||
+      draft.contractVersion !== undefined && !["private-notes/1", "business-form/1"].includes(draft.contractVersion) ||
+      seed.inheritance && draft.contractVersion === "business-form/1") throw Error("invalid_task_inheritance");
+    drafts.push({ key: draft.key, text: draft.text, contractVersion: draft.contractVersion ?? "private-notes/1" });
+  }
+  if (seed.inheritance !== undefined) drafts.push({ key: TASK_INHERITANCE_KEY, text: serializeTaskInheritance(seed.inheritance), contractVersion: "private-notes/1" });
+  if (drafts.length > 20) throw Error("task_draft_limit");
+  return drafts.sort((a, b) => a.key.localeCompare(b.key, "en"));
+}
+export function taskSeededCreationFingerprint(goal: string, refs: readonly Omit<TaskReference, "referenceId">[], seed: TaskSeed): string {
+  const references = refs.map(({ kind, id, version, role }) => ({ kind, id: id.toLowerCase(), version, role }))
+    .sort((a, b) => `${a.kind}:${a.id}:${a.role}`.localeCompare(`${b.kind}:${b.id}:${b.role}`, "en"));
+  return createHash("sha256").update(JSON.stringify({ version: "task-seed/1", goal, references, drafts: taskSeedDrafts(seed) })).digest("hex");
+}
 const copy = <T>(value: T): T => structuredClone(value);
 export class InMemoryTaskStore implements TaskStore {
   private bundles = new Map<string, TaskBundle>();
@@ -143,6 +187,10 @@ export class InMemoryTaskStore implements TaskStore {
       ? b
       : null;
   }
+  async findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null> {
+    const id = this.requests.get(`${scope.workspaceId}:${scope.actorSub}:${requestId}`);
+    return id ? copy(this.owned(scope, id)?.task ?? null) : null;
+  }
   async create(
     scope: TaskScope,
     goal: string,
@@ -150,15 +198,28 @@ export class InMemoryTaskStore implements TaskStore {
     references: Omit<TaskReference, "referenceId">[],
     requestId: string,
   ): Promise<TaskRecord> {
+    return this.createInitial(scope, goal, ruleVersion, references, requestId, taskCreationFingerprint(goal, references), []);
+  }
+  async createSeeded(scope: TaskScope, goal: string, ruleVersion: string, references: Omit<TaskReference, "referenceId">[], requestId: string, seed: TaskSeed): Promise<TaskRecord> {
+    const refs = copy(references), selected = copy(seed);
+    return this.createInitial(scope, goal, ruleVersion, refs, requestId, taskSeededCreationFingerprint(goal, refs, selected), taskSeedDrafts(selected), true);
+  }
+  private createInitial(scope: TaskScope, goal: string, ruleVersion: string, references: Omit<TaskReference, "referenceId">[], requestId: string,
+    requestHash: string, drafts: Required<TaskSeedDraft>[], seeded = false): TaskRecord {
     const key = `${scope.workspaceId}:${scope.actorSub}:${requestId}`;
     const old = this.requests.get(key);
-    if (old) return copy(this.bundles.get(old)!.task);
+    if (old) {
+      const task = this.bundles.get(old)!.task;
+      if (seeded && task.requestHash !== requestHash) throw Error("request_conflict");
+      return copy(task);
+    }
     const task: TaskRecord = {
       ...scope,
       id: randomUUID(),
       sessionId: randomUUID(),
+      requestId,
       goal,
-      requestHash: taskCreationFingerprint(goal, references),
+      requestHash,
       status: "active",
       ruleVersion,
       revision: 1,
@@ -172,7 +233,7 @@ export class InMemoryTaskStore implements TaskStore {
         ...copy(r),
         referenceId: randomUUID(),
       })),
-      drafts: [],
+      drafts: drafts.map(draft => ({ ...copy(draft), id: randomUUID(), revision: 1, createdAt: task.createdAt })),
       checkpoint: {
         id: randomUUID(),
         ruleVersion,
@@ -203,6 +264,10 @@ export class InMemoryTaskStore implements TaskStore {
   ): Promise<TaskBundle | null> {
     const b = copy(this.owned(scope, id));
     return b && !content ? { ...b, drafts: [], messages: [] } : b;
+  }
+  async systemDrafts(scope: TaskScope, id: string): Promise<TaskDraft[]> {
+    const b = this.owned(scope, id);
+    return copy(b?.drafts.filter(draft => (TASK_SYSTEM_DRAFT_KEYS as readonly string[]).includes(draft.key)) ?? []);
   }
   async search(scope: TaskScope, query: string): Promise<TaskRecord[]> {
     const q=query.toLocaleLowerCase();

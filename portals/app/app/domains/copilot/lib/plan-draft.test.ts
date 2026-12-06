@@ -35,3 +35,14 @@ test("the question carries the goals, the open promises and today", () => {
   assert.match(q, /Today is 2026-09-25/);
   assert.match(q, /"plan_step"/);
 });
+
+test("pending suggestions stay distinct from commitments and leave new steps available", () => {
+  const pending = [step.statement];
+  const question = planQuestion({ dealName: "Deal", opportunityId: "opp", stageName: "qualify", goals,
+    openCommitments: [], pendingStatements: pending, today: "2026-09-25" });
+  assert.match(question, /Promises already open[^\n]*\n  \(none\)/);
+  assert.match(question, /Suggestions awaiting human review \(not accepted promises; do not repeat them\):/);
+  assert.ok(question.includes(pending[0]));
+  assert.equal(verifyPlanStep(step, goals, TODAY, pending, 0), false);
+  assert.equal(verifyPlanStep({ ...step, statement: "Confirm implementation owner" }, goals, TODAY, pending, 0), true);
+});

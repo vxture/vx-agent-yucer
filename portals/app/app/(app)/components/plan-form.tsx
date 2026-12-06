@@ -11,7 +11,8 @@ import { strategyToday, resultFromExpectations, strategyResultIssues, validStrat
 import type { PlanAssistInput, PlanAssistResult } from "../../domains/strategy/plan-assist-service";
 import type { StrategicExpectation } from "../../domains/strategy/lib/expectations";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter,useSearchParams } from "next/navigation";
+import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
@@ -174,10 +175,11 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
   };
   const review=useTaskFormReview();
   const router=useRouter();
+  const params=useSearchParams();
   const [saveError,setSaveError]=useState<string|null>(null);
   const [saving,startSave]=useTransition();
   const submit={pending:saving,err:saveError,run:(save:()=>Promise<Saved>,errorOf:(code:string)=>string)=>{
-    if(saving)return;startSave(async()=>{setSaveError(null);try{if(review){await review.commit();return;}const r=await save();if(!r.ok){setSaveError(errorOf(r.error ?? "denied"));return;}
+    if(saving)return;startSave(async()=>{setSaveError(null);try{if(review){await review.commit();return;}const receipt=await saveBoundNativeForm(params.get("xyTask"),params.get("xyForm"));if(receipt){bypassLeave.current=true;router.push(receipt.result.href);router.refresh();return;}const r=await save();if(!r.ok){setSaveError(errorOf(r.error ?? "denied"));return;}
       bypassLeave.current=true;router.push(r.id?`/strategy/${r.id}`:initial?`/strategy/${initial.id}`:"/strategy");router.refresh();
     }catch{setSaveError(errorOf("denied"));}});
   }};

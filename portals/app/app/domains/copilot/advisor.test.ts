@@ -6,6 +6,7 @@ import { ok, fail, violation, unwrap, type RuleResult } from "../shared/result";
 import { InMemoryCopilotStore } from "./store";
 import { peekAdvisor, runAdvisor, type AdvisorAtlasTags } from "./advisor";
 import type { AdvisorMeter } from "../../usage/lib/advisor-runs";
+import { inputFingerprint } from "./lib/briefing";
 
 const WS = "ws_1";
 
@@ -38,6 +39,8 @@ const req = (input: unknown, generate: Gen = async () => ok({ conflicts: 1 })) =
   capability: "account.consistency" as const,
   kind: "consistency_check" as const,
   subject: { type: "account" as const, id: "acc_1" },
+  authorization: { tenantId: "tenant_1", scope: { kind: "own" } },
+  cache: { mode: "input_snapshot" as const, version: "fixture-v1" },
   input,
   generate,
 });
@@ -121,4 +124,62 @@ test("peek returns what is written for exactly this input - never a call, never 
   assert.equal(charged.length, 1);
   // A workspace whose tier cannot run the capability reads nothing either.
   assert.equal(await peekAdvisor(ctx("free", c.store), { ...req({ v: 1 }), capability: "signal.triage" }), null);
+});
+
+test("snapshot reuse binds the verified tenant, workspace, actor, scope and current permissions", async () => {
+  const c = ctx("enterprise"), request = req({ version: 1 });
+  const { m } = meter();
+  const first = unwrap(await runAdvisor(c, request, { meter: m }));
+  const permissions = new Set(c.holder.permissions); permissions.delete("account.record");
+  const variants = [
+    { context: { ...c, sub: "other-member" }, request },
+    { context: { ...c, workspaceId: "other-workspace" }, request },
+    { context: c, request: { ...request, authorization: { ...request.authorization, tenantId: "other-tenant" } } },
+    { context: c, request: { ...request, authorization: { ...request.authorization, scope: { kind: "workspace" } } } },
+    { context: { ...c, holder: { permissions } }, request },
+    { context: c, request: { ...request, cache: { ...request.cache, version: "fixture-v2" } } },
+  ];
+  for (const variant of variants) {
+    assert.equal(await peekAdvisor(variant.context, variant.request), null);
+    const run = unwrap(await runAdvisor(variant.context, variant.request, { meter: m }));
+    assert.equal(run.cached, false); assert.notEqual(run.runId, first.runId);
+  }
+  const reversed = { ...c, holder: { permissions: new Set([...c.holder.permissions].reverse()) } };
+  assert.equal(unwrap(await runAdvisor(reversed, request, { meter: m })).cached, true);
+});
+
+test("unverifiable dynamic results are neither read nor saved, even under identical local inputs", async () => {
+  const c = ctx("enterprise"), { m, charged } = meter();
+  let value = "source K: budget 900", calls = 0;
+  const request = { ...req({ question: "unchanged" }, async () => { calls++; return ok({ value }); }), cache: undefined };
+  let reads = 0, writes = 0;
+  c.store.findBriefing = async () => { reads++; throw new Error("unverified_cache_read"); };
+  c.store.saveBriefing = async () => { writes++; throw new Error("unverified_cache_write"); };
+  const first = unwrap(await runAdvisor(c, request, { meter: m }));
+  value = "source unavailable";
+  const second = unwrap(await runAdvisor(c, request, { meter: m }));
+  assert.equal(first.cached, false); assert.equal(second.cached, false);
+  assert.deepEqual(second.content, { value: "source unavailable" });
+  assert.equal(await peekAdvisor(c, request), null);
+  assert.equal(calls, 2); assert.equal(reads, 0); assert.equal(writes, 0);
+  assert.equal(new Set(charged).size, 1, "regeneration does not create a new business usage identity");
+});
+
+test("missing tenant fails before any cached data or generation", async () => {
+  const c = ctx("enterprise"), { m } = meter();
+  const request = { ...req({}), authorization: { tenantId: "", scope: {} } };
+  const result = await runAdvisor(c, request, { meter: m });
+  assert.equal(!result.ok && result.violations[0].code, "tenant_required");
+  assert.equal(await peekAdvisor(c, request), null);
+});
+
+test("pre-fix shared cache rows cannot be revived by a closed snapshot request", async () => {
+  const c = ctx("enterprise"), { m } = meter(), request = req({ question: "unchanged" });
+  const inputHash = inputFingerprint({ capability: request.capability, kind: request.kind,
+    subjectType: request.subject.type, subjectId: request.subject.id, input: request.input });
+  await c.store.saveBriefing(c.workspaceId, { subjectType: request.subject.type, subjectId: request.subject.id,
+    kind: request.kind, inputHash, capability: request.capability, model: "historic", content: { private: "another-member" } });
+  assert.equal(await peekAdvisor(c, request), null);
+  const fresh = unwrap(await runAdvisor(c, request, { meter: m }));
+  assert.equal(fresh.cached, false); assert.deepEqual(fresh.content, { conflicts: 1 });
 });

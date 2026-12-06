@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import Link from "next/link";
 import deploymentStyles from "./deployment-card.module.css";
 import { useEffect, useState, useTransition, type ComponentProps, type ReactNode } from "react";
@@ -168,7 +169,7 @@ function reasonColumns(filter: WinLossFilter, messages: Messages): ComponentProp
 
 function WinLossCard({ row, onOpen, actions, canRecord }: Readonly<{ row: WinLossRow; onOpen: (row: WinLossRow) => void; actions: ReactNode; canRecord: boolean }>) {
   const { WINLOSS_WORKSPACE_TEXT: T, WINLOSS_TEXT: W } = useMessages(), locale = useLocale();
-  return <DeploymentCard icon="flag" title={row.name} href={`/pipeline/${encodeURIComponent(row.id)}`} actions={actions}
+  return <DeploymentCard icon={OPPORTUNITY_ICON} title={row.name} href={`/pipeline/${encodeURIComponent(row.id)}`} actions={actions}
     tags={<><Outcome value={row.outcome}/><ReviewState row={row}/></>}
     meta={<><span>{row.number}</span><time>{row.closedAt?.slice(0,10) ?? T.undated}</time></>}
     footer={<div className="flex justify-end"><PageActionButton onClick={() => onOpen(row)}>{!row.reviewId && canRecord ? T.record : T.detail}</PageActionButton></div>}>

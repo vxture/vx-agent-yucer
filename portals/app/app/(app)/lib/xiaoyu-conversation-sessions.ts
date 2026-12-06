@@ -34,12 +34,25 @@ export class XiaoyuConversationSessions {
   private foreground: SessionEntry | null = null;
   private epoch = 0;
   private bridgeSequence = 0;
+  private carried: { session: XiaoyuConversationSession; taskId: string } | null = null;
+  private foregroundScope: string | null = null;
   constructor(private readonly deps: XiaoyuConversationSessionDeps) {}
+
+  /** An explicit display choice, never a module pointer or task mutation. */
+  carry(session: XiaoyuConversationSession): boolean {
+    const entry = this.entries.get(session.key), state = session.client.getSnapshot();
+    if (!entry || entry.session !== session || !state.bundle || state.loading || state.revalidating) return false;
+    this.carried = { session, taskId: state.bundle.task.id };
+    return true;
+  }
+  clearCarry(): void { this.carried = null; }
+  carriedTaskId(): string | null { return this.carried?.taskId ?? null; }
 
   get(route: ConversationRoute): XiaoyuConversationSession {
     if (route.explicit && route.taskId) {
       if (!UUID.test(route.taskId)) throw Error("invalid_conversation_task");
       const taskId = route.taskId.toLowerCase();
+      if (this.carried?.taskId !== taskId) this.carried = null;
       const current = this.foreground;
       if (current && this.ownsTask(current, taskId)) return current.session;
       for (const entry of this.entries.values()) {
@@ -50,6 +63,13 @@ export class XiaoyuConversationSessions {
       // the original explicit URL must not show that subsequently selected task.
       const key = this.entries.has(base) ? `${base}:${++this.bridgeSequence}` : base;
       return this.entry(key, null, taskId).session;
+    }
+    // Independent visit scenes retain their own context. Explicit editor links
+    // above always win over a general carried task.
+    if (this.carried && !route.scope.startsWith("visit:")) {
+      const entry = this.entries.get(this.carried.session.key);
+      if (entry && this.ownsTask(entry, this.carried.taskId)) return entry.session;
+      this.carried = null;
     }
     return this.entry(route.scope, route.scope, null).session;
   }
@@ -82,11 +102,13 @@ export class XiaoyuConversationSessions {
     return entry;
   }
 
-  activate(session: XiaoyuConversationSession): Promise<void> {
+  activate(session: XiaoyuConversationSession, displayScope?: string): Promise<void> {
     const entry = this.entries.get(session.key);
     if (!entry || entry.session !== session) return Promise.resolve();
-    const changed = this.foreground !== entry;
+    const nextScope = displayScope ?? session.key;
+    const changed = this.foreground !== entry || this.foregroundScope !== nextScope;
     this.foreground = entry;
+    this.foregroundScope = nextScope;
     if (entry.starting) return entry.starting;
     if (!entry.started) {
       const stored = entry.explicitId ?? (entry.scope === null ? null : this.deps.readPointer(entry.scope));
@@ -112,7 +134,7 @@ export class XiaoyuConversationSessions {
   }
 
   deactivate(session?: XiaoyuConversationSession): void {
-    if (!session || this.foreground?.session === session) this.foreground = null;
+    if (!session || this.foreground?.session === session) { this.foreground = null; this.foregroundScope = null; }
   }
 
   isForeground(session: XiaoyuConversationSession): boolean {
@@ -135,7 +157,9 @@ export class XiaoyuConversationSessions {
    * reusable for React effect replay, but all private client state is cleared. */
   suspendAll(): void {
     this.epoch++;
+    this.carried = null;
     this.foreground = null;
+    this.foregroundScope = null;
     for (const entry of this.entries.values()) {
       entry.started = false;
       entry.starting = null;

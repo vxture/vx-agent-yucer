@@ -1,11 +1,17 @@
 import type { BusinessForm } from "./lib/business-form";
 import type { AutonomyMode, OperationRisk } from "./lib/autonomy";
+import { settlementFormRequiresConfirmation } from "./lib/settlement-form";
 export const EXECUTION_RULE_VERSION = "xiaoyu-execution/1";
 export function executionRisk(
   form: BusinessForm,
   operation: "save" | "publish",
 ): OperationRisk {
   if (operation === "publish") return "destructive";
+  if(settlementFormRequiresConfirmation(form)||form.module==="project"&&form.fields.action==="milestone")return "destructive";
+  if(form.module==="visit"&&["confirm_plan","feedback","correct_feedback","action_result"].includes(String(form.fields.action)))return "destructive";
+  // A stage move changes the sales journal and forecast. Mode never waives
+  // the explicit human confirmation of this exact transition.
+  if (form.module === "opportunity" && form.fields.action === "advance") return "destructive";
   return form.targetId || form.module === "sales_plan"
     ? "important"
     : "routine";

@@ -4,8 +4,10 @@ import { Section } from "./help-section";
 import { DataTable, FilterBar } from "./business-controls";
 
 import { useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Button,
+  Card,
   EmptyState,
   Input,
   NativeSelect,
@@ -14,7 +16,7 @@ import {
   useToast,
 } from "@vxture/design-ui";
 import { formatMoney } from "../lib/view-model";
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 import {
   FilterSlot,
   RowActions,
@@ -43,6 +45,9 @@ export interface RenewalRow {
   readonly projectId: string;
   readonly projectNo: string;
   readonly projectName: string;
+  readonly accountId: string;
+  readonly accountName: string | null;
+  readonly deadlineAt: string | null;
   /** Negative once the term has lapsed, which is when it matters most. */
   readonly daysToEnd: number | null;
   readonly amount: number | null;
@@ -72,6 +77,7 @@ const SORT_ON = {
 export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
   const { DATA_TABLE_LABELS, RENEWAL_TEXT, RENEWAL_ERROR, TABLE_TOOLBAR_TEXT } =
     useMessages();
+  const zh = useLocale() === "zh-CN";
   const [pending, startTransition] = useTransition();
   // 选择列 - one of the three standard fittings (table-fittings.tsx). One state
   // across both tables: the keys are project ids.
@@ -89,7 +95,8 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
     const hit =
       q === "" ||
       r.projectName.toLowerCase().includes(q) ||
-      r.projectNo.toLowerCase().includes(q);
+      r.projectNo.toLowerCase().includes(q) ||
+      (r.accountName ?? "").toLowerCase().includes(q);
     /* "无评级" is a real answer, not an absent one: a renewal nobody has
        assessed is exactly what somebody auditing coverage wants to list. */
     const risk =
@@ -147,23 +154,27 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
       header: RENEWAL_TEXT.colProject,
       cell: (r: RenewalRow) => (
         <TableTitleCell
-          title={r.projectName}
-          description={r.projectNo}
+          title={<Link href={`/delivery?project=${encodeURIComponent(r.projectId)}`} className="hover:text-primary-text">{r.projectName}</Link>}
+          description={<span className="flex min-w-0 items-center gap-sm">
+            <Link href={`/account/${r.accountId}`} className="truncate hover:text-primary-text">{r.accountName ?? "-"}</Link>
+            <span className="shrink-0 tabular-nums">{r.projectNo}</span>
+          </span>}
           tooltip={r.projectName}
         />
       ),
     },
     {
       id: "ends",
-      header: RENEWAL_TEXT.colEnds,
+      header: zh ? "\u7eed\u7ea6\u8282\u70b9" : "Renewal deadline",
       width: "sm" as const,
       cell: (r: RenewalRow) => (
-        <span className="inline-flex items-center gap-sm whitespace-nowrap">
+        <span className="flex min-w-0 flex-col items-start gap-2xs">
           {endsCell(r)}
           {/* WHERE THE DATE CAME FROM (§9.1). A contract's date is its notice
               deadline, a project's is its end - the same number means two
               different things, so it never appears without its source. */}
-          <span className="text-muted-foreground text-body-small whitespace-nowrap">
+          <span className="text-muted-foreground text-body-small">
+            {r.deadlineAt ? <span className="mr-xs tabular-nums">{r.deadlineAt}</span> : null}
             {r.anchorContractNo ? RENEWAL_TEXT.anchorContract(r.anchorContractNo) : RENEWAL_TEXT.anchorProject}
           </span>
         </span>
@@ -182,7 +193,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
       sortable: true,
       align: "money" as const,
       cell: (r: RenewalRow) => (
-        <span className="text-foreground text-body-small">{formatMoney(r.amount, r.currency)}</span>
+        <span className="text-foreground text-body tabular-nums">{formatMoney(r.amount, r.currency)}</span>
       ),
     },
   ];
@@ -203,7 +214,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
      row it belongs to. */
   const analysisColumn = {
     id: "analysis",
-    header: RENEWAL_TEXT.colAnalysis,
+    header: zh ? "\u4ea4\u4ed8\u98ce\u9669" : "Delivery risk",
     // COLOUR, NOT A BADGE - the same call the lapsed cell makes. 交付有隐忧
     // inside badge chrome measures about 94px against the 56px content box
     // this table can spare; the wording and the colour are what carry the
@@ -259,7 +270,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
         {openable ? (
           <Button
             size="md"
-            variant="secondary"
+            variant="default"
             disabled={pending}
             onClick={() => run(onOpen({ projectId: row.projectId }))}
           >
@@ -285,7 +296,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
               label: RENEWAL_TEXT.viewDelivery,
               separatorBefore: true,
               onSelect: () => {
-                window.location.href = "/delivery";
+                window.location.href = `/delivery?project=${encodeURIComponent(row.projectId)}`;
               },
             },
           ]}
@@ -336,8 +347,8 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
 
   const table = (list: readonly RenewalRow[], empty: ReactNode, due: boolean) => {
     return (
-      <div
-        className={`[&_table]:table-fixed ${due ? DUE_WIDTHS : ""}`}
+      <Card
+        className={`min-w-0 overflow-hidden [&_table]:table-fixed [&_table]:min-w-[52rem] ${due ? DUE_WIDTHS : ""}`}
       >
         <DataTable
           labels={DATA_TABLE_LABELS}
@@ -350,7 +361,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
           rowActions={rowActions}
           empty={empty}
         />
-      </div>
+      </Card>
     );
   };
 
@@ -374,7 +385,7 @@ export function RenewalRoster({ rows, canOpen, onOpen }: RenewalRosterProps) {
                 type="search"
                 className="w-full"
                 value={query}
-                placeholder={RENEWAL_TEXT.searchHint}
+                placeholder={zh ? "\u9879\u76ee\u3001\u7f16\u53f7\u6216\u5ba2\u6237" : "Project, number or account"}
                 aria-label={TABLE_TOOLBAR_TEXT.searchLabel}
                 onChange={(e) => setQuery(e.target.value)}
               />

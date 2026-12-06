@@ -1,4 +1,8 @@
 import { writeReconForm } from "./recon-forms";
+import { writeVisitTaskForm } from "./visit-task-adapter";
+import { writeSettlementForm } from "./settlement-forms";
+import { visitTaskOperation } from "./lib/visit-task-form";
+import { writeAccountOpportunityForm } from "./account-opportunity-forms";
 import { createAccount } from "../account/service";
 import { getPrismaClient, prismaEnabled } from "../../lib/db";
 import { lockKey } from "../shared/allocate";
@@ -65,11 +69,17 @@ export async function writeBusinessForm(
   };
   if (
     operation === "publish" &&
-    !["strategy", "sales_plan"].includes(form.module)
+    !["strategy", "sales_plan"].includes(form.module) && !(form.module==="visit"&&visitTaskOperation(form.fields)==="publish")
   )
     throw Error("operation_not_registered");
+  const visit=await writeVisitTaskForm(session,form,operation,stepId);
+  if(visit)return visit;
+  const settlement=await writeSettlementForm(session,form,stepId);
+  if(settlement)return settlement;
   const recon = await writeReconForm(session,form);
   if (recon) return recon;
+  const accountOpportunity = await writeAccountOpportunityForm(session, form);
+  if (accountOpportunity) return accountOpportunity;
   let fields = form.fields;
   if (form.module === "account") {
     if (form.targetId || operation !== "save") throw Error("operation_not_registered");

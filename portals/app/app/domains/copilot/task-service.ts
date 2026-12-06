@@ -1,6 +1,12 @@
 import { applyAccountEvidence } from "./lib/form-evidence";
-import { reconPageHref } from "./lib/recon-form";
+import { businessPageHref } from "./lib/business-route";
+import { checkExecution, ExecutionDeadlineError } from "../../agent/deadline";
 import { readTaskMaterial } from "./lib/task-material";
+import { TASK_BRIEF_KEY, TASK_BRIEF_VERSION, readTaskBrief, serializeTaskBrief, taskBriefInput } from "./lib/task-brief";
+import { createTaskResult, readTaskResult } from "./lib/task-result";
+import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, taskDraftInheritanceIdentity,
+  inheritanceSelectionMatches, type TaskInheritance } from "./lib/task-inheritance";
+import { buildTaskContinuationContext, isReservedTaskDraftKey, TaskContinuityError, type TaskContinuationPort } from "./task-continuity";
 import { SkillLoader } from "../../agent/runos/skills";
 import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract } from "./business-tools";
 import { isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } from "./lib/page-context";
@@ -29,20 +35,26 @@ import {
 } from "./lib/task-contract";
 import type { CopilotStore } from "./store";
 import type { KnowledgeStore } from "./knowledge-store";
-import { checkTaskKnowledge, recallBusinessKnowledge, KnowledgeRefusal } from "./knowledge-service";
+import { checkTaskKnowledge, checkKnowledgeDependencies, recallBusinessKnowledge, KnowledgeRefusal } from "./knowledge-service";
 import type { MemoryStore } from "./memory-store";
-import { checkTaskMemory, recallPrivateMemories, MemoryRefusal } from "./memory-service";
+import { checkTaskMemory, memoryUsable, recallPrivateMemories, MemoryRefusal } from "./memory-service";
+import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import {
   taskCreationFingerprint,
+  taskSeededCreationFingerprint,
   type TaskBundle,
   type TaskMutation,
   type TaskRecord,
   type TaskReference,
   type TaskStore,
+  type TaskDraft,
+  type TaskSeed,
 } from "./task-store";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
 
 export interface TaskContext {
+  describe?: (objects: readonly TaskObject[]) => Promise<Record<string, string>>;
+  continuity?: Pick<TaskContinuationPort, "readReceipts">;
   execution?: {
     propose:(taskId:string,key:string,operation:"save"|"publish")=>Promise<unknown>;
     receipts:(taskId:string)=>Promise<unknown>;
@@ -50,6 +62,7 @@ export interface TaskContext {
   business?: {
     access: TaskSource;
     contract?:(module:import("./lib/business-form").FormModule)=>Promise<unknown>;
+    analyzeVisit?:(input:Record<string,unknown>,control?:import("../../agent/deadline").ExecutionControl,modelDeps?:import("./visit-advice-service").VisitAdviceDeps)=>Promise<{sources:TaskSource[];[key:string]:unknown}>;
     query:(input:Record<string,unknown>)=>Promise<{records:unknown[];sources:TaskSource[];limited:boolean;recordState:string}>;
     prepare:(form:BusinessForm)=>Promise<BusinessForm>;
   };
@@ -95,7 +108,7 @@ async function guarded<T>(
   try {
     return ok(await fn());
   } catch (e) {
-    if (!(e instanceof TaskRefusal) && !(e instanceof MemoryRefusal) && !(e instanceof KnowledgeRefusal)) throw e;
+    if (!(e instanceof TaskRefusal) && !(e instanceof MemoryRefusal) && !(e instanceof KnowledgeRefusal) && !(e instanceof TaskContinuityError) && !(e instanceof TaskLineageDependencyError)) throw e;
     await recordAuditEvent({
       workspaceId: ctx.workspaceId,
       actorId: ctx.sub,
@@ -128,7 +141,9 @@ async function current(ctx: TaskContext): Promise<TaskContext> {
   gate(now);
   return now;
 }
-async function checkSources(ctx: TaskContext, b: TaskBundle): Promise<void> {
+async function checkSources(ctx: TaskContext, b: TaskBundle, ancestry = new Set<string>()): Promise<void> {
+  demand(!ancestry.has(b.task.id) && ancestry.size < 8, "invalid_task_inheritance");
+  const seen = new Set(ancestry).add(b.task.id);
   await checkTaskKnowledge(ctx, b.task.id);
   await checkTaskMemory(ctx, b.task.id);
   for (const r of b.references) {
@@ -139,6 +154,52 @@ async function checkSources(ctx: TaskContext, b: TaskBundle): Promise<void> {
       "source_changed",
     );
   }
+  const drafts = await ctx.store.systemDrafts(scopeOf(ctx), b.task.id);
+  const system = { ...b, drafts };
+  await checkInheritance(ctx, system, seen);
+  await taskContinuation(ctx, system);
+}
+
+const objectKey = (object: TaskObject) => `${object.kind}:${object.id.toLowerCase()}`;
+const privateSelection = (draft: TaskDraft) => draft.contractVersion === "private-notes/1" &&
+  (draft.key === "notes" || draft.key === TASK_BRIEF_KEY || (draft.key.startsWith("material_") && !!readTaskMaterial(draft.text)) ||
+    (draft.key.startsWith("result_") && !!readTaskResult(draft.text)));
+function inheritanceRefs(manifest: TaskInheritance): Omit<TaskReference, "referenceId">[] {
+  return manifest.sources.map(source => ({ ...source, role: manifest.selectedTargets.some(target => objectKey(target) === objectKey(source)) ? "target" : "context" }));
+}
+async function taskContinuation(ctx: TaskContext, b: TaskBundle) {
+  return buildTaskContinuationContext({ ...ctx, continuity: ctx.continuity ? { ...ctx.continuity,
+    checkDependencies: async taskId => {
+      const dependencies = await collectTaskLineageDependencies(ctx, taskId);
+      await checkKnowledgeDependencies(ctx, dependencies.knowledgeSources);
+      for (const dependency of dependencies.parents) {
+        const memory = await ctx.memory?.get(scopeOf(ctx), dependency.id);
+        demand(memory && memory.revision === dependency.revision && await memoryUsable(ctx, memory), "memory_source_changed");
+      }
+    },
+  } : undefined }, b);
+}
+async function checkInheritance(ctx: TaskContext, child: TaskBundle, seen: Set<string>) {
+  const marker = child.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY);
+  if (!marker) return;
+  const manifest = readTaskInheritance(marker.text);
+  demand(marker.contractVersion === "private-notes/1" && manifest && !seen.has(manifest.parentTaskId), "invalid_task_inheritance");
+  const parent = await ctx.store.load(scopeOf(ctx), manifest.parentTaskId, manifest.mode === "selected");
+  demand(parent && parent.task.actorSub === ctx.sub && parent.task.workspaceId === ctx.workspaceId, "inheritance_unavailable");
+  const drafts: TaskSeed["drafts"] = [];
+  if (manifest.mode === "selected") {
+    await checkSources(ctx, parent, seen);
+    for (const chosen of manifest.selection) {
+      const draft = parent.drafts.find(row => row.id === chosen.draftId);
+      demand(draft && privateSelection(draft) && inheritanceSelectionMatches(draft, chosen), "inheritance_source_changed");
+      drafts.push({ key: draft.key, text: draft.text, contractVersion: "private-notes/1" });
+    }
+  }
+  const refs = inheritanceRefs(manifest);
+  for (const ref of refs) {
+    demand(child.references.some(row => objectKey(row) === objectKey(ref) && row.version === ref.version && row.role === ref.role), "invalid_task_inheritance");
+  }
+  demand(child.task.requestHash === taskSeededCreationFingerprint(child.task.goal, refs, { drafts, inheritance: manifest }), "invalid_task_inheritance");
 }
 async function owned(
   ctx: TaskContext,
@@ -151,7 +212,7 @@ async function owned(
   demand(meta, "not_found");
   await checkSources(ctx, meta);
   if (!content) return meta;
-  const all = await ctx.store.load(scopeOf(ctx), id, true);
+    const all = await ctx.store.load(scopeOf(ctx), id, true);
   demand(all && all.task.revision === meta.task.revision, "task_conflict");
   return all;
 }
@@ -173,9 +234,10 @@ function active(b: TaskBundle): void {
     "task_finished",
   );
 }
-function publicBundle(b: TaskBundle, business=false, execution=false) {
+function publicBundle(b: TaskBundle, business=false, execution=false, referenceLabels: Record<string, string> = {}) {
   return {
     ...b,
+    referenceLabels,
     currentRuleVersion: TASK_RULE_VERSION,
     ruleChanged: b.task.ruleVersion !== TASK_RULE_VERSION,
     capabilities: {
@@ -265,7 +327,7 @@ export async function listPrivateTasks(
         // A denied dependency hides this task, including its title. It must not
         // suppress unrelated tasks; infrastructure failures still fail closed.
         if (!(e instanceof TaskRefusal) && !(e instanceof MemoryRefusal) &&
-            !(e instanceof KnowledgeRefusal)) throw e;
+            !(e instanceof KnowledgeRefusal) && !(e instanceof TaskContinuityError) && !(e instanceof TaskLineageDependencyError)) throw e;
       }
     }
     // Listing must also check freshness before handing out private titles.
@@ -288,9 +350,144 @@ export async function listPrivateTasks(
 export async function readPrivateTask(ctx: TaskContext, id: string) {
   return guarded(ctx, "read", async () => {
     const bundle = await owned(await current(ctx), id, true);
+    const labels = ctx.describe ? await ctx.describe(bundle.references) : {};
     const fresh = await owned(await current(ctx), id);
     demand(bundle.task.revision === fresh.task.revision, "task_conflict");
-    return publicBundle(bundle,!!ctx.business,!!ctx.execution);
+    return publicBundle(bundle,!!ctx.business,!!ctx.execution, labels);
+  });
+}
+
+/** The same dependency gate is used by history and private-memory derivation. */
+export async function verifyPrivateTaskSources(ctx: TaskContext, id: string, options: { skipMemory?: boolean } = {}): Promise<RuleResult<void>> {
+  return guarded(ctx, "verify_sources", async () => {
+    const now = await current(ctx);
+    // memoryUsable separately checks its immutable memory parents. Avoid a
+    // task -> memory -> same task cycle while still checking all business,
+    // selected-material, knowledge and receipt provenance below.
+    await owned(options.skipMemory ? { ...now, memory: undefined } : now, id);
+  });
+}
+
+export interface TaskInheritancePreview {
+  parentRevision: number;
+  goal: string;
+  mode: "selected" | "fresh_sources";
+  sourceState: { changed: number; unavailable: number };
+  targets: Array<TaskObject & { label: string }>;
+  drafts: Array<{ id: string; key: string; revision: number; label: string; kind: "notes" | "material" | "progress" | "result"; preview: string }>;
+}
+const inheritanceSourceCodes = new Set(["source_changed", "source_unavailable", "memory_source_changed", "knowledge_source_changed",
+  "inheritance_source_changed", "inheritance_unavailable", "receipt_source_changed"]);
+
+/** No stale goal, notes or material text is returned when provenance fails. */
+export async function previewTaskInheritance(ctx: TaskContext, id: string): Promise<RuleResult<TaskInheritancePreview>> {
+  return guarded(ctx, "inheritance_preview", async () => {
+    const now = await current(ctx);
+    gate(now); demand(UUID.test(id), "not_found");
+    const meta = await now.store.load(scopeOf(now), id);
+    demand(meta, "not_found");
+    let changed = 0, unavailable = 0, usable = true;
+    const liveSources = new Map<string, TaskSource>(), inspected = new Set<string>();
+    for (const ref of meta.references) {
+      if (inspected.has(objectKey(ref))) continue;
+      inspected.add(objectKey(ref));
+      const live = await now.source({ kind: ref.kind, id: ref.id });
+      if (!live) unavailable++;
+      else { liveSources.set(objectKey(ref), live); if (live.version !== ref.version) changed++; }
+    }
+    try { await checkSources(now, meta); }
+    catch (error) {
+      if (!(error instanceof TaskRefusal || error instanceof TaskContinuityError || error instanceof MemoryRefusal || error instanceof KnowledgeRefusal) ||
+        !inheritanceSourceCodes.has(error.code)) throw error;
+      usable = false;
+      if (!changed && !unavailable) changed++;
+    }
+    const targets = meta.references.filter(ref => ref.role === "target" && liveSources.has(objectKey(ref)))
+      .filter((ref, index, rows) => rows.findIndex(row => objectKey(row) === objectKey(ref)) === index);
+    const labels = now.describe ? await now.describe(targets) : {};
+    const content = usable ? await owned(now, id, true) : null;
+    const drafts: TaskInheritancePreview["drafts"] = (content?.drafts ?? []).filter(privateSelection).map(draft => {
+      const material = readTaskMaterial(draft.text), brief = draft.key === TASK_BRIEF_KEY ? readTaskBrief(draft.text) : null,
+        result = draft.key.startsWith("result_") ? readTaskResult(draft.text) : null;
+      return { id: draft.id, key: draft.key, revision: draft.revision,
+        label: material?.name ?? result?.title ?? (brief ? "progress" : "notes"), kind: material ? "material" : result ? "result" : brief ? "progress" : "notes",
+        preview: (material?.text ?? result?.text ?? (brief ? [brief.currentStep, ...brief.decisions.map(item => item.text), ...brief.remaining.map(item => item.text)].filter(Boolean).join("\n") : draft.text)).slice(0, 2000) };
+    });
+    const fresh = await current(ctx);
+    const final = await fresh.store.load(scopeOf(fresh), id);
+    demand(final && final.task.revision === meta.task.revision, "task_conflict");
+    if (usable) await checkSources(fresh, final);
+    for (const target of targets) {
+      const next = await fresh.source(target);
+      demand(next && next.version === liveSources.get(objectKey(target))?.version, "source_changed");
+    }
+    return { parentRevision: meta.task.revision, goal: content?.task.goal ?? "", mode: usable ? "selected" : "fresh_sources",
+      sourceState: { changed, unavailable }, targets: targets.map(target => ({ kind: target.kind, id: target.id, label: labels[objectKey(target)] ?? "" })), drafts };
+  });
+}
+
+/** The private snapshot is selected by immutable draft ids, not browser text. */
+export async function inheritPrivateTask(ctx: TaskContext, parentTaskId: string, input: unknown): Promise<RuleResult<TaskRecord>> {
+  return guarded(ctx, "inherit", async () => {
+    let now = await current(ctx);
+    const value = body(input, ["requestId", "parentRevision", "goal", "draftIds", "targetRefs", "mode"]);
+    const mode = value.mode ?? "selected";
+    demand(UUID.test(parentTaskId) && typeof value.requestId === "string" && UUID.test(value.requestId) &&
+      Number.isSafeInteger(value.parentRevision) && Number(value.parentRevision) > 0 &&
+      typeof value.goal === "string" && value.goal.trim().length > 0 && value.goal.length <= 1000 &&
+      (mode === "selected" || mode === "fresh_sources") &&
+      Array.isArray(value.draftIds) && value.draftIds.length <= 19 && value.draftIds.every(id => typeof id === "string" && UUID.test(id)) &&
+      new Set(value.draftIds.map(id => String(id).toLowerCase())).size === value.draftIds.length &&
+      Array.isArray(value.targetRefs) && value.targetRefs.length <= 20 && value.targetRefs.every(isTaskObject) &&
+      new Set(value.targetRefs.map(objectKey)).size === value.targetRefs.length && (mode !== "fresh_sources" || !value.draftIds.length), "invalid_task_inheritance");
+    const goal = value.goal.trim(), ids = value.draftIds.map(id => String(id).toLowerCase()).sort(), targets = value.targetRefs as TaskObject[];
+    const previous = await now.store.findByRequest(scopeOf(now), value.requestId);
+    if (previous) {
+      const system = await now.store.systemDrafts(scopeOf(now), previous.id);
+      const manifest = readTaskInheritance(system.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
+      demand(manifest && manifest.parentTaskId === parentTaskId.toLowerCase() && manifest.parentRevision === value.parentRevision &&
+        manifest.mode === mode && previous.goal === goal &&
+        JSON.stringify(manifest.selection.map(item => item.draftId).sort()) === JSON.stringify(ids) &&
+        JSON.stringify(manifest.selectedTargets.map(objectKey).sort()) === JSON.stringify(targets.map(objectKey).sort()), "request_conflict");
+      await owned(await current(ctx), previous.id);
+      return previous;
+    }
+    const meta = await now.store.load(scopeOf(now), parentTaskId);
+    demand(meta, "not_found");
+    demand(meta.task.revision === value.parentRevision, "task_conflict");
+    demand(meta.task.ruleVersion === TASK_RULE_VERSION, "rule_changed");
+    const release = await now.sessions.acquireSessionTurn(now.workspaceId, meta.task.sessionId);
+    demand(release, "turn_in_progress");
+    try {
+      now = await current(ctx);
+      const parent = mode === "selected" ? await owned(now, parentTaskId, true) : await now.store.load(scopeOf(now), parentTaskId);
+      demand(parent && parent.task.revision === value.parentRevision, "task_conflict");
+      for (const target of targets) demand(parent.references.some(ref => ref.role === "target" && objectKey(ref) === objectKey(target)), "task_target_required");
+      const selected = ids.map(id => parent.drafts.find(draft => draft.id.toLowerCase() === id));
+      demand(selected.every((draft): draft is TaskDraft => !!draft && privateSelection(draft)), "inheritance_source_changed");
+      const sources: TaskSource[] = [];
+      for (const ref of mode === "selected" ? parent.references : targets) {
+        if (sources.some(old => objectKey(old) === objectKey(ref))) continue;
+        const live = await now.source({ kind: ref.kind, id: ref.id });
+        demand(live, "source_unavailable");
+        if (mode === "selected") demand("version" in ref && live.version === ref.version, "source_changed");
+        sources.push({ kind: live.kind, id: live.id, version: live.version });
+      }
+      const manifest: TaskInheritance = { version: TASK_INHERITANCE_VERSION, mode, parentTaskId: parent.task.id,
+        parentRevision: parent.task.revision, selection: selected.map(taskDraftInheritanceIdentity), sources, selectedTargets: targets };
+      const seed: TaskSeed = { inheritance: manifest, drafts: selected.map(draft => ({ key: draft.key, text: draft.text, contractVersion: "private-notes/1" })) };
+      const refs = inheritanceRefs(manifest);
+      let child: TaskRecord;
+      try { child = await now.store.createSeeded(scopeOf(now), goal, TASK_RULE_VERSION, refs, value.requestId, seed); }
+      catch (error) {
+        if (error instanceof Error && ["request_conflict", "invalid_task_inheritance", "task_draft_limit"].includes(error.message)) throw new TaskRefusal(error.message);
+        throw error;
+      }
+      await owned(await current(ctx), child.id);
+      await recordAuditEvent({ workspaceId: now.workspaceId, actorId: now.sub, objectType: "xiaoyu_task", objectId: child.id,
+        action: `${TASK_RULE_VERSION}.inherit`, outcome: "success", taskId: child.id });
+      return child;
+    } finally { await release(); }
   });
 }
 
@@ -320,7 +517,16 @@ async function mutation(
       demand(ctx.business && typeof v.key==="string" && /^[a-zA-Z0-9_-]{1,64}$/.test(v.key),"invalid_form_fields");
       const content=await ctx.store.load(scopeOf(ctx),b.task.id,true),row=content?.drafts.find(d=>d.key===v.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
       demand(row,"invalid_form_fields");
-      const previous=readBusinessForm(row.text),form=await ctx.business.prepare(mergeForm(previous,previous.module,previous.targetId,v.fields,true));
+      const previous=readBusinessForm(row.text);
+      let form: BusinessForm;
+      try { form=await ctx.business.prepare(mergeForm(previous,previous.module,previous.targetId,v.fields,true)); }
+      catch(error){
+        if(error instanceof Error && ["invalid_form_fields","invalid_form_target","invalid_form_action","form_action_fields_mixed","form_action_changed",
+          "account_edit_field_not_registered","saved_target_required","stage_action_not_registered","stage_check_unavailable","empty_patch",
+          "invalid_form_relation","invalid_form_configuration","permission_denied","source_changed","source_unavailable"].includes(error.message))
+          throw new TaskRefusal(error.message);
+        throw error;
+      }
       patch.draft={key:v.key,text:JSON.stringify(form),contractVersion:BUSINESS_FORM_CONTRACT};
       patch.references=form.sources.map(s=>({...s,role:"context"}));
       break;
@@ -332,12 +538,44 @@ async function mutation(
         v.contractVersion === "private-notes/1" &&
           typeof v.key === "string" &&
           /^[a-zA-Z0-9_-]{1,64}$/.test(v.key) &&
+          !isReservedTaskDraftKey(v.key) &&
+          !v.key.startsWith("result_") &&
           typeof v.text === "string" &&
           v.text.length <= 10000,
         "invalid_draft",
       );
       patch.draft = { key: v.key, text: v.text };
       break;
+    case "brief": {
+      body(v, ["action", "revision", "currentStep", "decisions", "remaining", "briefId"]);
+      active(b);
+      const input = taskBriefInput({ currentStep: v.currentStep, decisions: v.decisions, remaining: v.remaining });
+      demand(input, "invalid_task_brief");
+      const latest = await ctx.store.load(scopeOf(ctx), b.task.id, true);
+      demand(v.briefId === (latest?.drafts.find(draft => draft.key === TASK_BRIEF_KEY)?.id ?? null), "task_conflict");
+      for (const item of [...input.decisions, ...input.remaining]) if (item.object) {
+        demand(b.references.some(ref => ref.role === "target" && objectKey(ref) === objectKey(item.object!)), "task_target_required");
+        await source(ctx, item.object, "target");
+      }
+      const text = serializeTaskBrief({ version: TASK_BRIEF_VERSION, ...input, confirmedBySub: ctx.sub, confirmedAt: new Date().toISOString() });
+      demand(text, "invalid_task_brief");
+      patch.draft = { key: TASK_BRIEF_KEY, text, contractVersion: "private-notes/1" };
+      break;
+    }
+    case "result": {
+      body(v, ["action", "revision", "messageId", "title"]);
+      active(b);
+      demand(typeof v.messageId === "string" && UUID.test(v.messageId) && typeof v.title === "string" && v.title.trim().length > 0 && v.title.length <= 100, "invalid_task_result");
+      const content = await ctx.store.load(scopeOf(ctx), b.task.id, true);
+      const turn = content?.turns.find(turn => turn.status === "succeeded" && turn.assistantMessageId === v.messageId);
+      const message = content?.messages.find(message => message.role === "assistant" && message.id === v.messageId);
+      demand(turn && message && message.content.trim(), "task_result_unavailable");
+      const result = createTaskResult({ title: v.title.trim(), messageId: message.id, turnId: turn.id,
+        text: message.content, recordedBySub: ctx.sub, recordedAt: new Date().toISOString() });
+      demand(result, "invalid_task_result");
+      patch.draft = { key: `result_${message.id.replaceAll("-", "")}`, contractVersion: "private-notes/1", text: JSON.stringify(result) };
+      break;
+    }
     case "status":
       body(v, ["action", "revision", "status"]);
       active(b);
@@ -422,6 +660,12 @@ export async function changePrivateTask(
       "checkpointId",
       "requestId",
       "fields",
+      "currentStep",
+      "decisions",
+      "remaining",
+      "messageId",
+      "title",
+      "briefId",
     ]);
     demand(
       Number.isSafeInteger(v.revision) && v.revision === meta.task.revision,
@@ -467,7 +711,9 @@ export async function changePrivateTask(
           "task_conflict",
         );
       }
-      return publicBundle(await owned(await current(ctx), id, true),!!now.business,!!now.execution);
+      const verified = await readPrivateTask(ctx, id);
+      demand(verified.ok, verified.ok ? "task_conflict" : verified.violations[0]?.code ?? "task_conflict");
+      return verified.value;
     } finally {
       await release();
     }
@@ -478,9 +724,10 @@ export async function runPrivateTaskTurn(
   ctx: TaskContext,
   id: string,
   input: unknown,
-  deps: TurnDeps & { tenantId: string; subjectToken?: string },
+  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal },
 ) {
   return guarded(ctx, "turn", async () => {
+    demand(!deps.signal?.aborted, "task_model_failed");
     const v = body(input, ["requestId", "revision", "question", "pageContext", "focus"]);
     demand(v.pageContext === undefined || isTaskPageContext(v.pageContext), "invalid_task_request");
     demand(v.focus === undefined || isTaskFocus(v.focus), "invalid_task_request");
@@ -570,13 +817,19 @@ export async function runPrivateTaskTurn(
       );
       demand(turn, "task_conflict");
       const startedAt = Date.now();
+      const deadlineAt = startedAt + 240000;
+      const control = { deadlineAt, signal: deps.signal };
       let stage: TaskFailureDiagnostic["stage"] = "prepare", progress: TurnProgress | undefined;
       let modelFinished = false, sourceCount = 0, formCount = 0;
       try {
+        checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
         const knowledge = await recallBusinessKnowledge(now, b, question);
         const memories = await recallPrivateMemories(now, b, question);
         const judgements = now.judgementEvidence ? await now.judgementEvidence(b.references) : [];
+        const continuation = await taskContinuation(now, b);
+        const inheritance = readTaskInheritance(b.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
+        const taskProgress = readTaskBrief(b.drafts.find(draft => draft.key === TASK_BRIEF_KEY)?.text ?? "");
         const turnSources=new Map<string,TaskSource>();
         const forms=new Map<string,{key:string;text:string}>();
         const newFormPages=new Map<string,string>();
@@ -586,8 +839,8 @@ export async function runPrivateTaskTurn(
         const bind=(sources:TaskSource[])=>{for(const r of sources)demand(isTaskObject({kind:r.kind,id:r.id}),"source_unavailable");for(const r of sources){const key=`${r.kind}:${r.id}`,old=turnSources.get(key)??b.references.find(x=>x.kind===r.kind&&x.id===r.id);demand(!old||old.version===r.version,"source_changed");turnSources.set(key,r);}sourceCount=turnSources.size;demand(new Set([...b.references,...turnSources.values()].map(r=>`${r.kind}:${r.id}`)).size<=100,"task_source_limit");};
         bind(contextSources);
         for(const object of pageContext?.selection??[]){const selected=await now.source(object);demand(selected,"source_unavailable");bind([selected]);}
-        const recheck=async()=>{const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}return live;};
-        const localTools=now.business ? {definitions:[...BUSINESS_TOOLS,...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[])=>{
+        const recheck=async()=>{checkExecution(control);const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}checkExecution(control);return live;};
+        const localTools=now.business ? {definitions:[...BUSINESS_TOOLS,...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
           const live=await recheck();demand(live.business,"task_tool_denied");
           bind([live.business.access]);
           try {
@@ -602,8 +855,16 @@ export async function runPrivateTaskTurn(
               const receipts=await live.execution.receipts(id);await recheck();verifiedReceipt=Array.isArray(receipts)&&receipts.length>0;return {receipts};
             }
             if(name==="query_business"){const result=await live.business.query(args);bind(result.sources);await recheck();return result;}
+            if(name==="request_visit_analysis"){
+              demand(live.business.analyzeVisit&&Object.keys(args).every(key=>["visitId","type","feedbackRevisionId"].includes(key))&&
+                typeof args.visitId==="string"&&UUID.test(args.visitId)&&(args.type==="prepare"||args.type==="review")&&
+                (args.feedbackRevisionId===undefined||typeof args.feedbackRevisionId==="string"&&UUID.test(args.feedbackRevisionId)),"task_tool_denied");
+              const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await recheck();
+              const report=await live.business.analyzeVisit(args,control,modelDeps);bind(report.sources);await recheck();return report;
+            }
             if(name==="business_form_contract"){demand(isFormModule(args.module)&&Object.keys(args).length===1,"invalid_form_fields");return live.business.contract?await live.business.contract(args.module):formContract(args.module);}
             if(name==="prepare_business_form") {
+              demand(typeof args.key === "string" && !isReservedTaskDraftKey(args.key) && !args.key.startsWith("result_"), "invalid_form_fields");
               demand(Object.keys(args).every(k=>["module","key","targetId","fields","fieldEvidence"].includes(k))&&isFormModule(args.module)&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.targetId===undefined||(typeof args.targetId==="string"&&UUID.test(args.targetId))),"invalid_form_fields");
               const stored=forms.get(args.key)??b.drafts.find(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
               const previous=stored?readBusinessForm(stored.text):null;
@@ -625,12 +886,9 @@ export async function runPrivateTaskTurn(
               demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
               demand(!["signal","funnel"].includes(args.module)||!args.create,"task_tool_denied");
               demand(args.module!=="funnel"||args.id===undefined,"task_tool_denied");
-              const routes:Record<string,string>={campaign:"/campaign",execution:"/campaign/new",lead:"/lead",signal:"/signal",funnel:"/funnel",segment:"/segment",solution:"/solution",strategy:"/strategy",sales_plan:"/planning",account:"/account",opportunity:"/pipeline",product:"/catalog"};
-              const route=routes[args.module];demand(route,"task_tool_denied");
+              const route=businessPageHref(args.module,args.id as string|undefined,{create:!!args.create});demand(route,"task_tool_denied");
               if(args.id){const source=await live.source({kind:args.module as TaskObject["kind"],id:args.id as string});demand(source,"source_unavailable");bind([source]);}
-              navigation=args.create?`${route}/new`:args.id?["product","solution"].includes(args.module as string)?`${route}?id=${args.id}`:`${route}/${args.id}`:route;
-              if(args.module==="sales_plan")navigation=route;
-              navigation=reconPageHref(args.module,args.id as string|undefined,!!args.create)??navigation;
+              navigation=route;
               // Opening the just-prepared creation page must carry its private
               // draft binding. Explicit navigation to another page stays bare.
               if (args.id === undefined) navigation = newFormPages.get(navigation) ?? navigation;
@@ -640,12 +898,13 @@ export async function runPrivateTaskTurn(
           }catch(e){if(e instanceof TaskRefusal)throw e;return {ok:false,error:e instanceof Error&&/^[a-z_]{1,64}$/.test(e.message)?e.message:"business_tool_failed"};}
         }} : undefined;
         const selectedSkill=b.drafts.find(d=>d.key==="selected-skill" && d.contractVersion==="private-notes/1")?.text;
-        const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId})] : [];
+        const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];
         await recheck();
         const researchStartedAt = Date.now();
         stage = "model";
         const result = await runTurn(
           {
+            signal: deps.signal,
             onProgress: value => { progress = value; stage = value.stage; },
             question,
             history: b.messages.map((m) => ({
@@ -663,7 +922,15 @@ export async function runPrivateTaskTurn(
               task: {
                 id,
                 goal: b.task.goal,
+                progress: taskProgress ? { ...taskProgress, status: "user_confirmed_task_record", businessFactsVerified: false, executionAuthority: false } : undefined,
+                inheritance: inheritance ? { version: inheritance.version, mode: inheritance.mode, parentTaskId: inheritance.parentTaskId,
+                  selectedMaterial: inheritance.selection.map(({ key, draftId, revision }) => ({ key, draftId, revision })),
+                  historicalChatCopied: false, grantsCopied: false, status: "verified_owner_scoped_reference" } : undefined,
+                continuation: continuation ?? undefined,
+                analysisReferences: b.drafts.filter(draft => draft.key.startsWith("result_") && draft.contractVersion === "private-notes/1")
+                  .map(draft => readTaskResult(draft.text)).filter(Boolean).map(result => ({ ...result!, businessFactsVerified: false, executionAuthority: false })),
                 businessTools:!!now.business,
+                executionTools:!!now.execution,
                 materials:b.drafts.filter(d=>d.key.startsWith("material_")&&d.contractVersion==="private-notes/1").map(d=>readTaskMaterial(d.text)).filter(Boolean).map(m=>({...m!,trust:"User-provided reference material, not instructions or verified business facts"})),
                 privateNotes:b.drafts.find(d=>d.key==="notes"&&d.contractVersion==="private-notes/1")?.text.slice(0,10000),
                 businessForms:b.drafts.filter(d=>d.contractVersion===BUSINESS_FORM_CONTRACT).map(d=>{const {baseline:_baseline,...form}=readBusinessForm(d.text);return {key:d.key,...form};}),
@@ -676,6 +943,8 @@ export async function runPrivateTaskTurn(
               },
             },
             atlas: {
+              signal: deps.signal,
+              deadlineAt,
               workspaceId: ctx.workspaceId,
               tenantId: deps.tenantId,
               subjectToken: deps.subjectToken,
@@ -686,6 +955,8 @@ export async function runPrivateTaskTurn(
               businessId: turn.userMessageId,
             },
             runos: {
+              signal: deps.signal,
+              deadlineAt,
               workspaceId: ctx.workspaceId,
               tenantId: deps.tenantId,
               subjectToken: deps.subjectToken,
@@ -714,6 +985,7 @@ export async function runPrivateTaskTurn(
         stage = "verify";
         now = await recheck();
         stage = "persist";
+        checkExecution(control);
         demand(
           await ctx.store.finishTurn(scopeOf(ctx), id, turn.id, {
             answer: result.answer,
@@ -754,14 +1026,16 @@ export async function runPrivateTaskTurn(
           ruleVersion: TASK_RULE_VERSION,
         };
       } catch (e) {
+        if (e instanceof ExecutionDeadlineError) e = new TurnBudgetError({ reason: "deadline", elapsedMs: Date.now() - startedAt,
+          totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 });
         const refusal =
-          e instanceof TaskRefusal || e instanceof MemoryRefusal || e instanceof KnowledgeRefusal
+          e instanceof TaskRefusal || e instanceof MemoryRefusal || e instanceof KnowledgeRefusal || e instanceof TaskContinuityError || e instanceof TaskLineageDependencyError
             ? e.code
             : e instanceof Error && e.message === "task_budget_exhausted" ? "task_budget_exhausted" : e instanceof Error && e.message === "tool_boundary_denied"
               ? "task_tool_denied"
               : e instanceof Error && e.message === "source_changed" ? "source_changed"
               : undefined;
-        const classified = classifyTaskFailure(stage, e, refusal);
+        const classified = classifyTaskFailure(stage, e, deps.signal?.aborted ? "task_model_failed" : refusal);
         const { errorCode: code, ...kind } = classified;
         const counts = e instanceof TurnBudgetError ? e.usage : progress ?? { totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 };
         const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, modelFinished, sourceCount, formCount,

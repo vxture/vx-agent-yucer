@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../../(app)/lib/business-icons";
 
 import { useState } from "react";
 import {
@@ -148,7 +149,7 @@ export function ProgressionPreview() {
                 <Button size="md" variant="ghost" onClick={() => setSelected(null)}><Icon name="arrow-left" size="xs" />{T.back}</Button>
                 <span className="text-body-small text-muted-foreground">{task.account}{" \u00b7 "}{task.stage}{" \u00b7 "}{task.owner}</span>
               </div>
-              <ViewHeader icon="kanban" title={task.name} description={T.progression}
+              <ViewHeader icon={OPPORTUNITY_ICON} title={task.name} description={T.progression}
                 secondary={<div className="flex items-center gap-sm"><span className="text-body-small text-muted-foreground">{T.round} {draft.cycle}</span><Tag tone={draft.confirmed ? "success" : "neutral"}>{draft.confirmed ? T.confirmed : T.draft}</Tag></div>} />
               <div className="flex flex-wrap items-center gap-lg min-[1440px]:hidden text-body-small text-muted-foreground">
                 <span>{T.currency} {task.amount}</span><span>{T.winRate} {task.rate}</span><span>{T.contact} {task.person}</span>
@@ -207,7 +208,7 @@ export function ProgressionPreview() {
                 </TabsContent>
               </Tabs>
             </> : <>
-              <ViewHeader icon="kanban" title={T.module} description={T.moduleDescription} />
+              <ViewHeader icon={OPPORTUNITY_ICON} title={T.module} description={T.moduleDescription} />
               <Tabs value={view} onValueChange={setView}>
                 <TabsList aria-label={T.viewLabel}><TabsTrigger value="roster">{T.roster}</TabsTrigger><TabsTrigger value="workbench">{T.workbench}</TabsTrigger></TabsList>
               </Tabs>

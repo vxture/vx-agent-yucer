@@ -4,11 +4,11 @@ import type { CollectionAdvice } from "../../domains/delivery/lib/collection-adv
 import { AssistantSection, type AssistantItem } from "./assistant";
 import { useMessages } from "../lib/i18n/provider";
 
-// 回款检查 - the collections page's half of the dock, on the one assistant
+// Collection checks - the collection page's half of the dock, on the shared assistant
 // surface (assistant.tsx owns the shape).
 //
 // ONE FINDING GETS AN ACT, and it is the one that asserts nothing new. When a
-// due date has passed and the row still reads 已开票, marking it 逾期 only
+// due date has passed and the row still reads \u5df2\u5f00\u7968, marking it \u903e\u671f only
 // writes down what the calendar already says - and the move is reversible
 // through the same menu, so the reader can undo it where they saw it.
 //
@@ -21,9 +21,11 @@ export function CollectionAdvicePanel({
   advice,
   canWrite,
   onFlag,
+  currencyByInstalment,
 }: {
   readonly advice: readonly CollectionAdvice[];
   readonly canWrite: boolean;
+  readonly currencyByInstalment?: Readonly<Record<string, string>>;
   readonly onFlag: (input: {
     projectId: string;
     instalmentId: string;
@@ -41,7 +43,7 @@ export function CollectionAdvicePanel({
       case "short_paid":
         return DELIVERY_TEXT.collectAdviceShort(
           a.projectName,
-          (a.shortfall ?? 0).toLocaleString(),
+          `${currencyByInstalment?.[a.instalmentId] ?? ""} ${(a.shortfall ?? 0).toLocaleString()}`.trim(),
         );
       case "no_due_date":
         return DELIVERY_TEXT.collectAdviceNoDueDate(a.projectName);
@@ -72,7 +74,7 @@ export function CollectionAdvicePanel({
           },
         }
       : {}),
-    link: { label: DELIVERY_TEXT.collectAdviceOpenDelivery, href: "/delivery" },
+    link: { label: DELIVERY_TEXT.collectAdviceOpenDelivery, href: `/delivery?project=${encodeURIComponent(a.projectId)}` },
   }));
 
   return (

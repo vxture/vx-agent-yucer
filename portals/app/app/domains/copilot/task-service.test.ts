@@ -8,6 +8,7 @@ import type { ChatResponse } from "../../agent/atlas/types";
 import { measureTurnInput } from "../../agent/orchestrator/turn-budget";
 import { TurnBudgetError } from "../../agent/orchestrator/turn";
 import { AtlasError } from "../../agent/atlas/errors";
+import { ExecutionDeadlineError } from "../../agent/deadline";
 import { LoginStateUnavailableError } from "../../auth/lib/login-state";
 import type { RunosClient } from "../../agent/runos/client";
 import { InMemoryCopilotStore } from "./store";
@@ -167,6 +168,27 @@ test("budget failures persist private counts without an answer, form or partial 
   assert.deepEqual(b.drafts, []);
   assert.equal(await f.store.load({ ...f.scope, actorSub: "bob" }, t.id, true), null);
   assert.equal(await f.store.finishTurn(f.scope, t.id, b.turns[0]!.id, { errorCode: "overwritten" }), false);
+});
+
+test("selected skill preparation shares the task deadline and records a pre-model timeout", async () => {
+  const f = fixture(), task = await f.create();
+  const changed = unwrap(await changePrivateTask(f.c, task.id, { action: "notes", revision: task.revision,
+    key: "selected-skill", text: "fixture.preparation", contractVersion: "private-notes/1" }));
+  let deadline: number | undefined;
+  const before = Date.now();
+  const result = await runPrivateTaskTurn(f.c, task.id, { revision: changed.task.revision, requestId: randomUUID(), question: "Analyze facts" }, {
+    ...f.deps, runosClient: { invoke: async (_call: unknown, context: { deadlineAt?: number }) => {
+      deadline = context.deadlineAt;
+      throw new ExecutionDeadlineError();
+    } } as unknown as RunosClient,
+  });
+  code(result, "task_budget_exhausted");
+  assert.ok(deadline !== undefined && deadline >= before + 240000 && deadline <= Date.now() + 240000);
+  const saved = unwrap(await readPrivateTask(f.c, task.id));
+  assert.equal(saved.turns[0]!.artifacts!.failure!.reason, "deadline");
+  assert.equal(saved.turns[0]!.artifacts!.usage.totalTokens, 0);
+  assert.equal(saved.turns[0]!.artifacts!.diagnostic!.modelRequests, 0);
+  assert.equal(saved.messages.filter(message => message.role === "assistant").length, 0);
 });
 
 test("compacted read sources remain enforced and incomplete analysis survives persistence and replay", async () => {

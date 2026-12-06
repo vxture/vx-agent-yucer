@@ -18,11 +18,14 @@ import {
   revokeExecution,
   type ExecutionContext,
 } from "./execution-service";
-import { writeBusinessForm } from "./execution-domain";
+import { writeBusinessForm, type BusinessReceipt } from "./execution-domain";
 import { formReviewCatalog } from "../../api/copilot/tasks/form-review";
 import { businessBindings } from "../../api/copilot/tasks/business";
 import { readTaskSource } from "../../api/copilot/tasks/context";
-import { getAccountStore } from "../shared/registry";
+import { getAccountStore, getCatalogStore, getPipelineStore } from "../shared/registry";
+import { listProductUnits, upsertProduct } from "../catalog/service";
+import { adjudicate, execute, type CopilotContext } from "./service";
+import { getPrismaClient, withDomainTransaction } from "../../lib/db";
 import type { AppSession } from "../../(app)/lib/session";
 import { readPrivateTask, type TaskContext } from "./task-service";
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
@@ -34,6 +37,7 @@ async function fixture(
     await fn(f);
   } finally {
     for (const table of [
+      "agent_action",
       "agent_execution_receipt",
       "agent_execution_grant",
       "agent_execution_step",
@@ -56,6 +60,8 @@ async function fixture(
       [f.session.workspaceId],
     );
     await f.pg.query("DELETE FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId]);
+    for (const table of ["solution_item", "solution", "product", "product_unit", "product_status"])
+      await f.pg.query(`DELETE FROM yucer_catalog.${table} WHERE workspace_id=$1`, [f.session.workspaceId]);
     await f.pg.end();
   }
 }
@@ -73,7 +79,7 @@ async function setup() {
         product: "yucer",
         tier: "enterprise",
       },
-      stores: { account: () => getAccountStore() },
+      stores: { account: () => getAccountStore(), pipeline: () => getPipelineStore() },
     } as unknown as AppSession;
     session.entitlement.workspace_id = session.workspaceId;
     const store = new PrismaTaskStore(),
@@ -94,6 +100,13 @@ async function setup() {
       source,
       refresh: async () => task,
       business: businessBindings(session, source),
+      continuity: { readReceipts: async ids => {
+        const db = await getPrismaClient();
+        const receipts = await db.agentExecutionReceipt.findMany({ where: { ...scope, id: { in: [...ids] } } });
+        const grants = await db.agentExecutionGrant.findMany({ where: { ...scope, id: { in: receipts.map(receipt => receipt.grantId) } } });
+        return receipts.map(receipt => ({ ...receipt, result: receipt.result as unknown as BusinessReceipt,
+          confirmedByUser: grants.some(grant => grant.id === receipt.grantId && grant.taskId === receipt.taskId && grant.confirmedIds.includes(receipt.stepId)) }));
+      } },
     };
     const record = await store.create(
       scope,
@@ -183,8 +196,8 @@ test(
       assert.notEqual(next.taskId, f.record.id);
       const phase = await f.store.load(f.scope, next.taskId, true);
       assert.equal(phase!.messages.length, 0);
-      assert.equal(phase!.drafts.length, 1);
-      assert.match(phase!.drafts[0]!.text, /grantsCopied/);
+      assert.deepEqual(phase!.drafts.map(draft => draft.key).sort(), ["execution-receipt", "task-continuity"]);
+      assert.match(phase!.drafts.find(draft => draft.key === "execution-receipt")!.text, /grantsCopied/);
       assert.equal((await readExecutions(f.ctx, next.taskId)).grants.length, 0);
       for (const ctx of [
         { ...f.ctx, sessionHash: "f".repeat(64) },
@@ -531,6 +544,105 @@ async function batchNames(f: Awaited<ReturnType<typeof setup>>, ids: string[]) {
   return (await f.pg.query("SELECT name FROM yucer_gtm.market_segment WHERE id=ANY($1::uuid[]) ORDER BY array_position($1::uuid[],id)", [ids])).rows.map(row => row.name);
 }
 
+function legacyContext(f: Awaited<ReturnType<typeof setup>>): CopilotContext {
+  return { workspaceId: f.session.workspaceId, sub: f.session.user.sub,
+    holder: f.session.authz, entitlement: f.session.entitlement, store: f.ctx.task.sessions };
+}
+async function acceptedLegacy(f: Awaited<ReturnType<typeof setup>>) {
+  const ctx = legacyContext(f);
+  const [action] = await ctx.store.createProposals(ctx.workspaceId, [{ sessionId: null, actionType: "advance_stage",
+    subjectType: "opportunity", subjectId: randomUUID(), payload: { to: "validate" }, rationale: null, confidence: 90 }]);
+  assert.ok(action);
+  assert.equal((await adjudicate(ctx, [action.id], "accept")).ok, true);
+  return { ctx, action };
+}
+
+test("legacy native refusal persists failed independently of domain rollback and preserves approval", { skip }, () => fixture(async f => {
+  const { ctx, action } = await acceptedLegacy(f);
+  const before = (await ctx.store.getProposal(ctx.workspaceId, action.id))!;
+  const result = await execute(ctx, action.id);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.violations[0]!.code, "not_found");
+  const saved = (await ctx.store.getProposal(ctx.workspaceId, action.id))!;
+  assert.equal(saved.status, "failed");
+  assert.equal(saved.decidedBySub, before.decidedBySub);
+  assert.deepEqual(saved.decidedAt, before.decidedAt);
+  assert.equal(saved.executedAt, null);
+  const repeat = await execute(ctx, action.id);
+  assert.equal(repeat.ok, false);
+  if (!repeat.ok) assert.equal(repeat.violations[0]!.code, "not_executable");
+  assert.equal((await ctx.store.getProposal(ctx.workspaceId, action.id))!.status, "failed");
+}));
+
+test("legacy refused and thrown native attempts roll back domain writes before recording failed", { skip }, async t => {
+  for (const outcome of ["refused", "thrown", "database"] as const) await t.test(outcome, () => fixture(async f => {
+    const { ctx, action } = await acceptedLegacy(f);
+    const pipeline = getPipelineStore();
+    const probe = randomUUID();
+    // Inject at the real native service's persistence boundary, after the
+    // action lock but before it refuses/throws. The write uses the same tx.
+    const mocked = t.mock.method(pipeline, "getOpportunity", async () => {
+      await (await getPrismaClient()).$executeRaw`INSERT INTO yucer_gtm.market_segment(id,workspace_id,segment_code,name,criteria) VALUES(${probe}::uuid,${ctx.workspaceId}::uuid,${`ROLLBACK-${probe}`},'Native rollback probe','{}'::jsonb)`;
+      if (outcome === "thrown") throw Error("native_interrupted");
+      if (outcome === "database") await (await getPrismaClient()).$queryRaw`SELECT 1/0`;
+      return null;
+    });
+    try {
+      if (outcome === "thrown") await assert.rejects(execute(ctx, action.id), /native_interrupted/);
+      else if (outcome === "database") await assert.rejects(execute(ctx, action.id), /division by zero/);
+      else assert.equal((await execute(ctx, action.id)).ok, false);
+      assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_gtm.market_segment WHERE id=$1", [probe])).rows[0].n, 0);
+      assert.equal((await ctx.store.getProposal(ctx.workspaceId, action.id))!.status, "failed");
+    } finally { mocked.mock.restore(); }
+  }));
+});
+
+test("concurrent refused legacy executions keep one terminal failure and cannot revive an attempt", { skip }, () => fixture(async f => {
+  const { ctx, action } = await acceptedLegacy(f);
+  const results = await Promise.all([execute(ctx, action.id), execute(ctx, action.id)]);
+  assert.ok(results.every(result => !result.ok));
+  assert.equal((await ctx.store.getProposal(ctx.workspaceId, action.id))!.status, "failed");
+}));
+
+test("legacy execution refuses caller-owned transactions before any native attempt", { skip }, () => fixture(async f => {
+  const { ctx, action } = await acceptedLegacy(f);
+  const result = await withDomainTransaction(() => execute(ctx, action.id));
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.violations[0]!.code, "execution_transaction_conflict");
+  assert.equal((await ctx.store.getProposal(ctx.workspaceId, action.id))!.status, "accepted");
+}));
+
+test("new and historical solution receipts open the registered selector without rewriting history", { skip }, () => fixture(async f => {
+  const catalog = getCatalogStore();
+  const base = { workspaceId: f.session.workspaceId, sub: f.session.user.sub, holder: f.session.authz, entitlement: f.session.entitlement, store: catalog };
+  const units = await listProductUnits(base);
+  assert.ok(units.ok);
+  const product = await upsertProduct(base, { productCode: "RECEIPT-ROUTE", name: "Receipt route product", unitId: units.value[0]!.id, novelty: "existing" }, "create");
+  assert.ok(product.ok);
+  const form = await f.ctx.task.business!.prepare(mergeForm(null, "solution", null, {
+    name: "Solution result route", summary: "Verified navigation", scenario: "Receipt recovery", novelty: "existing",
+    items: [{ productId: product.value.id, quantity: 1, optional: false, note: null }],
+  }));
+  const current = (await f.store.load(f.scope, f.record.id, true))!;
+  assert.equal(await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION,
+    draft: { key: "solution", text: JSON.stringify(form), contractVersion: "business-form/1" } }), true);
+  const draft = (await f.store.load(f.scope, f.record.id, true))!.drafts.find(row => row.key === "solution")!;
+  const step = await proposeExecution(f.ctx, f.record.id, { key: "solution", draftId: draft.id, operation: "save" });
+  const grant = await grantExecution(f.ctx, f.record.id, { stepIds: [step.id], confirmedIds: [step.id], mode: "ask_always" });
+  const receipt = await executeStep(f.ctx, f.record.id, { stepId: step.id, grantId: grant.id });
+  const expected = `/solution?solution=${receipt.result.object.id}`;
+  assert.equal(receipt.result.href, expected);
+  const historical = `/solution/${receipt.result.object.id}`;
+  // Test-admin only: emulate the immutable bytes written by the old server.
+  await f.pg.query("UPDATE yucer_agent.agent_execution_receipt SET result=jsonb_set(result,'{href}',to_jsonb($2::text)) WHERE id=$1", [receipt.id, historical]);
+  const read = await readExecutions(f.ctx, f.record.id);
+  assert.equal(read.receipts.find(row => row.id === receipt.id)!.result.href, expected);
+  const replay = await executeStep(f.ctx, f.record.id, { stepId: step.id, grantId: grant.id });
+  assert.equal(replay.id, receipt.id);
+  assert.equal(replay.result.href, expected);
+  assert.equal((await f.pg.query("SELECT result->>'href' href FROM yucer_agent.agent_execution_receipt WHERE id=$1", [receipt.id])).rows[0].href, historical);
+}));
+
 test("one HTTP confirmed grant atomically saves two existing targets despite the old task source versions", { skip }, () => fixture(async f => {
   const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
   const batch = await existingBatch(f, false);
@@ -566,6 +678,56 @@ test("a later target write failure rolls back all earlier batch writes and recei
   assert.equal((await readExecutions(f.ctx, batch.record.id)).grants[0]!.remainingActions, 2);
   const state = await readExecutions(f.ctx, batch.record.id);
   assert.ok(state.steps.every(step => step.status === "failed" && step.lastError === "batch_second_write_failed"));
+}));
+
+test("single-step recovery keeps the original confirmed existing-target grant atomic", { skip }, () => fixture(async f => {
+  const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
+  const batch = await existingBatch(f);
+  let writes = 0;
+  const failed = { ...f.ctx, write: async (...args: Parameters<ExecutionContext["write"]>) => {
+    writes++;
+    const result = await f.ctx.write(...args);
+    if (args[2] === batch.steps[1]!.id) throw Error("second_target_still_unavailable");
+    return result;
+  } };
+  await assert.rejects(executeConfirmedSaveBatch(failed, batch.record.id, batch.grant!.id), /second_target_still_unavailable/);
+  // This is the old board's ordinary retry request, including a partial
+  // selection. It must not commit target A while the whole grant still fails.
+  await assert.rejects(executeStep(failed, batch.record.id, { stepId: batch.stepIds[0], grantId: batch.grant!.id }), /second_target_still_unavailable/);
+  assert.equal(writes, 4);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Original A", "Original B"]);
+  assert.equal((await readExecutions(f.ctx, batch.record.id)).receipts.length, 0);
+
+  const input = { action: "execute", stepId: batch.stepIds[0], grantId: batch.grant!.id };
+  const retry = await executionHttp(new Request("http://localhost/api/copilot/tasks/test/execution", { method: "POST", body: JSON.stringify(input) }), batch.record.id, async () => f.ctx);
+  assert.equal(retry.status, 200);
+  const first = await retry.json();
+  assert.equal(first.stepId, batch.stepIds[0]);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Reviewed A", "Reviewed B"]);
+  const state = await readExecutions(f.ctx, batch.record.id);
+  assert.equal(state.receipts.length, 2);
+  assert.ok(state.steps.every(step => step.status === "succeeded"));
+  const replay = await executeStep({ ...f.ctx, write: async () => { throw Error("must_not_repeat"); } }, batch.record.id, { stepId: batch.stepIds[0], grantId: batch.grant!.id });
+  assert.equal(replay.id, first.id);
+}));
+
+test("concurrent individual retries of different members share one atomic batch outcome", { skip }, () => fixture(async f => {
+  const batch = await existingBatch(f);
+  let writes = 0;
+  const ctx = { ...f.ctx, write: async (...args: Parameters<ExecutionContext["write"]>) => { writes++; return f.ctx.write(...args); } };
+  const receipts = await Promise.all(batch.stepIds.map(stepId => executeStep(ctx, batch.record.id, { stepId, grantId: batch.grant!.id })));
+  assert.deepEqual(receipts.map(row => row.stepId), batch.stepIds);
+  assert.equal(writes, 2);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Reviewed A", "Reviewed B"]);
+  assert.equal((await readExecutions(f.ctx, batch.record.id)).receipts.length, 2);
+}));
+
+test("a request outside the immutable atomic grant cannot trigger any member write", { skip }, () => fixture(async f => {
+  const batch = await existingBatch(f);
+  let writes = 0;
+  await assert.rejects(executeStep({ ...f.ctx, write: async (...args) => { writes++; return f.ctx.write(...args); } }, batch.record.id, { stepId: f.step.id, grantId: batch.grant!.id }), /grant_unavailable/);
+  assert.equal(writes, 0);
+  assert.deepEqual(await batchNames(f, batch.ids), ["Original A", "Original B"]);
 }));
 
 test("either externally changed existing target blocks every batch write before execution", { skip }, () => fixture(async f => {

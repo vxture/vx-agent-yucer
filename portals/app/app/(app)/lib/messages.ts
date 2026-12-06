@@ -483,13 +483,17 @@ export const RENEWAL_TEXT = {
   renewalAdviceLapsed: (name: string, days: number) =>
     `「${name}」的合同期已经过去 ${days} 天，还没有开续约。`,
   renewalAdviceWatch: (name: string) =>
-    `「${name}」快到期了，但交付本身有隐忧——先看交付，再谈续约。`,
+    `\u300c${name}\u300d\u5df2\u8fdb\u5165\u7eed\u7ea6\u7a97\u53e3\uff0c\u4f46\u4ea4\u4ed8\u672c\u8eab\u6709\u9690\u5fe7\uff0c\u5148\u67e5\u770b\u4ea4\u4ed8\u60c5\u51b5\u3002`,
   renewalAdviceNoEndDate: (name: string) =>
     `「${name}」是订阅项目却没有结束日期，它的续约永远不会自己浮出来。`,
   renewalAdviceNoAmount: (name: string) =>
-    `「${name}」到期在即，但没有可以带过去的合同金额。`,
+    `\u300c${name}\u300d\u5df2\u8fdb\u5165\u7eed\u7ea6\u7a97\u53e3\uff0c\u4f46\u6ca1\u6709\u53ef\u4ee5\u5e26\u8fc7\u53bb\u7684\u5408\u540c\u91d1\u989d\u3002`,
   renewalAdviceDueSoon: (name: string, days: number) =>
     `「${name}」还有 ${days} 天到期，可以开续约了。`,
+  renewalAdviceNoticeSoon: (name: string, days: number) =>
+    `\u300c${name}\u300d\u8ddd\u5408\u540c\u901a\u77e5\u622a\u6b62\u8fd8\u6709 ${days} \u5929\uff0c\u53ef\u4ee5\u5b89\u6392\u7eed\u7ea6\u4e86\u3002`,
+  renewalAdviceNoticeMissed: (name: string, days: number) =>
+    `\u300c${name}\u300d\u5408\u540c\u901a\u77e5\u671f\u5df2\u8fc7 ${days} \u5929\uff0c\u8bf7\u6838\u5bf9\u7eed\u7ea6\u5b89\u6392\u3002`,
 } as const;
 
 export const FORECAST_RULE_TEXT = {
@@ -1458,6 +1462,8 @@ export const CONTRACT_ERROR: Record<string, string> = {
 };
 
 export const ACCOUNT_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   hierarchy_invalid: "\u8bf7\u91cd\u65b0\u9009\u62e9\u4e0a\u4e0b\u7ea7\u5ba2\u6237",
   child_not_found: "\u6240\u9009\u4e0b\u7ea7\u5ba2\u6237\u4e0d\u5b58\u5728\u6216\u5f53\u524d\u4e0d\u53ef\u67e5\u770b",
   hierarchy_changed: "\u5ba2\u6237\u5f52\u5c5e\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u65b0\u786e\u8ba4",
@@ -1582,6 +1588,7 @@ export const FORECAST_RULE_ERROR: Record<string, string> = {
 };
 
 export const AUTONOMY_ERROR: Record<string, string> = {
+  not_executable: "\u8fd9\u6761\u63d0\u6848\u5f53\u524d\u65e0\u6cd5\u6267\u884c\uff0c\u8bf7\u6838\u5bf9\u6700\u65b0\u72b6\u6001\u3002",
   ...GATE_ERROR,
   unknown_autonomy_mode: "未知的授权档位",
 };
@@ -1625,6 +1632,7 @@ export const SIGNAL_ACTION_ERROR: Record<string, string> = {
 
 /** 参谋提案的裁决。`proposal-queue` 此前对失败毫无反应。 */
 export const PROPOSAL_ERROR: Record<string, string> = {
+  execution_transaction_conflict: "\u672c\u6b21\u6267\u884c\u6682\u672a\u5f00\u59cb\uff0c\u8bf7\u9000\u51fa\u5f53\u524d\u64cd\u4f5c\u540e\u91cd\u8bd5\u3002",
   exit_unmet_reason_required: "本阶段还有推进标准未满足，请在商机页推进并写明理由",
   // Accepting a 证据抽取 proposal writes an evidence version (deal batch 4b).
   evidence_citation_foreign: "这条提案引用的不是本单的跟进，不予写入",
@@ -1697,6 +1705,8 @@ export const PROPOSAL_ERROR: Record<string, string> = {
 
 /** 复盘记录。`pending-reviews` 此前把裸 code 当句子显示。 */
 export const REVIEW_ERROR: Record<string, string> = {
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   review_too_long: "\u590d\u76d8\u8bf4\u660e\u6700\u591a 4000 \u5b57\uff0c\u7ade\u4e89\u5bf9\u624b\u6700\u591a 200 \u5b57",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u5f53\u524d\u4f1a\u8bdd\u4ecd\u5728\u5904\u7406\uff0c\u8bf7\u7b49\u5f85\u5b8c\u6210\u3002",
@@ -2023,6 +2033,7 @@ export const CUSTOMER_NATURE_TEXT = {
 };
 
 export const CATALOG_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   quantity_precision: "\u6570\u91cf\u6700\u591a\u4e24\u4f4d\u5c0f\u6570\uff0c\u4e14\u4e0d\u8d85\u8fc79,999,999,999.99\u3002",
   product_unavailable: "\u6b64\u4ea7\u54c1\u5df2\u9000\u5f79\uff0c\u8bf7\u5237\u65b0\u5e76\u9009\u62e9\u53ef\u7528\u4ea7\u54c1\u3002",
   type_unavailable: "\u6b64\u4ea7\u54c1\u7c7b\u578b\u5df2\u505c\u7528\uff0c\u8bf7\u9009\u62e9\u542f\u7528\u7684\u7c7b\u578b\u3002",
@@ -2381,6 +2392,8 @@ export const MEMBER_ERROR: Record<string, string> = {
 // 客户信息补齐（2026-09-01 owner 提出）。分两组，因为它们的代价不同：
 // 数据已经知道的（免费、确定、一键），和只有模型能答的（一次 turn，走提案队列）。
 export const COMPLETENESS_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   region_unknown: "\u8bf7\u9009\u62e9\u533a\u57df\u8bbe\u7f6e\u4e2d\u7684\u9500\u552e\u533a\u57df\u3002",
   segment_unknown: "\u627e\u4e0d\u5230\u6240\u9009\u7ec6\u5206\u5e02\u573a\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
@@ -3660,6 +3673,7 @@ export const RELATION_TYPE_LABEL_REVERSED: Record<string, string> = {
 };
 
 export const RELATION_TEXT = {
+  recordCompact: "\u8bb0\u5f55\u5173\u7cfb",
   // owner, 2026-09-20: 设计图严格对齐 - mockup 原词"记录一次关系"; 这个标题
   // 之前定义了但从没真的用上 (LinkContacts 自己不带 Section, 一直是裸的
   // <div>), 这次挪进决策链详情视图, 变成自己独立的一张卡, 才第一次用到它。
@@ -4500,6 +4514,8 @@ export const DEAL_MEETING_TEXT = {
 
 /** 商机会前包的失败回执 (deal batch 11a)。 */
 export const DEAL_MEETING_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u5f53\u524d\u4f1a\u8bdd\u4ecd\u5728\u5904\u7406\uff0c\u8bf7\u7b49\u5f85\u5b8c\u6210\u3002",
 
@@ -4535,6 +4551,8 @@ export const DEAL_SITUATION_TEXT = {
 
 /** 局势简报的失败回执 (deal batch 8b)。 */
 export const DEAL_SITUATION_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u5f53\u524d\u4f1a\u8bdd\u4ecd\u5728\u5904\u7406\uff0c\u8bf7\u7b49\u5f85\u5b8c\u6210\u3002",
 
@@ -4732,6 +4750,8 @@ export const NEXT_ACTION_TEXT = {
 
 /** 下一步最佳动作的失败回执 (deal batch 8c)。 */
 export const NEXT_ACTION_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   invalid_retry: "\u8bf7\u5237\u65b0\u5bf9\u8bdd\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u8bf7\u7b49\u5f85\u5f53\u524d\u5bf9\u8bdd\u5904\u7406\u5b8c\u6210\u3002",
   ...GATE_ERROR,
@@ -4758,6 +4778,8 @@ export const FORECAST_BRIEF_TEXT = {
 
 /** 预测会简报的失败回执 (deal batch 9e)。 */
 export const FORECAST_BRIEF_ERROR: Record<string, string> = {
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u5f53\u524d\u4f1a\u8bdd\u4ecd\u5728\u5904\u7406\uff0c\u8bf7\u7b49\u5f85\u5b8c\u6210\u3002",
 
@@ -5655,6 +5677,8 @@ export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
 
 /** 阵地清单「合同」tab (incr/0076, L4 批一, owner 2026-09-22: 单卡)。 */
 export const CONTRACT_TEXT = {
+  assetOverview: "\u5b58\u91cf\u6982\u51b5",
+  renewalHistory: "\u7eed\u7ea6\u8bb0\u5f55",
   tab: "合同",
   empty: "还没有登记合同",
   // 三分法 (设计 Q2.3): 权限不足 / 读失败 / 确实没有, 各是各的话。
@@ -5827,6 +5851,8 @@ export const CONSISTENCY_TEXT = {
 } as const;
 
 export const CONSISTENCY_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   invalid_retry: "\u8be5\u95ee\u9898\u5df2\u56de\u7b54\u6216\u4f1a\u8bdd\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   turn_in_progress: "\u5f53\u524d\u4f1a\u8bdd\u4ecd\u5728\u5904\u7406\uff0c\u8bf7\u7b49\u5f85\u5b8c\u6210\u3002",
 
@@ -7440,6 +7466,7 @@ export const EXECUTION_ERROR: Record<string, string> = {
 };
 
 export const SEGMENT_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   segment_text_too_long: "\u6587\u5b57\u8d85\u51fa\u4e0a\u9650\uff0c\u8bf7\u6309\u5404\u5b57\u6bb5\u5b57\u6570\u63d0\u793a\u7cbe\u7b80\u540e\u4fdd\u5b58\u3002",
   need_summary_too_long: "\u5171\u6027\u9700\u6c42\u6700\u591a60\u5b57\uff0c\u8bf7\u7cbe\u7b80\u540e\u4fdd\u5b58\u3002",
   number_taken: "\u7f16\u53f7\u5df2\u88ab\u4f7f\u7528\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
@@ -7489,6 +7516,7 @@ export const CAMPAIGN_FORM_ERROR: Record<string, string> = {
 };
 
 export const PLAN_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   empty_question: "\u8bf7\u5148\u8f93\u5165\u6218\u7565\u65b9\u5411\u6216\u586b\u5199\u8981\u6c42",
   invalid_retry: "\u672c\u8f6e\u65e0\u6cd5\u91cd\u8bd5\uff0c\u8bf7\u91cd\u65b0\u53d1\u9001",
   quota_exceeded: "\u667a\u80fd\u52a9\u624b\u53ef\u7528\u989d\u5ea6\u4e0d\u8db3",
@@ -8461,12 +8489,15 @@ export const DEAL_PAGE_TEXT = {
   factBusinessForm: "业务形态",
   factSource: "来源",
   sourceCampaign: (name: string) => `\u8425\u9500\u6d3b\u52a8 \u00b7 ${name}`,
+  sourceCampaignUnavailable: "\u8425\u9500\u6d3b\u52a8\uff08\u4e0d\u53ef\u8bfb\u53d6\uff09",
+  sourceRenewal: (name: string) => `\u7eed\u7ea6\u9879\u76ee \u00b7 ${name}`,
+  sourceRenewalUnavailable: "\u7eed\u7ea6\u9879\u76ee\uff08\u4e0d\u53ef\u8bfb\u53d6\uff09",
   sourceDirect: "直接录入",
   // The DEAL's sales territory - not the customer's region (客户信息 carries that).
   factTerritory: "销售区域",
   factCreated: "创建",
   factBudget: "客户项目总投入",
-  factTeam: "售前 / 交付",
+  factTeam: "\u5ba2\u6237\u552e\u524d / \u4ea4\u4ed8",
   notSet: "未设置",
   amountLabel: "金额",
   amountNone: "未定价",
@@ -8502,7 +8533,7 @@ export const DEAL_PAGE_TEXT = {
   // 栏1 · 客户引用
   customerTitle: (name: string) => `客户 · ${name}`,
   // 客户信息 (owner 2026-09-25): 概要 + 标题链到客户详情页
-  customerInfoTitle: "客户信息",
+  customerInfoTitle: "\u5ba2\u6237\u6982\u51b5",
   customerTitleHint: (name: string) => `打开客户详情：${name}`,
   customerName: "客户名称",
   customerIndustryRegion: "行业 · 区域",
@@ -8742,6 +8773,8 @@ export const PRICE_ADVICE_TEXT = {
 
 /** 价格参谋的失败回执 (deal batch 10b)。 */
 export const PRICE_ADVICE_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   ...GATE_ERROR,
   not_found: "商机不存在，或不属于当前工作区",
   no_active_tenant: "当前工作区没有接入平台租户，暂时不能调用模型",
@@ -8757,6 +8790,8 @@ export const PRICE_ADVICE_ERROR: Record<string, string> = {
 
 /** 生成计划草案的失败回执 (deal batch 5c)。 */
 export const PLAN_DRAFT_ERROR: Record<string, string> = {
+  snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
+  member_token_required: "\u767b\u5f55\u72b6\u6001\u9700\u8981\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u7ee7\u7eed\u3002",
   ...GATE_ERROR,
   not_found: "商机不存在，或不属于当前工作区",
   no_active_tenant: "当前工作区没有接入平台租户，暂时不能调用模型",
@@ -10727,11 +10762,51 @@ export const XIAOYU_TOPICS = {
 } as const;
 
 export const XIAOYU_FORMS = {
+  visit: "\u62dc\u8bbf",
+  contract: "\u5408\u540c",
+  project: "\u4ea4\u4ed8\u9879\u76ee",
+  instalment: "\u56de\u6b3e\u8ba1\u5212",
+  nativeUnknown: "\u4fdd\u5b58\u7ed3\u679c\u5c1a\u672a\u6838\u5b9e\uff0c\u8bf7\u4fdd\u6301\u5f53\u524d\u9875\u9762\u5e76\u518d\u6b21\u70b9\u51fb\u4fdd\u5b58\uff0c\u6838\u9a8c\u539f\u8bf7\u6c42\uff1b\u8bf7\u52ff\u53e6\u5efa\u91cd\u590d\u8bb0\u5f55\u3002",
+
+  opportunity: "\u5546\u673a",
   campaign: "\u8425\u9500\u6d3b\u52a8",
   execution: "\u6d3b\u52a8\u6267\u884c",
   lead: "\u9700\u6c42\u7ebf\u7d22",
 
 supplement:"\u96c6\u4e2d\u8865\u586b",editCommon:"\u8865\u5145\u4e0e\u4fee\u6539",retain:"\u4fdd\u7559\u672c\u9879\u4fee\u6539",retainAll:"\u4fdd\u7559\u5168\u90e8\u4fee\u6539",expandAll:"\u5c55\u5f00\u5168\u90e8\u8865\u586b\u9879",draftOnly:"\u4ec5\u4fdd\u7559\u4efb\u52a1\u8349\u7a3f\uff0c\u5c1a\u672a\u5199\u5165\u4e1a\u52a1\u8bb0\u5f55",partialSync:"\u90e8\u5206\u8349\u7a3f\u672a\u80fd\u540c\u6b65\u3002\u5df2\u4fdd\u7559\u5f53\u524d\u8f93\u5165\uff0c\u8bf7\u68c0\u67e5\u5bf9\u5e94\u6761\u76ee\u540e\u91cd\u8bd5\u3002",choose:"\u8bf7\u9009\u62e9",empty:"\u5f85\u8865\u5145",referenceUnavailable:"\u5173\u8054\u4fe1\u606f\u5f85\u6838\u5bf9",choicesUnavailable:"\u6b63\u5728\u6838\u5bf9\u53ef\u7528\u9009\u9879\uff1b\u82e5\u6301\u7eed\u672a\u8f7d\u5165\uff0c\u53ef\u91cd\u8bd5\u3002",editingOriginal:"\u6b64\u9879\u6b63\u5728\u4e0a\u65b9\u539f\u4e1a\u52a1\u8868\u5355\u4e2d\u590d\u6838\uff0c\u8bf7\u5728\u90a3\u91cc\u8865\u5145\u3002",extracted:"\u6765\u6e90\u63d0\u53d6\uff0c\u5f85\u590d\u6838",yes:"\u662f",no:"\u5426",structured:"\u7ed3\u6784\u5316\u660e\u7ec6\uff0c\u5c55\u5f00\u539f\u8868\u5355\u67e5\u770b",values:{
+    create: "\u65b0\u5efa",
+    save_plan: "\u4fdd\u5b58\u8ba1\u5212",
+    confirm_plan: "\u786e\u8ba4\u8ba1\u5212",
+    feedback: "\u767b\u8bb0\u53cd\u9988",
+    correct_feedback: "\u66f4\u6b63\u53cd\u9988",
+    schedule_action: "\u5b89\u6392\u4e0b\u4e00\u6b65",
+    action_result: "\u8bb0\u5f55\u884c\u52a8\u7ed3\u679c",
+    publish_report: "\u6c89\u6dc0\u6240\u9009\u6210\u679c",
+    cancel: "\u53d6\u6d88\u9879\u76ee",
+    milestone: "\u66f4\u65b0\u91cc\u7a0b\u7891",
+    line: "\u5408\u540c\u6761\u76ee",
+    renewal_outcome: "\u8bb0\u5f55\u7eed\u7ea6\u7ed3\u679c",
+    renew: "\u7eed\u8ba2\u5408\u540c",
+    transition: "\u66f4\u65b0\u56de\u6b3e",
+    draft: "\u8349\u7a3f",
+    terminated: "\u5df2\u7ec8\u6b62",
+    one_off: "\u4e00\u6b21\u6027\u4ea4\u4ed8",
+    subscription: "\u8ba2\u9605\u670d\u52a1",
+    invoiced: "\u5df2\u5f00\u7968",
+    settled: "\u5df2\u6536\u6b3e",
+    overdue: "\u5df2\u903e\u671f",
+    written_off: "\u5df2\u6838\u9500",
+    planned: "\u8ba1\u5212\u4e2d",
+    missed: "\u5df2\u5ef6\u671f",
+    downgraded: "\u7f29\u51cf\u7eed\u7ea6",
+    lost: "\u672a\u7eed\u7ea6",
+
+    edit: "\u7f16\u8f91\u5546\u673a",
+    advance: "\u63a8\u8fdb\u9636\u6bb5",
+    commitment: "\u65b0\u589e\u7ea6\u5b9a",
+    we_owe: "\u6211\u65b9\u627f\u8bfa",
+    they_owe: "\u5ba2\u6237\u627f\u8bfa",
+
     outreach: "\u5ba2\u6237\u89e6\u8fbe",
     content: "\u5185\u5bb9\u4f20\u64ad",
     event: "\u6d3b\u52a8\u7ec4\u7ec7",
@@ -10742,11 +10817,49 @@ supplement:"\u96c6\u4e2d\u8865\u586b",editCommon:"\u8865\u5145\u4e0e\u4fee\u6539
     done: "\u5df2\u5b8c\u6210",
     skipped: "\u5df2\u8df3\u8fc7",
 "standard": "\u666e\u901a\u5ba2\u6237", "key": "\u91cd\u70b9\u5ba2\u6237", "strategic": "\u6218\u7565\u5ba2\u6237", "active": "\u8fdb\u884c\u4e2d", "paused": "\u5df2\u6682\u505c", "retired": "\u5df2\u7ed3\u675f", "existing": "\u5df2\u6709\u4ea7\u54c1", "new": "\u521b\u65b0\u4ea7\u54c1", "focus": "\u91cd\u70b9\u63a8\u8fdb", "validate": "\u9a8c\u8bc1\u63a2\u7d22", "company": "\u516c\u53f8\u89c4\u5212", "regions": "\u533a\u57df\u89c4\u5212", "revenue": "\u8425\u6536", "new_logo": "\u65b0\u5ba2", "gross_margin": "\u6bdb\u5229\u7387", "pipeline": "\u7ba1\u9053", "true": "\u662f", "false": "\u5426"},
-  reviewDone: "\u5b8c\u6210\u590d\u6838", openOriginal: "\u5230\u539f\u9875\u9762\u7cbe\u4fee", account: "\u5ba2\u6237\u767b\u8bb0",
+  reviewDone: "\u5b8c\u6210\u590d\u6838", openOriginal: "\u5230\u539f\u9875\u9762\u7cbe\u4fee", account: "\u5ba2\u6237\u8d44\u6599",
   "before": "\u539f\u503c",
   "after": "\u62df\u586b\u503c",
   "unchanged": "\u4fdd\u7559",
   labels:{
+    contractNo: "\u5408\u540c\u7f16\u53f7",
+    totalAmount: "\u5408\u540c\u91d1\u989d",
+    termStart: "\u670d\u52a1\u5f00\u59cb",
+    termEnd: "\u670d\u52a1\u7ed3\u675f",
+    noticeDays: "\u901a\u77e5\u63d0\u524d\u5929\u6570",
+    signedAt: "\u7b7e\u7ea6\u65e5\u671f",
+    parentContractId: "\u539f\u5408\u540c",
+    lineId: "\u5408\u540c\u6761\u76ee",
+    productId: "\u4ea7\u54c1",
+    quantity: "\u6570\u91cf",
+    unitPrice: "\u5355\u4ef7",
+    eventType: "\u7eed\u7ea6\u7ed3\u679c",
+    projectNo: "\u9879\u76ee\u7f16\u53f7",
+    managerSub: "\u9879\u76ee\u8d1f\u8d23\u4eba",
+    contractAmount: "\u5408\u540c\u91d1\u989d",
+    engagementType: "\u4ea4\u4ed8\u65b9\u5f0f",
+    milestoneId: "\u91cc\u7a0b\u7891",
+    sequence: "\u987a\u5e8f",
+    completedAt: "\u5b8c\u6210\u65e5\u671f",
+    acceptanceAt: "\u9a8c\u6536\u65e5\u671f",
+    acceptanceBy: "\u9a8c\u6536\u4eba",
+    projectId: "\u4ea4\u4ed8\u9879\u76ee",
+    plannedAmount: "\u8ba1\u5212\u91d1\u989d",
+    actualAmount: "\u5b9e\u6536\u91d1\u989d",
+    at: "\u6536\u6b3e\u65e5\u671f",
+
+    action: "\u64cd\u4f5c\u7c7b\u578b",
+    requirement: "\u672c\u5355\u9700\u6c42",
+    amount: "\u5546\u673a\u91d1\u989d",
+    expectedCloseAt: "\u9884\u8ba1\u6210\u4ea4",
+    customerBudget: "\u5ba2\u6237\u9884\u7b97",
+    contractTypeId: "\u5408\u540c\u7c7b\u578b",
+    businessFormId: "\u4e1a\u52a1\u5f62\u6001",
+    to: "\u76ee\u6807\u9636\u6bb5",
+    reason: "\u63a8\u8fdb\u8bf4\u660e",
+    statement: "\u7ea6\u5b9a\u5185\u5bb9",
+    direction: "\u627f\u8bfa\u65b9\u5411",
+    counterpartContactId: "\u5bf9\u65b9\u8054\u7cfb\u4eba",
     campaignNo: "\u6d3b\u52a8\u7f16\u53f7",
     planId: "\u5173\u8054\u6218\u7565",
     channel: "\u6d3b\u52a8\u6e20\u9053",
@@ -10817,7 +10930,24 @@ export const XIAOYU_HANDOFF = {
 } as const;
 
 export const XIAOYU_EXECUTION = {
-  failureReasons:{"unsupported_batch_dependency":"\u8fd9\u4e9b\u4fee\u6539\u76f8\u4e92\u5173\u8054\uff0c\u8bf7\u91cd\u65b0\u590d\u6838\u540e\u5206\u6b65\u5904\u7406\u3002","batch_incomplete":"\u672c\u6279\u5df2\u6709\u90e8\u5206\u9879\u76ee\u4fdd\u5b58\uff0c\u8bf7\u68c0\u67e5\u7ed3\u679c\u540e\u53ea\u5904\u7406\u5269\u4f59\u9879\u3002","execution_interrupted":"\u4fdd\u5b58\u7ed3\u679c\u5c1a\u672a\u6838\u5b9e\uff0c\u8bf7\u5148\u68c0\u67e5\u4fdd\u5b58\u72b6\u6001\u3002","invalid_form_relation":"\u5173\u8054\u5bf9\u8c61\u5df2\u5931\u6548\u6216\u4e0d\u5728\u5f53\u524d\u8303\u56f4\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u3002","invalid_form_owner":"\u8d1f\u8d23\u4eba\u5df2\u4e0d\u53ef\u7528\uff0c\u8bf7\u9009\u62e9\u5728\u804c\u6210\u5458\u3002","lead_final":"\u7ebf\u7d22\u5df2\u7ed3\u675f\uff0c\u8bf7\u4fdd\u7559\u539f\u8bb0\u5f55\u3002","campaign_settled":"\u6d3b\u52a8\u5df2\u7ed3\u675f\uff0c\u4e0d\u80fd\u7ee7\u7eed\u4fee\u6539\u3002","campaign_completed":"\u6d3b\u52a8\u5df2\u5b8c\u6210\u6216\u53d6\u6d88\uff0c\u6267\u884c\u9879\u4e0d\u80fd\u7ee7\u7eed\u4fee\u6539\u3002","duplicate_customer": "\u5df2\u6709\u540c\u540d\u6216\u76f8\u540c\u4fe1\u7528\u4ee3\u7801\u7684\u5ba2\u6237\uff0c\u8bf7\u5148\u6838\u5bf9\u539f\u8bb0\u5f55\u3002", "invalid_form_configuration": "\u5206\u7c7b\u9009\u9879\u5df2\u53d8\u5316\uff0c\u8bf7\u91cd\u65b0\u6838\u5bf9\u8868\u5355\u3002", "invalid_form_fields": "\u8868\u5355\u5b57\u6bb5\u4e0d\u5b8c\u6574\u6216\u683c\u5f0f\u6709\u8bef\uff0c\u8bf7\u5148\u4fee\u6b63\u3002", "source_changed": "\u4e1a\u52a1\u6765\u6e90\u5df2\u53d8\u5316\uff0c\u8bf7\u91cd\u65b0\u6838\u5bf9\u540e\u51c6\u5907\u6267\u884c\u3002", "permission_denied": "\u5f53\u524d\u6743\u9650\u4e0d\u8db3\uff0c\u8bf7\u8054\u7cfb\u7ba1\u7406\u5458\u3002"},
+  failureReasons:{
+    native_creation_already_saved: "\u8fd9\u4efd\u4efb\u52a1\u8868\u5355\u5df2\u521b\u5efa\u8fc7\u8bb0\u5f55\uff0c\u8bf7\u67e5\u770b\u5df2\u4fdd\u5b58\u7ed3\u679c\uff0c\u518d\u4ece\u8be5\u8bb0\u5f55\u7ee7\u7eed\u4fee\u6539\u3002",
+    native_form_changed: "\u9875\u9762\u5185\u5bb9\u4e0e\u5f53\u524d\u8349\u7a3f\u4e0d\u4e00\u81f4\uff0c\u8bf7\u91cd\u65b0\u6838\u5bf9\u540e\u4fdd\u5b58\u3002",
+    native_batch_requires_review: "\u8fd9\u4efd\u8868\u5355\u5df2\u6709\u6279\u91cf\u6388\u6743\uff0c\u8bf7\u56de\u534f\u4f5c\u7a7a\u95f4\u6838\u5bf9\u5e76\u6267\u884c\u539f\u6279\u6b21\u3002",
+    settlement_detail_unavailable: "\u5c65\u7ea6\u8d44\u6599\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\uff1b\u5f53\u524d\u8f93\u5165\u4ecd\u4fdd\u7559\u3002",
+    visit_task_unavailable: "\u62dc\u8bbf\u8d44\u6599\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\uff1b\u5f53\u524d\u8f93\u5165\u4ecd\u4fdd\u7559\u3002",
+    operation_not_registered: "\u6b64\u64cd\u4f5c\u9700\u8981\u4f7f\u7528\u5bf9\u5e94\u7684\u4fdd\u5b58\u6216\u53d1\u5e03\u6d41\u7a0b\uff0c\u8bf7\u91cd\u65b0\u590d\u6838\u3002",
+
+    invalid_form_action: "\u8be5\u64cd\u4f5c\u6682\u672a\u5f00\u653e\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u53d7\u652f\u6301\u7684\u64cd\u4f5c\u3002",
+    form_action_fields_mixed: "\u4e0d\u540c\u64cd\u4f5c\u9700\u8981\u5206\u522b\u51c6\u5907\uff0c\u8bf7\u5c06\u8d44\u6599\u4fee\u6539\u3001\u63a8\u8fdb\u9636\u6bb5\u548c\u65b0\u589e\u7ea6\u5b9a\u5206\u5f00\u590d\u6838\u3002",
+    form_action_changed: "\u8fd9\u4efd\u8349\u7a3f\u7684\u64cd\u4f5c\u7c7b\u578b\u5df2\u56fa\u5b9a\uff1b\u9700\u8981\u5176\u4ed6\u64cd\u4f5c\u65f6\uff0c\u8bf7\u53e6\u5efa\u8349\u7a3f\u3002",
+    account_edit_field_not_registered: "\u672c\u6b21\u4ec5\u4fee\u6539\u5ba2\u6237\u57fa\u7840\u8d44\u6599\uff1b\u5206\u7ea7\u3001\u5f52\u5c5e\u4e0e\u7ecf\u8425\u8ba1\u5212\u8bf7\u4f7f\u7528\u5bf9\u5e94\u64cd\u4f5c\u3002",
+    saved_target_required: "\u8bf7\u5148\u9009\u62e9\u5f53\u524d\u53ef\u8bbf\u95ee\u7684\u5ba2\u6237\u6216\u5546\u673a\u3002",
+    stage_action_not_registered: "\u672c\u6b21\u4ec5\u652f\u6301\u63a8\u8fdb\u8fdb\u884c\u4e2d\u5546\u673a\u7684\u540e\u7eed\u9636\u6bb5\uff1b\u8bf7\u6838\u5bf9\u5f53\u524d\u9636\u6bb5\u3002",
+    stage_check_unavailable: "\u6682\u65f6\u65e0\u6cd5\u6838\u5bf9\u9636\u6bb5\u6761\u4ef6\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002",
+    exit_unmet_reason_required: "\u5f53\u524d\u9636\u6bb5\u4ecd\u6709\u5f85\u786e\u8ba4\u4e8b\u9879\uff0c\u8bf7\u8865\u5145\u7ee7\u7eed\u63a8\u8fdb\u7684\u8bf4\u660e\u3002",
+    business_detail_unavailable: "\u4e1a\u52a1\u8be6\u60c5\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\uff1b\u5f53\u524d\u8349\u7a3f\u4ecd\u4fdd\u7559\u3002",
+"unsupported_batch_dependency":"\u8fd9\u4e9b\u4fee\u6539\u76f8\u4e92\u5173\u8054\uff0c\u8bf7\u91cd\u65b0\u590d\u6838\u540e\u5206\u6b65\u5904\u7406\u3002","batch_incomplete":"\u672c\u6279\u5df2\u6709\u90e8\u5206\u9879\u76ee\u4fdd\u5b58\uff0c\u8bf7\u68c0\u67e5\u7ed3\u679c\u540e\u53ea\u5904\u7406\u5269\u4f59\u9879\u3002","execution_interrupted":"\u4fdd\u5b58\u7ed3\u679c\u5c1a\u672a\u6838\u5b9e\uff0c\u8bf7\u5148\u68c0\u67e5\u4fdd\u5b58\u72b6\u6001\u3002","invalid_form_relation":"\u5173\u8054\u5bf9\u8c61\u5df2\u5931\u6548\u6216\u4e0d\u5728\u5f53\u524d\u8303\u56f4\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u3002","invalid_form_owner":"\u8d1f\u8d23\u4eba\u5df2\u4e0d\u53ef\u7528\uff0c\u8bf7\u9009\u62e9\u5728\u804c\u6210\u5458\u3002","lead_final":"\u7ebf\u7d22\u5df2\u7ed3\u675f\uff0c\u8bf7\u4fdd\u7559\u539f\u8bb0\u5f55\u3002","campaign_settled":"\u6d3b\u52a8\u5df2\u7ed3\u675f\uff0c\u4e0d\u80fd\u7ee7\u7eed\u4fee\u6539\u3002","campaign_completed":"\u6d3b\u52a8\u5df2\u5b8c\u6210\u6216\u53d6\u6d88\uff0c\u6267\u884c\u9879\u4e0d\u80fd\u7ee7\u7eed\u4fee\u6539\u3002","duplicate_customer": "\u5df2\u6709\u540c\u540d\u6216\u76f8\u540c\u4fe1\u7528\u4ee3\u7801\u7684\u5ba2\u6237\uff0c\u8bf7\u5148\u6838\u5bf9\u539f\u8bb0\u5f55\u3002", "invalid_form_configuration": "\u5206\u7c7b\u9009\u9879\u5df2\u53d8\u5316\uff0c\u8bf7\u91cd\u65b0\u6838\u5bf9\u8868\u5355\u3002", "invalid_form_fields": "\u8868\u5355\u5b57\u6bb5\u4e0d\u5b8c\u6574\u6216\u683c\u5f0f\u6709\u8bef\uff0c\u8bf7\u5148\u4fee\u6b63\u3002", "source_changed": "\u4e1a\u52a1\u6765\u6e90\u5df2\u53d8\u5316\uff0c\u8bf7\u91cd\u65b0\u6838\u5bf9\u540e\u51c6\u5907\u6267\u884c\u3002", "permission_denied": "\u5f53\u524d\u6743\u9650\u4e0d\u8db3\uff0c\u8bf7\u8054\u7cfb\u7ba1\u7406\u5458\u3002"},
   prepareAll:"\u51c6\u5907\u5168\u90e8\u4fdd\u5b58",selectAll:"\u9009\u4e2d\u6240\u6709\u5f85\u6267\u884c\u9879",
   "continue":"\u57fa\u4e8e\u56de\u6267\u7ee7\u7eed",
   "title": "\u6267\u884c\u6e05\u5355",

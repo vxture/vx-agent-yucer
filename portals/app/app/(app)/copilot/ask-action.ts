@@ -54,6 +54,8 @@ export async function askCopilot(
 
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   // Requested grounding is mandatory: an inaccessible anchor must not silently
   // become a general conversation with the same apparent business context.
@@ -119,7 +121,7 @@ export async function askCopilot(
       sessionId: sessionId ?? undefined,
       retryMessageId: anchor?.retryMessageId,
       tenantId,
-      subjectToken: (await session.accessToken()) ?? undefined,
+      subjectToken,
       subject,
       evidence,
       framing,

@@ -6,6 +6,10 @@ import type { TaskBundle } from "../../../domains/copilot/task-store";
 import { businessBindings, businessRecords } from "./business";
 import { readTaskSource } from "./context";
 import { getAccountDetail } from "../../../domains/account/service";
+import { getOpportunityDetail } from "../../../domains/pipeline/service";
+import { readStageDefinitions } from "../../../domains/pipeline/stage-read-service";
+import { visitTaskReviewCatalog } from "../../../domains/copilot/visit-task-adapter";
+import { settlementFormReviewCatalog } from "../../../domains/copilot/settlement-forms";
 
 const record = (v:unknown):Record<string,unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string,unknown> : {};
 function choices(value: unknown): ReviewOption[] {
@@ -53,12 +57,50 @@ export async function formReviewCatalog(session: AppSession, bundle: TaskBundle)
   }
   return Object.fromEntries(await Promise.all(forms.map(async ({key,form})=>{
     const options={...configuration.get(form.module)};
+    const settlement=await settlementFormReviewCatalog(session,form);
+    if(settlement)for(const [name,items]of Object.entries(settlement.vocabulary))options[name]=choices(items);
+    const visit=await visitTaskReviewCatalog(session,form);
+    const itemLabels={...labels};
+    if(visit){
+      if(form.targetId&&visit.subject)itemLabels[form.targetId]=visit.subject;
+      for(const row of visit.contacts??[])itemLabels[row.id]=row.name;
+      for(const row of visit.opportunities??[])itemLabels[row.id]=row.name;
+    }
+    const base={workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement};
+    if(form.targetId&&["contract","project","instalment"].includes(form.module)){
+      const rows=await businessRecords(session,form.module);
+      const row=record(rows.find(row=>row.object.id===form.targetId)?.data);
+      const name=row.name??row.contractNo??row.projectNo;
+      if(typeof name==="string")itemLabels[form.targetId]=name;
+    }
+    if(form.targetId && form.module==="account"){
+      const detail=await getAccountDetail({...base,store:session.stores.account()},form.targetId);
+      if(detail.ok)itemLabels[form.targetId]=detail.value.account.name;
+    }
+    if(form.targetId && form.module==="opportunity"){
+      const ctx={...base,store:session.stores.pipeline()};
+      const detail=await getOpportunityDetail(ctx,form.targetId);
+      if(detail.ok){
+        itemLabels[form.targetId]=detail.value.name;
+        const [customer,stages]=await Promise.all([
+          getAccountDetail({...base,store:session.stores.account()},detail.value.accountId),
+          readStageDefinitions(ctx),
+        ]);
+        options.contacts=customer.ok?customer.value.contacts.filter(contact=>contact.status==="active").map(contact=>({value:contact.id,label:contact.name})):[];
+        for(const option of options.contacts)itemLabels[option.value]=option.label;
+        const current=stages.ok?stages.value.find(stage=>stage.stageCode===detail.value.stage):undefined;
+        options.stages=stages.ok&&current&&detail.value.status==="open"&&!current.isTerminal
+          ?stages.value.filter(stage=>!stage.isTerminal&&stage.sortOrder>current.sortOrder).map(stage=>({value:stage.stageCode,label:stage.name})):[];
+        if(stages.ok)for(const stage of stages.value)itemLabels[stage.stageCode]=stage.name;
+      } else { options.contacts=[];options.stages=[]; }
+    }
     const accountId=Object.hasOwn(form.fields,"accountId")?form.fields.accountId:form.baseline?.accountId;
     if(form.module==="lead" && typeof accountId==="string"){
       const detail=await getAccountDetail({workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:session.stores.account()},accountId);
       options.contacts=detail.ok?detail.value.contacts.filter(c=>c.status==="active").map(c=>({value:c.id,label:c.name})):[];
-      for(const row of options.contacts)labels[row.value]=row.label;
+      for(const row of options.contacts)itemLabels[row.value]=row.label;
     }
-    return [key,{labels,options}];
+    for(const items of Object.values(options))for(const option of items)itemLabels[option.value]=option.label;
+    return [key,{labels:itemLabels,options,...(visit?{visit}:{})}];
   })));
 }

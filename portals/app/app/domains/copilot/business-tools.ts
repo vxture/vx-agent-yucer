@@ -1,10 +1,11 @@
 import type { ToolDefinition } from "../../agent/atlas/types";
 import { FORM_FIELDS, FORM_MODULES } from "./lib/business-form";
 export const BUSINESS_TOOLS: ToolDefinition[] = [
+  {name:"request_visit_analysis",description:"Generate or recover a formal visit preparation/review report from current authorized native visit data, separate from private task conversation. Review requires the exact current feedback revision when supplied. This invokes the registered analysis service, never publishes or saves chat as business knowledge. A ready report returns independently verifiable report sources; prepare a separate publish_report draft with selected blockIds to share findings.",parameters:{type:"object",properties:{visitId:{type:"string"},type:{type:"string",enum:["prepare","review"]},feedbackRevisionId:{type:"string"}},required:["visitId","type"]}},
   {
     name: "query_business",
     description:
-      "Read current authorized Yucer business records beyond the current page. Lists return bounded previews with matchedCount and nextOffset; do not mistake a page or omitted text for the full business picture. Continue with offset=nextOffset and identical filters when needed. Use id and optional fields (dot paths/array indices, e.g. criteria.customerNeed or revisions.2.content.targets) to inspect relevant details. For a single string field with id, follow textPage.nextOffset as textOffset for remaining text. Current records override memory; drafts are not published facts. sales_target.analysis uses the same live facts as attainment pages; unknown is not zero, and historical submitted forecasts are separate. Never send SQL.",
+      "Read current authorized Yucer records through domain services. For account/opportunity details use id+section=capabilities first, then the supported section name. Relations, contacts, original interactions, commitments, buying chain, competition, products and stage history belong to their precise parent; never transfer a contact's role or a budget between opportunities. Lists are bounded previews: follow nextOffset with identical filters. Use recordId to select one section item, and fields (dot paths/array indices) to inspect it; for one string field follow textPage.nextOffset as textOffset. Respect available/empty/unavailable/unsupported states, truncatedPaths and completeness; unknown is not zero. Current records override memory; drafts are not published facts. sales_target.analysis uses the attainment domain's live facts; submitted forecasts are separate. No SQL, table names or caller-supplied workspace scope.",
     parameters: {
       type: "object",
       properties: {
@@ -13,6 +14,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
           enum: [
             "account",
             "opportunity",
+            "visit","contract","instalment",
             "segment",
             "solution",
             "product",
@@ -22,6 +24,10 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
           ],
         },
         id: { type: "string" },
+        accountId:{type:"string",description:"For visit lists only: current authorized customer UUID."},
+        opportunityId:{type:"string",description:"For visit lists only: current authorized opportunity UUID."},
+        section: { type: "string", description: "For account/opportunity/visit/contract/project/instalment with id. Start with capabilities; use a returned section name. Omit for the main record." },
+        recordId: { type: "string", description: "Select one item within a detail section; parent id remains unchanged." },
         query: { type: "string" },
         year: { type: "integer" },
         offset: { type: "integer", minimum: 0, maximum: 1000000 },
@@ -74,7 +80,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
       properties: {
         module: {
           type: "string",
-          enum: [...FORM_MODULES, "signal", "funnel", "account", "opportunity", "product"],
+          enum: [...new Set([...FORM_MODULES, "signal", "funnel", "account", "opportunity", "product"])],
         },
         id: { type: "string" },
         create: { type: "boolean" },
@@ -88,10 +94,15 @@ export const formContract = (module: keyof typeof FORM_FIELDS) => ({
   module,
   fields: FORM_FIELDS[module],
   notes: {
+    visit:"Formal customer visit commands. action create/save_plan/confirm_plan/feedback/correct_feedback/schedule_action/action_result/publish_report are separate fixed drafts. Use configuration planSchema; existing visit targetId is required except create. Actor, revision and idempotency are server-derived. Never copy private chat as feedback or share private coaching. Generate formal prepare/review report with request_visit_analysis; publication requires exact reportId, blockIds, optional same-visit opportunity target and operation publish. All other actions save.",
+    contract:"Fixed action create/edit/line/renewal_outcome/renew. Existing target required except create/renew. Renew creates a successor with parentContractId; do not mutate lineage. Native configured products and parent scope only. Financial/renewal outcomes need explicit confirmation; supported fields come from actionFields.",
+    project:"Fixed action create/edit/cancel/milestone. Existing target required except create. Customer/opportunity/currency and baseline milestone sequence are immutable after creation. Milestone edits require the exact milestoneId; acceptance is a reported customer sign-off, never invented. Derived renewal is read via section renewal.",
+    instalment:"Fixed action create/transition. Creation needs projectId and same-project milestoneId. Transition needs exact existing instalment target. Settled requires actualAmount; currency is fixed by original plan. Never infer payment from a forecast or a person's chat. Operation save, always review real financial changes.",
     campaign: "Marketing activity, not strategy. New campaigns start as drafts. campaignNo is required at creation and immutable afterwards; no lifecycle status field. Budget is a number or null; currency is ISO code. Relations must be authorized; dates are YYYY-MM-DD or null.",
     execution: "Campaign execution item. campaignId is required and immutable on edit. title, actionType (outreach/content/event/nurture/handoff), assigneeSub, dueAt YYYY-MM-DD/null, status pending/in_progress/done/skipped. Completed/cancelled campaigns cannot be changed.",
     lead: "One specific demand, not one customer. subject and companyName required to save. Optional summary, current accountId/contactId, ownerSub, nextFollowUpOn YYYY-MM-DD. campaignId is creation-only confirmed origin; never set signalId/status/score/conversion. Same customer may have many demands. Do not invent contacts or dates.",
-    account: "Customer creation only. name required; optional region/province, configured industryId/segmentId/customerTypeId/customerSizeId/customerNatureId UUIDs, creditCode, website, employeeCount, tier standard/key/strategic, parentId/childLinks and native operating plan. Owner is the current user, never invent contacts. Query accounts first to check duplicates. Prepare one stable key per customer; up to 10 in one task can share a reviewed grant. Missing facts stay null.",
+    account: "Customer create or controlled basic edit. Creation: name required; optional region/province, configured industryId/segmentId/customerTypeId/customerSizeId/customerNatureId UUIDs, creditCode, website, employeeCount, tier standard/key/strategic, parentId/childLinks and native operating plan. Existing targetId: ONLY name/region/province/industryId/segmentId/customerTypeId/customerSizeId/customerNatureId/creditCode/website/employeeCount; never tier/owner/parent/children/plan/status. Omit unchanged fields; null explicitly clears a nullable field. Owner is the current user on creation. Query accounts first to check duplicates. Missing facts stay null.",
+    opportunity: "EXISTING targetId is required; no creation or attribution/owner edits. Use one stable draft key per precise action, and never change its action. action=edit: only name (1-255), requirement (1-5000), amount (nonnegative number/null in current currency), expectedCloseAt (YYYY-MM-DD/null), customerBudget (nonnegative number/null), contractTypeId/businessFormId (configured UUID/null). action=advance: only to (configured nonterminal forward stage code), reason (up to 2000). Current exit checks are recomputed and the transition is journalled; always requires explicit confirmation. No close, abandon or reopen. action=commitment: only statement (1-2000), direction we_owe/they_owe, dueAt (YYYY-MM-DD), counterpartContactId (active contact UUID/null). Account and opportunity come from targetId, owner from the verified user. These three actions are mutually exclusive. Do not invent dates, people, budgets or commitments. Read current details and configuration before drafting.",
     segment:
       "criteria={industries:string[],regions:string[],sizes:string[],needSummary:string,customerNeed:string,buyingScenario:string,expectedOutcome:string,entryBarrier:string}; priority 0-9999; status active/paused/retired. solutionIds and productIds are UUID arrays.",
     solution:

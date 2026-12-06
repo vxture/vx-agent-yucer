@@ -1,5 +1,6 @@
 import { mintS2SToken, type FetchLike } from "../../platform/s2s";
 import { RunosError, parseToolError, transportError } from "./errors";
+import { checkExecution, executionScope, type ExecutionControl } from "../deadline";
 import {
   TASK_ID_MAX_LENGTH,
   type CallMeta,
@@ -41,7 +42,7 @@ export interface RunosConfig {
   agentVersion?: string;
 }
 
-export interface RunosContext {
+export interface RunosContext extends ExecutionControl {
   workspaceId: string;
   tenantId: string;
   /** Present when a member is behind the call -> OBO ticket. */
@@ -268,6 +269,7 @@ export class RunosClient {
     ctx: RunosContext,
     skillContext?: CallMeta["skill_context"],
   ): Promise<NonNullable<JsonRpcResponse["result"]>> {
+    checkExecution(ctx);
     if (!this.cfg.enabled) {
       throw new RunosError({
         errorClass: "gateway_error",
@@ -295,92 +297,106 @@ export class RunosClient {
       ...(skillContext ? { skill_context: skillContext } : {}),
     };
 
-    const token = await this.mint({
-      audience: "runos",
-      mode: ctx.subjectToken ? "obo" : "service",
-      workspaceId: ctx.workspaceId,
-      tenantId: ctx.tenantId,
-      subjectToken: ctx.subjectToken,
-    });
-
-    this.rpcId += 1;
-    const payload = {
-      jsonrpc: "2.0" as const,
-      id: this.rpcId,
-      method: "tools/call",
-      params: { name, arguments: args, _meta: { vxture: meta } },
-    };
-
-    const controller = new AbortController();
+    const scope = executionScope(ctx);
+    const controller = scope.controller;
     const timer = setTimeout(() => controller.abort(), this.cfg.timeoutMs);
-    (timer as { unref?: () => void }).unref?.();
-    let res: Response;
     try {
-      res = await this.fetchImpl(`${this.cfg.baseUrl}${this.cfg.mcpPath}`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token.accessToken}`,
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-    } catch (e) {
-      clearTimeout(timer);
-      throw new RunosError({
-        errorClass: "gateway_timeout",
-        errorCode: "provider_unavailable",
-        message: `runos unreachable: ${String(e)}`,
-        retryable: true,
-      });
-    }
-    // Deliberately NOT cleared here. The response resolves on HEADERS, and the
-    // JSON-RPC body is read below - clearing now would leave that read
-    // unbounded, so a gateway that answers and then stalls would hang the tool
-    // call forever. Firing after the body is consumed is a no-op.
+      const token = await this.mint({
+        audience: "runos",
+        mode: ctx.subjectToken ? "obo" : "service",
+        workspaceId: ctx.workspaceId,
+        tenantId: ctx.tenantId,
+        subjectToken: ctx.subjectToken,
+      }, { signal: controller.signal });
+      checkExecution(ctx);
+      controller.signal.throwIfAborted();
 
-    // Layer 1: protocol / authentication. The call was never accepted.
-    if (!res.ok) throw transportError(res.status, await safeJson(res));
+      this.rpcId += 1;
+      const payload = {
+        jsonrpc: "2.0" as const,
+        id: this.rpcId,
+        method: "tools/call",
+        params: { name, arguments: args, _meta: { vxture: meta } },
+      };
 
-    const body = (await safeJson(res)) as JsonRpcResponse | null;
-    if (!body) {
-      throw new RunosError({
-        errorClass: "gateway_error",
-        errorCode: "contract_violation",
-        message: "runos returned an empty body",
-        retryable: true,
-      });
-    }
-    if (body.error) {
-      throw new RunosError({
-        errorClass: "gateway_error",
-        errorCode: "contract_violation",
-        message: `jsonrpc error ${body.error.code}: ${body.error.message}`,
-        retryable: false,
-        raw: body.error,
-      });
-    }
-    if (!body.result) {
-      throw new RunosError({
-        errorClass: "gateway_error",
-        errorCode: "contract_violation",
-        message: "runos returned neither result nor error",
-        retryable: true,
-        raw: body,
-      });
-    }
+      let res: Response;
+      try {
+        res = await this.fetchImpl(`${this.cfg.baseUrl}${this.cfg.mcpPath}`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token.accessToken}`,
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } catch (e) {
+        checkExecution(ctx);
+        throw new RunosError({
+          errorClass: "gateway_timeout",
+          errorCode: "provider_unavailable",
+          message: `runos unreachable: ${String(e)}`,
+          retryable: true,
+        });
+      }
+      // Layer 1: protocol / authentication. The call was never accepted.
+      if (!res.ok) {
+        const body = await safeJson(res);
+        checkExecution(ctx);
+        throw transportError(res.status, body);
+      }
 
-    // Layer 2: execution failure. HTTP was 200 - the call was accepted and then
-    // failed - so the verdict lives inside the tool result.
-    if (body.result.isError) {
-      const text = body.result.structuredContent !== undefined
-        ? JSON.stringify(body.result.structuredContent)
-        : body.result.content?.find((c) => c.type === "text")?.text ?? "";
-      throw parseToolError(text, body.result);
-    }
+      const body = (await safeJson(res)) as JsonRpcResponse | null;
+      checkExecution(ctx);
+      controller.signal.throwIfAborted();
+      if (!body) {
+        throw new RunosError({
+          errorClass: "gateway_error",
+          errorCode: "contract_violation",
+          message: "runos returned an empty body",
+          retryable: true,
+        });
+      }
+      if (body.error) {
+        throw new RunosError({
+          errorClass: "gateway_error",
+          errorCode: "contract_violation",
+          message: `jsonrpc error ${body.error.code}: ${body.error.message}`,
+          retryable: false,
+          raw: body.error,
+        });
+      }
+      if (!body.result) {
+        throw new RunosError({
+          errorClass: "gateway_error",
+          errorCode: "contract_violation",
+          message: "runos returned neither result nor error",
+          retryable: true,
+          raw: body,
+        });
+      }
 
-    return body.result;
+      // Layer 2: execution failure. HTTP was 200 - the call was accepted and then
+      // failed - so the verdict lives inside the tool result.
+      if (body.result.isError) {
+        const text = body.result.structuredContent !== undefined
+          ? JSON.stringify(body.result.structuredContent)
+          : body.result.content?.find((c) => c.type === "text")?.text ?? "";
+        throw parseToolError(text, body.result);
+      }
+
+      return body.result;
+    } catch (error) {
+      // Task cancellation is final. A transport's own shorter timeout keeps
+      // the existing retryable Runos classification for callers without one.
+      checkExecution(ctx);
+      if (controller.signal.aborted) throw new RunosError({
+        errorClass: "gateway_timeout", errorCode: "provider_unavailable",
+        message: `runos did not finish within ${this.cfg.timeoutMs}ms`, retryable: true,
+      });
+      throw error;
+    } finally { clearTimeout(timer); scope.dispose(); }
   }
 }
 

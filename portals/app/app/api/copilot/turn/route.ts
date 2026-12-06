@@ -38,6 +38,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const tenantId = tenantIdOf(session);
   if (!tenantId) return errorResponse(400, "COPILOT_NO_ACTIVE_TENANT", "the session carries no active platform tenant");
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return errorResponse(401, "COPILOT_MEMBER_TOKEN_REQUIRED", "the current member token is required");
 
   let body: TurnBody;
   try {
@@ -78,10 +80,8 @@ export async function POST(request: Request): Promise<Response> {
           ? { type: subjectType as SubjectType, id: subjectId }
           : undefined,
       tenantId,
-      // OBO when there's a real member token to present; the dev-session
-      // bypass carries none, and mintS2SToken falls back to service mode
-      // (platform/s2s.ts) exactly the way a user-less background job does.
-      subjectToken: (await session.accessToken()) ?? undefined,
+      subjectToken,
+      signal: request.signal,
     },
     { atlasClient: new AtlasClient(), runosClient: new RunosClient() },
   );

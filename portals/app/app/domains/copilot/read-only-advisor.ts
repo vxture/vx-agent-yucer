@@ -1,13 +1,13 @@
-import { runAdvisor, type AdvisorRunRequest } from "./advisor";
+import { runAdvisor, type AdvisorRunRequest, type AdvisorRunOutcome } from "./advisor";
 import { runCopilotTurn, type TurnDeps } from "./turn-service";
 import type { CopilotContext } from "./service";
 import type { AdvisorMeter } from "../../usage/lib/advisor-runs";
 import { ADVISOR_RUN_TURN_METER } from "../../usage/lib/copilot-turns";
-import type { RuleResult } from "../shared/result";
+import { fail, violation, type RuleResult } from "../shared/result";
 
-/** A brief or review reads facts and returns an admitted draft, never a write.
- * OBO tool results can depend on the member and scope even for identical page
- * figures, so both belong in this cache key. Credentials never do. */
+/** Dynamic OBO research is regenerated: current delegation/source revocation
+ * cannot be proved from an unchanged question, actor or local permission set.
+ * Credentials are propagated to the tools, never fingerprinted or persisted. */
 export async function runReadOnlyAdvisor<T>(
   ctx: CopilotContext,
   input: Readonly<{
@@ -21,11 +21,13 @@ export async function runReadOnlyAdvisor<T>(
     admit: (answer: string) => RuleResult<T>;
   }>,
   deps: TurnDeps & { advisorMeter?: AdvisorMeter },
-) {
+): Promise<RuleResult<AdvisorRunOutcome<T>>> {
+  if (!input.subjectToken) return fail(violation("member_token_required", "member research requires the current member token", "subjectToken"));
   return runAdvisor<T>(ctx, {
     capability: input.capability,
     kind: input.kind,
     subject: input.subject,
+    authorization: { tenantId: input.tenantId, scope: input.scope },
     input: { question: input.question, workspaceId: ctx.workspaceId, tenantId: input.tenantId, actor: ctx.sub,
       scope: input.scope, permissions: [...ctx.holder.permissions].sort((a, b) => a.localeCompare(b)) },
     generate: async ({ runId, atlas }) => {

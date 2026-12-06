@@ -45,6 +45,8 @@ export async function askToComplete(accountId: string): Promise<AskCompleteResul
   // Atlas hard-fails without a tenant, so this is refused here rather than
   // spent and lost - see tenantIdOf.
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const base = {
     workspaceId: session.workspaceId,
@@ -81,6 +83,7 @@ export async function askToComplete(accountId: string): Promise<AskCompleteResul
     {
       question: completionQuestion(account.name, askable),
       tenantId,
+      subjectToken,
       subject: { type: "account", id: accountId, summary: account.name },
       // AUTOPILOT IS NOT ACTIVE FOR THIS TURN whatever the workspace's posture.
       // A fill the model is unsure of should reach a person, and this is the

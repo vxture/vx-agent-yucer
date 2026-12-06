@@ -156,6 +156,25 @@ test("a subjectToken reaches Atlas, so the caller's own client.ts picks OBO over
   assert.equal(seenSubjectToken, "usr-token-abc");
 });
 
+test("closed snapshot turns cannot inherit a session or workspace playbook", async () => {
+  const c = ctx("sales_rep", "pro");
+  const session = await c.store.createSession(WS, { actorSub: c.sub });
+  const h = deps();
+  const denied = await runCopilotTurn(c, { question: "q", tenantId: TENANT, sessionId: session.id, snapshotOnly: true }, h.d);
+  assert.equal(!denied.ok && denied.violations[0].code, "snapshot_session_denied");
+  assert.equal(h.calls.length, 0);
+  let prompt = "";
+  c.store.listPlaybooks = async () => { assert.fail("closed snapshot cannot load playbooks"); };
+  const out = await runCopilotTurn(c, { question: "facts supplied", tenantId: TENANT, snapshotOnly: true }, {
+    atlasClient: { chat: async (_profile: unknown, request: { messages: { content: string }[] }) => {
+      prompt = request.messages.map(message => message.content).join("\n");
+      return { id: "snapshot", message: { role: "assistant", content: "based on supplied facts" }, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } };
+    } } as unknown as AtlasClient,
+    runosClient: { discover: async () => { assert.fail("closed snapshot cannot discover sources"); } } as unknown as RunosClient,
+  });
+  assert.equal(out.ok, true); assert.match(prompt, /facts supplied/);
+});
+
 test("no subjectToken means Atlas gets none either - the service-mode fallback for a user-less caller", async () => {
   let seenSubjectToken: string | undefined = "not called";
   const atlasClient = {

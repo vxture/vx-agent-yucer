@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
+import dossierStyles from "../../components/account-dossier.module.css";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
 import { DealHandoff } from "../../components/deal-handoff";
 import { buildDealHandoff } from "../../lib/deal-handoff";
@@ -260,9 +261,8 @@ export default async function OpportunityDetailPage({
 
   // NAMES, NOT IDS (polish, 2026-09-24): the owner card printed usr_demo_m010,
   // the plan triangle three raw subs and 来源战役 camp_demo_1. The member
-  // directory and the campaign list are the same reads the customer page and
-  // /strategy already make; a refused campaign read keeps the id rather than
-  // inventing a name.
+  // directory and campaign list use the existing authorised reads. Unknown
+  // campaign names stay unavailable rather than exposing an opaque id as a name.
   const memberNameOf = new Map(
     (await getAuthzStore().listMembers(session.workspaceId)).map((m) => [m.sub, m.displayName]),
   );
@@ -271,8 +271,7 @@ export default async function OpportunityDetailPage({
     ? await listCampaigns({ ...ctx, store: getStrategyStore() }).catch(() => null)
     : null;
   const campaignName = opportunity.campaignId
-    ? ((campaignsRead?.ok ? campaignsRead.value.find((c) => c.id === opportunity.campaignId)?.name : null) ??
-      opportunity.campaignId)
+    ? (campaignsRead?.ok ? campaignsRead.value.find((c) => c.id === opportunity.campaignId)?.name ?? null : null)
     : null;
 
   // 钱包份额 (§9.6): a won deal counts its signed contracts, so they are read
@@ -1202,6 +1201,14 @@ export default async function OpportunityDetailPage({
       />
     </div>
   );
+  const renewalSource = opportunity.sourceProjectId && projects?.ok
+    ? projects.value.find(project => project.id === opportunity.sourceProjectId)
+    : null;
+  const sourceText = opportunity.sourceProjectId
+    ? renewalSource ? DEAL_PAGE_TEXT.sourceRenewal(renewalSource.name) : DEAL_PAGE_TEXT.sourceRenewalUnavailable
+    : opportunity.campaignId
+      ? campaignName ? DEAL_PAGE_TEXT.sourceCampaign(campaignName) : DEAL_PAGE_TEXT.sourceCampaignUnavailable
+      : DEAL_PAGE_TEXT.sourceDirect;
   const dossierFacts = [
     {
       label: DEAL_PAGE_TEXT.factCustomer,
@@ -1230,7 +1237,7 @@ export default async function OpportunityDetailPage({
       // than an edit that would fail at the database.
       value: (
         <span title={OPPORTUNITY_TEXT.attributionFrozen}>
-          {campaignName ? DEAL_PAGE_TEXT.sourceCampaign(campaignName) : DEAL_PAGE_TEXT.sourceDirect}
+          {sourceText}
         </span>
       ),
     },
@@ -1880,8 +1887,8 @@ export default async function OpportunityDetailPage({
           scheme.ok && can(session.authz, session.entitlement, "pipeline.opportunity.importance", "ui").allowed,
       }}
     >
-      <WorkspaceSidebar>
-        <div className="flex flex-col gap-lg">
+      <WorkspaceSidebar size="detail">
+        <div className={dossierStyles.dossier}>
           <DealDossierPanel
             title={opportunity.name}
             opportunityNo={opportunity.opportunityNo}

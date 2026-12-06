@@ -11,6 +11,7 @@ import {
   Icon,
   Tooltip,
   TooltipTrigger,
+  UserAvatar,
 } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import { Tag } from "./tag";
@@ -18,6 +19,7 @@ import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection } from "./collapsible-section";
 import { useAccountEdit } from "./account-edit-context";
 import { LinkContactDrawer, type LinkContactDrawerProps } from "./link-contact-drawer";
+import styles from "./account-dossier.module.css";
 
 // The people inside a customer.
 //
@@ -117,6 +119,7 @@ export interface ContactRow {
 }
 
 export interface ContactRosterProps {
+  readonly surface?: "card" | "panel";
   readonly contacts: readonly ContactRow[];
   readonly canEdit: boolean;
   /** The person form's page, carrying this account - the create/edit form left
@@ -168,6 +171,7 @@ export function ContactCard({
   statusLabels,
   channelLabels,
   actions,
+  variant = "card",
 }: {
   readonly contact: ContactRow;
   /** tooltip 可选 (owner: 补充 - tag 显示只有（nn天）...toolip=某某在12天前
@@ -178,6 +182,7 @@ export function ContactCard({
   readonly statusLabels: Record<string, string>;
   readonly channelLabels: { readonly mobile: string; readonly email: string; readonly wechat: string };
   readonly actions?: ReactNode;
+  readonly variant?: "card" | "dossier";
 }) {
   // Icon + text, not a badge (owner, 2026-09-24: badge太重) - the colour
   // still says warm or not, without the chrome. 11px, one step under the
@@ -186,7 +191,7 @@ export function ContactCard({
   // explicitly - a named custom override, not a token.
   const recencyTag = recency ? (
     <span
-      className={`inline-flex flex-none items-center gap-3xs text-[11px] leading-none tabular-nums ${
+      className={`inline-flex flex-none items-center gap-3xs tabular-nums ${variant === "dossier" ? "text-body-small" : "text-[11px] leading-none"} ${
         recency.warm ? "text-success-text" : "text-muted-foreground"
       }`}
     >
@@ -194,6 +199,31 @@ export function ContactCard({
       {recency.text}
     </span>
   ) : null;
+  const recencyContent = recency?.tooltip ? (
+    <Tooltip>
+      <TooltipTrigger asChild><span className="inline-flex">{recencyTag}</span></TooltipTrigger>
+      <TooltipContent>{recency.tooltip}</TooltipContent>
+    </Tooltip>
+  ) : recencyTag;
+  if (variant === "dossier") {
+    const meta = [contact.title, contact.department].filter(Boolean).join(" / ");
+    return <div className={styles.contactRow}>
+      <UserAvatar alt="" aria-hidden="true" className={styles.contactAvatar} />
+      <div className={styles.contactDetails}>
+        <span className={styles.contactName} title={contact.name}>{contact.name}</span>
+        {meta ? <span className={styles.contactMeta} title={meta}>{meta}</span> : null}
+      </div>
+      <div className={styles.contactAside}>
+        <span className={styles.contactRecency}>
+          <ContactChannels mobile={contact.mobile} email={contact.email} wechat={contact.wechat} labels={channelLabels} />
+          {recencyContent}
+          <ContactStatus status={contact.status} labels={statusLabels} />
+          {actions}
+        </span>
+        {recency?.date ? <span className={styles.contactDate}>{recency.date}</span> : null}
+      </div>
+    </div>;
+  }
   return (
     <div className="gap-sm border-border flex items-center border-b py-sm last:border-b-0">
 
@@ -204,17 +234,7 @@ export function ContactCard({
           <span className="min-w-0 text-body-small font-bold"><MemberName name={contact.name}/></span>
           <span className="flex flex-none items-center gap-sm">
             <ContactChannels mobile={contact.mobile} email={contact.email} wechat={contact.wechat} labels={channelLabels} />
-            {recency?.tooltip ? (
-              <Tooltip>
-                {/* asChild 需要一个能转发 ref 的子节点 - 用 span 包一层。 */}
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">{recencyTag}</span>
-                </TooltipTrigger>
-                <TooltipContent>{recency.tooltip}</TooltipContent>
-              </Tooltip>
-            ) : (
-              recencyTag
-            )}
+            {recencyContent}
             <ContactStatus status={contact.status} labels={statusLabels} />
             {actions}
           </span>
@@ -236,6 +256,7 @@ export function ContactRoster({
   editHref,
   recencyText,
   link,
+  surface = "card",
 }: ContactRosterProps) {
   const { ACCOUNT_TEXT, COLLAPSE_TEXT, PANEL_MENU_TEXT, LINK_CONTACT_TEXT } = useMessages();
   const edit = useAccountEdit();
@@ -269,9 +290,10 @@ export function ContactRoster({
   return (
     <>
     <CollapsibleSection summary={coldSummary}
-      tone="raised"
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      tone={surface === "panel" ? "default" : "raised"}
+      style={surface === "panel" ? undefined : CARD_VEIL_STYLE}
+      className={surface === "panel" ? styles.section : CARD_VEIL_CLASS}
+      contentSurface={surface === "panel" ? "open" : undefined}
       id="contacts"
       icon="users"
       title={
@@ -298,7 +320,7 @@ export function ContactRoster({
       }}
     >
       {contacts.length === 0 ? (
-        <div className="flex flex-col">
+        <div className={surface === "panel" ? styles.contacts : "flex flex-col"}>
           <EmptyState
             title={ACCOUNT_TEXT.contactsNone}
             description={ACCOUNT_TEXT.contactsNoneWhy}
@@ -311,7 +333,7 @@ export function ContactRoster({
         // List and 查看全部 are ONE block (owner, 2026-09-24: 上下留白太多):
         // as siblings in the section body each took the body's gap on top of
         // the row padding and the button's own margin.
-        <div className="flex flex-col">
+        <div className={surface === "panel" ? styles.contacts : "flex flex-col"}>
         <div className="flex flex-col">
           {/* NO ROW MENU HERE (owner, 2026-09-20: 死死记住设计文件 - mockup
               原话: 栏1的联系人卡片"职责是列出谁是联系人、多久前联系过", 查看
@@ -322,6 +344,7 @@ export function ContactRoster({
           {visible.map((c) => (
             <ContactCard
               key={c.id}
+              variant={surface === "panel" ? "dossier" : "card"}
               contact={c}
               recency={recencyText[c.id]}
               statusLabels={ACCOUNT_TEXT.contactStatusLabel}

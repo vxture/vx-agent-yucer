@@ -2,6 +2,7 @@ import { AtlasClient } from "../../agent/atlas/client";
 import { RunosClient } from "../../agent/runos/client";
 import { runAdvisor } from "../../domains/copilot/advisor";
 import { runCopilotTurn } from "../../domains/copilot/turn-service";
+import { listProposals } from "../../domains/copilot/service";
 import { PLAN_STEP_ACTION_TYPE } from "../../domains/copilot/lib/action";
 import { PLAN_CAPABILITY, planQuestion, verifyPlanStep } from "../../domains/copilot/lib/plan-draft";
 import { getOpportunityDetail, listExitCriteria, listStageDefinitions } from "../../domains/pipeline/service";
@@ -27,6 +28,8 @@ export type PlanDraftResult =
 export async function draftPlan(session: AppSession, opportunityId: string): Promise<PlanDraftResult> {
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
   const base = {
     workspaceId: session.workspaceId,
     sub: session.user.sub,
@@ -53,6 +56,11 @@ export async function draftPlan(session: AppSession, opportunityId: string): Pro
 
   const commitments = await listCommitments({ ...base, store: getFieldStore() }, { opportunityId });
   const openPromises = (commitments.ok ? commitments.value : []).filter((c) => c.status === "open");
+  const copilotCtx = { ...base, store: getCopilotStore() };
+  const proposals = await listProposals(copilotCtx, { subjectType: "opportunity", subjectId: opportunityId });
+  if (!proposals.ok) return { ok: false, error: proposals.violations[0]?.code ?? "denied" };
+  const pendingStatements = proposals.value.filter(action => action.status === "proposed" && action.actionType === PLAN_STEP_ACTION_TYPE)
+    .flatMap(action => typeof action.payload.statement === "string" ? [action.payload.statement] : []);
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const question = planQuestion({
@@ -61,30 +69,35 @@ export async function draftPlan(session: AppSession, opportunityId: string): Pro
     stageName: stages.ok ? (stages.value.find((s) => s.stageCode === deal.value.stage)?.name ?? deal.value.stage) : deal.value.stage,
     goals,
     openCommitments: openPromises.map((c) => ({ direction: c.direction, statement: c.statement, dueAt: c.dueAt.toISOString().slice(0, 10) })),
+    pendingStatements,
     today,
   });
 
-  const copilotCtx = { ...base, store: getCopilotStore() };
   let taken = 0;
+  const seenStatements = [...openPromises.map(promise => promise.statement), ...pendingStatements];
   const run = await runAdvisor(copilotCtx, {
     capability: PLAN_CAPABILITY,
     kind: "plan_draft",
     subject: { type: "opportunity", id: opportunityId },
-    input: { question },
+    authorization: { tenantId, scope: session.scope },
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question, goals, openPromises, pendingStatements, today },
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: opportunityId, summary: deal.value.name },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: PLAN_CAPABILITY,
           admitProposal: (p) => {
             const ok =
               p.actionType === PLAN_STEP_ACTION_TYPE &&
-              verifyPlanStep(p.payload, goals, now, openPromises.map((c) => c.statement), taken);
-            if (ok) taken += 1;
+              verifyPlanStep(p.payload, goals, now, seenStatements, taken);
+            if (ok) { taken += 1; seenStatements.push(String(p.payload.statement)); }
             return ok;
           },
           advisorRun: { featureId: atlas.featureId, runId },

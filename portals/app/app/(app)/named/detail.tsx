@@ -17,6 +17,7 @@ import { RowActions } from "../components/table-fittings";
 import { MemberName } from "../lib/member-names";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { focusHref } from "../lib/focus-workspace";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { planningHref } from "../lib/planning-workspace";
 import { RevenueValue, KeyCoverage, DecisionChains, CoverageAttention } from "./coverage";
 import { ContactPreview } from "../components/contact-preview";
@@ -109,7 +110,7 @@ export function FocusDetailView({ workspace: w, row, regionTeams, opportunities,
         ) : (
           <p className="text-body text-muted-foreground">{T.noTeam}</p>
         )}</Section>
-    <Section title={T.opportunities} icon="flag"><RelatedOpportunities opportunities={opportunities} state={pipelineState}/></Section>
+    <Section title={T.opportunities} icon={OPPORTUNITY_ICON}><RelatedOpportunities opportunities={opportunities} state={pipelineState}/></Section>
     {editor ? (
         <FocusEditor {...editor} row={row} workspace={w} onClose={() => setEditor(null)}/>
       ) : null}

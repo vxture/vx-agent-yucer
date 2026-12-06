@@ -32,6 +32,8 @@ export async function proposeNextAction(opportunityId: string): Promise<NextActi
   if (!gate.allowed) return { ok: false, error: gate.reason ?? "denied" };
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const now = new Date();
   const situation = await situationFrameFor(session, opportunityId, now);
@@ -50,15 +52,17 @@ export async function proposeNextAction(opportunityId: string): Promise<NextActi
   const openStatements = frame.input.openCommitments.map((c) => c.statement);
   let taken = 0;
   const run = await runAdvisor(copilotCtx, {
-    ...nextActionRun(frame),
+    ...nextActionRun(frame, { tenantId, scope: session.scope }),
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question: frame.question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: opportunityId, summary: frame.input.dealName },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: NEXT_ACTION_CAPABILITY,
           admitProposal: (p) => {
             const ok =

@@ -4,12 +4,13 @@ import { useTaskFormReview } from "./xiaoyu-form-review";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter,useSearchParams } from "next/navigation";
 import { Banner, Button, DestructiveButton, FieldGroup, Icon, type DestructiveConfirm } from "@vxture/design-ui";
 import { PageActionButton } from "./page-header-actions";
 import { AssistantSection } from "./assistant";
 import { useFormAssistSlot } from "./form-assist-slot";
 import { useMessages } from "../lib/i18n/provider";
+import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 
 // DS form roles are bound centrally with the existing business-control rules.
 // Dedicated pages and grids opt in; toolbar/filter typography stays compact.
@@ -116,12 +117,14 @@ export function FormActions({
   destructive,
   error,
   errorTitle,
+  saveDisabled = false,
 }: {
   readonly saveLabel: ReactNode;
   readonly discardLabel: ReactNode;
   readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly pending: boolean;
+  readonly saveDisabled?: boolean;
   /** Offered only when the record may currently be removed - the caller
    *  decides that, this component only places the button. */
   readonly destructive?: {
@@ -143,7 +146,7 @@ export function FormActions({
         <Button size="default" variant="secondary" disabled={pending} onClick={onDiscard}>
           {discardLabel}
         </Button>
-        <Button size="default" onClick={onSave} disabled={pending}>
+        <Button size="default" onClick={onSave} disabled={pending || saveDisabled}>
           {saveLabel}
         </Button>
       </div>
@@ -213,6 +216,7 @@ export function AssistPanel({ suggestions }: { readonly suggestions: readonly As
  */
 export function useFormSubmit(onDone: string) {
   const router = useRouter();
+  const params=useSearchParams();
   const review = useTaskFormReview();
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -221,13 +225,16 @@ export function useFormSubmit(onDone: string) {
   return {
     err,
     pending,
-    run(fn: () => Promise<{ ok: boolean; error?: string }>, errorOf: (code: string) => string) {
+    run(fn: () => Promise<{ ok: boolean; error?: string }>, errorOf: (code: string) => string,operation:"save"|"delete"="save") {
       if (inFlight.current) return;
       inFlight.current = true;
       setErr(null);
       start(async () => {
         try {
+          if(operation!=="save"&&(review||params.has("xyTask")||params.has("xyForm")))throw Error("native_action_not_registered");
           if (review) { await review.commit(); return; }
+          const receipt=await saveBoundNativeForm(params.get("xyTask"),params.get("xyForm"));
+          if(receipt){router.push(receipt.result.href);router.refresh();return;}
           const r = await fn();
           if (r.ok) {
             router.push(onDone);
