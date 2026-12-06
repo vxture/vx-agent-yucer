@@ -213,10 +213,10 @@ export async function queryBusinessDetail(session: AppSession, input: BusinessDe
   if (input.fields?.length && data.length) {
     const unsupported = input.fields.filter(field => !data.some(row => ownPath(row.data, field)));
     if (unsupported.length) return { ...envelope, status: "unsupported", reason: "field_unsupported", unsupportedFields: unsupported,
-      availableFields: [...new Set(data.flatMap(row => Object.keys(row.data)))].sort() };
+      availableFields: [...new Set(data.flatMap(row => Object.keys(row.data)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) };
   }
   if (input.textOffset !== undefined && !input.recordId && selected.rows.length !== 1) throw Error("business_query_denied");
-  const fields = input.fields ?? [...new Set(data.flatMap(row => Object.keys(row.data)))].sort();
+  const fields = input.fields ?? [...new Set(data.flatMap(row => Object.keys(row.data)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   const page = await businessQueryPage(data, { id: input.recordId ?? (selected.rows.length === 1 ? selected.rows[0]?.recordId : undefined),
     query: input.query, offset: input.offset, limit: input.limit, fields: fields.length ? fields : undefined, textOffset: input.textOffset }, access, async () => source, BUSINESS_QUERY_TOKENS - 320);
   const query = (input.query ?? "").toLocaleLowerCase();

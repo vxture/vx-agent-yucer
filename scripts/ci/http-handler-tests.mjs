@@ -23,7 +23,7 @@ export function discoverDynamicRouteTests(appRoot) {
     }
   }
   visit(resolve(appRoot, "app"));
-  return files.sort();
+  return files.sort((left, right) => left.localeCompare(right, "en"));
 }
 export function validateDynamicRouteTests(files) {
   for (const path of REQUIRED_DYNAMIC_HTTP_TESTS) if (!files.includes(path)) throw Error(`missing_dynamic_http_suite:${path}`);

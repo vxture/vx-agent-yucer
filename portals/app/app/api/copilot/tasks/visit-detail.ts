@@ -52,7 +52,7 @@ export async function readVisitTaskSnapshot(session: AppSession, id: string, dep
   const feedback = await Promise.all(bundle.feedback.map(async row => ({ ...row, current: row.id === bundle.visit.latestFeedbackId,
     participants: await context.fieldStore!.listParticipants(context.workspaceId, row.interactionId) })));
   const relatedSources: TaskSource[] = [];
-  const objects: TaskObject[] = [{ kind: "account", id: bundle.visit.accountId }, ...[...new Set([...bundle.plans.flatMap(row => row.content.opportunityIds), ...bundle.feedback.flatMap(row => row.opportunityIds), ...bundle.actions.flatMap(row => row.opportunityId ? [row.opportunityId] : [])])].sort().map(id => ({ kind: "opportunity" as const, id }))];
+  const objects: TaskObject[] = [{ kind: "account", id: bundle.visit.accountId }, ...[...new Set([...bundle.plans.flatMap(row => row.content.opportunityIds), ...bundle.feedback.flatMap(row => row.opportunityIds), ...bundle.actions.flatMap(row => row.opportunityId ? [row.opportunityId] : [])])].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map(id => ({ kind: "opportunity" as const, id }))];
   for (const object of objects) {
     const source = await readBusinessDetailSource(session, object, { field: deps?.field });
     if (!source) return null;
@@ -163,7 +163,7 @@ export async function queryVisitTask(session: AppSession, input: VisitTaskQuery,
   if (input.fields?.some(field => filtered.length && !filtered.some(row => hasPath(row.data, field)))) return { ...envelope, status: "unsupported", reason: "field_unsupported" };
   if (input.textOffset !== undefined && !input.recordId && selected.rows.length !== 1) throw Error("business_query_denied");
   const rows = filtered.map(row => ({ object: { kind: "visit" as const, id: row.recordId }, data: row.data }));
-  const page = await businessQueryPage(rows, { ...input, id: input.recordId ?? (selected.rows.length === 1 ? selected.rows[0]?.recordId : undefined), fields: input.fields ?? [...new Set(rows.flatMap(row => Object.keys(row.data)))].sort() }, access, async object => {
+  const page = await businessQueryPage(rows, { ...input, id: input.recordId ?? (selected.rows.length === 1 ? selected.rows[0]?.recordId : undefined), fields: input.fields ?? [...new Set(rows.flatMap(row => Object.keys(row.data)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) }, access, async object => {
     if (name !== "reports") return source;
     const report = filtered.find(row => row.recordId === object.id)!;
     // Data and version bind this exact report snapshot, with the already read

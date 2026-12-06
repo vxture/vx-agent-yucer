@@ -138,7 +138,8 @@ function runKey(ctx: CopilotContext, req: Pick<AdvisorRunRequest<unknown>, "capa
       actorSub: ctx.sub,
       tenantId: req.authorization.tenantId,
       scope: req.authorization.scope,
-      permissions: [...ctx.holder.permissions].sort(),
+      // Canonical identifiers keep their existing code-unit order across locales.
+      permissions: [...ctx.holder.permissions].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
       cache: req.cache ?? null,
       value: req.input,
     },

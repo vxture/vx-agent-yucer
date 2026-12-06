@@ -209,10 +209,10 @@ export async function querySettlementDetail(session: AppSession, input: Settleme
   const rows = (input.recordId ? selected.rows.filter(item => item.recordId === input.recordId) : selected.rows).map(item => ({ object: { ...snapshot.object, id: item.recordId }, data: { ...item.data, recordId: item.recordId } }));
   if (input.fields?.length && rows.length) {
     const unsupportedFields = input.fields.filter(field => !rows.some(item => ownPath(item.data, field)));
-    if (unsupportedFields.length) return { ...envelope, status: "unsupported", reason: "field_unsupported", unsupportedFields, availableFields: [...new Set(rows.flatMap(item => Object.keys(item.data)))].sort() };
+    if (unsupportedFields.length) return { ...envelope, status: "unsupported", reason: "field_unsupported", unsupportedFields, availableFields: [...new Set(rows.flatMap(item => Object.keys(item.data)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) };
   }
   if (input.textOffset !== undefined && !input.recordId && selected.rows.length !== 1) throw Error("business_query_denied");
-  const fields = input.fields ?? [...new Set(rows.flatMap(item => Object.keys(item.data)))].sort();
+  const fields = input.fields ?? [...new Set(rows.flatMap(item => Object.keys(item.data)))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   const page = await businessQueryPage(rows, { id: input.recordId ?? (selected.rows.length === 1 ? selected.rows[0]?.recordId : undefined), query: input.query, offset: input.offset, limit: input.limit, fields: fields.length ? fields : undefined, textOffset: input.textOffset }, access, async () => source, BUSINESS_QUERY_TOKENS - 320);
   const query = (input.query ?? "").toLocaleLowerCase(), matched = rows.filter(item => !query || JSON.stringify(item.data).toLocaleLowerCase().includes(query)).sort((a, b) => a.object.id.localeCompare(b.object.id));
   const result = { ...envelope, ...page, records: page.records.map((item, index) => ({ ...item, recordId: matched[(input.offset ?? 0) + index]!.object.id })), sources: envelope.sources, status: page.matchedCount ? "available" : "empty", scope: selected.scope };

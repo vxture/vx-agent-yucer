@@ -6,7 +6,7 @@ import { ok, fail, violation, unwrap, type RuleResult } from "../shared/result";
 import { InMemoryCopilotStore } from "./store";
 import { peekAdvisor, runAdvisor, type AdvisorAtlasTags } from "./advisor";
 import type { AdvisorMeter } from "../../usage/lib/advisor-runs";
-import { inputFingerprint } from "./lib/briefing";
+import { inputFingerprint, runIdOf } from "./lib/briefing";
 
 const WS = "ws_1";
 
@@ -74,6 +74,21 @@ test("the same input twice is one charge, one model call, and the second answer 
   assert.notEqual(other.runId, first.runId);
   assert.equal(calls, 2);
   assert.equal(charged.length, 2);
+});
+
+test("permission fingerprints preserve the existing canonical order of permission identifiers", async () => {
+  const c = ctx("free"), request = req({ version: 1 }), { m } = meter();
+  c.holder.permissions = new Set(["strategy.write", "pipeline.opportunityConfig", "account.record", "copilot.use", "account.read", "pipeline.discount"]);
+  const expected = runIdOf(inputFingerprint({ capability: request.capability, kind: request.kind, subjectType: request.subject.type,
+    subjectId: request.subject.id, input: { cacheContract: "advisor-source-closure-v2", workspaceId: WS, actorSub: c.sub,
+      tenantId: request.authorization.tenantId, scope: request.authorization.scope,
+      permissions: ["account.read", "account.record", "copilot.use", "pipeline.discount", "pipeline.opportunityConfig", "strategy.write"],
+      cache: request.cache, value: request.input } }));
+  const first = unwrap(await runAdvisor(c, request, { meter: m }));
+  assert.equal(first.runId, expected);
+  c.holder.permissions = new Set([...c.holder.permissions].reverse());
+  const replay = unwrap(await runAdvisor(c, request, { meter: m }));
+  assert.equal(replay.runId, expected); assert.equal(replay.cached, true);
 });
 
 test("the generation is handed the Atlas tags: the capability and the run id", async () => {

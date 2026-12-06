@@ -14,6 +14,7 @@ import { createPrivateTask, changePrivateTask, inheritPrivateTask, previewTaskIn
 import { readTaskInheritance, TASK_INHERITANCE_KEY } from "./lib/task-inheritance";
 import { TASK_BRIEF_KEY } from "./lib/task-brief";
 import { readTaskResult } from "./lib/task-result";
+import { textMaterial } from "./lib/task-material";
 import type { TaskObject, TaskSource } from "./lib/task-contract";
 import { routePageContext } from "./lib/page-context";
 
@@ -81,6 +82,21 @@ test("lost creation responses replay the same seed after an unrelated parent upd
   code(await inheritPrivateTask(f.ctx, parent.id, { ...request, goal: "A different goal" }), "request_conflict");
   code(await inheritPrivateTask(f.ctx, parent.id, { ...request, draftIds: [] }), "request_conflict");
   code(await inheritPrivateTask(f.ctx, parent.id, { ...request, targetRefs: [f.a] }), "request_conflict");
+});
+
+test("inheritance replay treats multiple draft UUIDs and target identifiers as unordered selections", async () => {
+  const f = fixture(), parent = await f.create(); await f.notes(parent.id);
+  const state = unwrap(await readPrivateTask(f.ctx, parent.id));
+  unwrap(await changePrivateTask(f.ctx, parent.id, { action: "notes", revision: state.task.revision, key: "material_preparation",
+    text: JSON.stringify(textMaterial("preparation.md", new TextEncoder().encode("Another selected preparation"))), contractVersion: "private-notes/1" }));
+  const preview = unwrap(await previewTaskInheritance(f.ctx, parent.id)), request = f.fork(preview);
+  assert.equal(request.draftIds.length, 2);
+  const child = unwrap(await inheritPrivateTask(f.ctx, parent.id, request));
+  const replay = unwrap(await inheritPrivateTask(f.ctx, parent.id, { ...request,
+    draftIds: [...request.draftIds].reverse().map(id => id.toUpperCase()), targetRefs: [...request.targetRefs].reverse() }));
+  assert.equal(replay.id, child.id); assert.equal(replay.sessionId, child.sessionId);
+  const saved = unwrap(await readPrivateTask(f.ctx, child.id));
+  assert.equal(saved.drafts.filter(draft => ["notes", "material_preparation"].includes(draft.key)).length, 2);
 });
 
 test("a parent selected draft change invalidates descendants, while unrelated new messages do not", async () => {

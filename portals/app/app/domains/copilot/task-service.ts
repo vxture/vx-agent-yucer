@@ -95,6 +95,8 @@ function demand(yes: unknown, code: string): asserts yes {
 }
 const hash = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
+// Request identities use code-unit order, independent of the server locale.
+const compareIdentity = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
 function gate(c: TaskContext): void {
   const g = can(c.holder, c.entitlement, "copilot.ask", "data");
   demand(g.allowed, g.reason ?? "permission_denied");
@@ -440,15 +442,15 @@ export async function inheritPrivateTask(ctx: TaskContext, parentTaskId: string,
       new Set(value.draftIds.map(id => String(id).toLowerCase())).size === value.draftIds.length &&
       Array.isArray(value.targetRefs) && value.targetRefs.length <= 20 && value.targetRefs.every(isTaskObject) &&
       new Set(value.targetRefs.map(objectKey)).size === value.targetRefs.length && (mode !== "fresh_sources" || !value.draftIds.length), "invalid_task_inheritance");
-    const goal = value.goal.trim(), ids = value.draftIds.map(id => String(id).toLowerCase()).sort(), targets = value.targetRefs as TaskObject[];
+    const goal = value.goal.trim(), ids = value.draftIds.map(id => String(id).toLowerCase()).sort(compareIdentity), targets = value.targetRefs as TaskObject[];
     const previous = await now.store.findByRequest(scopeOf(now), value.requestId);
     if (previous) {
       const system = await now.store.systemDrafts(scopeOf(now), previous.id);
       const manifest = readTaskInheritance(system.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
       demand(manifest && manifest.parentTaskId === parentTaskId.toLowerCase() && manifest.parentRevision === value.parentRevision &&
         manifest.mode === mode && previous.goal === goal &&
-        JSON.stringify(manifest.selection.map(item => item.draftId).sort()) === JSON.stringify(ids) &&
-        JSON.stringify(manifest.selectedTargets.map(objectKey).sort()) === JSON.stringify(targets.map(objectKey).sort()), "request_conflict");
+        JSON.stringify(manifest.selection.map(item => item.draftId).sort(compareIdentity)) === JSON.stringify(ids) &&
+        JSON.stringify(manifest.selectedTargets.map(objectKey).sort(compareIdentity)) === JSON.stringify(targets.map(objectKey).sort(compareIdentity)), "request_conflict");
       await owned(await current(ctx), previous.id);
       return previous;
     }

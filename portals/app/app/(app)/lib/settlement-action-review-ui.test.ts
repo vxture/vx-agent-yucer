@@ -1,3 +1,4 @@
+import { ssrText } from "./ssr-text.test-helper";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -43,7 +44,7 @@ test("settlement partial edit controls render real DS fields with body typograph
     for (const frozen of ["action", "accountId", "opportunityId", form.module === "contract" ? "contractNo" : "projectNo"])
       assert.doesNotMatch(html, new RegExp(`<(?:select|input|textarea)[^>]*id="[^"]*-${frozen}"`));
     if (form.module === "project") { assert.doesNotMatch(html, /<(?:select|input)[^>]*id="[^"]*-currency"/); assert.match(html, /Alice customer manager/); }
-    const visible = html.replace(/<[^>]*>/g, "");
+    const visible = ssrText(html);
     for (const id of [f.account, f.opportunity, f.contract, f.project]) assert.ok(!visible.includes(id));
   }
 });
@@ -58,7 +59,7 @@ test("settlement action review uses named contract line and milestone choices wi
     assert.match(milestoneHtml, /<p id="[^"]*-milestoneId"[^>]*>Acceptance gate<\/p>/);
     assert.doesNotMatch(lineHtml, /<(?:select|input)[^>]*id="[^"]*-productId"/);
     assert.doesNotMatch(milestoneHtml, /<(?:select|input)[^>]*id="[^"]*-sequence"/);
-    assert.ok(!lineHtml.replace(/<[^>]*>/g, "").includes(f.product));
+    assert.ok(!ssrText(lineHtml).includes(f.product));
   }
 });
 

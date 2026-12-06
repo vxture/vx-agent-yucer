@@ -1,3 +1,4 @@
+import { ssrText } from "./ssr-text.test-helper";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -31,7 +32,7 @@ function fixture() {
 test("visit plan task controls reuse goal cards, attendee avatars and standard date/time in both languages", () => {
   const f = fixture();
   for (const locale of ["en-US", "zh-CN"] as const) {
-    const html = f.render(f.form({ action: "save_plan", plan: f.plan }), locale), visible = html.replace(/<[^>]*>/g, "");
+    const html = f.render(f.form({ action: "save_plan", plan: f.plan }), locale), visible = ssrText(html);
     assert.match(html, /data-visit-task-fields/); assert.match(html, /data-visit-goal=/); assert.match(html, /type="time"/);
     assert.match(html, /Confirm sample ownership/); assert.match(html, /Equipment pilot/); assert.match(html, /Alex/);
     assert.ok(!visible.includes(f.contact)); assert.ok(!visible.includes(f.opportunity)); assert.ok(!visible.includes('"schemaVersion"'));
@@ -47,7 +48,7 @@ test("feedback, action results and publication render real action fields and rea
   assert.match(result, /Checklist reviewed/); assert.match(result, /Bring the sample checklist/);
   const publication = f.render(f.form({ action: "publish_report", reportId: f.report, targetOpportunityId: f.opportunity, blockIds: [`goal-preparation:${f.goal}`] }), "en-US");
   assert.match(publication, /Who signs off the sample/); assert.match(publication, /Sample checklist/); assert.match(publication, /Select this result/); assert.match(publication, /Private chat is not published/);
-  const visible = publication.replace(/<[^>]*>/g, "");
+  const visible = ssrText(publication);
   for (const key of [f.visit, f.report, f.opportunity, f.goal]) assert.ok(!visible.includes(key));
   assert.ok(!visible.includes('"blocks"'));
 });

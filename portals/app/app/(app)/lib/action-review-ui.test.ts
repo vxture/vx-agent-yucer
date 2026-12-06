@@ -1,3 +1,4 @@
+import { ssrText } from "./ssr-text.test-helper";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
@@ -76,8 +77,14 @@ test("opportunity commitments render the authorized contact catalog, fixed actio
     assert.match(html, /type="date"[^>]*value="2099-02-03"/);
     assert.doesNotMatch(html, /<(?:select|input)[^>]*id="[^"]*-action"/);
     assert.match(html, locale === "en-US" ? /Add commitment/ : /\u65b0\u589e\u7ea6\u5b9a/);
-    const visible = html.replace(/<[^>]*>/g, "");
+    const visible = ssrText(html);
     assert.ok(!visible.includes(unavailable)); assert.ok(!visible.includes(contact));
     assert.match(visible, locale === "en-US" ? /Reference needs review/ : /\u5173\u8054\u4fe1\u606f\u5f85\u6838\u5bf9/);
   }
+});
+
+
+test("SSR readable text parses quoted attributes, entities and inert nodes without exposing markup values", () => {
+  const html = '<div data-note="hidden > locator">Customer &amp; buyer<span aria-label="private-id"> visible</span><script>private-script-id</script><style>.private-style-id { color: red; }</style></div>';
+  assert.equal(ssrText(html), "Customer & buyer visible");
 });

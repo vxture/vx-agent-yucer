@@ -5,7 +5,13 @@ authorization completed, continue. This authorizes proceeding past the AI-04
 checkpoint below. Workplan181 tracks joint acceptance and release, still in
 progress. Branch codex/xiaoyu-ai-capabilities starts at verified origin/main
 a2b38eb6; whole prior dirty174/175/AI01-04 candidate is preserved for review.
-Do not deploy or claim AI05 complete before real candidate joint acceptance.
+Latest owner steering: no real tenants now, explicitly asks production full-flow
+validation now and public beta only in later iterations. This supersedes prior
+separate-QA-before-release sequencing. After engineering/security gates pass,
+merge/release through normal owner deployment approval, then use clearly QA
+marked production objects and no external notifications/actual money movement.
+Defer real multi-tenant/member/workspace acceptance explicitly, never mark it
+passed from local fixtures. Do not ask again for authorization or beta setup.
 Beta read-only readiness run47657000879 completed but report is not_ready:
 no env/compose/VERSION or containers. Beta has SSH/stack vars but lacks complete
 app configuration, OIDC handoff and authenticated test identities. Do not copy
@@ -45,6 +51,16 @@ build+TypeScript88pages. HTTP13/wiring9/Atlas+platform96pass, Gitleaks238files
 clean; data/DS/ports/SCA/envelope/page/diff checks pass. Final logs app-frozen-final
 and build-frozen-final underAI05 evidence. Candidate draft PR now being prepared,
 remoteCI and realQA remain incomplete; no merge/tag/deploy.
+Draft PR864 first head e6a076f8 had all6required gates pass onNode22.23.5:
+4209offline pass/621skip/0fail,HTTP13pass,DB527+99pass0skip,88pages. Actual
+CodeQL check found5high SSR regex stripping alerts; actualSonarPR gateERROR
+newBUG11/vuln1 despite86.8%newcoverage/0.1%dup. Fixed tests with existing
+htmlparser2; explicit stable code-unit comparator keeps cache/source order;
+CI fixed literal role args, option delimiter and strict filename/realpath
+validation with malicious cases. No suppression or quality gate change.
+New local4833tests4207pass/626skip/0fail,build+types88pages;targeted11CI,
+13HTTP,61advisor/task,44SSR/detail pass. Next head pending remote scans,
+then proceed production release+QA per latest user instruction above.
 No business writes or production config change. Authorization is not the
 blocker; configured QA identity/environment is still needed. Continue available
 engineering/PR checks, record exact final results, retain draft PR if real joint
