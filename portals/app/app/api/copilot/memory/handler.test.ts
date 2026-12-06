@@ -7,11 +7,10 @@ import { EMPTY_ENTITLEMENT } from "../../../entitlement/types";
 import { InMemoryMemoryStore } from "../../../domains/copilot/memory-store";
 import { InMemoryTaskStore } from "../../../domains/copilot/task-store";
 import { InMemoryCopilotStore } from "../../../domains/copilot/store";
-import type { TaskContext } from "../../../domains/copilot/task-service";
+import { createPrivateTask, type TaskContext } from "../../../domains/copilot/task-service";
 import type { AppSession } from "../../../(app)/lib/session";
 import { AtlasClient } from "../../../agent/atlas/client";
 import type { RunosClient } from "../../../agent/runos/client";
-import { createPrivateTask } from "../../../domains/copilot/task-service";
 import { unwrap } from "../../../domains/shared/result";
 const request = (path = "", data?: unknown) =>
   new Request(
