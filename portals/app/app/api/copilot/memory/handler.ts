@@ -11,17 +11,19 @@ import {
 import { errorResponse } from "../../../platform/envelope";
 import { taskRequestContext } from "../tasks/context";
 import { privateRequest, readTaskBody, taskResponse } from "../tasks/http";
+import { requireCopilotMemberToken } from "../member-token";
 type Access = Awaited<ReturnType<typeof taskRequestContext>>;
 type ModelDeps = Parameters<typeof captureTaskMemories>[2];
 type Operation = "list" | "create" | "change" | "history" | "capture";
 async function modelDeps(
   access: NonNullable<Access>,
+  subjectToken: string,
 ): Promise<ModelDeps | null> {
   const tenantId = tenantIdOf(access.session);
   if (!tenantId) return null;
   return {
     tenantId,
-    subjectToken: (await access.session.accessToken()) ?? undefined,
+    subjectToken,
     atlasClient: new AtlasClient(),
     runosClient: new RunosClient(),
   };
@@ -33,7 +35,7 @@ export async function memoryHttp(
   operation: Operation,
   id?: string,
   resolve: () => Promise<Access> = taskRequestContext,
-  models: (a: NonNullable<Access>) => Promise<ModelDeps | null> = modelDeps,
+  models: (a: NonNullable<Access>, subjectToken: string) => Promise<ModelDeps | null> = modelDeps,
 ): Promise<Response> {
   if (
     operation === "create" ||
@@ -75,7 +77,10 @@ export async function memoryHttp(
           ),
         );
       case "capture": {
-        const deps = await models(a);
+        if (!tenantIdOf(a.session)) return errorResponse(400, "COPILOT_TASK_TENANT_REQUIRED", "no active tenant");
+        const ticket = await requireCopilotMemberToken(a.session);
+        if (ticket instanceof Response) return ticket;
+        const deps = await models(a, ticket.subjectToken);
         if (!deps)
           return errorResponse(
             400,
@@ -83,7 +88,7 @@ export async function memoryHttp(
             "no active tenant",
           );
         return taskResponse(
-          await captureTaskMemories(a.context, id ?? "", deps),
+          await captureTaskMemories(a.context, id ?? "", { ...deps, subjectToken: ticket.subjectToken }),
         );
       }
     }

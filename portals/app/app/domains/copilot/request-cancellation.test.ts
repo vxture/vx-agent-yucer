@@ -64,6 +64,51 @@ async function fixture() {
   return { context, store, sessions, scope, task, session, input, request };
 }
 
+for (const ticket of [null, "", " \t\n"] as const) {
+  test(`task HTTP refuses a ${ticket === null ? "missing" : ticket === "" ? "empty" : "blank"} member ticket before metering or creating a turn`, async () => {
+    const f = await fixture(); f.session.accessToken = async () => ticket;
+    let models = 0, admissions = 0, charges = 0, completed = 0, turns = 0;
+    const beginTurn = f.store.beginTurn.bind(f.store);
+    f.store.beginTurn = (...args) => { turns++; return beginTurn(...args); };
+    const response = await taskTurnHttp(f.request(new AbortController().signal), f.task.id, async () => ({ context: f.context, session: f.session }),
+      { atlasClient: atlas(async () => { models++; return success(); }), runosClient: runos,
+        meter: { admit: () => { admissions++; return { ok: true }; }, record: async () => { charges++; return "charged"; } } }, () => { completed++; });
+    assert.equal(response.status, 401); assert.match(await response.text(), /COPILOT_MEMBER_TOKEN_REQUIRED/);
+    assert.deepEqual({ models, admissions, charges, turns, completed }, { models: 0, admissions: 0, charges: 0, turns: 0, completed: 0 });
+    const saved = (await f.store.load(f.scope, f.task.id, true))!;
+    assert.deepEqual(saved.turns, []); assert.deepEqual(saved.messages, []); assert.deepEqual(saved.drafts, []);
+  });
+}
+
+test("task HTTP token lookup failures return a sanitized 503 without service identity fallback", async () => {
+  const f = await fixture(); f.session.accessToken = async () => { throw new Error("private token provider detail"); };
+  let models = 0, admissions = 0, charges = 0, completed = 0;
+  const response = await taskTurnHttp(f.request(new AbortController().signal), f.task.id, async () => ({ context: f.context, session: f.session }),
+    { atlasClient: atlas(async () => { models++; return success(); }), runosClient: runos,
+      meter: { admit: () => { admissions++; return { ok: true }; }, record: async () => { charges++; return "charged"; } } }, () => { completed++; });
+  assert.equal(response.status, 503); const body = await response.text();
+  assert.match(body, /COPILOT_TASK_UNAVAILABLE/); assert.doesNotMatch(body, /private token provider detail/);
+  assert.deepEqual({ models, admissions, charges, completed }, { models: 0, admissions: 0, charges: 0, completed: 0 });
+  const saved = (await f.store.load(f.scope, f.task.id, true))!;
+  assert.deepEqual(saved.turns, []); assert.deepEqual(saved.messages, []);
+});
+
+test("task HTTP with a member ticket uses OBO and replays one completed turn without another charge", async () => {
+  const f = await fixture(); let models = 0, admissions = 0, charges = 0, completed = 0;
+  const client = new AtlasClient({ baseUrl: "http://atlas.test", enabled: true, timeoutMs: 60000, maxRetries: 0, routeCatalog: false }, {
+    mintToken: async req => { assert.equal(req.mode, "obo"); assert.equal(req.subjectToken, "fixture"); return mint(req); },
+    fetchImpl: async () => { models++; return success(); },
+  });
+  const deps = { atlasClient: client, runosClient: runos,
+    meter: { admit: () => { admissions++; return { ok: true as const }; }, record: async () => { charges++; return "charged"; } } };
+  const resolve = async () => ({ context: f.context, session: f.session });
+  const first = await taskTurnHttp(f.request(new AbortController().signal), f.task.id, resolve, deps, () => { completed++; });
+  assert.equal(first.status, 200); assert.equal((await first.json()).replayed, false);
+  const replay = await taskTurnHttp(f.request(new AbortController().signal), f.task.id, resolve, deps, () => { completed++; });
+  assert.equal(replay.status, 200); assert.equal((await replay.json()).replayed, true);
+  assert.deepEqual({ models, admissions, charges, completed }, { models: 1, admissions: 1, charges: 1, completed: 1 });
+});
+
 test("task HTTP cancellation reaches the actual Atlas fetch, suppresses output and releases the lease", { timeout: 3000 }, async () => {
   const f = await fixture(), transport = waitingTransport(), controller = new AbortController();
   let completed = 0;

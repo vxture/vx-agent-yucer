@@ -78,3 +78,7 @@ CodeQL扫描作业成功但实际PR检查发现5项high告警，均为SSR测试�
 Sonar扫描作业成功但实际PR质量门为ERROR：新增BUG11、漏洞1；新覆盖率约86.8%、重复约0.1%、热点0且reviewed100%，这些指标达标不抵消BUG和漏洞。排序告警改为显式比较；权限、UUID、来源key等保持旧code-unit顺序，保留缓存／hash／重放契约。CI运行器移除CLI lane拼入子进程参数，改固定coverage参数，测试路径拒绝控制字符、选项、穿越和软链越界，并添加Node真实option terminator及恶意名称负例。修正后需在新head重跑所有远端检查，不能沿用首head结果。
 
 安全修正后的本地全应用4833项：4207通过、626条件跳过、0失败／取消；类型及88页构建通过。CI路径／参数硬化11项、HTTP13项、业务排序61项、SSR与详情44项通过。没有关闭规则、削弱检查或修改质量门，等待新远端结果。日志`app-security-final.log`、`build-security-final.log`、`ci-wiring-sonar-fix-final.log`、`sonar-advisor-task-sort.log`及`sonar-detail-sort-codeql-final.log`。
+
+第二head`0589760fa8263fd867f27f599f7a1a6e89febf99`／CI47663872481的六门全部通过。Node22实际4833项：4212通过／621条件跳过／0失败；数据库527＋99项、HTTP13、CI接线11全部通过，数据库job11分32秒。实际CodeQL PR检查成功、开放告警0；Sonar精确head质量门OK，BUG／漏洞0，可靠性／安全性／可维护性均A，新覆盖率86.8%、重复0.1%、热点reviewed100%。不是仅凭扫描job成功下结论。
+
+身份链路最后复核发现人工任务、手动记忆提取和技能目录在缺成员票据时可能把undefined传给客户端，触发合法后台service模式。新增人工HTTP共用票据检查：缺失／空串／空白401，读取异常脱敏503，在计量、轮次、模型或目录调用前拒绝。旧turn／stream及拜访空白票据同时一致化；记忆只读操作及真正后台服务身份路径保持。114项相关测试与类型检查通过，真实Atlas／Runos测试传输确认mint使用obo。第三head须独立跑全部远端检查后才合并。

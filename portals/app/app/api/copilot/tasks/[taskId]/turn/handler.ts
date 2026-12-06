@@ -3,6 +3,7 @@ import { runPrivateTaskTurn, type TaskContext } from "../../../../../domains/cop
 import type { TurnDeps } from "../../../../../domains/copilot/turn-service";
 import { errorResponse } from "../../../../../platform/envelope";
 import { privateRequest, readTaskBody, taskResponse } from "../../http";
+import { requireCopilotMemberToken } from "../../../member-token";
 
 export async function taskTurnHttp(request: Request, taskId: string,
   resolve: () => Promise<{ context: TaskContext; session: AppSession } | null>,
@@ -17,7 +18,9 @@ export async function taskTurnHttp(request: Request, taskId: string,
     if (!access) return errorResponse(403, "COPILOT_TASK_ACCESS_DENIED", "task access refused");
     const tenantId = tenantIdOf(access.session);
     if (!tenantId) return errorResponse(400, "COPILOT_TASK_TENANT_REQUIRED", "no active tenant");
-    const deps = { ...clients, tenantId, subjectToken: (await access.session.accessToken()) ?? undefined };
+    const ticket = await requireCopilotMemberToken(access.session);
+    if (ticket instanceof Response) return ticket;
+    const deps = { ...clients, tenantId, subjectToken: ticket.subjectToken };
     const result = await runPrivateTaskTurn(access.context, taskId, parsed.value, { ...deps, signal: request.signal });
     // Committed completion is the boundary. A normal response close or a later
     // disconnect must not cancel independent best-effort memory extraction.

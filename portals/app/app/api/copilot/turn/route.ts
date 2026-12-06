@@ -6,6 +6,7 @@ import { getCopilotStore } from "../../../domains/shared/registry";
 import { runCopilotTurn } from "../../../domains/copilot/turn-service";
 import { resolveAppSession, tenantIdOf } from "../../../(app)/lib/session";
 import type { SubjectType } from "../../../domains/copilot/lib/action";
+import { requireCopilotMemberToken } from "../member-token";
 
 // POST /api/copilot/turn - ask the copilot.
 //
@@ -38,8 +39,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const tenantId = tenantIdOf(session);
   if (!tenantId) return errorResponse(400, "COPILOT_NO_ACTIVE_TENANT", "the session carries no active platform tenant");
-  const subjectToken = await session.accessToken();
-  if (!subjectToken) return errorResponse(401, "COPILOT_MEMBER_TOKEN_REQUIRED", "the current member token is required");
+  const ticket = await requireCopilotMemberToken(session);
+  if (ticket instanceof Response) return ticket;
+  const { subjectToken } = ticket;
 
   let body: TurnBody;
   try {

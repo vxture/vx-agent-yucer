@@ -9,6 +9,10 @@ import { InMemoryTaskStore } from "../../../domains/copilot/task-store";
 import { InMemoryCopilotStore } from "../../../domains/copilot/store";
 import type { TaskContext } from "../../../domains/copilot/task-service";
 import type { AppSession } from "../../../(app)/lib/session";
+import { AtlasClient } from "../../../agent/atlas/client";
+import type { RunosClient } from "../../../agent/runos/client";
+import { createPrivateTask } from "../../../domains/copilot/task-service";
+import { unwrap } from "../../../domains/shared/result";
 const request = (path = "", data?: unknown) =>
   new Request(
     `http://localhost/api/copilot/memory${path}`,
@@ -191,11 +195,42 @@ test("HTTP extraction requires tenant context and never leaks provider errors", 
     request(),
     "capture",
     randomUUID(),
-    f.resolve,
+    async () => { const a = await f.resolve(); a.session.user.activeOrg = "tenant"; a.session.accessToken = async () => "member"; return a; },
     async () => {
       throw new Error("secret-token");
     },
   );
   assert.equal(response.status, 503);
   assert.equal((await response.text()).includes("secret-token"), false);
+});
+
+test("manual memory capture refuses missing, empty and blank member tickets before constructing model dependencies", async () => {
+  for (const token of [null, "", " \t\n"]) {
+    const f = fixture(), a = await f.resolve(); a.session.user.activeOrg = "tenant"; a.session.accessToken = async () => token;
+    let captures = 0;
+    const response = await memoryHttp(request(), "capture", randomUUID(), async () => a, async () => { captures++; throw Error("must not construct models"); });
+    assert.equal(response.status, 401); assert.match(await response.text(), /COPILOT_MEMBER_TOKEN_REQUIRED/); assert.equal(captures, 0);
+  }
+});
+
+test("manual memory token lookup failures do not fall back to model execution", async () => {
+  const f = fixture(), a = await f.resolve(); a.session.user.activeOrg = "tenant";
+  a.session.accessToken = async () => { throw Error("private-token-detail"); }; let captures = 0;
+  const response = await memoryHttp(request(), "capture", randomUUID(), async () => a, async () => { captures++; throw Error("must not construct models"); });
+  assert.equal(response.status, 503); assert.doesNotMatch(await response.text(), /private-token-detail/); assert.equal(captures, 0);
+});
+
+test("manual memory extraction reaches real Atlas only with the verified member's OBO ticket", async () => {
+  const f = fixture(), a = await f.resolve(); a.session.user.activeOrg = "tenant"; a.session.accessToken = async () => "member";
+  const task = unwrap(await createPrivateTask(f.c, { requestId: randomUUID(), goal: "Private extraction fixture", targets: [] }));
+  const scope = { workspaceId: f.c.workspaceId, actorSub: f.c.sub };
+  const turn = await f.c.store.beginTurn(scope, task.id, task.revision, randomUUID(), "Keep a private hypothesis", "fixture", "xiaoyu/1");
+  assert.ok(turn); assert.equal(await f.c.store.finishTurn(scope, task.id, turn.id, { answer: "Noted", tokens: 1 }), true);
+  let calls = 0;
+  const response = await memoryHttp(request(), "capture", task.id, async () => a, async (_access, token) => ({ tenantId: "tenant", subjectToken: token,
+    atlasClient: new AtlasClient({ baseUrl: "http://atlas.test", enabled: true, timeoutMs: 5000, maxRetries: 0, routeCatalog: false }, {
+      mintToken: async req => { assert.equal(req.mode, "obo"); assert.equal(req.subjectToken, "member"); return { accessToken: "obo-fixture", expiresAt: 0, audience: req.audience, mode: req.mode }; },
+      fetchImpl: async () => { calls++; return Response.json({ id: "answer", message: { role: "assistant", content: "[]" }, usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, latencyMs: 1 }); },
+    }), runosClient: {} as RunosClient }));
+  assert.equal(response.status, 200); assert.equal(calls, 1); assert.deepEqual((await response.json()).items, []);
 });
