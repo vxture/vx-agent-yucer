@@ -55,9 +55,9 @@ export interface ToolDefinition {
   parameters: Record<string, unknown>;
 }
 
-export type ToolChoice = "auto" | "none" | "required" | { name: string };
+export type ToolChoice = "auto" | "none" | "required" | { type: "function"; name: string };
 
-export type ApplicationType = "agent" | "product" | "job";
+export type ApplicationType = "agent" | "workflow" | "api_client" | "internal_service";
 
 /**
  * Atlas stores taskId in a varchar(128) verbatim, with no transformation.

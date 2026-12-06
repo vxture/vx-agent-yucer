@@ -1,5 +1,382 @@
 # Agent entry point
 
+Latest AI-05 continuation (2026-12-06 America/Los_Angeles): owner explicitly says
+authorization completed, continue. This authorizes proceeding past the AI-04
+checkpoint below. Workplan181 tracks joint acceptance and release, still in
+progress. Branch codex/xiaoyu-ai-capabilities starts at verified origin/main
+a2b38eb6; whole prior dirty174/175/AI01-04 candidate is preserved for review.
+Latest owner steering: no real tenants now, explicitly asks production full-flow
+validation now and public beta only in later iterations. This supersedes prior
+separate-QA-before-release sequencing. After engineering/security gates pass,
+merge/release through normal owner deployment approval, then use clearly QA
+marked production objects and no external notifications/actual money movement.
+Defer real multi-tenant/member/workspace acceptance explicitly, never mark it
+passed from local fixtures. Do not ask again for authorization or beta setup.
+Beta read-only readiness run47657000879 completed but report is not_ready:
+no env/compose/VERSION or containers. Beta has SSH/stack vars but lacks complete
+app configuration, OIDC handoff and authenticated test identities. Do not copy
+production credentials or add synthetic login. Asked user asynchronously for
+existing QA environment/tenant/workspace/second account names, no secrets.
+User logged into existing production Ruyin Studio/default workspace. CUA checked
+member OBO token mint for Atlas/Runos,12models and11Runos capabilities readable.
+One public research task failed budget (25.4s/28135tokens/4model/5tool), no answer
+or business save. Separate short no-tool prompt succeeded (1.9s/3785tokens/0tool).
+These are old productionv161 baseline only; not candidate/multi-tenant/ledger
+acceptance. Live baseline json under /private/tmp/yucer-ai05-20261206/ has no
+cookies/tokens/private business text. Production remainsv0.1.161/953e9709.
+AI05 fixes implemented: request.signal through private task, legacy and SSE
+paths; actual Atlas/Runos abort, selected Skill preparation, final source check,
+reader.cancel-before-generator.return, no late SSE enqueue. Background memory
+deps detach only after committed success; normal response close does not abort
+completion. New11realAbortSignal tests and related181pass,tsc pass.
+Official Atlasv0.10.3 commit854e3fd9c40420ec4beeb1762e9cbfdd22b453d0 reviewed:
+required requests unchanged,7new permanent codes. Correct application type,
+forced ToolChoice discriminator, paired metadata and official retry fallbacks;
+then pin c1-ccd1b2cb48f8. Official JSON fixture retained;79targeted+tsc pass.
+CI now separates old admin fixtures from mandatory service-role application
+acceptance, complete DB inventory, both role coverage inputs required. Admin
+67files/527tests and service11files/99tests all pass,0skip; coverage324paths,
+HTTP13pass and wiring9pass. acceptance-chain fixture gained the real immutable
+receipt/grant reader without changing its7step business assertions. CI role
+timeout20min reflects observed11m06s total DB execution. IsolatedAI05 DB dropped,
+temporary55489 PG stopped; original5432 untouched. Bracket-path HTTP tests now
+have explicit CI direct-import bridge and actual handler coverage merge.
+Full app intermediate4828tests4202pass/626skip/0fail and productionbuild88pages
+passed. Independent review found SSE authorization false/throw could close its
+generator before abort and persist revoked partial text; fixed by aborting
+inside the loop before iterator close.13cancel-specific/183related tests pass,
+including actual SSE body false/throw cases. Product source frozen212files,
+changed0 after final app4830tests4204pass/626DBskip/0fail/0cancel and production
+build+TypeScript88pages. HTTP13/wiring9/Atlas+platform96pass, Gitleaks238files
+clean; data/DS/ports/SCA/envelope/page/diff checks pass. Final logs app-frozen-final
+and build-frozen-final underAI05 evidence. Candidate draft PR now being prepared,
+remoteCI and realQA remain incomplete; no merge/tag/deploy.
+Draft PR864 first head e6a076f8 had all6required gates pass onNode22.23.5:
+4209offline pass/621skip/0fail,HTTP13pass,DB527+99pass0skip,88pages. Actual
+CodeQL check found5high SSR regex stripping alerts; actualSonarPR gateERROR
+newBUG11/vuln1 despite86.8%newcoverage/0.1%dup. Fixed tests with existing
+htmlparser2; explicit stable code-unit comparator keeps cache/source order;
+CI fixed literal role args, option delimiter and strict filename/realpath
+validation with malicious cases. No suppression or quality gate change.
+New local4833tests4207pass/626skip/0fail,build+types88pages;targeted11CI,
+13HTTP,61advisor/task,44SSR/detail pass. Next head pending remote scans,
+then proceed production release+QA per latest user instruction above.
+Second PR head0589760 CI47663872481 actual6gates+CodeQL+Sonar pass:
+Node22offline4212/621skip/0fail,DB527+99zero skip,HTTP13,wiring11,build88.
+Sonar exact headOK,newBUG/vuln0,reliability/security/maintainabilityA,
+newcoverage86.8%,dup0.1%;CodeQL0open. Before merge root found modern human
+task/memory/skills null member token could become service mode. Fixed common
+human HTTP token guard401missing/blank,503lookup error before cost/turn/model;
+legacyturn/stream andvisitblank consistent, background domains unchanged.
+Latest114targeted/type/diff pass; final identity head is about to be uploaded
+and must run exact-head remoteCI beforemerge/tag. User productionQA sequencing
+remains authorized; do not ask for beta setup or reauthorization.
+No business writes or production config change. Authorization is not the
+blocker; configured QA identity/environment is still needed. Continue available
+engineering/PR checks, record exact final results, retain draft PR if real joint
+acceptance remains unavailable. Owner alone approves production Environment.
+
+Latest AI-04 implementation (2026-12-06 America/Los_Angeles): owner requested
+capability building and continue AI-04. Workplan180 records14 tasks, all locally
+implemented and verified. Actual repo vx-agent-yucer; preserve the preceding
+dirty layout/icon/DS/AI-01/02/03 tree. No commit/PR/merge/tag/deploy, newDDL,
+dependency upgrade or production business write. DS/UI/Tokens remain exactly
+17.1.0/14.1.0/6.0.0. AI-05 remains unstarted; do not automatically start it.
+Visit adapters expose formal plan/goals/feedback/corrections/actions/reports/
+publications and eight fixed native actions. request_visit_analysis uses current
+member OBO and formal snapshots, not private task chat or memory. visit_report
+has an independent source; generating a report does not invalidate its parent.
+Publication requires exact selected blocks, allowed customer/deal target and
+explicit publish confirmation; save-only handoff excludes publications.
+Contract/project/instalment adapters reuse native services for scoped detail,
+fixed writes, milestones, collections and derived renewal. Both customer and
+linked deal scope are checked; hidden successor contracts enter neither content
+nor hash. Frozen attribution, lineage, sequence and currency remain enforced.
+Current totals16main query kinds/13form modules; visit_report is source-only.
+No arbitrary deletion, contract rebind, renewal-opportunity write or invented
+contract/payment detail route. Receipts use real list entries where appropriate.
+Read-only settlement candidate preview temporarily merges only an exact private
+draft, validates before/after, and never saves/prepares/grants. Scoped parents
+remain selectable; dependent options refresh without lazy catalog seeding.
+Native page saves use exact key/draftId/module/target/fields in one Serializable
+task-locked proposal/grant/native-write/receipt transaction. Missing/duplicate
+bindings refuse without direct-save fallback; task Review.commit stays draft-only.
+Client freezes payload and retains unknown outcomes across later403/409; retry
+must use the same request. Server protects same-key creations across reload/new
+draft revision, recovers the original receipt and rejects changed duplicate input.
+Result source must still validate; multi-step grants cannot downgrade. Bound
+delete refuses. Generic forms, customer confirmation, strategy and planning
+special saves are connected; unbound forms retain their original native service.
+Nested formal analysis shares outer40000token/240s budget, actual usage, schemas,
+output caps, deadline and cancellation. Original advisor business meter retained.
+Final source-freeze.json binds201product files. Full app4813tests:4187pass/
+626DB-condition skips/0fail/0cancel. Real service-rolePG39pass (AI03regression14,
+native-save15,settlement7,visit3) plus prior execution/continuityPG30pass,0skip.
+Direct-import HTTP13pass; task/budget/UI131pass; overlapping focused suites are
+not summed. Productionbuild+TypeScript pass,88pages. Data150/envelope99/ports8/
+pages88+77/designpins/docs/diff guards pass. Local aggregate coverage91.36line/
+89.51branch/79.03func is not PR/new-code coverage or remoteSonar acceptance.
+Root CUA observed8PASS in temporary4062 harness using real ReactDOM/hooks with
+DS/Next/review/backend stubs; not real product/multi-tenant/model acceptance.
+Harness tabs/server closed; existing4060 untouched. Final128workspace-table scan
+has122business tables empty,6default vocabulary/region classes retained; task/
+receipt/customer/deal0,other active connections0. PG18 stopped cleanly. Evidence
+/private/tmp/yucer-ai04-20261206/. First failed checks retained with fixes and
+limits in180; no weakened permissions/isolation or production-fault inference.
+Completed AI-00 audit +AI-01/02/03/04 local implementation, all unshipped. Only
+AI-05 remains: real Atlas/Runos/OBO/metering, multi-tenant joint acceptance,
+remote PR/security gates and release. Production unchanged by AI-04; never call
+these locally implemented capabilities live.
+
+Latest AI-03 implementation (2026-12-06 America/Los_Angeles): owner requested
+capability building and continue AI-03. Workplan179 records14 tasks, all locally
+implemented/verified. Actual repo vx-agent-yucer; preserve the preceding dirty
+layout/icon/DS/AI-01/02 tree. No commit/PR/tag/deploy, newDDL, dependency upgrade
+or production business write. AI-04/05 remain unstarted.
+query_business now reads account/opportunity by id+section; capabilities returns
+authorized section states, recordId selects a row under its parent, pagination
+and textOffset reach full original text. business-detail/1 snapshot binds data
+and relation-version closure: contacts, graph, original interactions/participants,
+commitments, per-deal buying roles/chain, competition/evidence/product rows,
+history/configuration. Scope labels distinguish customer roster from deal facts.
+Hidden deals/cross-customer edges never enter content/hash/chain coverage. Lists
+check original main-row equality before binding a full snapshot version. Actual
+backend read failures produce no replacement source; source verification is503
+and recoverable. Old source contracts are not laundered: older customer/deal
+tasks may need AI-02 fresh-source creation. Parent-wide invalidation is coarse.
+New read-only domain APIs avoid lazy catalog seeding/reordering.
+Existing account form supports11 native basic edit fields only. New opportunity
+module (9form modules total,13main query kinds) has fixed exclusive action
+edit/advance/commitment. Edit accepts7 commercial fields, retains currency and
+frozen attribution; advance supports open-stage forward moves only, validates
+native exit conditions and always requires explicit confirmation; commitment
+derives customer/deal/current actor server-side and checks active same-customer
+counterpart. Preparation rechecks source versions; native services, immutable
+proposal/exact grant, outer transaction and durable receipt still own writes.
+No opportunity create/close/abandon/reopen or arbitrary sub-object writes added.
+Compact review now works for selected existing account/opportunity forms instead
+of loading account creation or hiding controls. Action-specific fields, fixed
+operation, authorized contact choices/names, bilingual labels and14px body tokens
+reuse existing UI. Root also fixed safe400/409 business-form refusals, preserving
+prior drafts. Prompt reflects actual registered execution tools and distinguishes
+queued proposals from verified receipts; no model self-authorization.
+Final Node24.22.3 full suite4733:4132pass/601DB-condition skips/0fail, local
+coverage91.45line/89.95branch/78.83func (not new-code or remoteSonar coverage).
+Explicit direct-import bracket-path HTTP8pass; related reads31/writes37/task+
+review30 and realReact component rendering2pass, overlaps not summed. New real
+service-rolePG14pass plus prior execution/continuity/task/memory/knowledgePG56pass,
+zero skips. Source/permission/multi-deal/race/rollback/receipt scenarios verified.
+Final productionbuild+TypeScript pass,88pages; data150/envelope96/ports8/pages
+88+77/DS17.1.0+UI14.1.0+Tokens6.0.0/docs190/diff guards pass. No new model call,
+realbrowser interaction, production acceptance, remoteCI or security gate claim.
+First suite2 old context fixtures lacked scoped pipeline; repaired and rerun.
+OldPG fixtures also used svc cleanup on immutable tables and leaked connections;
+3store fixtures now clean via TEST_ADMIN_DATABASE_URL and close in finally,
+application role/permission assertions unchanged. Final56 pass/normal exit;
+failed run artifacts retained, not characterized as a new production defect.
+Evidence /private/tmp/yucer-ai03-20261206/. Final128workspace-table scan shows
+122business tables empty,6default vocabulary/region classes retained. PG stopped
+cleanly; existing4060 untouched, no new browser preview. Production unchanged by
+this batch. Completed AI-00 audit +AI-01/02/03 local implementation; AI-04 covers
+visits/other domains/native-save receipts, AI-05 live platform/multi-tenant/PR/
+release. Do not call the locally implemented capabilities deployed.
+
+Latest AI-02 implementation (2026-12-06 America/Los_Angeles): owner says focus on
+capability building and continue AI-02. Workplan178 records14 tasks. Actual repo
+vx-agent-yucer; preserve all preceding dirty AI-01/layout/DS work. No commit,
+PR/tag/release/dependency/DDL or production write. Current code implements
+task-goal/targets vs page vs turn-focus display; explicit carry/return preserves
+module default pointers, revalidates on scope changes. Carry is session-RAM only;
+reload restores module defaults. Unknown inheritance POST retains same request
+and selection until explicit retry, but a full reload loses that RAM request.
+New inheritance preview+POST selects notes/materials/confirmed task progress or
+explicitly kept latest analysis. Atomic createSeeded binds exact parent, drafts,
+versions/hashes, sources and chosen targets; system markers cannot be written by
+generic notes or model form keys, and immutable seed requestHash proves lineage.
+Fresh-source recovery exposes no old goal/body, accepts a new user goal and only
+current explicitly selected targets. No chat/forms/grants copied. New task brief
+records current step/decisions/remaining, optional target binding, actual actor/
+time and precise briefId conflict protection; a plan is not business authority.
+Result references use actual succeeded assistant messages, safe max8000-char
+excerpt and10000-char JSON budget, preserve Unicode. Final field body14px/22.1lh
+through existing DS typography tokens, no global DS override.
+Trusted execution continuity rereads scoped immutable receipts and child durable
+requestId, checks current result versions/parent closure and transitive memory/
+knowledge. New child+markers atomic; historical child identity strictly validated
+for compatible recovery. No parent old body or future authorization copied;
+remainingStepsStatus=not_inherited. Task model prompt now contains structured
+progress/inheritance/verified completed receipts and analysis reference atoms.
+Lineage checks also gate history/memory derivation. Derived private memories bind
+all ancestor memory/knowledge identities, then recheck exact task/material source
+identity even after persistence; skipMemory content gate avoids task-memory cycles.
+Confirmed PG source changes stop childread/history/derived memory text/recall.
+All source implementation/reviews done; final frozen full tests/build passed.
+Targeted95materialmemory,123frontend,106root,26taskPG and30executionPG pass with
+overlap not summed; HTTP3direct pass. Synthetic browser desktop+390px actual
+save/selected child/carry/return verified, no model calls or production writes.
+Temporary preview4061 stopped, existing4060 untouched. PGfixtures task/action/
+receipt0 and PG stopped. Evidence /private/tmp/yucer-ai02-20261206/.
+Final4695tests:4108pass/587DB-condition skips/0fail; direct inheritanceHTTP3pass,
+productionbuild88pages,TypeScript/data/docs/envelope/ports/designpins/page guards
+and diff pass. No coverage/remoteCI/live-platform acceptance claim.
+AI-00 audit, AI-01 local reliability and AI-02 local capabilities complete.
+AI-03 detail APIs,AI-04 rest/visits/native-save receipts,
+AI-05 live platform/multi-tenant/PR/release remain unstarted.
+
+Latest implementation (2026-12-06 America/Los_Angeles): owner authorized detailed
+AI-01 planning and implementation, requiring detailed batch/completed/remaining
+reports. Workplan177 tracks12 tasks for X01-X09 plus legacy member OBO. Source
+implementation and independent review are complete; final frozen full tests/build
+passed. No app commit/PR/tag/deploy, dependency upgrade or new DDL.
+Preserve the large pre-existing workplan174/175 layout/DS dirty tree. Actual repo
+is vx-agent-yucer, not the chat's vx-agent-vxtpl cwd. Logs:
+/private/tmp/yucer-ai01-20261206/.
+Advisor cache now binds tenant/workspace/actor/scope/permissions and a new v2
+namespace; only explicit complete authorized snapshotOnly generation reuses it.
+That mode refuses continuing a session, playbooks and all dynamic read/catalog/
+local tools, retaining propose_action only where allowed. Dynamic read-only OBO
+research regenerates and cannot revive unverifiable results; credentials are not
+in the advisor key. Meeting/price/situation/next/plan include admission facts in
+the fingerprint. Pending plan suggestions are separate from signed promises and
+prevent sequential duplicate statements across actors; concurrent generation
+uniqueness is not claimed. Legacy customer/deal entry points carry member OBO
+and refuse missing tokens instead of service fallback.
+Client now preserves drafts on transient refresh, masks unverified content,
+clears revoked data, freezes sends before first await and rejects old revisions.
+Independent review additionally fixed recovery double-submit and overwriting
+a newly typed draft. Deadline/signal now reach Atlas/Runos/mint/body/retry/Skill;
+task preparation shares the240s absolute deadline. Tool-limit transcripts close
+each pending call with explicit nonexecution. Cancelable catalog misses have
+independent fetch lifetimes; default callers retain shared inflight and60s
+negative caching. Native Prisma callbacks cannot be interrupted mid-operation;
+checks prevent subsequent calls/delivery. Live Atlas billing cancellation still
+needs AI-05. Strict batch grants cannot downgrade to singleton commits; legacy
+failures rollback business effects then lock/CAS failed separately. Canonical
+registered business routes also project historic receipts without DB rewrites.
+Targeted210 transport,112frontend,109root and63closure suites pass with overlap;
+real isolatedPG29 plus independentCAS3 pass, fixtures0. Self-created temporary
+PG18 was stopped cleanly; existing150 increments only, no production access.
+Final frozen app suite4620(4036pass/584DB-condition skips/0fail), production
+build88pages and finalTypeScript pass. Docs/data/ports/envelope/designpins/page
+guardrails and diff pass. No coverage/remoteCI or live-platform acceptance claim.
+AI-00 audit is
+complete; AI-02 task/inheritance,03details APIs,04visits/rest/native-save receipts,
+05real platform joint acceptance/release remain unstarted. Workspace boundary
+stays hard; no new cross-workspace sharing authorization.
+
+
+Latest audit (2026-12-04 America/Los_Angeles): owner asks for systemic Xiaoyu
+logic review, then emphasizes continuous task focus/inheritance, precise API
+reads/writes across modules, tenant hard and module soft isolation. Workplan176
+records the audit and proposed AI-01..05 batches. No app-source edits, dependency
+updates, commit/PR/tag/deploy or production model/business writes this turn.
+Existing layout/DS171 dirty work remains. Production health stillv0.1.161/953e9709;
+Atlas/Runos reachability is only a connection check. Ask about same-tenant
+different-workspace policy is pending; existing workspace hard boundary remains.
+Confirmed local fixtures: legacy advisor cross-actor cached tool-derived text
+and modern advisor source revocation not rechecked; transient refresh clears
+unsent input/notes; same-module navigation changes the send target after click;
+late read rolls back newer UI revision; max-tool-round final messages leave
+unanswered toolCalls; Atlas retry exceeds total deadline. LocalPG18 random-scope
+repros confirm atomic batch rollback can be retried one-by-one through actual
+workboard UI, legacy failed marker rolls back to accepted, solution receipt href
+points to absent /solution/:id route. No evidence of actual production disclosure
+or cross-workspace boundary breach; don't claim either. Task/legacy/visit chains
+remain distinct; task query13kinds mostly main records, native forms8modules,
+account supports create only, no general opportunity/visit/contract/instalment
+details/write adapters. Keyword memory recall is not full conversation inheritance.
+Existing backend188,adapter35,frontend93,execution101,root43 tests pass,with
+overlap not added; 3 extra PG repros pass means bugs reproduced,not fixed.
+No new production tests/full build; evidence /private/tmp/yucer-xiaoyu-audit-20261204/.
+Implement fixes only as ensuing requested work; keep audit findings and proposed
+task/source/authorization changes distinct from already implemented behavior.
+
+Latest approved follow-up (2026-12-02 America/Los_Angeles): owner explicitly
+approved adding the handshake icon to DS and upgrading it for this change.
+This supersedes the pending icon checkpoint below. Upstream PR164 head68274727
+passed CI46899614267 and actual Sonar PR OK (new bugs/vulns/hotspots/smells0,
+dup0%,no coverage value). Squash1dcf99685e467cbee788cbab00e99dbea762d059
+has the same tree; mainCI46901103460,dryrun46902542091 and actual publish
+46902971521 succeeded. DS17.1.0/UI14.1.0 are published; Tokens6.0.0 unchanged.
+Yucer now installs exactly17.1/14.1/6.0,one UI/tokens runtime. Official
+tarballs match registry SRI and every installed DS66/UI27 file hash. Probe
+46903356099 defaulted blank tokens to old2.2.3 and deduped tslib; that extra
+manifest/lock was NOT copied. Used verified DS/UI tarballs and real dist
+records to populate local pnpm cache; pnpm offline exact add generated only
+the two approved version changes. Frozen offline install,types,production
+build88pages,page-surfaces88/77 with0errors,pin guard+7fixtures,6 existing
+typography/copy checks and installed real glyph render pass. Upstream1141
+component tests pass; original Node26 System localStorage setup failures are
+retained and Node24.22.3 System449 rerun passes. No test/source workaround.
+19 files24 opportunity identities use OPPORTUNITY_ICON; functional icons keep
+their semantics. CUA synthetic ENT verified customer/deal two-line titles both
+39.890625px,name14px/22.1lh,number12px/17.8lh; deal24px and nav16px handshake
+SVG paths match. Old ephemeral deal URL expired after dev restart; stable
+opp_demo_1 preview retained with customer preview,menu closed. No business
+save or manual model request. Feishu approved-version register appended and
+reload-confirmed at #T2GUdQq7ioYrJDxiIvjcVT5knDf; old entry stays historical.
+CLAUDE pins updated; every future DS upgrade still needs explicit instruction.
+Yucer current local branch includes prior workplan174/sidebar/title work;
+application changes remain uncommitted and NOT released. No application tag,
+DDL or production deployment was authorized by this DS-only approval.
+Details: workplan175 and /private/tmp/yucer-handshake-ds171/.
+
+Latest local follow-up: customer and opportunity sidebar titles share
+ObjectDossierTitle. Name is one ellipsized line with hover/focus full tooltip;
+number is fixed second line,DS h3 and body-small retained. CUA observed long
+deal and customer headers both39.89px (22.09/17.80px),menus/collapse unchanged.
+Types,diff/ASCII pass; no business write,new tests,build or release.
+Opportunity icon audit/recommendation is pending: prefer Phosphor Handshake,
+but pinned DS17/UI14 dictionary+registry lack handshake. Concrete PNG/SVG
+proposal exists in /private/tmp/yucer-opportunity-handshake.*. Do not claim
+icons unified: no calls/dependencies changed. Await explicit instruction for
+this DS addition/upgrade under CLAUDE owner2026-12-01 pin. Full migration map
+and excluded functional icons are in design320s9.7/workplan171 latest. Registry
+metadata read returned401; do not infer a newer DS version or expose tokens.
+
+Latest local follow-up: opportunity dossier now shares the320px open panel
+with customer dossiers. DealDossierPanel and DealCustomerPanel use open DS
+sections,body facts and light dividers; customer aggregate facts retain their
+customer scope. Existing identity,badges,menus and editors stay. Source display
+uses sourceProjectId for renewals via the existing authorised project result;
+unreadable source names stay unavailable,not direct-entry or opaque name.
+Types,10 existing typography/i18n checks,diff and ASCII pass. CUA synthetic ENT
+observed320px flat sections,customer context,more facts and fold/reopen retention;
+390px document390/pane320/section271 with no horizontal overflow. Desktop
+restored and opportunity overview preview retained. No business write/model
+send/full rebuild/remoteCI/release. Design320s9.6/workplan171 latest.
+
+Latest local follow-up (2026-12-02): customer dossier is now a flat panel with
+open DS sections, no per-group raised/veil/card padding. Customer-only sidebar
+size detail uses existing --vx-container-xs:20rem (320px); default compact256
+and opportunity dossier stay unchanged. Contacts have1lh hanging avatars,
+14px names and retained title/department, right-side channels/recency/date.
+Chain rollup is open and record action is compact. Types,10 existing typography/
+i18n checks,pins,diff and added-line ASCII pass. CUA observed320px transparent
+sections,more facts and contact fold/reopen;390px document390/pane320/avatar22.09
+vs22.1px line. Desktop restored,local customer preview retained. No business
+write/model run/full rebuild/remoteCI/release. Design310s12/workplan169s16.
+
+Latest local checkpoint (2026-12-02 America/Los_Angeles): settlement workspace
+layout pass on codex/fulfillment-workspace-layout, based on origin/main a2b38eb6.
+Workplan174/design330 record contract stock summary and individual contract
+DS titles + single content cards; delivery/collection analysis title navigation,
+single cards and per-currency amounts; renewal customer/project/date basis and
+project-specific links. Unknown reads/amounts/health stay unknown; invalid scope
+never widens; invalid project edit never becomes create. Main and assistant
+collection reads share one scope; domain facts retain permission/read failures.
+Final production build succeeds with88 reviewed pages, app types and targeted
+semantic regressions pass. No dependency/DDL/permission/model-config changes,
+DS17/UI14/tokens6 exact pins remain. CUA synthetic ENT review covered delivery,
+renewal, project localization/milestones, scoped collection create/cancel,
+contract edit/cancel/menu/fold and390px contract content. Unknown account and
+project links show failure, no global fallback/new form. Viewport and dossier
+restored, local preview left at delivery. No business save/deletion/renewal-open
+or manual model request. Multi-currency UI and real tenant writes not observed;
+currency isolation is unit-tested. AnalysisTabs folds retain content but switching
+tabs still unmounts it; no cross-tab contract draft guarantee. Uncommitted local
+work only: no PR/tag/deploy; v0.1.161 below remains current production.
+
 Current production release (2026-12-01 America/Los_Angeles): v0.1.161 at
 953e9709105e8d9d8d4b771d33d2906cf8452912, PR858, run46806728786,
 personally approved by stonesmoker, deploy complete23:16:39PST. GHCR tags

@@ -411,6 +411,70 @@ test("execution requests only prepare reviewed proposals after immutable forms a
  assert.ok(!JSON.stringify(proposals).includes("grant"));
 });
 
+test("precise opportunity reads, private action drafts and queued execution share one task without granting a write",async()=>{
+  const f=await setup("Review a pilot and prepare the promised sample delivery"), deal=randomUUID();
+  const ref:TaskSource={kind:"opportunity",id:deal,version:"full-relations-v1"};f.sources.set(deal,ref);
+  let read:Record<string,unknown>|undefined,proposals=0;
+  f.c.business!.query=async input=>{read=input;return {records:[{recordId:"note_1",record:{rawNote:"Send sample next Tuesday"}}],sources:[f.c.business!.access,ref],limited:false,recordState:"current authorized opportunity interactions"};};
+  f.c.business!.prepare=async form=>({...form,baseVersion:ref.version,sources:[f.c.business!.access,ref]});
+  f.c.execution={propose:async(taskId,key,operation)=>{
+    const saved=await f.store.load({workspaceId:WS,actorSub:"alice"},taskId,true);
+    const form=readBusinessForm(saved!.drafts.find(d=>d.key===key)!.text);
+    assert.equal(operation,"save");assert.equal(form.targetId,deal);assert.equal(form.fields.action,"commitment");
+    assert.ok(saved!.references.some(source=>source.kind==="opportunity"&&source.id===deal&&source.version===ref.version));
+    proposals++;return {id:randomUUID()};
+  },receipts:async()=>[]};
+  f.set([
+    f.tools("query_business",{kind:"opportunity",id:deal,section:"interactions",recordId:"note_1",fields:["rawNote"],textOffset:0}),
+    f.tools("business_form_contract",{module:"opportunity"}),
+    f.tools("prepare_business_form",{module:"opportunity",key:"sample",targetId:deal,fields:{action:"commitment",statement:"Send sample",direction:"we_owe",dueAt:"2026-12-08"}}),
+    f.tools("request_business_execution",{key:"sample",operation:"save"}),
+    {content:"The sample commitment is prepared for your review"},
+  ]);
+  const result=unwrap(await f.turn());
+  assert.equal(read?.section,"interactions");assert.equal(read?.recordId,"note_1");assert.equal(proposals,1);
+  assert.equal((result as {proposals?:{state:string}[]}).proposals?.[0]?.state,"waiting_authorization");
+  assert.ok(f.prompts.some(prompt=>prompt.includes('executionTools')&&prompt.includes('full-relations-v1')));
+  f.sources.set(deal,{...ref,version:"full-relations-v2"});
+  assert.equal((await readPrivateTask(f.c,f.task.id)).ok,false,"later relationship changes withhold old task derivatives");
+});
+
+test("human action changes and stale business forms return explicit refusals without overwriting the private draft",async()=>{
+  const f=await setup("Prepare stage advancement"),deal=randomUUID();
+  f.sources.set(deal,{kind:"opportunity",id:deal,version:"deal-v1"});
+  f.set([f.tools("prepare_business_form",{module:"opportunity",key:"advance",targetId:deal,fields:{action:"advance",to:"proposal"}}),{content:"Review the stage move"}]);
+  unwrap(await f.turn());
+  let bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  const original=bundle.drafts.find(d=>d.key==="advance")!.id;
+  const changed=await changePrivateTask(f.c,f.task.id,{action:"business_form",revision:bundle.task.revision,key:"advance",fields:{action:"edit"}});
+  assert.equal(changed.ok,false);if(!changed.ok)assert.equal(changed.violations[0]!.code,"form_action_changed");
+  bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.equal(bundle.drafts.find(d=>d.key==="advance")!.id,original);
+  f.c.business!.prepare=async()=>{throw Error("source_changed");};
+  const stale=await changePrivateTask(f.c,f.task.id,{action:"business_form",revision:bundle.task.revision,key:"advance",fields:{reason:"Review me"}});
+  assert.equal(stale.ok,false);if(!stale.ok)assert.equal(stale.violations[0]!.code,"source_changed");
+  assert.equal((await f.store.load({workspaceId:WS,actorSub:"alice"},f.task.id,true))!.drafts.find(d=>d.key==="advance")!.id,original);
+});
+
+test("a formal visit analysis tool binds its independent report and passes the shared model budget without copying task chat",async()=>{
+  const f=await setup("Prepare this visit from formal records"),visit=randomUUID(),report=randomUUID();
+  const parent:TaskSource={kind:"visit",id:visit,version:"formal-visit-v1"},result:TaskSource={kind:"visit_report",id:report,version:"formal-report-v1"};
+  f.sources.set(visit,parent);f.sources.set(report,result);
+  let input:Record<string,unknown>|undefined,controlled=false;
+  f.c.business!.analyzeVisit=async(args,control,models)=>{
+    input=args;controlled=!!control?.deadlineAt&&!!models?.atlasClient;
+    return {sources:[parent,result],status:"visit_report_ready",object:{kind:"visit_report",id:report},published:false};
+  };
+  f.set([f.tools("request_visit_analysis",{visitId:visit,type:"prepare"}),{content:"The formal preparation report is ready for review"}]);
+  unwrap(await f.turn());
+  assert.deepEqual(input,{visitId:visit,type:"prepare"});assert.equal(controlled,true);
+  const bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.ok(bundle.references.some(source=>source.kind==="visit_report"&&source.id===report));
+  assert.equal(bundle.drafts.filter(draft=>draft.contractVersion==="business-form/1").length,0,"analysis is not a publication draft or grant");
+  f.sources.set(report,{...result,version:"stale-report-v2"});
+  assert.equal((await readPrivateTask(f.c,f.task.id)).ok,false);
+});
+
 test("private turn usage survives refresh and revoked sources withhold its derived metadata",async()=>{
   const f=await setup();
   f.set([f.tools("query_business",{kind:"segment"}),{content:"Reviewed current market"}]);

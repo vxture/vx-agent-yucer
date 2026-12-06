@@ -10,7 +10,7 @@ export function taskResponse<T>(result: RuleResult<T>): Response {
     });
   const code = result.violations[0]?.code ?? "task_refused";
   const status =
-    code === "not_found" || code === "source_unavailable"
+    code === "not_found" || code === "source_unavailable" || code === "inheritance_unavailable" || code === "task_continuity_unavailable"
       ? 404
       : [
             "permission_denied",
@@ -32,6 +32,9 @@ export function taskResponse<T>(result: RuleResult<T>): Response {
                 "request_already_attempted",
                 "rule_changed",
                 "source_changed",
+                "inheritance_source_changed",
+                "task_continuity_identity_changed",
+                "task_continuity_scope_changed",
                 "memory_source_changed",
                 "memory_conflict",
                 "knowledge_conflict",

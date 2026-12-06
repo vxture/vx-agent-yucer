@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -46,7 +47,7 @@ export function HomeOverviewView({ data }: { readonly data: HomeOverview }) {
     metric.state === "missing" ? T.goalMissing : stateText(metric.state);
   const stats: { key: string; label: string; icon: IconProps["name"]; value: string; unit: string | null; detail: string; href: string; state: string }[] = [
     { key: "revenue", label: T.revenue, icon: "coins", value: money(data.revenue.amount, null), unit: data.revenue.currency, detail: stateText(data.revenue.state) || `${T.target} ${money(data.revenue.target, data.revenue.currency)}`, href: `/attainment?period=${data.period}`, state: data.revenue.state },
-    { key: "pipeline", label: T.pipeline, icon: "trend-up", value: primaryPipeline ? money(primaryPipeline.amount, null) : number(data.pipeline.count), unit: primaryPipeline ? primaryPipeline.currency : T.unitDeal, detail: stateText(data.pipeline.state) || (data.pipeline.missingAmounts ? T.missingAmounts : data.pipeline.amounts.length > 1 ? T.multiCurrency : `${number(data.pipeline.count)} ${T.unitDeal}`), href: "/pipeline", state: data.pipeline.state },
+    { key: "pipeline", label: T.pipeline, icon: OPPORTUNITY_ICON, value: primaryPipeline ? money(primaryPipeline.amount, null) : number(data.pipeline.count), unit: primaryPipeline ? primaryPipeline.currency : T.unitDeal, detail: stateText(data.pipeline.state) || (data.pipeline.missingAmounts ? T.missingAmounts : data.pipeline.amounts.length > 1 ? T.multiCurrency : `${number(data.pipeline.count)} ${T.unitDeal}`), href: "/pipeline", state: data.pipeline.state },
     { key: "named", label: T.named, icon: "buildings", value: number(data.named.count), unit: T.unitAccount, detail: (data.named.state === "missing" ? T.noNamed : stateText(data.named.state)) || (data.named.coverageUnavailable ? T.coverageUnknown : `${number(data.named.covered)} ${T.unitAccount} ${T.covered}`), href: "/named", state: data.named.state },
     { key: "new", label: T.newCustomers, icon: "user-plus", value: number(data.newCustomers.amount), unit: T.unitAccount, detail: stateText(data.newCustomers.state) || `${T.target} ${number(data.newCustomers.target)} ${T.unitAccount}`, href: `/attainment?period=${data.period}`, state: data.newCustomers.state },
   ];

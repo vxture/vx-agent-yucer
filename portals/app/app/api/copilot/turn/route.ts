@@ -6,6 +6,7 @@ import { getCopilotStore } from "../../../domains/shared/registry";
 import { runCopilotTurn } from "../../../domains/copilot/turn-service";
 import { resolveAppSession, tenantIdOf } from "../../../(app)/lib/session";
 import type { SubjectType } from "../../../domains/copilot/lib/action";
+import { requireCopilotMemberToken } from "../member-token";
 
 // POST /api/copilot/turn - ask the copilot.
 //
@@ -38,6 +39,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const tenantId = tenantIdOf(session);
   if (!tenantId) return errorResponse(400, "COPILOT_NO_ACTIVE_TENANT", "the session carries no active platform tenant");
+  const ticket = await requireCopilotMemberToken(session);
+  if (ticket instanceof Response) return ticket;
+  const { subjectToken } = ticket;
 
   let body: TurnBody;
   try {
@@ -78,10 +82,8 @@ export async function POST(request: Request): Promise<Response> {
           ? { type: subjectType as SubjectType, id: subjectId }
           : undefined,
       tenantId,
-      // OBO when there's a real member token to present; the dev-session
-      // bypass carries none, and mintS2SToken falls back to service mode
-      // (platform/s2s.ts) exactly the way a user-less background job does.
-      subjectToken: (await session.accessToken()) ?? undefined,
+      subjectToken,
+      signal: request.signal,
     },
     { atlasClient: new AtlasClient(), runosClient: new RunosClient() },
   );

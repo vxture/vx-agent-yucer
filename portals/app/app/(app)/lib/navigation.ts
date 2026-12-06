@@ -23,6 +23,7 @@ import { hasProductAccess, type Entitlement } from "../../entitlement/types";
 import type { Decision } from "../../authz/gate";
 import type { ActionId } from "../../authz/actions";
 import { can, type PermissionHolder } from "../../authz/decide";
+import { OPPORTUNITY_ICON } from "./business-icons";
 
 /** Icon names are the DS's closed set; these are checked at compile time. */
 export type NavIcon =
@@ -33,10 +34,8 @@ export type NavIcon =
   | "workflow"
   | "buildings"
   | "lightbulb"
-  // The opportunity board. Was "table", which named the SHAPE rather than the
-  // meaning - every page in this product is a table - while a pipeline is
-  // stages a deal moves through.
-  | "kanban"
+  // The opportunity object keeps one mark in navigation and references.
+  | "handshake"
   | "cube"
   | "sparkles"
   | "settings"
@@ -145,7 +144,7 @@ export const DOMAIN_NAV_ENTRIES: readonly NavEntry[] = [
   {
     key: "pipeline",
     href: "/pipeline",
-    icon: "kanban",
+    icon: OPPORTUNITY_ICON,
     action: "pipeline.view",
   },
   {

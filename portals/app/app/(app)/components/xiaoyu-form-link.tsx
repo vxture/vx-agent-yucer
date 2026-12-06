@@ -9,7 +9,7 @@ import {useXiaoyuCatalog} from "./use-xiaoyu-catalog";
 import {useXiaoyu} from "./xiaoyu-provider";
 import {useMessages} from "../lib/i18n/provider";
 import {readBusinessForm,formChanges,formHref} from "../../domains/copilot/lib/business-form";
-import {readableText,reviewValue} from "../../domains/copilot/lib/form-review";
+import {readableText,reviewValue,formReviewTitle,usesCompactTaskEditor} from "../../domains/copilot/lib/form-review";
 const emptyCatalog={labels:{},options:{}};
 export function XiaoyuFormLinks(){
   const {bundle,busy,client}=useXiaoyu(),{XIAOYU_FORMS:T}=useMessages();
@@ -28,7 +28,7 @@ export function XiaoyuFormLinks(){
   }
   const [expanded,setExpanded]=useState<Record<string,boolean>>({}),[retaining,setRetaining]=useState(false),[failed,setFailed]=useState(false);
   const drafts=bundle?.drafts.filter(d=>d.contractVersion==="business-form/1")??[];
-  return <XiaoyuExecution renderDrafts={saved=><div className="space-y-md" data-task-form-review>
+  return <XiaoyuExecution catalogs={catalogs} renderDrafts={saved=><div className="space-y-md" data-task-form-review>
     {drafts.length?<div className="flex flex-wrap items-center gap-sm">
       <h3 className="flex items-center gap-sm text-label-medium"><Icon name="clipboard" size="sm"/>{T.supplement}<span className="text-body-small text-muted-foreground">{drafts.length} {T.entries}</span></h3>
       <div className="ml-auto flex flex-wrap items-center gap-sm">
@@ -44,8 +44,8 @@ export function XiaoyuFormLinks(){
     {drafts.length && !available?<div className="flex items-center gap-sm text-body-small text-muted-foreground" role="status">{T.choicesUnavailable}<Button size="md" variant="ghost" onClick={retry}>{T.retry}</Button></div>:null}
     {drafts.map(d=>{
       try{
-        const form=readBusinessForm(d.text),base=catalogs[d.key]??emptyCatalog,catalog={labels:{...T.values,...base.labels},options:{...base.options,...Object.fromEntries(Object.entries({tier:["standard","key","strategic"],status:["active","paused","retired"],novelty:["existing","new"],actionTypes:["outreach","content","event","nurture","handoff"],executionStatus:["pending","in_progress","done","skipped"]}).map(([key,values])=>[key,values.map(value=>({value,label:T.values[value as keyof typeof T.values]}))]))}},receipt=saved.get(d.id),changes=formChanges(form);
-        const title=readableText(String(form.fields.name??form.fields.subject??form.fields.title??T[form.module]),catalog.labels,T.referenceUnavailable);
+        const form=readBusinessForm(d.text),base=catalogs[d.key]??emptyCatalog,catalog={...base,labels:{...base.labels,...T.values},options:{...Object.fromEntries(Object.entries(base.options).map(([key,rows])=>[key,rows.map(option=>({...option,label:T.values[option.value as keyof typeof T.values]??option.label}))])),...Object.fromEntries(Object.entries({tier:["standard","key","strategic"],status:["active","paused","retired"],novelty:["existing","new"],actionTypes:["outreach","content","event","nurture","handoff"],executionStatus:["pending","in_progress","done","skipped"],directions:["we_owe","they_owe"]}).map(([key,values])=>[key,values.map(value=>({value,label:T.values[value as keyof typeof T.values]}))]))}},receipt=saved.get(d.id),changes=formChanges(form);
+        const title=formReviewTitle(form,catalog.labels,T[form.module]);
         const copy={empty:T.empty,unavailable:T.referenceUnavailable,yes:T.yes,no:T.no,entries:T.structured};
         const common=changes.filter(c=>c.after!==null && c.after!==undefined && c.after!=="" && !Array.isArray(c.after)).slice(0,4);
         return <Card key={`${bundle!.task.id}:${d.key}`} className="@container gap-md p-md" data-form-review-card>
@@ -60,16 +60,16 @@ export function XiaoyuFormLinks(){
               <dd className="min-w-0 line-clamp-2 break-words">{reviewValue(change.after,catalog.labels,copy,0,change.path.split(".").at(-1))}</dd>
             </div>)}
           </dl>
-          {!receipt?<Collapsible open={expanded[d.key]??drafts.length<=2} onOpenChange={open=>setExpanded(previous=>({...previous,[d.key]:open}))}>
+          {!receipt?<Collapsible open={expanded[d.key]??(selected===d.key||drafts.length<=2)} onOpenChange={open=>setExpanded(previous=>({...previous,[d.key]:open}))}>
             <CollapsibleTrigger asChild><Button size="md" variant="secondary">{T.editCommon}<Icon name="chevron-down" size="sm"/></Button></CollapsibleTrigger>
             <CollapsibleContent forceMount className="mt-md data-[state=closed]:hidden">
-              {selected===d.key?<p className="text-body-small text-muted-foreground">{T.editingOriginal}</p>:<XiaoyuFormSupplement taskId={bundle!.task.id} formKey={d.key} form={form} catalog={catalog} disabled={!available||retaining||bundle!.task.status!=="active"}/>}
+              {selected===d.key&&!usesCompactTaskEditor(form)?<p className="text-body-small text-muted-foreground">{T.editingOriginal}</p>:<XiaoyuFormSupplement taskId={bundle!.task.id} formKey={d.key} form={form} catalog={catalog} disabled={!available||retaining||bundle!.task.status!=="active"}/>}
             </CollapsibleContent>
           </Collapsible>:null}
           <Collapsible>
             <div className="flex flex-wrap items-center gap-sm border-t border-border pt-sm">
               <CollapsibleTrigger asChild><Button size="md" variant="ghost">{T.fields} ({changes.length})<Icon name="chevron-down" size="sm"/></Button></CollapsibleTrigger>
-              <Button asChild size="md" variant="ghost"><Link onClick={event=>void openEditor(event)} href={formHref(form,bundle!.task.id,d.key)}>{T.openOriginal}</Link></Button>
+              <Button asChild size="md" variant="ghost"><Link onClick={event=>void openEditor(event)} href={formHref(form,bundle!.task.id,d.key)}>{usesCompactTaskEditor(form)?T.open:T.openOriginal}</Link></Button>
               {form.manualFields.length?<span className="ml-auto text-body-small text-muted-foreground">{T.protected}: {form.manualFields.length}</span>:null}
             </div>
             <CollapsibleContent><dl className="mt-sm grid grid-cols-1 gap-md text-body @lg:grid-cols-2">

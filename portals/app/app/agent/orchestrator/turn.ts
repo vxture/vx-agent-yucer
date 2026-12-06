@@ -11,6 +11,7 @@ import { buildTurnMessages, estimateMessages, estimateTokens, fitTurnToWindow, t
 import { catalogContext, contractContext, referenceContext, referenceData } from "./tool-context";
 import { measureTurnInput, type ModelUsage } from "./turn-budget";
 import { BusinessReadContext } from "./business-context";
+import { checkExecution, executionScope, ExecutionDeadlineError } from "../deadline";
 import {
   PROPOSE_ACTION_TOOL_NAME,
   CATALOG_TOOLS, FIND_CAPABILITIES, LOAD_CAPABILITY,
@@ -35,9 +36,13 @@ import {
 //     with whatever it has, rather than looping against a metered plane.
 
 export interface TurnInput {
+  /** Trusted complete caller snapshot; no dynamic business or Runos reads. */
+  snapshotOnly?: boolean;
+  /** Cancels actual Atlas/Runos transports, including discovery and token mint. */
+  signal?: AbortSignal;
   /** Server-owned numeric trace only; never receives messages or tool data. */
   onProgress?: (progress: TurnProgress) => void;
-  localTools?: {definitions: import("../atlas/types").ToolDefinition[]; invoke:(name:string,args:Record<string,unknown>,evidence:readonly ReadEvidence[])=>Promise<unknown>;
+  localTools?: {definitions: import("../atlas/types").ToolDefinition[]; invoke:(name:string,args:Record<string,unknown>,evidence:readonly ReadEvidence[],nestedDeps?:TurnDeps)=>Promise<unknown>;
     /** Server opt-in only; permits one private form batch, never execution. */
     finishPrivateForms?: boolean};
   beforeTool?:()=>Promise<void>;
@@ -156,27 +161,59 @@ export class TurnBudgetError extends Error {
 }
 
 export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResult> {
+  const startedAt = Date.now();
+  const deadlineAt = Math.min(input.atlas.deadlineAt ?? Infinity, input.runos.deadlineAt ?? Infinity,
+    input.totalBudget ? startedAt + input.totalBudget.deadlineMs : Infinity);
+  const signals = [input.signal, input.atlas.signal, input.runos.signal].filter((signal): signal is AbortSignal => !!signal);
+  // Legacy callers have no task lifetime to cancel. Do not synthesize a
+  // signal: it would opt their route catalog out of shared/negative caching.
+  if (!signals.length && !Number.isFinite(deadlineAt)) return runScopedTurn(input, deps);
+  const scope = executionScope({ ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}),
+    signal: signals.length ? AbortSignal.any(signals) : undefined });
+  let latest: TurnProgress | undefined;
+  try {
+    checkExecution({ signal: scope.signal });
+    return await runScopedTurn({ ...input,
+      atlas: { ...input.atlas, ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}), signal: scope.signal },
+      runos: { ...input.runos, ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}), signal: scope.signal },
+      onProgress: progress => { latest = progress; input.onProgress?.(progress); },
+    }, deps);
+  } catch (error) {
+    if (error instanceof ExecutionDeadlineError) throw new TurnBudgetError({
+      reason: "deadline", elapsedMs: Math.max(0, Date.now() - startedAt),
+      totalTokens: latest?.totalTokens ?? 0, toolRounds: latest?.toolRounds ?? 0,
+      modelRequests: latest?.modelRequests ?? 0, toolCalls: latest?.toolCalls ?? 0,
+      modelUsage: latest?.modelUsage,
+    });
+    throw error;
+  } finally { scope.dispose(); }
+}
+
+async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResult> {
   const startedAt=Date.now(); let toolCalls=0, modelRequests=0;
   const maxRounds = input.maxToolRounds ?? DEFAULT_MAX_TOOL_ROUNDS;
   const profile: CallProfile = input.profile ?? "dialogue";
-  const noTools = input.draftOnly && !input.readOnlyTools;
-  const surface: ToolSurface = noTools || input.deferCapabilities
-    ? { definitions: [], bindings: new Map(), proposalOnly: [] }
+  const noTools = !!input.draftOnly && (!input.readOnlyTools || !!input.snapshotOnly);
+  const surface: ToolSurface = input.snapshotOnly && !noTools ? buildToolSurface([])
+    : noTools || input.deferCapabilities ? { definitions: [], bindings: new Map(), proposalOnly: [] }
     : await discoverTools(input, deps);
+  checkExecution(input.atlas);
   if (input.readOnlyTools) {
     surface.definitions = surface.definitions.filter(tool => tool.name !== PROPOSE_ACTION_TOOL_NAME);
     surface.proposalOnly = [];
   }
-  if (!noTools) surface.definitions.push(...CATALOG_TOOLS);
-  if(input.localTools)surface.definitions.push(...input.localTools.definitions);
+  if (!noTools && !input.snapshotOnly) surface.definitions.push(...CATALOG_TOOLS);
+  if(input.localTools && !input.snapshotOnly)surface.definitions.push(...input.localTools.definitions);
 
   // Which follow-up notes to show, when the customer has more than fit: by what
   // was asked, not just by recency. Floors at the old behaviour.
   input = { ...input, prompt: await withRankedEvidence(input, deps) };
+  checkExecution(input.atlas);
 
   // Fitted to the route's context window when the catalog knows it; sent as
   // built when it does not (the behaviour before the catalog existed).
   const window = await contextBudget(profile, surface, input, deps);
+  checkExecution(input.atlas);
   const fitted = window === null
     ? { ctx: input.prompt, history: [...(input.history ?? [])] }
     : fitTurnToWindow(input.prompt, input.history ?? [], input.question, window);
@@ -213,10 +250,67 @@ export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnRes
   const exhausted = (reason: BudgetReason) => new TurnBudgetError({ reason,
     elapsedMs: Math.max(0, Date.now()-startedAt), totalTokens, toolRounds: rounds, modelRequests, toolCalls, modelUsage });
   const checkBudget = () => {
+    checkExecution(input.atlas);
     if (!input.totalBudget) return;
     if (Date.now()-startedAt >= input.totalBudget.deadlineMs) throw exhausted("deadline");
     if (totalTokens >= input.totalBudget.maxTokens) throw exhausted("tokens");
   };
+  // A local business analysis may call its own formal advisor. Those calls
+  // spend this same turn's budget even though they keep their own task/profile
+  // and formal report metering. No second client may reset the parent's cost.
+  let nestedReserved = 0;
+  const nestedContext = (ctx: AtlasContext): AtlasContext => {
+    const deadlineAt = Math.min(input.atlas.deadlineAt ?? Infinity, ctx.deadlineAt ?? Infinity,
+      input.totalBudget ? startedAt + input.totalBudget.deadlineMs : Infinity);
+    const signals = [input.atlas.signal, ctx.signal].filter((signal): signal is AbortSignal => !!signal);
+    return { ...ctx, ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}),
+      ...(signals.length ? { signal: AbortSignal.any(signals) } : {}) };
+  };
+  const nestedAtlas = new Proxy(deps.atlasClient, { get(target, key) {
+    if (key === "chat") return async (...[nestedProfile, original, ctx]: Parameters<AtlasClient["chat"]>) => {
+      checkBudget();
+      const limits = nestedContext(ctx), control = executionScope(limits);
+      const context = { ...limits, signal: control.signal };
+      let reserved = 0;
+      try {
+        checkExecution(context);
+        const measured = measureTurnInput(original.messages, original.tools), settings = profileSettings(nestedProfile);
+        const remainingMs = (context.deadlineAt ?? Infinity) - Date.now();
+        if (remainingMs < 1000) throw exhausted("deadline");
+        const available = input.totalBudget ? input.totalBudget.maxTokens - totalTokens - nestedReserved - measured.messageTokens - measured.schemaTokens : Infinity;
+        if (available <= 0) throw exhausted("tokens");
+        const requestedOutput = original.maxTokens ?? settings.maxTokens;
+        const output = Math.min(requestedOutput, settings.maxTokens, available);
+        const turnOutputCap = output < Math.min(requestedOutput, settings.maxTokens) ? output : undefined;
+        if (input.totalBudget) { reserved = measured.messageTokens + measured.schemaTokens + output; nestedReserved += reserved; }
+        modelRequests++; progress("model");
+        const response = await target.chat(nestedProfile, { ...original, maxTokens: output,
+          timeoutMs: Math.min(original.timeoutMs ?? settings.timeoutMs, settings.timeoutMs, remainingMs) }, context).catch((error: unknown) => {
+          if (turnOutputCap !== undefined && error instanceof AtlasError && error.code === "OUTPUT_BUDGET_EXHAUSTED") throw exhausted("tokens");
+          throw error;
+        });
+        const { promptTokens, completionTokens, totalTokens: tokens } = response.usage;
+        if (input.totalBudget) modelUsage.push({ ...measured, promptTokens, completionTokens, totalTokens: tokens });
+        totalTokens += tokens;
+        if (response.modelCode) modelCodes.add(response.modelCode);
+        progress("model");
+        if (input.totalBudget && (totalTokens > input.totalBudget.maxTokens ||
+          turnOutputCap !== undefined && response.finishReason === "length" && completionTokens >= turnOutputCap)) throw exhausted("tokens");
+        checkExecution(context); checkBudget();
+        return response;
+      } finally { nestedReserved -= reserved; control.dispose(); }
+    };
+    if (key === "routeFor") return target.routeFor ? async (...[nestedProfile, ctx]: Parameters<AtlasClient["routeFor"]>) => {
+      checkBudget();
+      const context = nestedContext(ctx), control = executionScope(context);
+      try { checkExecution({ ...context, signal: control.signal }); const route = await target.routeFor(nestedProfile, { ...context, signal: control.signal });
+        checkExecution({ ...context, signal: control.signal }); return route;
+      } finally { control.dispose(); }
+    } : undefined;
+    const value = Reflect.get(target, key);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+  const nestedDeps: TurnDeps = { atlasClient: nestedAtlas, runosClient: deps.runosClient };
   async function callModel(tools?: ToolDefinition[]): Promise<ChatResponse> {
     checkBudget();
     if (input.totalBudget) {
@@ -269,6 +363,7 @@ export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnRes
     try {
       res = await callModel(noTools || correctingAnswer ? undefined : surface.definitions);
     } catch (e) {
+      checkExecution(input.atlas);
       if (e instanceof TurnBudgetError) throw e;
       if (correctingAnswer && reviewedFallback !== undefined) {
         console.warn("[copilot-tools] draft correction failed", { errorCode: e instanceof AtlasError ? e.code : "correction_failed" });
@@ -318,6 +413,11 @@ export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnRes
       // Stop calling tools but let the model produce a final answer from what it
       // already has, so the member gets something rather than a dangling turn.
       truncated = true;
+      // The assistant envelope (including reasoning signatures) must stay
+      // intact, and every pending call needs a response before another model
+      // request. These are refusals, not executed or fabricated receipts.
+      for (const call of calls) messages.push({ role: "tool", toolCallId: call.id, name: call.name,
+        content: JSON.stringify({ ok: false, error: "tool_round_budget_exhausted", executed: false }) });
       messages.push({
         role: "user",
         content:
@@ -342,9 +442,11 @@ export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnRes
       if(input.totalBudget&&toolCalls>=input.totalBudget.maxCalls)throw exhausted("tool_calls");
       progress("tool");
       await input.beforeTool?.();
+      checkBudget();
       toolCalls++;
       progress("tool");
-      const outcome = await handleToolCall(call, surface, input, deps, proposals, pinnedVersions, `read-${rounds}-${readEvidence.length + 1}`,readEvidence);
+      const outcome = await handleToolCall(call, surface, input, deps, proposals, pinnedVersions, `read-${rounds}-${readEvidence.length + 1}`,readEvidence,nestedDeps);
+      checkBudget();
       if (outcome.formContract) formContracts.add(outcome.formContract);
       if (outcome.invocation) invocations.push(outcome.invocation);
       if (outcome.evidence) readEvidence.push(outcome.evidence);
@@ -444,6 +546,7 @@ async function discoverTools(input: TurnInput, deps: TurnDeps): Promise<ToolSurf
     }
     return surface;
   } catch (error) {
+    checkExecution(input.runos);
     console.warn("[copilot-tools] discovery failed", { taskId: input.runos.taskId, errorCode: error instanceof RunosError ? error.errorCode : "discovery_failed" });
     return buildToolSurface([]);
   }
@@ -530,10 +633,14 @@ async function handleToolCall(
   pinnedVersions: Map<string, string>,
   sourceId: string,
   evidence: readonly ReadEvidence[],
+  nestedDeps: TurnDeps,
 ): Promise<ToolOutcome> {
   const args = parseArgs(call.arguments);
-  if(input.localTools?.definitions.some(d=>d.name===call.name)) {
-    const result = await input.localTools.invoke(call.name,args,evidence);
+  if (input.snapshotOnly && call.name !== PROPOSE_ACTION_TOOL_NAME) return {
+    content: JSON.stringify({ ok: false, error: "snapshot_only_tool_denied", executed: false }),
+  };
+  if(!input.snapshotOnly && input.localTools?.definitions.some(d=>d.name===call.name)) {
+    const result = await input.localTools.invoke(call.name,args,evidence,nestedDeps);
     const receipt = result && typeof result === "object" ? result as Record<string, unknown> : null;
     return { content:JSON.stringify(result), ...(call.name === "query_business" ? { businessReceipt: { query: args, result } } : {}),
       ...(call.name === "business_form_contract" && typeof args.module === "string" && receipt?.module === args.module && receipt.version === "business-form/1" && receipt.ok !== false ? { formContract: args.module } : {}),
@@ -563,6 +670,7 @@ async function handleToolCall(
         ...(input.deferCapabilities && loaded.length ? { catalogSelection: contract.capability_id } : {}),
       };
     } catch (error) {
+      checkExecution(input.runos);
       const err = error instanceof RunosError ? error : null;
       return { content: JSON.stringify({ ok: false, error: err ? `${err.errorClass}/${err.errorCode}: ${err.message}` : "Capability catalog request failed.", retryable: err?.retryable ?? false }) };
     }
@@ -646,6 +754,7 @@ async function handleToolCall(
       },
     };
   } catch (e) {
+    checkExecution(input.runos);
     const err = e instanceof RunosError ? e : null;
     return {
       // The model is told plainly that the call failed, so it reports a gap

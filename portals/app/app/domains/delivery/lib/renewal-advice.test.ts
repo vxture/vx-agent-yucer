@@ -19,6 +19,21 @@ test("a term that has already ended is the loudest thing on the page", () => {
   assert.deepEqual(kinds(analyseRenewals([row({ daysToEnd: -12 })])), ["lapsed"]);
 });
 
+test("a missed contract notice deadline is not a lapsed term", () => {
+  const out = analyseRenewals([row({ daysToEnd: -4, anchorContractNo: "CTR-001" })]);
+  assert.deepEqual(kinds(out), ["notice_missed"]);
+  assert.equal(out[0]!.daysToEnd, -4);
+  assert.equal(out[0]!.projectId, "prj_1");
+  assert.equal(out[0]!.anchorContractNo, "CTR-001");
+});
+
+test("an upcoming contract notice keeps its date basis for display", () => {
+  const out = analyseRenewals([row({ daysToEnd: 10, anchorContractNo: "CTR-001" })]);
+  assert.deepEqual(kinds(out), ["due_soon"]);
+  assert.equal(out[0]!.daysToEnd, 10);
+  assert.equal(out[0]!.anchorContractNo, "CTR-001");
+});
+
 test("a healthy subscription inside the window is the ordinary queue", () => {
   assert.deepEqual(kinds(analyseRenewals([row()])), ["due_soon"]);
 });

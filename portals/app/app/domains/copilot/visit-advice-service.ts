@@ -19,6 +19,7 @@ export interface VisitAdviceContext extends VisitContext {
   copilotStore: CopilotStore;
   reportStore: VisitAdviceReportStore;
   tenantId: string;
+  scope?: unknown;
   subjectToken?: string;
   refresh?: () => Promise<VisitAdviceContext | null>;
 }
@@ -54,16 +55,19 @@ export async function runVisitAdvice(ctx: VisitAdviceContext, input: unknown, de
     const source = value(await loadVisitAdviceSnapshot(ctx, id, cap));
     const question = value(buildVisitAdviceQuestion(source.input, cap));
     demand(ctx.tenantId, "tenant_required", "tenantId");
+    demand(ctx.subjectToken, "member_token_required", "subjectToken");
     const copilot = { ...ctx, store: ctx.copilotStore };
     const generated = value(await runAdvisor<{ content: VisitAdvice; modelCodes: string[] }>(copilot, {
       capability: cap, kind: cap === "account.visit.prepare" ? "meeting_pack" : "review_draft",
       subject: { type: "account", id: source.input.account.id },
+      authorization: { tenantId: ctx.tenantId, scope: ctx.scope },
+      cache: { mode: "input_snapshot", version: String(VISIT_ADVICE_RULE_VERSION) },
       input: { ruleVersion: VISIT_ADVICE_RULE_VERSION, sourceFingerprint: source.sourceFingerprint, actor: ctx.sub, permissions: [...ctx.holder.permissions].sort((a, b) => Number(a > b) - Number(a < b)), tenantId: ctx.tenantId, question },
       generate: async ({ runId, atlas }) => {
         const turn = await runCopilotTurn(copilot, {
           question, tenantId: ctx.tenantId, subjectToken: ctx.subjectToken,
           subject: { type: "account", id: source.input.account.id, summary: source.input.account.name },
-          capability: cap, profile: "drafting", autopilotActive: false, draftOnly: true, readOnlyTools: false,
+          capability: cap, profile: "drafting", autopilotActive: false, draftOnly: true, readOnlyTools: false, snapshotOnly: true,
           advisorRun: { featureId: atlas.featureId, runId },
           reviewAnswer: answer => {
             const admitted = admitVisitAdvice(answer, source.input, cap);

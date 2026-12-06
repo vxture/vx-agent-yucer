@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getOidcConfig } from "../../../auth/lib/config";
-import { prismaEnabled } from "../../../lib/db";
+import { getPrismaClient, prismaEnabled } from "../../../lib/db";
+import type { ContinuationReceipt } from "../../../domains/copilot/task-continuity";
 import { proposeExecution,readExecutions, type ExecutionContext } from "../../../domains/copilot/execution-service";
 import { writeBusinessForm } from "../../../domains/copilot/execution-domain";
 import { topicFeed } from "../../../domains/judgement/topic-feed";
@@ -12,6 +13,9 @@ import {
   type TopicContext,
 } from "../../../domains/judgement/topic-service";
 import { accessSource, businessBindings, businessRecords, digest } from "./business";
+import { readBusinessDetailSource } from "./business-detail";
+import { readVisitTaskSource,readVisitReportTaskSource } from "./visit-detail";
+import { readSettlementSource } from "./settlement-detail";
 import { readProductRoster } from "../../../platform/product-roster";
 import { getAuthzStore } from "../../../authz/store";
 import { createHash } from "node:crypto";
@@ -21,7 +25,6 @@ import {
   type AppSession,
 } from "../../../(app)/lib/session";
 import { getAccountDetail } from "../../../domains/account/service";
-import { getOpportunityDetail } from "../../../domains/pipeline/service";
 import { listLeads } from "../../../domains/signal/service";
 import { listProducts, listSolutions } from "../../../domains/catalog/service";
 import { currentStrategyPlans } from "../../../domains/strategy/lib/current-plans";
@@ -111,6 +114,9 @@ export async function readTaskSource(
   };
   let value: unknown = null;
   switch (object.kind) {
+    case "visit":return readVisitTaskSource(session,object);
+    case "visit_report":return readVisitReportTaskSource(session,object);
+    case "contract":case "project":case "instalment":return readSettlementSource(session,object);
     case "judgement": {
       const evidence = await readTopicEvidence(
         topicBindings(session),
@@ -128,22 +134,8 @@ export async function readTaskSource(
     case "access": {const access=accessSource(session);return access.id===object.id?access:null;}
     case "sales_plan": {const rows=await businessRecords(session,"sales_plan");const row=rows.find(r=>r.object.id===object.id);return row?{...object,version:digest(row.data)}:null;}
 
-    case "account": {
-      const r = await getAccountDetail(
-        { ...base, store: session.stores.account() },
-        object.id,
-      );
-      value = r.ok ? r.value.account : null;
-      break;
-    }
-    case "opportunity": {
-      const r = await getOpportunityDetail(
-        { ...base, store: session.stores.pipeline() },
-        object.id,
-      );
-      value = r.ok ? r.value : null;
-      break;
-    }
+    case "account":
+    case "opportunity": return readBusinessDetailSource(session, object);
     case "signal":
     case "execution": {
       const rows = await businessRecords(session,object.kind);
@@ -190,18 +182,6 @@ export async function readTaskSource(
       value = r.ok ? r.value.find((x) => x.solution.id === object.id) : null;
       break;
     }
-    case "project": {
-      const r = await listProjects({ ...base, store: getDeliveryStore() });
-      const project = r.ok ? r.value.find((x) => x.id === object.id) : null;
-      const account = project
-        ? await getAccountDetail(
-            { ...base, store: session.stores.account() },
-            project.accountId,
-          )
-        : null;
-      value = account?.ok ? project : null;
-      break;
-    }
   }
   if (!value) return null;
   return {
@@ -239,6 +219,46 @@ export async function taskRequestContext(): Promise<{
   return {
     session,
     context: {
+      describe: async objects => {
+        const labels: Record<string, string> = {};
+        for (const kind of new Set(objects.map(object => object.kind))) {
+          if(kind==="visit_report"){
+            const {readVisitAdviceReport}=await import("../../../domains/copilot/visit-advice-service");
+            const {visitTaskAdviceContext}=await import("../../../domains/copilot/visit-task-context");
+            const {readVisit}=await import("../../../domains/account/visit-service");
+            const context=visitTaskAdviceContext(session);
+            for(const object of objects.filter(object=>object.kind===kind)){
+              const report=await readVisitAdviceReport(context,object.id);
+              if(!report.ok)continue;
+              const visit=await readVisit(context,report.value.visitId);
+              if(visit.ok)labels[`${kind}:${object.id.toLowerCase()}`]=visit.value.visit.subject;
+            }
+            continue;
+          }
+          if (kind === "access" || kind === "judgement" || kind === "sales_target" || kind === "plan") continue;
+          const rows = await businessRecords(session, kind);
+          for (const object of objects.filter(object => object.kind === kind)) {
+            const row = rows.find(row => row.object.id === object.id)?.data;
+            if (!row || typeof row !== "object") continue;
+            const value = row as Record<string, unknown>;
+            const nested = value.solution && typeof value.solution === "object" ? value.solution as Record<string, unknown> : value;
+            const label = [nested.name, nested.title, nested.subject].find(value => typeof value === "string" && value.trim());
+            if (typeof label === "string") labels[`${kind}:${object.id.toLowerCase()}`] = label.slice(0, 300);
+          }
+        }
+        return labels;
+      },
+      continuity: prismaEnabled() ? { readReceipts: async ids => {
+        const db = await getPrismaClient();
+        const rows = await db.agentExecutionReceipt.findMany({
+          where: { workspaceId: session.workspaceId, actorSub: session.user.sub, id: { in: [...ids] } },
+        });
+        const grants = await db.agentExecutionGrant.findMany({ where: { workspaceId: session.workspaceId, actorSub: session.user.sub,
+          id: { in: rows.map(row => row.grantId) } }, select: { id: true, confirmedIds: true } });
+        return rows.map(row => ({ id: row.id, workspaceId: row.workspaceId, actorSub: row.actorSub, taskId: row.taskId,
+          stepId: row.stepId, ruleVersion: row.ruleVersion, createdAt: row.createdAt,
+          result: row.result as unknown as ContinuationReceipt["result"], confirmedByUser: grants.find(grant => grant.id === row.grantId)?.confirmedIds.includes(row.stepId) ?? false }));
+      } } : undefined,
       execution:cookie?{
         propose:async(taskId,key,operation)=>{const ctx=await execution(),b=await ctx.task.store.load({workspaceId:ctx.task.workspaceId,actorSub:ctx.task.sub},taskId,true),draft=b?.drafts.find(d=>d.key===key&&d.contractVersion==="business-form/1");if(!draft)throw Error("form_changed");return proposeExecution(ctx,taskId,{key,draftId:draft.id,operation});},
         receipts:async taskId=>(await readExecutions(await execution(),taskId)).receipts,

@@ -46,6 +46,8 @@ export async function adviseOnPrice(opportunityId: string): Promise<PriceAdviceR
   if (!gate.allowed) return { ok: false, error: gate.reason ?? "denied" };
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const base = {
     workspaceId: session.workspaceId,
@@ -96,15 +98,19 @@ export async function adviseOnPrice(opportunityId: string): Promise<PriceAdviceR
     capability: PRICE_CAPABILITY,
     kind: "price_advice",
     subject: { type: "opportunity", id: opportunityId },
-    input: { question },
+    authorization: { tenantId, scope: session.scope },
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question, facts: input },
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question,
           tenantId,
+          subjectToken,
           subject: { type: "opportunity", id: opportunityId, summary: deal.value.name },
           autopilotActive: false,
+          snapshotOnly: true,
           capability: PRICE_CAPABILITY,
           // A finding, not a proposal: nothing this turn suggests is filed.
           admitProposal: () => false,

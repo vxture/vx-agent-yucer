@@ -1,5 +1,6 @@
 import type { NavEntry, NavIcon } from "./navigation";
 import type { ActionId } from "../../authz/actions";
+import { OPPORTUNITY_ICON } from "./business-icons";
 
 /**
  * 配置管理 - the management plane's own menu.
@@ -94,7 +95,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
          已经堆叠在一页) rather than staying six gear icons nobody who is
          setting up a workspace goes looking for one at a time.
          FIRST in the group (owner, 2026-09-14): the busiest of the four. */
-      { key: "opportunityConfig", href: "/admin/opportunity", icon: "kanban", action: "pipeline.opportunityconfig.view" },
+      { key: "opportunityConfig", href: "/admin/opportunity", icon: OPPORTUNITY_ICON, action: "pipeline.opportunityconfig.view" },
       /* ONE ITEM, THREE SECTIONS (owner, 2026-09-08): 产品类型 / 产品状态 /
          计价单位. They are one vocabulary - what a product IS, whether it may
          be sold, and what one of it means - and a seller setting up a

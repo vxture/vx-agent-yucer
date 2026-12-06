@@ -14,16 +14,20 @@ import {
   searchPrivateHistory,
   captureTaskMemories,
   checkTaskMemory,
+  memoryUsable,
 } from "./memory-service";
 import {
   createPrivateTask,
   readPrivateTask,
   runPrivateTaskTurn,
+  changePrivateTask,
+  inheritPrivateTask,
   type TaskContext,
 } from "./task-service";
 import type { AtlasClient } from "../../agent/atlas/client";
 import type { RunosClient } from "../../agent/runos/client";
 import { unwrap } from "../shared/result";
+import { InMemoryKnowledgeStore } from "./knowledge-store";
 function fixture() {
   const workspaceId = randomUUID(),
     store = new InMemoryTaskStore(),
@@ -87,6 +91,103 @@ function fixture() {
     },
   };
 }
+
+async function inheritedMemoryFixture() {
+  const f = fixture(), parent = await f.task();
+  const bundle = unwrap(await changePrivateTask(f.c, parent.id, { action: "notes", revision: parent.revision, key: "notes",
+    text: "Secret inherited context", contractVersion: "private-notes/1" }));
+  const memory = await f.create("Zebra ultraviolet");
+  assert.equal(await f.memory.bind(f.scope, parent.id, [{ id: memory.id, revision: memory.revision }]), true);
+  const child = unwrap(await inheritPrivateTask(f.c, parent.id, { requestId: randomUUID(), parentRevision: bundle.task.revision,
+    goal: "Next phase", mode: "selected", draftIds: [bundle.drafts.find(draft => draft.key === "notes")!.id], targetRefs: [] }));
+  return { ...f, parent, child, dependency: memory };
+}
+
+test("inherited history and capture recheck a stopped parent dependency before exposing text or calling a model", async () => {
+  const f = await inheritedMemoryFixture();
+  const turn = await f.store.beginTurn(f.scope, f.child.id, f.child.revision, randomUUID(), "Summarize inherited context", "q", "xiaoyu/1");
+  assert.ok(turn);
+  await f.store.finishTurn(f.scope, f.child.id, turn.id, { answer: "Secret inherited context", tokens: 1 });
+  await f.memory.change(f.scope, f.dependency.id, f.dependency.revision, { state: "stopped" });
+  assert.equal((await readPrivateTask(f.c, f.child.id)).ok, false);
+  assert.deepEqual(unwrap(await searchPrivateHistory(f.c, "Secret inherited")).items, []);
+  let calls = 0;
+  const captured = await captureTaskMemories(f.c, f.child.id, { tenantId: "tenant", atlasClient: { chat: async () => { calls++; throw Error("must not call"); } } as unknown as AtlasClient, runosClient: {} as RunosClient });
+  assert.equal(captured.ok, false); assert.equal(calls, 0);
+  assert.equal((await createPrivateMemory(f.c, { requestId: randomUUID(), text: "Do not revive revoked context", kind: "inference", taskId: f.child.id })).ok, false);
+});
+
+test("memory derived from a selected child retains ancestor private and knowledge dependencies after creation", async () => {
+  const f = await inheritedMemoryFixture(), knowledge = new InMemoryKnowledgeStore();
+  f.c.knowledge = knowledge;
+  const entry = await knowledge.create({ ...f.scope, requestId: randomUUID(), title: "Prior research", text: "Background", kind: "inference",
+    audience: "workspace", memberSubs: [], sources: [], reviewedDigest: "reviewed" });
+  await knowledge.bind(f.scope, f.parent.id, [{ id: entry.id, revision: entry.revision }]);
+  const derived = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: "Secret inherited context", kind: "inference", taskId: f.child.id }));
+  const persisted = (await f.memory.get(f.scope, derived.id))!;
+  assert.deepEqual(persisted.parents, [{ id: f.dependency.id, revision: f.dependency.revision }]);
+  assert.deepEqual(persisted.knowledgeSources, [{ id: entry.id, revision: entry.revision }]);
+  await f.memory.change(f.scope, f.dependency.id, f.dependency.revision, { state: "stopped" });
+  assert.equal(unwrap(await listPrivateMemories(f.c)).items.find(row => row.id === derived.id)?.text, null);
+  await f.memory.change(f.scope, f.dependency.id, f.dependency.revision + 1, { state: "active" });
+  assert.equal(unwrap(await listPrivateMemories(f.c)).items.find(row => row.id === derived.id)?.available, false, "reactivation is a new revision and cannot relabel old derivatives");
+});
+
+test("automatic extraction from a selected child binds ancestor dependencies to the captured memory", async () => {
+  const f = await inheritedMemoryFixture();
+  const turn = await f.store.beginTurn(f.scope, f.child.id, f.child.revision, randomUUID(), "I choose a weekly customer visit", "q", "xiaoyu/1");
+  assert.ok(turn); await f.store.finishTurn(f.scope, f.child.id, turn.id, { answer: "Recorded as a private choice", tokens: 1 });
+  const message = (await f.store.load(f.scope, f.child.id, true))!.messages[0]!;
+  const captured = unwrap(await captureTaskMemories(f.c, f.child.id, { tenantId: "tenant", atlasClient: { chat: async () => ({
+    message: { role: "assistant", content: JSON.stringify([{ text: "Weekly customer visit", kind: "decision", messageId: message.id, quote: "choose a weekly customer visit" }]) },
+    usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+  }) } as unknown as AtlasClient, runosClient: {} as RunosClient }));
+  const persisted = (await f.memory.get(f.scope, captured.items[0]!.id))!;
+  assert.deepEqual(persisted.parents, [{ id: f.dependency.id, revision: f.dependency.revision }]);
+  await f.memory.change(f.scope, f.dependency.id, f.dependency.revision, { state: "stopped" });
+  assert.equal(unwrap(await listPrivateMemories(f.c)).items.find(row => row.id === persisted.id)?.available, false);
+});
+
+test("correcting a selected parent note invalidates an already persisted derived memory and its recall", async () => {
+  const f = await inheritedMemoryFixture();
+  const derived = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: "Secret inherited context", kind: "inference", taskId: f.child.id }));
+  assert.equal(unwrap(await listPrivateMemories(f.c)).items.find(row => row.id === derived.id)?.available, true);
+  const parent = unwrap(await readPrivateTask(f.c, f.parent.id));
+  unwrap(await changePrivateTask(f.c, f.parent.id, { action: "notes", revision: parent.task.revision, key: "notes", text: "Corrected original material", contractVersion: "private-notes/1" }));
+  assert.equal((await readPrivateTask(f.c, f.child.id)).ok, false);
+  const listed = unwrap(await listPrivateMemories(f.c)).items.find(row => row.id === derived.id)!;
+  assert.equal(listed.available, false); assert.equal(listed.text, null);
+  const independent = await f.task(), bundle = (await f.store.load(f.scope, independent.id, true))!;
+  assert.ok(!(await recallPrivateMemories(f.c, bundle, "Secret inherited context")).some(row => row.id === derived.id));
+});
+
+test("ordinary task-derived memory may be recalled by its own task without recursive source validation", async () => {
+  const f = fixture(), task = await f.task();
+  const derived = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: "GIS market decision", kind: "decision", taskId: task.id }));
+  assert.equal(await f.memory.bind(f.scope, task.id, [{ id: derived.id, revision: derived.revision }]), true);
+  const original = f.memory.get.bind(f.memory); let reads = 0;
+  f.memory.get = async (...args) => { assert.ok(++reads < 30, "content-only task verification must not re-enter its own memory closure"); return original(...args); };
+  assert.equal((await readPrivateTask(f.c, task.id)).ok, true);
+  assert.equal(await memoryUsable(f.c, (await original(f.scope, derived.id))!), true);
+});
+
+test("material identity is rechecked if the parent note changes during the final derived-memory read", async () => {
+  const f = await inheritedMemoryFixture();
+  const derived = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: "Secret inherited context", kind: "inference", taskId: f.child.id }));
+  const original = f.memory.get.bind(f.memory), persisted = (await original(f.scope, derived.id))!;
+  let changed = false;
+  f.memory.get = async (scope, id) => {
+    const row = await original(scope, id);
+    if (id === derived.id && !changed) {
+      changed = true;
+      const parent = (await f.store.load(f.scope, f.parent.id))!;
+      await f.store.mutate(f.scope, parent.task.id, parent.task.revision, { ruleVersion: "xiaoyu/1", draft: { key: "notes", text: "Corrected while loading" } });
+    }
+    return row;
+  };
+  assert.equal(await memoryUsable(f.c, persisted), false);
+  assert.equal(changed, true);
+});
 test("memory is private even from workspace administrator and same user in another workspace", async () => {
   const f = fixture(),
     r = await f.create();

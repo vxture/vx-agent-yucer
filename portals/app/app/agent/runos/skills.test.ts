@@ -13,6 +13,7 @@ import {
   SKILL_FETCH_OPERATION,
 } from "./skills";
 import type { InvokeResult } from "./types";
+import { ExecutionDeadlineError } from "../deadline";
 
 const CFG: RunosConfig = {
   baseUrl: "http://runos.test",
@@ -161,6 +162,16 @@ test("a second load inside the TTL is served from cache", async () => {
   const h = loaderHarness([distributed()]);
   await h.loader.load("acme.deal-qual", CTX);
   await h.loader.load("acme.deal-qual", CTX);
+  assert.equal(h.calls(), 1);
+});
+
+test("an expired or cancelled task cannot load a skill even from the local cache", async () => {
+  const h = loaderHarness([distributed()]);
+  await h.loader.load("acme.deal-qual", CTX);
+  await assert.rejects(h.loader.load("acme.deal-qual", { ...CTX, deadlineAt: Date.now() - 1 }), ExecutionDeadlineError);
+  const controller = new AbortController(), reason = new Error("task stopped");
+  controller.abort(reason);
+  await assert.rejects(h.loader.load("acme.deal-qual", { ...CTX, signal: controller.signal }), error => error === reason);
   assert.equal(h.calls(), 1);
 });
 

@@ -1,5 +1,5 @@
 import { currentStrategyPlans } from "../../../domains/strategy/store";
-import type { PermissionHolder } from "../../../authz/decide";
+import { can, type PermissionHolder } from "../../../authz/decide";
 import type { Entitlement } from "../../../entitlement/types";
 import {
   getAccountStore,
@@ -17,7 +17,10 @@ import { listSignals, listLeads } from "../../../domains/signal/service";
 import { listPendingReviews, listPipeline } from "../../../domains/pipeline/service";
 import type { DataScope } from "../../../authz/scope";
 import { readDeploymentOverview } from "./deployment-data";
-import { listProjects, projectView } from "../../../domains/delivery/service";
+import { listProjects, projectView, type ProjectView } from "../../../domains/delivery/service";
+import { fail, violation } from "../../../domains/shared/result";
+import { worseThan } from "../../../domains/delivery/lib/delivery-stats";
+import { isOverdue } from "../../../domains/delivery/lib/revenue";
 import { listCommitments } from "../../../domains/account/field-service";
 import { accountStatuses, listAccounts } from "../../../domains/account/service";
 import { accountMatchesCriteria } from "../../../domains/strategy/lib/lifecycle";
@@ -184,17 +187,23 @@ async function settlementFacts(ctx: FactsContext): Promise<DomainFact[]> {
   // instalments behind it.
   let overdue = 0;
   let downgraded = 0;
+  let incomplete = false;
+  let revenueReadable = can(ctx.holder, ctx.entitlement, "delivery.revenue.view", "data").allowed;
+  const now = new Date();
   for (const p of projects.value) {
-    const view = await projectView({ ...ctx, store: getDeliveryStore() }, p.id);
-    if (!view.ok) continue;
-    if (view.value.derivedHealth !== view.value.reportedHealth) downgraded += 1;
-    overdue += view.value.instalments.filter((i) => i.status === "overdue").length;
+    const view = await projectView({ ...ctx, store: getDeliveryStore() }, p.id)
+      .catch(() => fail<ProjectView>(violation("read_failed", "project detail could not be loaded")));
+    if (!view.ok) { incomplete = true; continue; }
+    const live = !["closed", "cancelled", "delivered"].includes(p.status);
+    if (live && worseThan(view.value.derivedHealth, view.value.reportedHealth)) downgraded += 1;
+    if (view.value.collections === null) revenueReadable = false;
+    overdue += view.value.instalments.filter((i) => i.status === "overdue" || isOverdue(i, now)).length;
   }
 
   return visibleFacts([
-    fact("liveProjects", projects.value.filter((p) => p.status !== "closed").length, "/delivery"),
-    fact("overdueInstalments", overdue, "/collection", true),
-    fact("downgradedProjects", downgraded, "/delivery", true),
+    fact("liveProjects", projects.value.filter((p) => !["closed", "cancelled", "delivered"].includes(p.status)).length, "/delivery"),
+    fact("overdueInstalments", incomplete || !revenueReadable ? null : overdue, "/collection", true),
+    fact("downgradedProjects", incomplete ? null : downgraded, "/delivery", true),
   ]);
 }
 

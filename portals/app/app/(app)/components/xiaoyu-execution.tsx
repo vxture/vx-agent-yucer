@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {readableText} from "../../domains/copilot/lib/form-review";
+import {readableText,formReviewTitle,type FormReviewCatalog} from "../../domains/copilot/lib/form-review";
 import {
   Banner,
   Button,
@@ -17,6 +17,7 @@ import {
   type BusinessForm,
 } from "../../domains/copilot/lib/business-form";
 import { needsExecutionConfirmation } from "../../domains/copilot/execution-policy";
+import { isConfirmedSaveBatch } from "../../domains/copilot/lib/execution-batch";
 import type {
   AutonomyMode,
 } from "../../domains/copilot/lib/autonomy";
@@ -27,13 +28,13 @@ function selectable(step: Step) {
   return !!step.form && (step.status === "pending" || step.status === "failed");
 }
 type DraftReceipts = ReadonlyMap<string, Receipt>;
-type DraftRenderer = { renderDrafts: (saved: DraftReceipts) => ReactNode };
-export function XiaoyuExecution({ renderDrafts }: DraftRenderer) {
+type DraftRenderer = { renderDrafts: (saved: DraftReceipts) => ReactNode; catalogs?: Record<string,FormReviewCatalog> };
+export function XiaoyuExecution({ renderDrafts, catalogs }: DraftRenderer) {
   const { bundle, recoveryTaskId } = useXiaoyu();
   const taskId = bundle?.task.id ?? recoveryTaskId;
-  return taskId ? <ExecutionList key={taskId} renderDrafts={renderDrafts} /> : null;
+  return taskId ? <ExecutionList key={taskId} renderDrafts={renderDrafts} catalogs={catalogs} /> : null;
 }
-function ExecutionList({ renderDrafts }: DraftRenderer) {
+function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
   const { bundle, recoveryTaskId, busy, notesDirty, client } = useXiaoyu(),
     { XIAOYU_EXECUTION: T, XIAOYU_FORMS: F } = useMessages();
   const taskId = bundle?.task.id ?? recoveryTaskId;
@@ -67,6 +68,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
     });
   }
   const drafts = (bundle?.drafts ?? []).filter((d) => d.contractVersion === "business-form/1");
+  const titleFor=(form:BusinessForm,draftId:string)=>formReviewTitle(form,catalogs?.[drafts.find(draft=>draft.id===draftId)?.key??""]?.labels??{},F[form.module]);
   const steps = data?.steps ?? [];
   const receipts = new Map(data?.receipts.map((r) => [r.stepId, r]));
   const saved = new Map<string, Receipt>();
@@ -77,8 +79,9 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
     let form: BusinessForm;
     try { form = readBusinessForm(draft.text); } catch { return []; }
     const proposed = steps.filter((s) => s.draftId === draft.id);
-    const save = !proposed.some((s) => s.operation === "save");
-    const publish = !!form.targetId && ["strategy", "sales_plan"].includes(form.module) &&
+    const reportPublication=form.module==="visit"&&form.fields.action==="publish_report";
+    const save = !reportPublication&&!proposed.some((s) => s.operation === "save");
+    const publish = !!form.targetId && (["strategy", "sales_plan"].includes(form.module)||reportPublication) &&
       !proposed.some((s) => s.operation === "publish");
     return save || publish ? [{ draft, form, save, publish }] : [];
   });
@@ -93,6 +96,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
     !g.revokedAt &&
     new Date(g.expiresAt) > new Date() &&
     g.remainingActions >= selected.length &&
+    (!isConfirmedSaveBatch(g, steps) || g.stepIds.every(id => selected.some(step => step.id === id))) &&
     selected.every((s) => g.stepIds.includes(s.id) &&
       (!needsExecutionConfirmation(g.mode, s.risk ?? "destructive") || g.confirmedIds.includes(s.id))),
   );
@@ -128,7 +132,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
           {forms.map(({ draft: d, form, save, publish: canPublish }) => (
               <div key={d.id} className="flex flex-wrap items-center gap-sm">
                 <span className="min-w-0 flex-1 truncate text-body">
-                  {readableText(String(form.fields.name ?? form.fields.subject ?? form.fields.title ?? F[form.module]),{},F.referenceUnavailable)}
+                  {titleFor(form,d.id)}
                 </span>
                 {save ? (
                   <Button
@@ -166,7 +170,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
                       disabled={pending || busy || !selectable(step)}
                       aria-label={
                         step.form
-                          ? readableText(String(step.form.fields.name ?? step.form.fields.subject ?? step.form.fields.title ?? F[step.form.module]),{},F.referenceUnavailable)
+                          ? titleFor(step.form,step.draftId)
                           : T[step.status]
                       }
                       onCheckedChange={(checked) => {
@@ -178,7 +182,7 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
                     />
                     <span className="min-w-0 flex-1 truncate">
                       {step.form
-                        ? readableText(String(step.form.fields.name ?? step.form.fields.subject ?? step.form.fields.title ?? F[step.form.module]),{},F.referenceUnavailable)
+                        ? titleFor(step.form,step.draftId)
                         : T[step.status]}{" "}
                       {"\u00b7"} {step.operation === "save" ? T.save : T.publish}
                     </span>
@@ -223,7 +227,10 @@ function ExecutionList({ renderDrafts }: DraftRenderer) {
               onClick={() =>
                 void work(async (post) => {
                   let failed=false;
-                  for (const step of selected) {
+                  // One request resumes the whole original atomic grant. The
+                  // server enforces the same rule even for older clients.
+                  const retry = isConfirmedSaveBatch(activeGrant, steps) ? selected.slice(0, 1) : selected;
+                  for (const step of retry) {
                     try { await post({action:"execute",stepId:step.id,grantId:activeGrant.id}); }
                     catch { failed=true; }
                   }

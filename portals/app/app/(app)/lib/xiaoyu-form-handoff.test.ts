@@ -142,6 +142,24 @@ test("publishing and mismatched result identities do not count as saving the cur
   }
 });
 
+test("visit report publication never enters the save handoff queue or inherits a save receipt", () => {
+  const publication = draft("a_publication", "publication-v1", form({ module: "visit", targetId: target,
+    fields: { action: "publish_report", reportId: target, blockIds: ["selected-business-result"] } }));
+  const preparation = draft("b_preparation", "preparation-v1", form({ module: "visit", targetId: target,
+    fields: { action: "confirm_plan", planRevisionId: target } }));
+  const ordinary = draft("c_customer");
+  const saved = step(publication, { status: "succeeded" });
+  const published = step(publication, { operation: "publish", status: "succeeded" });
+  for (const state of [null, execution(), execution([step(publication)]), execution([saved], [receipt(saved, { object: { kind: "visit", id: target } })]),
+    execution([published], [receipt(published, { operation: "publish", object: { kind: "visit", id: target } })])]) {
+    const only = taskFormHandoff([publication], state);
+    assert.equal(only.total, 0); assert.equal(only.savedCount, 0); assert.equal(only.nextKey, null); assert.equal(only.allSaved, false);
+    const mixed = taskFormHandoff([publication, preparation, ordinary], state);
+    assert.deepEqual(mixed.items.map(item => item.key), [preparation.key, ordinary.key]);
+    assert.equal(mixed.total, 2); assert.equal(mixed.savedCount, 0);
+  }
+});
+
 test("invalid forms stay visible as unavailable queue items without exposing their raw content", () => {
   const broken = { ...draft("a"), text: "private invalid payload" };
   const view = taskFormHandoff([broken, draft("b")], execution());

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { XiaoyuClient, pointerKey, type XiaoyuState } from "../lib/xiaoyu-client";
+import { XiaoyuClient, pointerKey, workspaceHref, type XiaoyuState } from "../lib/xiaoyu-client";
 import { XiaoyuConversationSessions } from "../lib/xiaoyu-conversation-sessions";
 import { conversationRoute } from "../lib/xiaoyu-conversation-route";
 import { routePageContext } from "../../domains/copilot/lib/page-context";
@@ -10,12 +10,24 @@ import { UUID } from "../../domains/copilot/lib/task-contract";
 import { XiaoyuExecutionProvider } from "./xiaoyu-execution-provider";
 
 const Context = createContext<XiaoyuClient | null>(null);
+interface ContinuityControls {
+  carried: boolean;
+  scope: string;
+  carry: () => void;
+  returnToBoard: () => void;
+  clearCarry: () => void;
+  newTask: () => void;
+  selectTask: (id: string) => void;
+}
+const ContinuityContext = createContext<ContinuityControls | null>(null);
+export function useXiaoyuContinuity() { return useContext(ContinuityContext); }
 export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   readonly workspaceId: string; readonly actorSub: string; readonly enabled: boolean; readonly children: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname(), search = useSearchParams().toString();
   const visible = useRef<XiaoyuClient | null>(null);
+  const [selectionRevision, setSelectionRevision] = useState(0);
   const [sessions] = useState(() => new XiaoyuConversationSessions({
     create: (remember, open) => {
       const client = new XiaoyuClient((path, init) => fetch(path, init), remember, {
@@ -55,16 +67,17 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   }));
   // Resolve explicit task links only on navigation. Selecting a different task
   // from history must not immediately reapply the URL on a client update.
-  const session = useMemo(() => sessions.get(conversationRoute(pathname, search)), [pathname, search, sessions]);
+  const route = useMemo(() => conversationRoute(pathname, search), [pathname, search]);
+  const session = useMemo(() => sessions.get(route), [route, sessions, selectionRevision, enabled]);
   const client = session.client;
   visible.current = enabled ? client : null;
   useLayoutEffect(() => () => sessions.suspendAll(), [enabled, sessions]);
   useLayoutEffect(() => {
     if (!enabled) return;
     client.setPageContext(routePageContext(pathname, search));
-    void sessions.activate(session);
+    void sessions.activate(session, route.scope);
     return () => sessions.deactivate(session);
-  }, [client, enabled, session, sessions]);
+  }, [client, enabled, session, sessions, selectionRevision, route.scope]);
   useEffect(() => {
     if (!enabled) return;
     const refresh = () => { if (document.visibilityState === "visible") void visible.current?.refresh(); };
@@ -76,6 +89,46 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   }, [enabled, sessions]);
   useEffect(() => { if (enabled) client.setPageContext(routePageContext(pathname, search)); }, [client, enabled, pathname, search]);
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
+  useLayoutEffect(() => {
+    const carriedId = sessions.carriedTaskId();
+    if (!carriedId) return;
+    if ((route.explicit && route.taskId !== carriedId) ||
+      (!state.loading && state.bundle && state.bundle.task.id !== carriedId && !route.scope.startsWith("visit:")) ||
+      (!state.loading && state.error && !state.bundle && !state.recoveryTaskId && !route.scope.startsWith("visit:"))) {
+      sessions.clearCarry(); setSelectionRevision(value => value + 1);
+    }
+  }, [route, sessions, state.loading, state.bundle?.task.id, state.recoveryTaskId, state.error]);
+  const continuity: ContinuityControls = {
+    carried: !!sessions.carriedTaskId() && sessions.carriedTaskId() === state.bundle?.task.id,
+    scope: route.scope,
+    carry: () => { if (sessions.carry(session)) setSelectionRevision(value => value + 1); },
+    clearCarry: () => { sessions.clearCarry(); setSelectionRevision(value => value + 1); },
+    selectTask: id => {
+      if (sessions.carriedTaskId()) {
+        sessions.deactivate(session); sessions.clearCarry(); setSelectionRevision(value => value + 1); router.push(workspaceHref(id));
+      } else void client.select(id);
+    },
+    newTask: () => {
+      if (!sessions.carriedTaskId()) { void client.newTask(); return; }
+      sessions.deactivate(session); sessions.clearCarry();
+      const destination = sessions.get({ scope: route.scope });
+      setSelectionRevision(value => value + 1);
+      void sessions.activate(destination, route.scope).then(() => destination.client.newTask());
+      if (route.explicit) {
+        const params = new URLSearchParams(search);
+        for (const key of ["task", "form", "xyTask", "xyForm"]) params.delete(key);
+        router.push(`${pathname}${params.size ? `?${params}` : ""}`);
+      }
+    },
+    returnToBoard: () => {
+      sessions.deactivate(session); sessions.clearCarry(); setSelectionRevision(value => value + 1);
+      if (route.explicit) {
+        const params = new URLSearchParams(search);
+        for (const key of ["task", "form", "xyTask", "xyForm"]) params.delete(key);
+        router.push(`${pathname}${params.size ? `?${params}` : ""}`);
+      }
+    },
+  };
   useEffect(() => {
     if (!enabled || !state.bundle || !state.inputDirty || state.busy || state.loading || state.pending || client.getSnapshot().inputSaving) return;
     const timer = window.setTimeout(() => { void client.persistInput(); }, 750);
@@ -83,13 +136,13 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   }, [client, enabled, state.bundle?.task.id, state.input, state.inputDirty, state.busy, state.loading, state.pending]);
   // Only the conversation client changes on module navigation. Keep the entire
   // business-page subtree mounted, including form inputs and list filters.
-  return <Context.Provider value={enabled ? client : null}><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></Context.Provider>;
+  return <Context.Provider value={enabled ? client : null}><ContinuityContext.Provider value={enabled ? continuity : null}><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></ContinuityContext.Provider></Context.Provider>;
 }
 export function useOptionalXiaoyuClient() { return useContext(Context); }
 const emptySubscribe = () => () => {};
 const emptySnapshot = () => null;
 function visibleState(state: XiaoyuState): XiaoyuState {
-  return state.loading || state.revalidating ? {...state, tasks: [], bundle: null, recoveryTaskId: null, notes: "", input: "", pending: null, creation: null, error: state.loading ? null : state.error} : state;
+  return state.loading || state.revalidating ? {...state, tasks: [], bundle: null, recoveryTaskId: null, notes: "", input: "", pending: null, creation: null, forkPending: null, error: state.loading ? null : state.error} : state;
 }
 export function useOptionalXiaoyu() {
   const client = useContext(Context);

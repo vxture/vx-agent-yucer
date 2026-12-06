@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../lib/business-icons";
 import { useXiaoyuPageState } from "./use-xiaoyu-page-state";
 
 import Link from "next/link";
@@ -23,7 +24,7 @@ import common from "./recon-workspace.module.css";
 import styles from "./funnel-workspace.module.css";
 
 const stageHref: Record<FunnelStage, string> = { signal: "/signal", lead: "/lead", opportunity: "/pipeline", project: "/delivery", revenue: "/collection" };
-const stageIcon = { signal: "lightbulb", lead: "target", opportunity: "chart-bar", project: "cube", revenue: "wallet" } as const;
+const stageIcon = { signal: "lightbulb", lead: "target", opportunity: OPPORTUNITY_ICON, project: "cube", revenue: "wallet" } as const;
 const fateTone = (fate: DemandPath["fate"]) => ["won", "delivered", "collected"].includes(fate) ? "success" as const : ["qualified", "openDeal", "delivering"].includes(fate) ? "info" as const : "neutral" as const;
 
 export function FunnelOverview({ data }: { readonly data: FunnelSnapshot }) {

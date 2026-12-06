@@ -15,7 +15,7 @@ import { TitleHelp } from "../components/title-help";
 import { planningFindings } from "../../domains/planning/plan-checks";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter,useSearchParams } from "next/navigation";
 import {
   Button,
   MetricListCard,
@@ -1605,34 +1605,26 @@ function NativePlanningVersionPanel({
 // the existing planning command service; loading this view never starts a draft.
 export function PlanningVersionPanel(props:Parameters<typeof NativePlanningVersionPanel>[0]) {
   const review=useTaskFormReview();
+  const params=useSearchParams();
   const {PLAN_VERSION_TEXT:T,PLAN_VERSION_ERROR:E,XIAOYU_FORMS:F}=useMessages();
   const router=useRouter();
   const [content,setContent]=useState<PlanContent|null>(null);
   const [regionId,setRegionId]=useState<string|null>(null);
-  const [plan,setPlan]=useState(props.initialPlan);
+  const [plan]=useState(props.initialPlan);
   const [busy,start]=useTransition();
   const [error,setError]=useState("");
-  const keys=useRef({draft:crypto.randomUUID(),save:crypto.randomUUID()});
   const binding=useXiaoyuForm("sales_plan",props.initialPlan?.id??null,{year:props.year,content:content??props.previewContent},fields=>{
     if(fields.content&&fields.year===props.year)setContent(fields.content as PlanContent);
   });
-  if(binding.state==="off")return <NativePlanningVersionPanel {...props}/>;
+  if(binding.state==="off"&&!params.has("xyTask")&&!params.has("xyForm")&&!review)return <NativePlanningVersionPanel {...props}/>;
   const state=plan?planVersions(plan,props.initialNow):{draft:null,closed:false,eventNo:0};
   const edit=props.canEdit&&!busy&&!state.closed?setContent:null;
   const save=()=>start(async()=>{
     setError("");
     try {
-      await binding.sync();
       if(review){await review.commit();return;}
-      let current=plan,version=current?planVersions(current,props.initialNow):{draft:null,eventNo:0};
-      if(!version.draft) {
-        const created=await salesPlanCommandAction({year:props.year,expectedEventNo:version.eventNo,requestKey:keys.current.draft,command:{kind:"draft",content:content!,scope:content!.releaseScope==="regions"?"regions":"company"}});
-        if(!created.ok){setError(E[created.error]??F.unavailable);return;}
-        current=created.plan;setPlan(current);version=planVersions(current,new Date().toISOString());
-      }
-      const result=await salesPlanCommandAction({year:props.year,expectedEventNo:version.eventNo,requestKey:keys.current.save,command:{kind:"save",revisionId:version.draft!.id,editToken:version.draft!.editToken,content:content!}});
-      if(!result.ok){setError(E[result.error]??F.unavailable);return;}
-      router.push(planningHref({year:props.year,revision:planVersions(result.plan,new Date().toISOString()).draft!.id}));router.refresh();
+      const receipt=await binding.saveNative();
+      router.push(receipt.result.href);router.refresh();
     }catch {setError(F.unavailable);}
   });
   return <div className="flex flex-col gap-xl pb-[var(--vx-content-bottom-inset)]" data-xiaoyu-planning-form>

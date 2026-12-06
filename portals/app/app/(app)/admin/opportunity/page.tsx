@@ -4,6 +4,7 @@ import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
+import { OPPORTUNITY_ICON } from "../../lib/business-icons";
 import { can } from "../../../authz/decide";
 import { getCatalogStore, getDeliveryStore } from "../../../domains/shared/registry";
 import { pricingPolicy } from "../../../domains/catalog/service";
@@ -196,7 +197,7 @@ export default async function OpportunityConfigPage() {
       />
       <ViewHeader
         divider
-        icon="kanban"
+        icon={OPPORTUNITY_ICON}
         title={DOMAIN_LABEL.opportunityConfig}
         help={PAGE_BRIEF.adminOpportunity}
         secondary={<Tag tone="info">{PAGE_TAG.stages(stages.value.length)}</Tag>}

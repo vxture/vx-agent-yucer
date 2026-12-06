@@ -147,20 +147,36 @@ export async function execute(
   // authority rather than having it. The posture is the workspace's stored row
   // and whether THIS proposal may skip a person is the rule's answer.
 ): Promise<RuleResult<{ id: string; autonomous: boolean }>> {
-  if(ctx.store instanceof PrismaCopilotStore && !inDomainTransaction()) {
+  if(ctx.store instanceof PrismaCopilotStore) {
     const access=can(ctx.holder,ctx.entitlement,"copilot.action.decide","data");
     if(!access.allowed)return denied(access);
     if(!/^[a-f0-9-]{36}$/i.test(id))return fail(violation("not_found","proposal not found","id"));
+    // This entry point owns rollback and the separate terminal-state commit.
+    // A caller-owned transaction cannot guarantee either after it returns.
+    if(inDomainTransaction())return fail(violation("execution_transaction_conflict","execute proposals outside a caller-owned transaction","id"));
+    let attempted:AgentAction|undefined;
     try {
       return await withDomainTransaction(async()=>{
         const db=await getPrismaClient();
         await db.$queryRaw`SELECT id FROM yucer_agent.agent_action WHERE id=${id}::uuid AND workspace_id=${ctx.workspaceId}::uuid FOR UPDATE`;
-        const result=await execute(ctx,id);
+        const result=await executeProposal(ctx,id,action=>{attempted=action;});
         if(!result.ok)throw new LegacyExecutionRefusal(result);
         return result;
       });
-    }catch(error){if(error instanceof LegacyExecutionRefusal)return error.result;throw error;}
+    }catch(error){
+      // Capture the attempted proposal outside the transaction: the database
+      // wrapper correctly preserves its first SQL error, which may replace an
+      // exception thrown by the service while PostgreSQL was already aborted.
+      // The native transaction has ended before this separate terminal commit.
+      if(attempted)await persistLegacyFailure(ctx,attempted);
+      if(error instanceof LegacyExecutionRefusal)return error.result;
+      throw error;
+    }
   }
+  return executeProposal(ctx,id);
+}
+
+async function executeProposal(ctx: CopilotContext, id: string, onAttempt?:(action:AgentAction)=>void): Promise<RuleResult<{ id: string; autonomous: boolean }>> {
   // The decide gate runs BEFORE the row is loaded. Loading first would answer
   // `not_found` to an unauthorized caller for an id that does not exist and
   // `permission_denied` for one that does - an oracle for enumerating valid
@@ -258,8 +274,11 @@ export async function execute(
   //
   // The outer persistence transaction commits the business effect and this
   // execution status together. Its row lock prevents duplicate side effects.
+  onAttempt?.(action);
   const done = await carryOut(ctx, action);
   if (!done.ok) {
+    if(ctx.store instanceof PrismaCopilotStore)
+      throw new LegacyExecutionRefusal(done as RuleResult<{ id: string; autonomous: boolean }>);
     // A FAILED ATTEMPT IS RECORDED, not swallowed. `failed` is terminal on
     // purpose - a retry is a new proposal - so the fact that the copilot was
     // told to do something and could not survives, instead of the row sitting
@@ -441,4 +460,18 @@ export async function setAutonomy(
 
 class LegacyExecutionRefusal extends Error {
   constructor(readonly result: RuleResult<{id:string;autonomous:boolean}>){super("legacy_execution_refused");}
+}
+
+async function persistLegacyFailure(ctx:CopilotContext,attempt:AgentAction):Promise<void>{
+  await withDomainTransaction(async()=>{
+    const db=await getPrismaClient();
+    await db.$queryRaw`SELECT id FROM yucer_agent.agent_action WHERE id=${attempt.id}::uuid AND workspace_id=${ctx.workspaceId}::uuid FOR UPDATE`;
+    const current=await ctx.store.getProposal(ctx.workspaceId,attempt.id);
+    // Another execution or decision may have won the lock after rollback.
+    // Never replace a newer outcome or a different approval signature.
+    if(!current || current.status!==attempt.status || current.decidedBySub!==attempt.decidedBySub ||
+      current.decidedAt?.getTime()!==attempt.decidedAt?.getTime())return;
+    const failure=planFailure(current);
+    if(failure.ok)await ctx.store.applyDecision(ctx.workspaceId,[{id:current.id,patch:failure.value,from:[attempt.status]}]);
+  });
 }

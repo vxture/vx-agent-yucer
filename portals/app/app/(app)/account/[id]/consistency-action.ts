@@ -52,6 +52,8 @@ export async function checkConsistency(accountId: string): Promise<ConsistencyRe
   if (!gate.allowed) return { ok: false, error: gate.reason ?? "denied" };
   const tenantId = tenantIdOf(session);
   if (!tenantId) return { ok: false, error: "no_active_tenant" };
+  const subjectToken = await session.accessToken();
+  if (!subjectToken) return { ok: false, error: "member_token_required" };
 
   const base = {
     workspaceId: session.workspaceId,
@@ -82,16 +84,20 @@ export async function checkConsistency(accountId: string): Promise<ConsistencyRe
     capability: CONFLICT_CAPABILITY,
     kind: "consistency_check",
     subject: { type: "account", id: accountId },
-    input: { question, notes: evidence.value.notes.map((n) => ({ id: n.id, text: n.rawNote })) },
+    authorization: { tenantId, scope: session.scope },
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question, evidence: evidence.value },
     generate: async ({ runId, atlas }) => {
       const turn = await runCopilotTurn(
         copilotCtx,
         {
           question,
           tenantId,
+          subjectToken,
           subject: { type: "account", id: accountId, summary: account.name },
           evidence: evidence.value,
           autopilotActive: false,
+          snapshotOnly: true,
           capability: CONFLICT_CAPABILITY,
           admitProposal: (p) => p.actionType === CONFLICT_ACTION_TYPE && verifyConflict(p.payload, notes),
           advisorRun: { featureId: atlas.featureId, runId },

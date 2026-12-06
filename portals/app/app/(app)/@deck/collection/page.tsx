@@ -1,69 +1,46 @@
+import { Banner } from "@vxture/design-ui";
 import { resolveAppSession } from "../../lib/session";
+import { getMessages } from "../../lib/i18n/server";
 import { getDeliveryStore } from "../../../domains/shared/registry";
-import { listProjects, projectView } from "../../../domains/delivery/service";
 import { analyseCollections } from "../../../domains/delivery/lib/collection-advice";
 import { can } from "../../../authz/decide";
 import { AgentCapture } from "../../components/agent-capture";
 import { CollectionAdvicePanel } from "../../components/collection-advice-panel";
 import { moveInstalment } from "../../delivery/actions";
+import { readCollectionSchedule } from "../../lib/collection-read";
+import { loadFailureText } from "../../lib/load-failure";
 import { deckBundle, recordAction } from "../deck-data";
-
-// The collections module's dock - the assistant, then the check that belongs
-// to this page.
-//
-// IT READS THE SAME WAY THE PAGE DOES, one projectView per project, because
-// the instalments live on the view rather than on the project row. A second
-// read path could disagree with the table beside it, and a dock that
-// contradicts the rows it points at is worse than no dock.
 
 export const dynamic = "force-dynamic";
 
-export default async function CollectionDeck() {
-  const [bundle, session] = await Promise.all([deckBundle(), resolveAppSession()]);
+export default async function CollectionDeck({ searchParams }: {
+  readonly searchParams: Promise<{ account?: string; project?: string }>;
+}) {
+  const [bundle, session, scope, messages] = await Promise.all([
+    deckBundle(), resolveAppSession(), searchParams, getMessages(),
+  ]);
   if (!bundle || !session) return null;
-
   const ctx = {
-    workspaceId: session.workspaceId,
-    sub: session.user.sub,
-    holder: session.authz,
-    entitlement: session.entitlement,
-    store: getDeliveryStore(),
+    workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz,
+    entitlement: session.entitlement, store: getDeliveryStore(),
   };
-
-  const capture = (
-    <AgentCapture data={bundle.agent} canRecord={bundle.canRecord} canAsk={bundle.canAsk} onRecord={recordAction("")} />
-  );
-
-  const projects = await listProjects(ctx);
-  if (!projects.ok) return <div className="flex flex-col gap-sm">{capture}</div>;
-
-  const rows = [];
-  for (const p of projects.value) {
-    const view = await projectView(ctx, p.id);
-    if (!view.ok) continue;
-    for (const inst of view.value.instalments) {
-      rows.push({
-        id: inst.id,
-        projectId: p.id,
-        projectName: p.name,
-        status: inst.status as string,
-        plannedAmount: inst.plannedAmount.amount,
-        actualAmount: inst.actualAmount?.amount ?? null,
-        dueAt: inst.dueAt ? inst.dueAt.toISOString().slice(0, 10) : null,
-      });
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-sm">
-      {capture}
-      <CollectionAdvicePanel
-        advice={analyseCollections(rows, new Date())}
-        canWrite={
-          can(session.authz, session.entitlement, "delivery.revenue.upsert", "ui").allowed
-        }
-        onFlag={moveInstalment}
-      />
-    </div>
-  );
+  const now = new Date();
+  const schedule = await readCollectionSchedule(ctx, {
+    ...ctx, store: session.stores.account(),
+  }, scope, now);
+  return <div className="flex flex-col gap-sm">
+    <AgentCapture data={bundle.agent} canRecord={bundle.canRecord} canAsk={bundle.canAsk}
+      onRecord={recordAction("")} />
+    {schedule.ok ? <CollectionAdvicePanel
+      currencyByInstalment={Object.fromEntries(schedule.value.rows.map(row => [row.id, row.currency]))}
+      advice={analyseCollections(schedule.value.rows.map(row => ({
+        ...row,
+        // Advice compares the persisted state with the calendar, not the display override.
+        status: row.recordedStatus ?? row.status,
+      })), now)}
+      canWrite={can(session.authz, session.entitlement, "delivery.revenue.upsert", "ui").allowed}
+      onFlag={moveInstalment} />
+      : <Banner tone="danger" title={messages.SHELL_TEXT.loadFailed}
+        description={loadFailureText(schedule.violations, messages.LOAD_ERROR)} />}
+  </div>;
 }

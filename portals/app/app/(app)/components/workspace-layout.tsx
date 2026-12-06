@@ -41,14 +41,14 @@ export function WorkspaceContent({ children, canvas = false }: {
   </div>;
 }
 
-/** Dossiers use the compact DS sidebar width. Navigation has its own frame.
+/** Dossiers can use the DS compact sidebar or the wider detail composition.
  * Hiding a pane preserves local editors, scroll state and unsaved changes.
  */
-export function WorkspaceSidebar({ children }: { readonly children: ReactNode }) {
+export function WorkspaceSidebar({ children, size = "compact" }: { readonly children: ReactNode; readonly size?: "compact" | "detail" }) {
   const { leftOpen } = useWorkspaceLayout();
   const frame = useRef<HTMLDivElement>(null);
   useDockSize(frame);
-  return <div ref={frame} role="complementary" className={styles.leftPane} aria-hidden={!leftOpen} inert={!leftOpen} data-workspace-left data-pane-open={leftOpen}>
+  return <div ref={frame} role="complementary" className={styles.leftPane} aria-hidden={!leftOpen} inert={!leftOpen} data-workspace-left data-sidebar-size={size} data-pane-open={leftOpen}>
     <ShellSidebarFrame mode="expanded" className={styles.leftDock}>
       <div className={styles.leftScroll} data-workspace-scroll="left">{children}</div>
     </ShellSidebarFrame>

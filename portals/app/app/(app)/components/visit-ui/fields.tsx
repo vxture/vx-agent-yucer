@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../../lib/business-icons";
 import { Button,DatePicker,Icon,Input,Label,NativeSelect,Textarea } from "@vxture/design-ui";
 import { CellSignalFullIcon,CellSignalMediumIcon,CellSignalLowIcon,CompassIcon } from "@phosphor-icons/react";
 import styles from "./preparation.module.css";
@@ -31,7 +32,7 @@ export function VisitGoalCard({goal,index,opportunities,expectations,labels,disa
   <div className={styles.goalDescriptionRow}>
    <Label htmlFor={id} className={styles.goalFieldLabel}><Icon name="list-checks" size="sm" aria-hidden="true"/><span>{labels.description}{labels.colon}</span></Label>
    <Textarea id={id} aria-label={`${labels.description} ${index+1}`} className={styles.goalText} rows={1} maxLength={descriptionLimit} value={goal.text} placeholder={labels.goalPlaceholder} disabled={disabled} onChange={e=>onChange({text:e.target.value})}/>
-   <div className={`${styles.goalProject} ${styles.iconSelect}`}><Icon name="kanban" size="sm" className={styles.selectIcon} aria-hidden="true"/>
+   <div className={`${styles.goalProject} ${styles.iconSelect}`}><Icon name={OPPORTUNITY_ICON} size="sm" className={styles.selectIcon} aria-hidden="true"/>
     <NativeSelect className={`${styles.goalSelect} ${styles.selectWithIcon}`} aria-label={`${labels.project} ${index+1}`} title={labels.project} value={goal.opportunityId??""} disabled={disabled} onChange={e=>onChange({opportunityId:e.target.value||null})}>
      <option value="">{labels.noProject}</option>{opportunities.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</NativeSelect></div>
    <div className={`${styles.goalExpectation} ${styles.iconSelect}`}><Graphic className={styles.selectIcon} aria-hidden="true"/>

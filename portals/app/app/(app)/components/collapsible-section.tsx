@@ -76,7 +76,7 @@ export type CollapsibleSectionProps = ComponentProps<typeof Section> & {
   /** Keep local business drafts alive when the section is folded. */
   readonly preserveContent?: boolean;
   /** A surface for the body only; the heading and its controls stay outside. */
-  readonly contentSurface?: "card";
+  readonly contentSurface?: "card" | "open";
   /** Reveal a retained editor when its owning action explicitly opens it. */
   readonly reveal?: boolean;
   /** A repeated explicit request can reveal an editor that is already open. */

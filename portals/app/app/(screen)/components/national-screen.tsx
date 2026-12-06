@@ -1,4 +1,5 @@
 "use client";
+import { OPPORTUNITY_ICON } from "../../(app)/lib/business-icons";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -689,7 +690,7 @@ export function NationalScreen(
               />
             </Mod>
 
-            <Mod step="02" icon="kanban" title={SCREEN_TEXT.panelPipeline} href={enter.pipeline} enterLabel={SCREEN_TEXT.enter}>
+            <Mod step="02" icon={OPPORTUNITY_ICON} title={SCREEN_TEXT.panelPipeline} href={enter.pipeline} enterLabel={SCREEN_TEXT.enter}>
               <Cells>
                 <Cell k={SCREEN_TEXT.cellPipelineValue} {...moneyCell(total.pipelineValue)} tone="lead" />
                 <Cell k={SCREEN_TEXT.cellOpenDeals} v={num(total.openDeals)} />

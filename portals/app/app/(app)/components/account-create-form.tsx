@@ -5,7 +5,8 @@ import { useTaskFormReview } from "./xiaoyu-form-review";
 import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter,useSearchParams } from "next/navigation";
+import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 import { Button, Card, Combobox, Separator, useToast } from "@vxture/design-ui";
 import { AccountHierarchyFields, type AccountHierarchyValues } from "./account-hierarchy-fields";
 import { planAccountRegistrationHierarchy, type RegistrationHierarchy } from "../../domains/account/lib/parent";
@@ -39,6 +40,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const taskReview=useTaskFormReview();
   const assistantSlot = usePageAssistantSlot();
   const router = useRouter();
+  const params=useSearchParams();
   const { toast } = useToast();
   const [saving, startSave] = useTransition();
   const [assisting, startAssist] = useTransition();
@@ -154,6 +156,8 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
         const invalid = hierarchyError() ?? operatingError(tier, operating);
         if (invalid) { toast({ tone: "danger", title: ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied }); return; }
         if(taskReview){await taskReview.commit();setConfirm(false);return;}
+        const receipt=await saveBoundNativeForm(params.get("xyTask"),params.get("xyForm"));
+        if(receipt){router.push(receipt.result.href);router.refresh();return;}
         const r = await onCreate({ ...toAccountPatch(values), ...hierarchyInput(), tier, plan: operatingPlan(tier, operating) });
         if (!r.ok) { toast({ tone: "danger", title: ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied }); return; }
         router.push(`/account/${r.id}`); router.refresh();

@@ -16,6 +16,7 @@
 //      rather than written.
 
 import { randomUUID } from "node:crypto";
+import { checkExecution, type ExecutionControl } from "../../agent/deadline";
 import { defaultTurnMeter, type TurnMeter } from "../../usage/lib/copilot-turns";
 import { featureKeysFor } from "../../entitlement/capability";
 import { can, type PermissionHolder } from "../../authz/decide";
@@ -39,7 +40,7 @@ import { TASK_ID_MAX_LENGTH } from "../../agent/runos/types";
 import type { AgentAction, SubjectType } from "./lib/action";
 import type { PlaybookScope, SessionRecord } from "./store";
 
-export interface TurnInput {
+export interface TurnInput extends ExecutionControl {
   question: string;
   /** Continue an existing session, or omit to open a new one. */
   sessionId?: string;
@@ -94,6 +95,8 @@ export interface TurnInput {
   draftOnly?: boolean;
   /** Read-only research for form drafts; writes and proposals remain disabled. */
   readOnlyTools?: boolean;
+  /** Trusted complete snapshot: no playbooks or dynamic source discovery. */
+  snapshotOnly?: boolean;
   capabilityQuery?: string;
   reviewAnswer?: Parameters<typeof runTurn>[0]["reviewAnswer"];
   /** Hide form-owned persistence metadata from the conversational transcript. */
@@ -135,6 +138,7 @@ export async function runCopilotTurn(
   input: TurnInput,
   deps: TurnDeps,
 ): Promise<RuleResult<TurnOutput> & { recovery?: { sessionId: string; messageId: string } }> {
+  if (input.signal?.aborted) return fail(violation("turn_failed", "the model turn was interrupted", "model"));
   // Gate denials keep the existing audited path and never acquire a lease.
   if (!input.sessionId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed) {
     return runUnlockedTurn(ctx, input, deps);
@@ -175,6 +179,9 @@ async function runUnlockedTurn(
   if (!question) return fail(violation("empty_question", "ask something", "question"));
   if (!input.tenantId) {
     return fail(violation("tenant_required", "the platform tenant is required to reach the model plane", "tenantId"));
+  }
+  if (input.snapshotOnly && input.sessionId) {
+    return fail(violation("snapshot_session_denied", "a closed snapshot requires a fresh session", "sessionId"));
   }
 
   // 1b. The product's own quota - HERE, because this is where the API route
@@ -240,7 +247,7 @@ async function runUnlockedTurn(
 
   const history = await ctx.store.listMessages(ctx.workspaceId, session.id);
 
-  const playbooks = input.draftOnly ? [] : await selectPlaybooks(ctx, input.subject?.type);
+  const playbooks = input.draftOnly || input.snapshotOnly ? [] : await selectPlaybooks(ctx, input.subject?.type);
 
   const prompt: PromptContext = {
     productName: "Yucer",
@@ -267,6 +274,8 @@ async function runUnlockedTurn(
   const taskId = `${session.id}:${history.length}`.slice(0, TASK_ID_MAX_LENGTH);
 
   const atlas: AtlasContext = {
+    signal: input.signal,
+    deadlineAt: input.deadlineAt,
     workspaceId: ctx.workspaceId,
     tenantId: input.tenantId,
     subjectToken: input.subjectToken,
@@ -278,6 +287,8 @@ async function runUnlockedTurn(
     businessId: input.advisorRun?.runId ?? asked.id,
   };
   const runos: RunosContext = {
+    signal: input.signal,
+    deadlineAt: input.deadlineAt,
     workspaceId: ctx.workspaceId,
     tenantId: input.tenantId,
     subjectToken: input.subjectToken,
@@ -289,6 +300,7 @@ async function runUnlockedTurn(
   try {
     turn = await runTurn(
       {
+        signal: input.signal,
         question: input.framing ? `${input.framing}\n\n${question}` : question,
         history: history.slice(0, -1).map((m) => ({ role: m.role, content: m.role === "assistant" && input.assistantHistory ? input.assistantHistory(m.content) : m.content })),
         prompt,
@@ -297,6 +309,7 @@ async function runUnlockedTurn(
         profile: profileForTurn(input),
         draftOnly: input.draftOnly,
         readOnlyTools: input.readOnlyTools,
+        snapshotOnly: input.snapshotOnly,
         capabilityQuery: input.capabilityQuery ?? [input.subject?.summary, question].filter(Boolean).join(" "),
         reviewAnswer: input.reviewAnswer,
         // The member's own words choose which notes show (rerank) - not the
@@ -305,6 +318,7 @@ async function runUnlockedTurn(
       },
       deps,
     );
+    checkExecution(input);
   } catch (e) {
     await recordAuditEvent({
       workspaceId: ctx.workspaceId,
@@ -341,6 +355,7 @@ async function runUnlockedTurn(
     : turn.proposals;
   let dropped = turn.proposals.length;
   if (admitted.length > 0) {
+    if (input.signal?.aborted) return { ...fail<TurnOutput>(violation("turn_failed", "the model turn was interrupted", "model")), recovery: { sessionId: session.id, messageId: asked.id } };
     const recorded = await recordProposals(
       ctx,
       admitted.map((p) => ({

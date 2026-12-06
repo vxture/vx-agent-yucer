@@ -1,7 +1,5 @@
 "use client";
 
-import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
-
 import type { IcpFit } from "../../domains/strategy/lib/icp";
 import type { WalletRollup } from "../../domains/pipeline/lib/wallet-share";
 import { WalletOrgValue } from "./wallet-share";
@@ -17,13 +15,13 @@ import {
   CollapsibleTrigger,
   useToast,
   Icon,
-  Tooltip,
-  TooltipTrigger,
 } from "@vxture/design-ui";
 import { AccountDeleteDialog } from "./account-delete-dialog";
 import { CollapsibleSection } from "./collapsible-section";
 import { useAccountEdit } from "./account-edit-context";
 import { InfoRow } from "./info-row";
+import styles from "./account-dossier.module.css";
+import { ObjectDossierTitle } from "./object-dossier-title";
 
 // 单位信息 (owner, 2026-09-18: 客户详情页重排; 2026-09-20 三轮调整):
 //
@@ -84,6 +82,7 @@ import { InfoRow } from "./info-row";
 // tone 不带边框/底色, 只靠留白分层; mockup 把客户详情页的每一块都画成实体
 // 卡片, 这一页因此改用 raised。
 export interface OrgUnitPanelProps {
+  readonly surface?: "card" | "panel";
   /** account.shortName ?? account.name - see the file-level note on why the
    *  fallback exists (no shortName column yet). */
   readonly title: string;
@@ -148,6 +147,7 @@ export interface OrgUnitPanelProps {
 }
 
 export function OrgUnitPanel({
+  surface = "card",
   title,
   accountNo,
   ownerRow,
@@ -179,6 +179,8 @@ export function OrgUnitPanel({
   const edit = useAccountEdit();
   return (
     <CollapsibleSection
+      id="account-dossier"
+      aria-label={title}
       // Folded (norm: never empty): no warning lives here, so the key facts -
       // account number, industry, region.
       summary={[accountNo, industry, region].filter(Boolean).join(COLLAPSE_TEXT.separator)}
@@ -196,29 +198,15 @@ export function OrgUnitPanel({
             ]
           : undefined,
       }}
-      tone="raised"
+      tone={surface === "panel" ? "default" : "raised"}
+      contentSurface="open"
       icon="buildings"
-      title={
-        <span className="flex flex-col">
-          {/* ONE LINE (owner, 2026-09-23: 单位名称不能换行, 尽量显示, 用
-              tooltip) - a long name truncates with an ellipsis and the full
-              name is on hover; the L1 mark never gets pushed to a new line. */}
-          <span className="flex min-w-0 items-center gap-xs">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="min-w-0 truncate">{title}</span>
-              </TooltipTrigger>
-              <TooltipContent>{title}</TooltipContent>
-            </Tooltip>
-          </span>
-          <span className="text-muted-foreground text-body-small font-normal">{accountNo}</span>
-        </span>
-      }
-      style={CARD_VEIL_STYLE}
-      className={CARD_VEIL_CLASS}
+      title={<ObjectDossierTitle name={title} number={accountNo} />}
+      style={surface === "panel" ? undefined : CARD_VEIL_STYLE}
+      className={surface === "panel" ? styles.section : CARD_VEIL_CLASS}
     >
       <div className="flex flex-col gap-md">
-        {badges}
+        <div className={surface === "panel" ? styles.badges : undefined}>{badges}</div>
 
         {/* 徽章区下面的分割修饰线 (owner: 主要信息区（徽章下面），应该有
             一条分割修饰线) - 跟卡片其余分割线同一个 hairline 令牌
@@ -228,7 +216,7 @@ export function OrgUnitPanel({
         {/* 外放五项 (owner, 2026-09-24: 除了行业，区域，性质，类型，上级单位，五个
             外放，其他全部收紧更多) - everything else, the ICP fit included,
             is one click away under 更多资料. */}
-        <div className="divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed">
+        <div className={surface === "panel" ? styles.facts : "divide-primary/10 dark:divide-primary/20 flex flex-col divide-y divide-dashed"}>
             <InfoRow label={ACCOUNT_TEXT.orgUnitIndustry}>{industry?.trim() || "-"}</InfoRow>
             {region ? <InfoRow label={ACCOUNT_TEXT.orgUnitRegion}>{region}</InfoRow> : null}
             {customerNatureName ? <InfoRow label={ACCOUNT_TEXT.orgUnitNature}>{customerNatureName}</InfoRow> : null}
@@ -319,7 +307,7 @@ export function OrgUnitPanel({
           gap-md 容器, 这里的 border-t 才是真正区分 body/footer 的视觉线,
           不需要额外的外边距。没有负责人时整段不渲染, 不留一条空横线。 */}
       {ownerRow ? (
-        <div className="border-primary/10 dark:border-primary/20 border-t pt-md">
+        <div className={surface === "panel" ? styles.owner : "border-primary/10 dark:border-primary/20 border-t pt-md"}>
           {ownerRow}
         </div>
       ) : null}

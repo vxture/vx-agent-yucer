@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture() {
+async function fixture(navigation?: { sync: () => Promise<void>; open: (href: string) => void }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -18,10 +18,16 @@ async function fixture() {
       await store.mutate(scope,task.id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,...(body.action==="notes"?{draft:{key:String(body.key),text:String(body.text)}}:{})});
       return Response.json(await bundle());
     }
-    return Response.json(url.endsWith("/tasks")?[task]:await bundle());
-  },id=>pointers.push(id));
+    return Response.json(url.endsWith("/tasks")?await store.list(scope):await bundle());
+  },id=>pointers.push(id),navigation);
   return {client,store,scope,task,bundle,calls,pointers,setHook:(next:typeof hook)=>{hook=next;}};
 }
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 test("pointers isolate owner/workspace; only UUID detail routes bind objects",()=>{
   assert.notEqual(pointerKey("a","alice"),pointerKey("b","alice"));assert.notEqual(pointerKey("a","alice"),pointerKey("a","bob"));
   const id=crypto.randomUUID();assert.deepEqual(pageObject(`/segment/${id}`),{kind:"segment",id});assert.equal(pageObject("/segment/new"),null);assert.equal(pageObject("/admin/alice"),null);assert.equal(workspaceHref(id),`/copilot?task=${id}`);
@@ -243,4 +249,378 @@ test("an explicit retry preserves dirty local text and never supersedes an actua
   await f.client.revalidate(crypto.randomUUID());
   assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
   assert.ok(f.calls.every(call=>call.method==="GET"));
+});
+
+test("ordinary refresh preserves local drafts and its task pointer through transient failures until read-only recovery", async () => {
+  for (const status of [429, 503, 409, null]) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    f.client.setInput("Keep my unsent question"); f.client.setNotes("Keep my unsaved decision");
+    f.setHook(async url => {
+      if (!url.endsWith(f.task.id)) return;
+      if (status === null) throw Error("network_unavailable");
+      return Response.json({ code: status === 409 ? "COPILOT_TASK_CONFLICT" : "COPILOT_TASK_UNAVAILABLE" }, { status });
+    });
+    await f.client.refresh(false);
+    let state = f.client.getSnapshot();
+    assert.equal(state.input, "Keep my unsent question"); assert.equal(state.inputDirty, true);
+    assert.equal(state.notes, "Keep my unsaved decision"); assert.equal(state.notesDirty, true);
+    assert.equal(state.bundle?.task.id, f.task.id); assert.equal(f.pointers.at(-1), f.task.id);
+    assert.equal(state.revalidating, true); assert.equal(state.loading, false);
+    // The provider masks revalidating content. Another failed read must retain
+    // the private text rather than converting it into a new empty conversation.
+    await f.client.refresh(); assert.equal(f.client.getSnapshot().revalidating, true);
+    f.setHook(undefined); await f.client.refresh(); state = f.client.getSnapshot();
+    assert.equal(state.bundle?.task.id, f.task.id); assert.equal(state.revalidating, false); assert.equal(state.error, null);
+    assert.equal(state.input, "Keep my unsent question"); assert.equal(state.notes, "Keep my unsaved decision");
+    assert.ok(f.calls.every(call => call.method === "GET"));
+  }
+});
+
+test("refresh source invalidation and access revocation still clear private content during retry", async () => {
+  for (const [code, status] of [["COPILOT_TASK_ACCESS_DENIED", 403], ["COPILOT_TASK_SOURCE_CHANGED", 409], ["COPILOT_TASK_SOURCE_UNAVAILABLE", 409]] as const) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    f.client.setInput("Private question"); f.client.setNotes("Private note");
+    f.setHook(async () => Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await f.client.refresh(false);
+    f.setHook(async () => Response.json({ code }, { status })); await f.client.refresh(false);
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, ""); assert.deepEqual(state.tasks, []);
+    assert.equal(state.inputDirty, false); assert.equal(state.notesDirty, false); assert.equal(state.revalidating, false);
+    assert.equal(f.pointers.at(-1), code === "COPILOT_TASK_SOURCE_CHANGED" ? f.task.id : null);
+    assert.ok(f.calls.every(call => call.method === "GET"));
+  }
+});
+
+test("an access refusal without a JSON envelope still clears private content", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.client.setInput("Private question"); f.client.setNotes("Private note");
+  f.setHook(async () => new Response("Access refused", { status: 403 })); await f.client.refresh(false);
+  const state = f.client.getSnapshot();
+  assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, ""); assert.equal(f.pointers.at(-1), null);
+});
+
+test("send freezes the clicked task, question, page and focus before private input persistence", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  const first = crypto.randomUUID(), second = crypto.randomUUID(), otherTask = crypto.randomUUID();
+  const page = routePageContext(`/account/${first}`)!;
+  page.filters = { query: "original filter" }; page.selection = [{ kind: "account", id: first }];
+  f.client.setPageContext(page); f.client.setFocus({ mode: "manual", object: { kind: "account", id: first } });
+  f.client.setInput("Analyze the first account");
+  const response = deferred<Response>(), entered = deferred<void>(); let held = false;
+  f.setHook(async (url, method) => {
+    if (!held && method === "GET" && url.endsWith(f.task.id)) { held = true; entered.resolve(); return response.promise; }
+  });
+  const sending = f.client.send();
+  assert.equal(f.client.getSnapshot().busy, true);
+  await entered.promise;
+  // Same-module navigation and mutable caller objects cannot change the turn.
+  page.filters.query = "changed filter"; page.selection[0]!.id = second;
+  f.client.setPageContext(routePageContext(`/account/${second}`)); f.client.setFocus({ mode: "none" });
+  f.client.setInput("Keep this later unsent text");
+  await Promise.all([f.client.send(), f.client.select(otherTask), f.client.newTask()]);
+  response.resolve(Response.json(await f.bundle())); await sending;
+  const turns = f.calls.filter(call => call.method === "POST" && call.url.endsWith("/turn"));
+  assert.equal(turns.length, 1); assert.equal(turns[0]!.url, `/api/copilot/tasks/${f.task.id}/turn`);
+  assert.equal(turns[0]!.body.question, "Analyze the first account");
+  assert.deepEqual(turns[0]!.body.pageContext, { ...routePageContext(`/account/${first}`), filters: { query: "original filter" }, selection: [{ kind: "account", id: first }] });
+  assert.deepEqual(turns[0]!.body.focus, { mode: "manual", object: { kind: "account", id: first } });
+  assert.equal(f.client.getSnapshot().pageContext?.object?.id, second); assert.equal(f.client.getSnapshot().input, "Keep this later unsent text");
+  assert.ok(!f.calls.some(call => call.url.includes(otherTask)));
+});
+
+test("new conversation send keeps its click context across form sync and blocks duplicate creation", async () => {
+  const synced = deferred<void>(), entered = deferred<void>();
+  const f = await fixture({ sync: async () => { entered.resolve(); await synced.promise; }, open: () => {} });
+  await f.client.start(null);
+  const first = crypto.randomUUID(), second = crypto.randomUUID();
+  f.client.setPageContext(routePageContext(`/pipeline/${first}`)); f.client.setInput("Prepare this first deal");
+  const sending = f.client.send(); await entered.promise;
+  f.client.setPageContext(routePageContext(`/pipeline/${second}`)); f.client.setFocus({ mode: "none" });
+  await f.client.send(); synced.resolve(); await sending;
+  assert.equal(f.calls.filter(call => call.method === "POST" && call.url.endsWith("/tasks")).length, 1);
+  const turns = f.calls.filter(call => call.url.endsWith("/turn")); assert.equal(turns.length, 1);
+  assert.equal((turns[0]!.body.pageContext as { object: { id: string } }).object.id, first);
+  assert.deepEqual(turns[0]!.body.focus, { mode: "auto" });
+  assert.equal(f.client.getSnapshot().pageContext?.object?.id, second);
+});
+
+test("lost creation recovery retains the original clicked context while preserving later input", async () => {
+  const f = await fixture(); await f.client.start(null);
+  const first = crypto.randomUUID(), second = crypto.randomUUID(); let lost = true;
+  f.setHook(async (url, method) => { if (lost && method === "POST" && url.endsWith("/tasks")) { lost = false; throw Error("lost_creation_response"); } });
+  f.client.setPageContext(routePageContext(`/account/${first}`)); f.client.setFocus({ mode: "none" }); f.client.setInput("Original question");
+  await f.client.send(); assert.ok(f.client.getSnapshot().creation);
+  f.client.setPageContext(routePageContext(`/account/${second}`)); f.client.setFocus({ mode: "auto" }); f.client.setInput("Later unsent question");
+  await f.client.send();
+  const creates = f.calls.filter(call => call.method === "POST" && call.url.endsWith("/tasks"));
+  assert.equal(creates.length, 2); assert.deepEqual(creates[0]!.body, creates[1]!.body);
+  const turn = f.calls.find(call => call.url.endsWith("/turn"))!;
+  assert.equal(turn.body.question, "Original question"); assert.equal((turn.body.pageContext as { object: { id: string } }).object.id, first);
+  assert.deepEqual(turn.body.focus, { mode: "none" }); assert.equal(f.client.getSnapshot().input, "Later unsent question");
+});
+
+test("a private input save refusal prevents the frozen turn and clears revoked content", async () => {
+  for (const [code, status] of [["COPILOT_TASK_ACCESS_DENIED", 403], ["COPILOT_TASK_SOURCE_CHANGED", 409]] as const) {
+    const f = await fixture(); await f.client.start(f.task.id); f.client.setInput("Do not send after revocation");
+    f.setHook(async (_url, method) => method === "PATCH" ? Response.json({ code }, { status }) : undefined);
+    await f.client.send(); const state = f.client.getSnapshot();
+    assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.busy, false);
+    assert.ok(!f.calls.some(call => call.url.endsWith("/turn")));
+  }
+});
+
+test("late refresh responses and failures cannot replace a newer saved task snapshot", async () => {
+  for (const result of ["older", "unavailable"] as const) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    const old = await f.bundle(), response = deferred<Response>(), entered = deferred<void>(); let held = false;
+    f.setHook(async (url, method) => {
+      if (!held && method === "GET" && url.endsWith(f.task.id)) { held = true; entered.resolve(); return response.promise; }
+    });
+    const refreshing = f.client.refresh(false); await entered.promise;
+    f.client.setNotes("New saved decision"); await f.client.saveNotes();
+    const revision = f.client.getSnapshot().bundle!.task.revision; assert.ok(revision > old.task.revision);
+    response.resolve(result === "older" ? Response.json(old) : Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await refreshing;
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle?.task.revision, revision); assert.equal(state.notes, "New saved decision");
+    assert.equal(state.revalidating, false); assert.equal(state.error, null); assert.equal(f.pointers.at(-1), f.task.id);
+  }
+});
+
+test("a later read of an older server revision cannot roll back accepted drafts", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); const old = await f.bundle();
+  f.client.setNotes("Latest saved decision"); await f.client.saveNotes(); const revision = f.client.getSnapshot().bundle!.task.revision;
+  f.setHook(async url => url.endsWith(f.task.id) ? Response.json(old) : undefined); await f.client.refresh(false);
+  assert.equal(f.client.getSnapshot().bundle?.task.revision, revision); assert.equal(f.client.getSnapshot().notes, "Latest saved decision");
+});
+
+test("overlapping refreshes preserve the highest revision and do not let an old failure hide a fresh read", async () => {
+  for (const result of ["older", "unavailable"] as const) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    const old = await f.bundle(), response = deferred<Response>(), entered = deferred<void>(); let held = false;
+    f.setHook(async (url, method) => {
+      if (!held && method === "GET" && url.endsWith(f.task.id)) { held = true; entered.resolve(); return response.promise; }
+    });
+    const first = f.client.refresh(false); await entered.promise;
+    await f.store.mutate(f.scope, f.task.id, old.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "New server decision", contractVersion: "private-notes/1" } });
+    await f.client.refresh(false);
+    response.resolve(result === "older" ? Response.json(old) : Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await first;
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle?.task.revision, old.task.revision + 1); assert.equal(state.notes, "New server decision");
+    assert.equal(state.revalidating, false); assert.equal(state.error, null);
+  }
+});
+
+test("an obsolete history read cannot replace the list refreshed after a mutation", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  const old = await f.store.list(f.scope), response = deferred<Response>(), entered = deferred<void>(); let held = false;
+  f.setHook(async (url, method) => {
+    if (!held && method === "GET" && url.endsWith("/tasks")) { held = true; entered.resolve(); return response.promise; }
+  });
+  const refreshing = f.client.refreshList(); await entered.promise;
+  f.client.setNotes("Newer private context"); await f.client.saveNotes();
+  const revision = f.client.getSnapshot().tasks[0]!.revision; assert.ok(revision > old[0]!.revision);
+  response.resolve(Response.json(old)); await refreshing;
+  assert.equal(f.client.getSnapshot().tasks[0]!.revision, revision);
+});
+
+test("revoked late reads still clear private content after a successful newer mutation", async () => {
+  for (const [code, status] of [["COPILOT_TASK_ACCESS_DENIED", 403], ["COPILOT_TASK_SOURCE_CHANGED", 409]] as const) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    const response = deferred<Response>(), entered = deferred<void>(); let held = false;
+    f.setHook(async (url, method) => {
+      if (!held && method === "GET" && url.endsWith(f.task.id)) { held = true; entered.resolve(); return response.promise; }
+    });
+    const refreshing = f.client.refresh(false); await entered.promise;
+    f.client.setNotes("Saved before access changed"); await f.client.saveNotes();
+    response.resolve(Response.json({ code }, { status })); await refreshing;
+    assert.equal(f.client.getSnapshot().bundle, null); assert.equal(f.client.getSnapshot().notes, "");
+    assert.equal(f.pointers.at(-1), status === 409 ? f.task.id : null);
+  }
+});
+
+test("uncertain-turn recovery remains read-only when its receipt recheck is unavailable", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.setHook(async (_url, method) => { if (method === "POST") throw Error("turn_response_lost"); });
+  f.client.setInput("Send this question"); await f.client.send(); assert.ok(f.client.getSnapshot().pending);
+  const posts = f.calls.filter(call => call.method === "POST").length;
+  f.setHook(async () => Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await f.client.continueAfterFailure();
+  assert.ok(f.client.getSnapshot().pending); assert.equal(f.client.getSnapshot().revalidating, true);
+  assert.equal(f.calls.filter(call => call.method === "POST").length, posts);
+});
+
+test("concurrent explicit recoveries share one locked receipt check and one replay", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.setHook(async (_url, method) => { if (method === "POST") throw Error("turn_response_lost"); });
+  f.client.setInput("Original question"); await f.client.send();
+  const pending = f.client.getSnapshot().pending!;
+  const receipt = deferred<Response>(), entered = deferred<void>(); let reads = 0;
+  f.setHook(async (url, method) => {
+    if (method === "GET" && url.endsWith(f.task.id) && ++reads === 1) { entered.resolve(); return receipt.promise; }
+  });
+  const first = f.client.continueAfterFailure(), second = f.client.continueAfterFailure();
+  assert.equal(f.client.getSnapshot().busy, true); await entered.promise;
+  await f.client.newTask(); assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+  assert.equal(reads, 1);
+  receipt.resolve(Response.json(await f.bundle())); await Promise.all([first, second]);
+  const posts = f.calls.filter(call => call.method === "POST" && call.url.endsWith("/turn"));
+  assert.equal(posts.length, 2, "one original attempt and one explicit replay");
+  assert.equal(posts[1]!.body.requestId, pending.requestId);
+  assert.equal(posts[1]!.body.question, pending.question);
+  assert.equal(f.client.getSnapshot().busy, false);
+});
+
+test("terminal failure recovery preserves a newer draft edited during its receipt check", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.setHook(async (url, method, body) => {
+    if (method !== "POST" || !url.endsWith("/turn")) return;
+    const turn = await f.store.beginTurn(f.scope, f.task.id, Number(body.revision), String(body.requestId), String(body.question), "hash", TASK_RULE_VERSION);
+    await f.store.finishTurn(f.scope, f.task.id, turn!.id, { errorCode: "task_model_failed" });
+    return Response.json({ code: "COPILOT_TASK_TASK_MODEL_FAILED" }, { status: 502 });
+  });
+  f.client.setInput("Original failed question"); await f.client.send();
+  f.client.setInput("New draft written after failure");
+  const receipt = deferred<Response>(), entered = deferred<void>();
+  f.setHook(async (url, method) => {
+    if (method === "GET" && url.endsWith(f.task.id)) { entered.resolve(); return receipt.promise; }
+  });
+  const recovering = f.client.continueAfterFailure(); await entered.promise;
+  f.client.setInput("Even newer unsent draft");
+  receipt.resolve(Response.json(await f.bundle())); await recovering;
+  const state = f.client.getSnapshot();
+  assert.equal(state.input, "Even newer unsent draft"); assert.equal(state.inputDirty, true);
+  assert.equal(state.pending, null); assert.equal(state.busy, false);
+  assert.equal(f.calls.filter(call => call.method === "POST").length, 1);
+});
+
+test("a receipt read completing after suspension cannot replay or overwrite the restarted client", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.setHook(async (_url, method) => { if (method === "POST") throw Error("turn_response_lost"); });
+  f.client.setInput("Original question"); await f.client.send();
+  const receipt = deferred<Response>(), entered = deferred<void>();
+  f.setHook(async (url, method) => {
+    if (method === "GET" && url.endsWith(f.task.id)) { entered.resolve(); return receipt.promise; }
+  });
+  const recovering = f.client.continueAfterFailure(); await entered.promise;
+  f.client.suspend(); f.setHook(undefined); await f.client.start(null);
+  f.client.setInput("A different private draft");
+  receipt.resolve(Response.json(await f.bundle())); await recovering;
+  assert.equal(f.client.getSnapshot().bundle, null);
+  assert.equal(f.client.getSnapshot().input, "A different private draft");
+  assert.equal(f.client.getSnapshot().busy, false);
+  assert.equal(f.calls.filter(call => call.method === "POST").length, 1);
+});
+
+test("successful turns may open registered reconnaissance pages but never unregistered or replayed destinations", async () => {
+  for (const [navigation, replayed, allowed] of [
+    ["/campaign/new", false, true], ["/lead/new", false, true], ["/signal", false, true], ["/funnel?view=analysis", false, true],
+    ["/campaign/new", true, false], ["/campaign-other", false, false], ["//external.example", false, false],
+    ["https://external.example", false, false], ["/api/copilot/tasks", false, false],
+  ] as const) {
+    const opens: string[] = [], f = await fixture({ sync: async () => {}, open: href => opens.push(href) });
+    await f.client.start(f.task.id);
+    f.setHook(async (url, method) => method === "POST" && url.endsWith("/turn") ? Response.json({ navigation, replayed }) : undefined);
+    f.client.setInput("Open the registered business page"); await f.client.send();
+    assert.deepEqual(opens, allowed ? [navigation] : []);
+  }
+});
+
+test("inheritance checks saved private input and creates a child without replacing the module task", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  const child = await f.store.create(f.scope, "A new goal", TASK_RULE_VERSION, [], crypto.randomUUID());
+  f.client.setInput("Keep my unsent parent question");
+  f.setHook(async (url, method) => {
+    if (!url.endsWith("/inheritance")) return;
+    return Response.json(method === "GET" ? { mode: "selected", parentRevision: (await f.bundle()).task.revision,
+      goal: "A new goal", targets: [], drafts: [{ id: "material-id", key: "material_one", revision: 1, label: "Reference", kind: "material" }] } : child);
+  });
+  const preview = await f.client.previewInheritance(); assert.ok(preview);
+  assert.equal((await f.bundle()).drafts.find(draft => draft.key === COMPOSER_DRAFT_KEY)?.text, "Keep my unsent parent question");
+  const created = await f.client.inheritTask({ mode: preview.mode, parentRevision: preview.parentRevision, goal: "A new goal", draftIds: ["material-id"], targetRefs: [] });
+  assert.equal(created?.id, child.id); assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+  assert.equal(f.client.getSnapshot().input, "Keep my unsent parent question"); assert.equal(f.pointers.at(-1), f.task.id);
+  const post = f.calls.find(call => call.url.endsWith("/inheritance") && call.method === "POST")!;
+  assert.deepEqual(Object.keys(post.body).sort(), ["draftIds", "goal", "mode", "parentRevision", "requestId", "targetRefs"]);
+  assert.ok(!JSON.stringify(post.body).includes("Keep my unsent parent question"));
+});
+
+test("unknown inheritance preserves one frozen request and blocks duplicate creation or task replacement", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  const child = await f.store.create(f.scope, "Child goal", TASK_RULE_VERSION, [], crypto.randomUUID());
+  const response = deferred<Response>(), entered = deferred<void>(); let attempts = 0;
+  f.setHook(async (url, method) => {
+    if (url.endsWith("/inheritance") && method === "POST") {
+      attempts++; if (attempts === 1) { entered.resolve(); return response.promise; } return Response.json(child);
+    }
+  });
+  const input = { mode: "selected" as const, parentRevision: 1, goal: "Original child goal", draftIds: ["chosen-material"], targetRefs: [] };
+  const creating = f.client.inheritTask(input); await entered.promise;
+  await f.client.inheritTask({ ...input, goal: "Changed while waiting" }); assert.equal(attempts, 1);
+  response.resolve(Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await creating;
+  assert.ok(f.client.getSnapshot().forkPending);
+  f.client.setInput("Later parent input"); await f.client.newTask(); await f.client.select(child.id); await f.client.send();
+  assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+  const retried = await f.client.inheritTask({ ...input, goal: "Must not replace the original request", draftIds: [] });
+  assert.equal(retried?.id, child.id); assert.equal(f.client.getSnapshot().forkPending, null);
+  const posts = f.calls.filter(call => call.url.endsWith("/inheritance") && call.method === "POST");
+  assert.equal(posts.length, 2); assert.deepEqual(posts[0]!.body, posts[1]!.body);
+  assert.equal(f.client.getSnapshot().input, "Later parent input");
+});
+
+test("changed sources expose a fresh-source inheritance path without reviving parent private content", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.client.setInput("Old private input"); f.client.setNotes("Old private decision");
+  f.setHook(async () => Response.json({ code: "COPILOT_TASK_SOURCE_CHANGED" }, { status: 409 })); await f.client.refresh(false);
+  assert.equal(f.client.getSnapshot().recoveryTaskId, f.task.id);
+  const child = await f.store.create(f.scope, "New current-source goal", TASK_RULE_VERSION, [], crypto.randomUUID());
+  f.setHook(async (url, method) => url.endsWith("/inheritance") ? Response.json(method === "GET"
+    ? { mode: "fresh_sources", parentRevision: 1, goal: "", sourceState: { changed: 1, unavailable: 0 }, targets: [], drafts: [] } : child) : undefined);
+  const preview = await f.client.previewInheritance(); assert.ok(preview); assert.equal(preview.goal, ""); assert.deepEqual(preview.drafts, []);
+  const created = await f.client.inheritTask({ mode: preview.mode, parentRevision: preview.parentRevision, goal: "New current-source goal", draftIds: [], targetRefs: [] });
+  assert.equal(created?.id, child.id); assert.equal(f.client.getSnapshot().bundle, null);
+  assert.equal(f.client.getSnapshot().input, ""); assert.equal(f.client.getSnapshot().notes, "");
+});
+
+test("inheritance completing after identity suspension cannot open or select the child", async () => {
+  const opens: string[] = [], f = await fixture({ sync: async () => {}, open: href => opens.push(href) }); await f.client.start(f.task.id);
+  const response = deferred<Response>(), entered = deferred<void>();
+  f.setHook(async (url, method) => { if (method === "POST" && url.endsWith("/inheritance")) { entered.resolve(); return response.promise; } });
+  const creating = f.client.inheritTask({ mode: "selected", parentRevision: 1, goal: "Child", draftIds: [], targetRefs: [] }); await entered.promise;
+  f.client.suspend(); f.setHook(undefined); await f.client.start(null);
+  response.resolve(Response.json({ ...f.task, id: crypto.randomUUID() }));
+  assert.equal(await creating, null); assert.equal(f.client.getSnapshot().bundle, null);
+  assert.equal(f.client.getSnapshot().forkPending, null); assert.deepEqual(opens, []);
+});
+
+test("ancestor inheritance and continuation refusals clear cached private content", async () => {
+  for (const code of ["COPILOT_TASK_INHERITANCE_SOURCE_CHANGED", "COPILOT_TASK_INHERITANCE_UNAVAILABLE",
+    "COPILOT_TASK_INVALID_TASK_INHERITANCE", "COPILOT_TASK_INVALID_TASK_CONTINUITY",
+    "COPILOT_TASK_CONTINUATION_SOURCE_CHANGED", "COPILOT_TASK_CONTINUATION_UNAVAILABLE"]) {
+    const f = await fixture(); await f.client.start(f.task.id); f.client.setInput("Private question"); f.client.setNotes("Private decision");
+    f.setHook(async () => Response.json({ code }, { status: 409 })); await f.client.refresh(false);
+    assert.equal(f.client.getSnapshot().bundle, null); assert.equal(f.client.getSnapshot().input, "");
+    assert.equal(f.client.getSnapshot().notes, ""); assert.equal(f.client.getSnapshot().forkPending, null);
+    assert.equal(f.client.getSnapshot().recoveryTaskId, code.endsWith("SOURCE_CHANGED") ? f.task.id : null);
+  }
+});
+
+test("a fresh-source preview itself hides a previously loaded parent's stale content", async () => {
+  const f = await fixture(); await f.client.start(f.task.id);
+  f.client.setNotes("Unsaved private notes"); await f.client.saveNotes();
+  f.setHook(async url => url.endsWith("/inheritance") ? Response.json({ mode: "fresh_sources", parentRevision: 2, goal: "",
+    sourceState: { changed: 1, unavailable: 0 }, targets: [], drafts: [] }) : undefined);
+  const preview = await f.client.previewInheritance(); assert.equal(preview?.mode, "fresh_sources");
+  assert.equal(f.client.getSnapshot().bundle, null); assert.equal(f.client.getSnapshot().notes, "");
+  assert.equal(f.client.getSnapshot().input, ""); assert.equal(f.client.getSnapshot().recoveryTaskId, f.task.id);
+});
+
+test("the server's task continuity refusal codes clear parent content during inheritance preview", async () => {
+  for (const code of ["COPILOT_TASK_TASK_CONTINUITY_UNAVAILABLE", "COPILOT_TASK_TASK_CONTINUITY_IDENTITY_CHANGED", "COPILOT_TASK_TASK_CONTINUITY_SCOPE_CHANGED"]) {
+    const f = await fixture(); await f.client.start(f.task.id);
+    f.client.setInput("Secret unsent question"); f.client.setNotes("Secret private note"); await f.client.saveNotes();
+    f.setHook(async url => url.endsWith("/inheritance") ? Response.json({ code }, { status: 400 }) : undefined);
+    assert.equal(await f.client.previewInheritance(), null);
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, "");
+    assert.deepEqual(state.tasks, []); assert.equal(state.recoveryTaskId, null); assert.equal(f.pointers.at(-1), null);
+    assert.equal(state.revalidating, false); assert.equal(state.busy, false);
+  }
 });

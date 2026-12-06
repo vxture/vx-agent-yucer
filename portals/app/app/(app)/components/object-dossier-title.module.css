@@ -1,0 +1,21 @@
+.title {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.name, .number {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:focus-visible {
+  outline: var(--border-width-thin) solid var(--ring);
+  outline-offset: var(--space-2xs);
+}

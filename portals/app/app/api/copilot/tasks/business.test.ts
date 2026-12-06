@@ -46,6 +46,7 @@ function session(store: InMemoryAccountStore, sub = "alice"): AppSession {
       tier: "enterprise",
     },
     stores: {
+      pipeline: () => new InMemoryPipelineStore(),
       account: () =>
         scopeAccountStore(store, { kind: "own", sub, accountIds: [] }),
     },
@@ -96,15 +97,18 @@ test("controlled lookup obeys real account scope and never accepts SQL or worksp
     { kind: "account", id: ID, fields: ["name"], textOffset: -1 },
     { kind: "account", id: ID, fields: ["name"], textOffset: 0.5 },
     { kind: "account", id: ID, fields: ["name"], textOffset: "0" },
-    { kind: "account", id: ID, fields: ["missing"], textOffset: 0 },
   ])
     await assert.rejects(b.query(input));
   const ref = await readTaskSource(c, { kind: "account", id: ID });
   const detail = await b.query({ kind: "account", id: ID, fields: ["name"], textOffset: 6 });
   assert.deepEqual(detail.records[0]!.source, ref);
   assert.equal((detail.records[0]!.record as Record<string, string>).name, "customer");
-  assert.equal((await businessBindings(session(store, "bob"), o => readTaskSource(session(store, "bob"), o))
-    .query({ kind: "account", id: ID, fields: ["name"] })).returnedCount, 0);
+  const unreadable = await businessBindings(session(store, "bob"), o => readTaskSource(session(store, "bob"), o))
+    .query({ kind: "account", id: ID, fields: ["name"] });
+  assert.equal(unreadable.returnedCount, null);
+  assert.equal("status" in unreadable && unreadable.status, "unavailable");
+  const unsupported = await b.query({ kind: "account", id: ID, fields: ["missing"], textOffset: 0 });
+  assert.equal("status" in unsupported && unsupported.status, "unsupported");
   assert.ok(
     (await b.query({ kind: "account", query: "no match" })).sources.some(
       (s) => s.kind === "access",

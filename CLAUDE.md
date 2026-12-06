@@ -367,8 +367,11 @@ so violating them fails at runtime rather than at review:
   This supersedes the 2026-09-10 instruction to follow `latest`. Do not change
   DS, UI or their resolved tokens during unrelated product work, dependency
   refreshes or security maintenance without a new explicit DS upgrade request.
-  Current approved set: `@vxture/design-system` 17.0.0,
-  `@vxture/design-ui` 14.0.0, transitive `@vxture/design-tokens` 6.0.0.
+  Current approved set: `@vxture/design-system` 17.1.0,
+  `@vxture/design-ui` 14.1.0, transitive `@vxture/design-tokens` 6.0.0.
+  Owner explicitly approved the handshake icon addition and this compatible
+  DS/UI upgrade on 2026-12-02. That approval covers this change only; every
+  future DS upgrade still requires a new explicit instruction.
   Keep exact manifest versions and the committed pnpm lockfile; never use a
   dist-tag, caret, tilde or wildcard for the direct DS/UI dependencies.
   Dependabot continues to ignore `@vxture/*`. Once explicitly instructed to

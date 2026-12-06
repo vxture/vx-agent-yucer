@@ -3,12 +3,13 @@
 import { Section } from "./help-section";
 import { DataTable, FilterBar } from "./business-controls";
 
-import { MemberName, useMemberName } from "../lib/member-names";
+import { MemberName } from "../lib/member-names";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import {
   EmptyState,
+  Card,
   Input,
   NativeSelect,
   StatusBadge,
@@ -16,7 +17,7 @@ import {
   useToast,
 } from "@vxture/design-ui";
 import { formatMoney } from "../lib/view-model";
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 import {
   FilterSlot,
   RowActions,
@@ -53,6 +54,10 @@ import { DeliveryPlanFlow } from "./delivery-plan-flow";
 // judge it.
 function ProgressCell({ row }: { readonly row: DeliveryRow }) {
   const { DELIVERY_TEXT } = useMessages();
+  const zh = useLocale() === "zh-CN";
+  if (row.readState !== "ready") return <span className="text-muted-foreground text-body-small" title={row.readError ?? undefined}>
+    {zh ? "\u8fdb\u5c55\u8bfb\u53d6\u4e0d\u53ef\u7528" : "Progress unavailable"}
+  </span>;
   const p = projectProgress(row.milestones, row.status);
 
   if (p.unplanned && p.percent === 0) {
@@ -100,7 +105,9 @@ export interface DeliveryRow {
   readonly currency: string;
   readonly status: string;
   readonly reported: ProjectHealth;
-  readonly derived: ProjectHealth;
+  readonly derived: ProjectHealth | null;
+  readonly readState: "ready" | "unavailable";
+  readonly readError: string | null;
   /** THE PROJECT'S OWN PLAN, carried on the row rather than listed beside it.
    * `(project, sequence)` is a milestone's identity in the DDL - it is a
    * MEMBER of a project, not an object in its own right - and the flat
@@ -127,6 +134,7 @@ export interface MilestoneRow {
 
 export interface DeliveryRosterProps {
   readonly rows: readonly DeliveryRow[];
+  readonly initialProjectId?: string;
   readonly canWrite: boolean;
   /** Whether to offer the milestone form. Gated on delivery.milestone.upsert,
    * which is a different permission from the one that reconciles health. */
@@ -145,7 +153,7 @@ const SORT_ON = {
   contract: (r: DeliveryRow) => r.contractAmount,
 };
 
-export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel }: DeliveryRosterProps) {
+export function DeliveryRoster({ rows, initialProjectId, canWrite, canPlan, onReconcile, onCancel }: DeliveryRosterProps) {
   const {
     DELIVERY_TEXT,
     DATA_TABLE_LABELS,
@@ -155,6 +163,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
     HEALTH_LABEL,
     TABLE_TOOLBAR_TEXT,
   } = useMessages();
+  const zh = useLocale() === "zh-CN";
   const { toast } = useToast();
   const router = useRouter();
   const sorted = useTableSort<DeliveryRow>([], SORT_ON);
@@ -163,7 +172,12 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
   // WHICH PLANS ARE OPEN. Controlled by the caller, as the DS requires when
   // expandedContent is used, because "expand everything" has to be pressable
   // from outside the table.
-  const [expanded, setExpanded] = useState<readonly string[]>([]);
+  const [expanded, setExpanded] = useState<readonly string[]>(initialProjectId ? [initialProjectId] : []);
+  const [focusedProject, setFocusedProject] = useState(initialProjectId ?? "");
+  useEffect(() => {
+    setFocusedProject(initialProjectId ?? "");
+    setExpanded(initialProjectId ? [initialProjectId] : []);
+  }, [initialProjectId]);
   // 工具行的两个状态. Both tables read them: a keyword narrows the running and
   // the finished list at once, which is what somebody looking for ONE project
   // by name wants - they do not know, and should not have to know, which of
@@ -175,6 +189,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
      number, customer. Searching a field the table does not render produces a
      hit the reader cannot see the reason for. */
   const match = (r: DeliveryRow) => {
+    if (focusedProject !== "" && r.id !== focusedProject) return false;
     const q = query.trim().toLowerCase();
     const hitQuery =
       q === "" ||
@@ -185,11 +200,11 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
        question this filter answers is "which projects are actually in
        trouble", and the reported colour is a claim about that, not the
        answer. */
-    return hitQuery && (healthFilter === "" || r.derived === healthFilter);
+    return hitQuery && (healthFilter === "" || (healthFilter === "unavailable" ? r.derived === null : r.derived === healthFilter));
   };
 
   const filtered = rows.filter(match);
-  const narrowed = query.trim() !== "" || healthFilter !== "";
+  const narrowed = query.trim() !== "" || healthFilter !== "" || focusedProject !== "";
 
   /* The UNFILTERED totals - the denominators of "3 / 12 条", and the test for
      whether an archive exists at all as opposed to having been narrowed to
@@ -220,9 +235,12 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
           title={r.name}
           tooltip={r.name}
           description={
-            <Link href={`/account/${r.accountId}`} className="hover:underline">
-              {r.accountName ?? r.accountId}
-            </Link>
+            <span className="flex min-w-0 items-center gap-sm">
+              <Link href={`/account/${r.accountId}`} className="truncate hover:text-primary-text">
+                {r.accountName ?? "-"}
+              </Link>
+              <span className="shrink-0 tabular-nums">{r.projectNo}</span>
+            </span>
           }
         />
       ),
@@ -234,7 +252,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
       // is how a UUID ends up in front of someone who then does not chase it.
       cell: (r: DeliveryRow) =>
         r.managerSub ? (
-          <span className="text-muted-foreground truncate text-body-small"><MemberName sub={r.managerSub} /></span>
+          <span className="flex min-w-0 justify-center text-body"><MemberName sub={r.managerSub} /></span>
         ) : (
           <span className="text-muted-foreground text-body-small">{DELIVERY_TEXT.managerNone}</span>
         ),
@@ -242,8 +260,13 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
     {
       id: "health",
       header: DELIVERY_TEXT.columnHealthStatus,
-      cell: (r: DeliveryRow) => (
-        <span className="inline-flex items-center gap-sm whitespace-nowrap">
+      cell: (r: DeliveryRow) => r.derived === null ? (
+        <span className="flex flex-col items-start gap-2xs" title={r.readError ?? undefined}>
+          <StatusBadge tone="warning">{zh ? "\u8bfb\u53d6\u4e0d\u53ef\u7528" : "Unavailable"}</StatusBadge>
+          <span className="text-muted-foreground text-body-small">{PROJECT_STATUS_LABEL[r.status] ?? r.status}</span>
+        </span>
+      ) : (
+        <span className="flex flex-col items-start gap-2xs">
           <StatusBadge tone={tone(r.derived)}>
             {HEALTH_LABEL[r.derived] ?? r.derived}
           </StatusBadge>
@@ -397,16 +420,19 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
      IT OPENS AS A FLOW, NOT A TABLE (owner ruling). A plan is a sequence, and
      a table makes the reader rebuild that order in their head - see
      delivery-plan-flow.tsx. */
-  const expandedContent = (row: DeliveryRow) =>
-    row.milestones.length === 0 ? null : <DeliveryPlanFlow nodes={row.milestones} />;
+  const expandedContent = (row: DeliveryRow) => {
+    if (row.readState !== "ready") return <p className="p-lg text-body-small text-(color:--warning-text)">{row.readError ?? (zh ? "\u8ba1\u5212\u8bfb\u53d6\u4e0d\u53ef\u7528" : "Plan unavailable")}</p>;
+    if (row.milestones.length > 0) return <DeliveryPlanFlow nodes={row.milestones} />;
+    return row.id === focusedProject ? <p className="p-lg text-body-small text-muted-foreground">{DELIVERY_TEXT.progressNoPlan}</p> : null;
+  };
 
   /* THE FIXED COLUMNS ARE FIXED AND EVERYTHING ELSE IS DIVIDED EQUALLY
      (owner, 2026-09-06). 选择 / 序号 / 操作 carry a width and no other column
      does; table-fixed hands out the remainder in equal shares by itself. */
   const table = (list: readonly DeliveryRow[], empty: ReactNode) => {
     return (
-      <div
-        className={`[&_table]:table-fixed`}
+      <Card
+        className="min-w-0 overflow-hidden [&_table]:table-fixed [&_table]:min-w-[52rem]"
       >
         <DataTable
           labels={DATA_TABLE_LABELS}
@@ -422,7 +448,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
           onExpandedChange={setExpanded}
           empty={empty}
         />
-      </div>
+      </Card>
     );
   };
 
@@ -444,6 +470,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
               ? TABLE_TOOLBAR_TEXT.filteredCount(running.length, inFlight)
               : DELIVERY_TEXT.rowCount(running.length)
           }
+          notice={focusedProject ? <StatusBadge tone="info">{zh ? "\u5f53\u524d\u9879\u76ee" : "Selected project"}</StatusBadge> : undefined}
           search={
             <SearchSlot>
               <Input
@@ -461,6 +488,8 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
               ? () => {
                   setQuery("");
                   setHealthFilter("");
+                  setFocusedProject("");
+                  if (focusedProject) router.replace("/delivery", { scroll: false });
                 }
               : undefined
           }
@@ -478,6 +507,7 @@ export function DeliveryRoster({ rows, canWrite, canPlan, onReconcile, onCancel 
                   {label}
                 </option>
               ))}
+              <option value="unavailable">{zh ? "\u8bfb\u53d6\u4e0d\u53ef\u7528" : "Unavailable"}</option>
             </NativeSelect>
           </FilterSlot>
         </FilterBar>

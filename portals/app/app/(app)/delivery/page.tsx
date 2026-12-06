@@ -1,17 +1,15 @@
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { fail, violation } from "../../domains/shared/result";
+import { Card, CardContent, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { resolveAppSession } from "../lib/session";
-import { formatMoney } from "../lib/view-model";
 import {
-  getAccountStore,
   getDeliveryStore,
-  getCatalogStore,
 } from "../../domains/shared/registry";
-import { listProjects, projectView } from "../../domains/delivery/service";
+import { listProjects, projectView, type ProjectView } from "../../domains/delivery/service";
 import { listAccounts } from "../../domains/account/service";
 import { DeliveryRoster, type DeliveryRow } from "../components/delivery-roster";
 import { DeliveryAnalysis } from "../components/delivery-analysis";
 import { ModuleHeadline } from "../components/module-headline";
-import { deliveryStats } from "../../domains/delivery/lib/delivery-stats";
+import { deliveryStats, deliveryStatsByCurrency } from "../../domains/delivery/lib/delivery-stats";
 import { milestoneSlippage } from "../../domains/delivery/lib/milestone";
 import { reconcileHealth } from "./actions";
 import { cancelProjectAction } from "./project/actions";
@@ -19,8 +17,6 @@ import { can } from "../../authz/decide";
 
 import { getMessages } from "../lib/i18n/server";
 import { loadFailureText } from "../lib/load-failure";
-import { pricingPolicy } from "../../domains/catalog/service";
-import { DEFAULT_PRICING_POLICY } from "../../domains/catalog/lib/pricing-policy";
 import { lockedPage } from "../components/locked-page";
 export const dynamic = "force-dynamic";
 
@@ -32,8 +28,10 @@ export const dynamic = "force-dynamic";
 // rule exists because "we are fine" next to "they have not paid" is how a
 // failing engagement stays green until it is a crisis.
 
-export default async function DeliveryPage() {
-  const { DELIVERY_TEXT, PROJECT_STATUS_LABEL, SHELL_TEXT, LOAD_ERROR } = await getMessages();
+export default async function DeliveryPage({ searchParams }: {
+  readonly searchParams: Promise<{ project?: string }>;
+}) {
+  const { DELIVERY_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
   // Not bought: the upgrade template in place of the page (owner 2026-09-28).
@@ -50,14 +48,7 @@ export default async function DeliveryPage() {
     entitlement: session.entitlement,
     store: getDeliveryStore(),
   };
-  /* 计价规则 (incr/0044): the currency a total is in when no row carries one. */
-  const policyRead = await pricingPolicy({ ...ctx, store: getCatalogStore() });
-  const defaultCurrency = policyRead.ok
-    ? policyRead.value.defaultCurrency
-    : DEFAULT_PRICING_POLICY.defaultCurrency;
-
-
-  const projects = await listProjects(ctx, { limit: 100 });
+  const projects = await listProjects(ctx);
   if (!projects.ok) {
     return (
       <EmptyState
@@ -66,6 +57,12 @@ export default async function DeliveryPage() {
       />
     );
   }
+
+  const { project } = await searchParams;
+  if (project !== undefined && !projects.value.some(item => item.id === project)) return <ViewLayout>
+    <ModuleHeadline moduleKey="delivery" />
+    <Card><CardContent><EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText([{ code: "not_found" }], LOAD_ERROR)} /></CardContent></Card>
+  </ViewLayout>;
 
   // Customer names, so the account column is a name and not an id fragment.
   //
@@ -82,12 +79,11 @@ export default async function DeliveryPage() {
     accounts.ok ? accounts.value.map((a) => [a.id, a.name]) : [],
   );
 
-  // Each row's health is reconciled against its instalments and milestones.
-  // Done per project because the rule needs both, and a list query cannot carry
-  // them; the page is capped at 100 rows for the same reason.
+  // Read the complete authorized list, matching the assistant's project set.
+  // Unavailable project views stay unknown instead of borrowing reported health.
   const rows: DeliveryRow[] = [];
   for (const p of projects.value) {
-    const view = await projectView(ctx, p.id);
+    const view = await projectView(ctx, p.id).catch(() => fail<ProjectView>(violation("read_failed", "project detail could not be loaded")));
     rows.push({
       id: p.id,
       name: p.name,
@@ -98,7 +94,9 @@ export default async function DeliveryPage() {
       currency: p.currency,
       status: p.status,
       reported: p.health,
-      derived: view.ok ? view.value.derivedHealth : p.health,
+      derived: view.ok ? view.value.derivedHealth : null,
+      readState: view.ok ? "ready" : "unavailable",
+      readError: view.ok ? null : loadFailureText(view.violations, LOAD_ERROR),
       accountName: accountNames.get(p.accountId) ?? null,
       // THE PLAN TRAVELS WITH ITS PROJECT. It came off the same projectView
       // this loop already makes, and the row is where it belongs - the flat
@@ -128,7 +126,6 @@ export default async function DeliveryPage() {
   }
 
   const stats = deliveryStats(rows);
-  const currency = rows.find((r) => r.contractAmount != null)?.currency ?? defaultCurrency;
   const running = rows.filter(
     (r) => r.status !== "delivered" && r.status !== "closed" && r.status !== "cancelled",
   );
@@ -159,10 +156,12 @@ export default async function DeliveryPage() {
 
       {/* 统计为主，列表为具体清单 (owner, 2026-09-06) - and both are computed
           from the SAME rows, so the block and the list cannot disagree. */}
-      <DeliveryAnalysis stats={stats} currency={currency} />
+      <DeliveryAnalysis groups={deliveryStatsByCurrency(rows)} />
 
       <DeliveryRoster
+        key={project ?? "all"}
         rows={rows}
+        initialProjectId={project}
         canWrite={
           can(session.authz, session.entitlement, "delivery.project.upsert", "ui").allowed
         }

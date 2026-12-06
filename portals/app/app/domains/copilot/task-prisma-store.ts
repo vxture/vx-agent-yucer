@@ -6,7 +6,13 @@ import { assertWritable } from "../shared/column-locks";
 import type { TaskObject, TaskScope, TaskState } from "./lib/task-contract";
 import {
   taskCreationFingerprint,
+  taskSeededCreationFingerprint,
+  taskSeedDrafts,
+  TASK_SYSTEM_DRAFT_KEYS,
+  type TaskSeed,
+  type TaskSeedDraft,
   type TaskBundle,
+  type TaskDraft,
   type TaskMutation,
   type TaskRecord,
   type TaskReference,
@@ -52,6 +58,11 @@ async function checkpoint(
 }
 
 export class PrismaTaskStore implements TaskStore {
+  async findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null> {
+    const p = await getPrismaClient();
+    const task = await p.agentTask.findFirst({ where: { ...scope, requestId } });
+    return task ? taskRow(task) : null;
+  }
   async create(
     scope: TaskScope,
     goal: string,
@@ -59,13 +70,24 @@ export class PrismaTaskStore implements TaskStore {
     references: Omit<TaskReference, "referenceId">[],
     requestId: string,
   ): Promise<TaskRecord> {
+    return this.createInitial(scope, goal, ruleVersion, references, requestId, taskCreationFingerprint(goal, references), []);
+  }
+  async createSeeded(scope: TaskScope, goal: string, ruleVersion: string, references: Omit<TaskReference, "referenceId">[], requestId: string, seed: TaskSeed): Promise<TaskRecord> {
+    const refs = structuredClone(references), selected = structuredClone(seed);
+    return this.createInitial(scope, goal, ruleVersion, refs, requestId, taskSeededCreationFingerprint(goal, refs, selected), taskSeedDrafts(selected), true);
+  }
+  private async createInitial(scope: TaskScope, goal: string, ruleVersion: string, references: Omit<TaskReference, "referenceId">[], requestId: string,
+    requestHash: string, drafts: Required<TaskSeedDraft>[], seeded = false): Promise<TaskRecord> {
     const p = await getPrismaClient();
     return p.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey("agent_task_create")}::int, hashtext(${`${scope.workspaceId}:${scope.actorSub}:${requestId}`})::int)`;
       const previous = await tx.agentTask.findFirst({
         where: { ...scope, requestId },
       });
-      if (previous) return taskRow(previous);
+      if (previous) {
+        if (seeded && previous.requestHash !== requestHash) throw Error("request_conflict");
+        return taskRow(previous);
+      }
       const session = await tx.agentSession.create({
         data: {
           workspaceId: scope.workspaceId,
@@ -78,7 +100,7 @@ export class PrismaTaskStore implements TaskStore {
           ...scope,
           sessionId: session.id,
           requestId,
-          requestHash: taskCreationFingerprint(goal, references),
+          requestHash,
           goal,
           ruleVersion,
         },
@@ -93,6 +115,9 @@ export class PrismaTaskStore implements TaskStore {
             role: r.role,
           },
         });
+      for (const draft of drafts) await tx.agentTaskDraft.create({ data: {
+        ...scoped(scope, task.id), draftKey: draft.key, contractVersion: draft.contractVersion, revision: 1, content: { text: draft.text },
+      } });
       await checkpoint(tx, scope, task);
       return taskRow(task);
     });
@@ -204,6 +229,17 @@ export class PrismaTaskStore implements TaskStore {
       },
       { isolationLevel: "RepeatableRead" },
     );
+  }
+  async systemDrafts(scope: TaskScope, id: string): Promise<TaskDraft[]> {
+    const p = await getPrismaClient();
+    if (!await p.agentTask.findFirst({ where: { ...scope, id }, select: { id: true } })) return [];
+    const drafts = await p.agentTaskDraft.findMany({
+      where: { ...scoped(scope, id), draftKey: { in: [...TASK_SYSTEM_DRAFT_KEYS] } },
+      distinct: ["draftKey"], orderBy: [{ draftKey: "asc" }, { revision: "desc" }],
+      select: { id: true, draftKey: true, contractVersion: true, revision: true, content: true, createdAt: true },
+    });
+    return drafts.map(draft => ({ id: draft.id, key: draft.draftKey, contractVersion: draft.contractVersion as TaskDraft["contractVersion"],
+      revision: draft.revision, text: (draft.content as { text: string }).text, createdAt: draft.createdAt }));
   }
   async mutate(
     scope: TaskScope,

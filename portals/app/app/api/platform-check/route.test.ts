@@ -151,7 +151,7 @@ test("signed in: the exchange runs for both planes and Atlas answers an authenti
     const check = await runPlatformCheck("ws_live", LIVE);
     assert.equal(check.tokenMint.ok, true);
     assert.match(check.planes.atlas.detail, /judgement -> chat\/reasoning: window 128000, output 8000, thinking off\/on/);
-    assert.match(check.planes.atlas.detail, /contract c1-5f484ea774f6 \(as pinned\)/);
+    assert.ok(check.planes.atlas.detail.includes(`contract ${ATLAS_CONTRACT_FINGERPRINT} (as pinned)`));
     assert.match(check.tokenMint.detail, /atlas: minted.*runos: minted/);
     assert.equal(check.planes.atlas.ok, true);
     assert.match(check.planes.atlas.detail, /answered 200 - 2 model\(s\)/);
@@ -189,7 +189,7 @@ test("signed in: a route not granted, or a contract that moved, fails the Atlas 
     const check = await runPlatformCheck("ws_live", LIVE);
     assert.equal(check.planes.atlas.ok, false);
     assert.match(check.planes.atlas.detail, /judgement -> chat\/reasoning: not granted/);
-    assert.match(check.planes.atlas.detail, /contract MOVED: pinned c1-5f484ea774f6, live c1-ffffffffffff/);
+    assert.ok(check.planes.atlas.detail.includes(`contract MOVED: pinned ${ATLAS_CONTRACT_FINGERPRINT}, live c1-ffffffffffff`));
   } finally {
     net.restore();
   }
@@ -329,12 +329,13 @@ async function atlasCheck(version: unknown) {
 }
 
 test("an Atlas below the floor fails its line and says why - the fingerprint alone would have passed it", async () => {
-  // v0.7.11 had the same contract fingerprint as today and the 30 s non-streaming cap.
+  // Keep the vocabulary at the reviewed pin while reporting the old runtime:
+  // the independent behavior floor must still reject its 30 s response cap.
   const atlas = await atlasCheck("0.7.11");
   assert.equal(atlas.ok, false);
   assert.match(atlas.detail, /version 0\.7\.11 is BELOW the floor 0\.7\.18/);
   assert.match(atlas.detail, /30 s/);
-  assert.match(atlas.detail, /contract c1-5f484ea774f6 \(as pinned\)/, "the contract was fine - that is the point");
+  assert.ok(atlas.detail.includes(`contract ${ATLAS_CONTRACT_FINGERPRINT} (as pinned)`), "the contract was fine - that is the point");
 });
 
 test("the floor and anything above it pass", async () => {

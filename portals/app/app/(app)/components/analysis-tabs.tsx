@@ -5,7 +5,7 @@ import { TabsList } from "./business-controls";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { NativeSelect, Tabs, TabsContent, TabsTrigger, type IconName } from "@vxture/design-ui";
+import { Card, CardContent, NativeSelect, Tabs, TabsContent, TabsTrigger, type IconName } from "@vxture/design-ui";
 import { CARD_VEIL_CLASS, CARD_VEIL_STYLE } from "../lib/card-veil";
 import { CollapsibleSection, type PanelAction } from "./collapsible-section";
 import { useAccountEdit } from "./account-edit-context";
@@ -38,6 +38,8 @@ export interface AnalysisTab {
    *  than "(n)" in the text. */
   readonly count?: number;
   readonly content: ReactNode;
+  /** A tab with its own independent sections must not gain another card. */
+  readonly contentSurface?: "open";
   /** L3·L4 roster (owner, 2026-09-23): this tab's 查看 / 编辑 in the card's
    *  own "⋮", which follows the tab that is open. "contract-create" asks the
    *  contract card to open its 录入合同 drawer (account-edit-context.tsx) -
@@ -57,6 +59,8 @@ export function AnalysisTabs({
   tabs,
   defaultKey,
   collapsible,
+  contentSurface,
+  action,
 }: {
   readonly id: string;
   /** Defaults to the original "chart-bar" (owner, 2026-09-06 ruling was
@@ -80,6 +84,9 @@ export function AnalysisTabs({
    *  that also use this component do not, so it is opt-in - and opting in
    *  REQUIRES the folded line (the norm: never empty). */
   readonly collapsible?: { readonly summary: string };
+  /** Opt in to an independent heading; legacy callers keep their surface. */
+  readonly contentSurface?: "card" | "open";
+  readonly action?: ReactNode;
 }) {
   const [active, setActive] = useState(defaultKey ?? tabs[0]?.key ?? "");
   const { CONTRACT_TEXT, PANEL_MENU_TEXT } = useMessages();
@@ -121,12 +128,16 @@ export function AnalysisTabs({
       </NativeSelect>
     </span>
   </span> : undefined;
+  const surfaces = contentSurface ? {} : { tone: "raised" as const, style: CARD_VEIL_STYLE, className: CARD_VEIL_CLASS };
+  const navigation = <>{action}{triggers}</>;
   const body = (
     <div className="flex flex-col gap-md">
       {summary}
       {tabs.map((t) => (
         <TabsContent key={t.key} value={t.key}>
-          {t.content}
+          {contentSurface === "card" && t.contentSurface !== "open"
+            ? <Card data-analysis-content-card><CardContent className="flex min-w-0 flex-col gap-md">{t.content}</CardContent></Card>
+            : t.content}
         </TabsContent>
       ))}
     </div>
@@ -139,8 +150,7 @@ export function AnalysisTabs({
         // with the body, and the fold toggle stays.
         <CollapsibleSection
           preserveContent
-          tone="raised"
-          style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
+          {...surfaces}
           id={id}
           icon={icon}
           title={title}
@@ -148,20 +158,19 @@ export function AnalysisTabs({
           summary={collapsible.summary}
           menu={menu}
           actions={{ primary }}
-          openAction={triggers}
+          openAction={navigation}
         >
           {body}
         </CollapsibleSection>
       ) : (
         <Section
           collapsible
-          tone="raised"
-          style={CARD_VEIL_STYLE} className={CARD_VEIL_CLASS}
+          {...surfaces}
           id={id}
           icon={icon}
           title={title}
           help={description}
-          action={triggers}
+          action={navigation}
           actions={{ primary }}
         >
           {body}

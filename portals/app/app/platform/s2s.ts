@@ -169,8 +169,9 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export async function mintS2SToken(
   req: S2SRequest,
-  opts: { config?: S2SConfig; fetchImpl?: FetchLike; now?: () => number } = {},
+  opts: { config?: S2SConfig; fetchImpl?: FetchLike; now?: () => number; signal?: AbortSignal } = {},
 ): Promise<S2SToken> {
+  opts.signal?.throwIfAborted();
   const cfg = opts.config ?? getS2SConfig();
   const doFetch = opts.fetchImpl ?? (globalThis.fetch as FetchLike);
   const nowSeconds = () => Math.floor((opts.now?.() ?? Date.now()) / 1000);
@@ -226,8 +227,10 @@ export async function mintS2SToken(
         authorization: "Basic " + Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString("base64"),
       },
       body: body.toString(),
+      signal: opts.signal,
     });
   } catch (e) {
+    opts.signal?.throwIfAborted();
     throw new S2SError(`token endpoint unreachable: ${cfg.tokenUrl}`, e);
   }
 
@@ -237,6 +240,7 @@ export async function mintS2SToken(
   }
 
   const json = (await res.json()) as { access_token?: string; expires_in?: number };
+  opts.signal?.throwIfAborted();
   if (!json.access_token) throw new S2SError("token exchange returned no access_token");
 
   const token: S2SToken = {

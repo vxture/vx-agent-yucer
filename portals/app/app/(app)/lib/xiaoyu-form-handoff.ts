@@ -92,7 +92,11 @@ export function taskFormHandoff(
   readError: FormHandoffReadError | null = null,
 ): FormHandoffView {
   // Do not retain private titles, fields or cached receipts after a failed read.
-  const items = readError ? [] : drafts.filter(draft => draft.contractVersion === "business-form/1")
+  const items = readError ? [] : drafts.filter(draft => {
+    if(draft.contractVersion!=="business-form/1")return false;
+    try{const form=readBusinessForm(draft.text);return !(form.module==="visit"&&form.fields.action==="publish_report");}
+    catch{return true;}
+  })
     .slice().sort(draftOrder).map(draft => handoffItem(draft, execution));
   return handoffView(items, execution, readError, !readError && !!execution?.canPrepare);
 }

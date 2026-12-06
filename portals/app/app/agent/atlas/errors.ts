@@ -1,3 +1,5 @@
+import { ATLAS_ERROR_RETRYABLE } from "./contract";
+
 // Atlas error taxonomy and retry classification (Atlas contract, Part A section
 // 7 and the full code list in Part C).
 //
@@ -14,27 +16,7 @@
 //    error" - including plain input-validation failures, which are the ones a
 //    developer most needs to read.
 
-export type AtlasErrorCode =
-  | "RATE_LIMITED"
-  | "PROVIDER_UNAVAILABLE"
-  | "MODEL_NOT_ROUTABLE"
-  | "ENDPOINT_NOT_ROUTABLE"
-  // Renamed from GRANT_DENIED on 2026-08-16 (Atlas v0.15.0). Both are listed:
-  // the old name costs one line and a workspace pinned to an older Atlas would
-  // otherwise lose its retry classification and its user-facing message.
-  | "NOT_ENTITLED"
-  | "GRANT_DENIED"
-  | "QUOTA_EXCEEDED"
-  | "MODEL_NOT_IMPLEMENTED"
-  | "CANDIDATE_POOL_TOO_LARGE"
-  | "INVALID_TENANT_ID"
-  | "INVALID_APPLICATION_ID"
-  // Mandatory since v0.15.0. Listed so a regression is legible in a log rather
-  // than arriving as an unrecognised 400.
-  | "TASK_ID_REQUIRED"
-  | "TENANT_ID_REQUIRED"
-  | "TARGET_SELECTOR_REQUIRED"
-  | (string & {});
+export type AtlasErrorCode = keyof typeof ATLAS_ERROR_RETRYABLE | "GRANT_DENIED" | (string & {});
 
 /**
  * What the caller should do. Deliberately not a boolean: "retry after this many
@@ -102,30 +84,6 @@ export class AtlasError extends Error {
   }
 }
 
-const NEVER_RETRY = new Set<string>([
-  // Authorization: the product has no grant for this endpoint. Retrying with a
-  // different model does not help either - the reachable set is derived from
-  // the same grant.
-  "NOT_ENTITLED",
-  "GRANT_DENIED",
-  // Commercial, not technical: the tenant's quota is spent.
-  "QUOTA_EXCEEDED",
-  // The upstream simply cannot do this (all of /v1/parse today).
-  "MODEL_NOT_IMPLEMENTED",
-  // Absent and deactivated endpoints are intentionally indistinguishable.
-  "ENDPOINT_NOT_ROUTABLE",
-  // Caller bugs.
-  "CANDIDATE_POOL_TOO_LARGE",
-  "INVALID_TENANT_ID",
-  "INVALID_APPLICATION_ID",
-  // Request-validation codes. All 400s, so the status fallback below would
-  // classify them correctly anyway - naming them means the table says so rather
-  // than the outcome happening to be right for an unrelated reason.
-  "TASK_ID_REQUIRED",
-  "TENANT_ID_REQUIRED",
-  "TARGET_SELECTOR_REQUIRED",
-]);
-
 export function retryPolicyFor(err: AtlasError): RetryPolicy {
   // Atlas said so. Its answer beats ours whenever it gave one - a local table
   // can only be as fresh as the last time somebody read the contract, and this
@@ -140,8 +98,10 @@ export function retryPolicyFor(err: AtlasError): RetryPolicy {
   if (err.retryable === false) return { kind: "no" };
   // A token problem is an IdP configuration problem. Replaying it a thousand
   // times produces a thousand identical 401s.
-  if (err.code.startsWith("S2S_TOKEN_")) return { kind: "no" };
-  if (NEVER_RETRY.has(err.code)) return { kind: "no" };
+  if (err.code.startsWith("S2S_TOKEN_") || err.code.startsWith("HEALTH_TOKEN_") || err.code === "GRANT_DENIED") return { kind: "no" };
+  // Older envelopes may omit retryable. A known permanent refusal must not
+  // become transient just because a proxy or gateway supplies a 5xx status.
+  if (err.retryable === undefined && ATLAS_ERROR_RETRYABLE[err.code] === false) return { kind: "no" };
 
   if (err.code === "RATE_LIMITED") {
     // Atlas has sent a standard Retry-After header since v0.15.0, but it is
@@ -163,7 +123,7 @@ export function retryPolicyFor(err: AtlasError): RetryPolicy {
   // briefly retryable; it is now retryable:false, and it means a model or its
   // provider was deactivated - a state that does not clear on a 500ms backoff.
   // Retrying it spends metered calls to reach the same answer.
-  if (err.code === "PROVIDER_UNAVAILABLE") {
+  if (ATLAS_ERROR_RETRYABLE[err.code] === true) {
     return { kind: "backoff" };
   }
 

@@ -1,61 +1,62 @@
+import type { ReactNode } from "react";
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { Card, CardContent, EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { can } from "../../../authz/decide";
 import { getDeliveryStore } from "../../../domains/shared/registry";
-import { listProjects, projectView } from "../../../domains/delivery/service";
+import { projectView } from "../../../domains/delivery/service";
 import { InstalmentForm } from "../../components/instalment-form";
+import { readCollectionProjects } from "../../lib/collection-read";
+import { loadFailureText } from "../../lib/load-failure";
 import { createInstalmentAction } from "./actions";
-
-// 新增回款期次 - the collection plan's own entry form. The page could only move
-// instalments that already existed. ?project=X presets the project (the same
-// way the milestone form is reached from a project row). Gate: delivery.revenue.upsert.
 
 export const dynamic = "force-dynamic";
 
-export default async function NewInstalmentPage({
-  searchParams,
-}: {
-  readonly searchParams: Promise<{ project?: string }>;
+export default async function NewInstalmentPage({ searchParams }: {
+  readonly searchParams: Promise<{ project?: string; account?: string }>;
 }) {
-  const { DOMAIN_LABEL, DELIVERY_TEXT } = await getMessages();
+  const scope = await searchParams;
+  const { DOMAIN_LABEL, DELIVERY_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
-  if (!can(session.authz, session.entitlement, "delivery.revenue.upsert", "ui").allowed) redirect("/collection");
-
+  const query = new URLSearchParams();
+  if (scope.account !== undefined) query.set("account", scope.account);
+  if (scope.project !== undefined) query.set("project", scope.project);
+  const returnHref = `/collection${query.size ? `?${query}` : ""}`;
+  if (!can(session.authz, session.entitlement, "delivery.revenue.upsert", "ui").allowed) redirect(returnHref);
   const ctx = {
-    workspaceId: session.workspaceId,
-    sub: session.user.sub,
-    holder: session.authz,
-    entitlement: session.entitlement,
-    store: getDeliveryStore(),
+    workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz,
+    entitlement: session.entitlement, store: getDeliveryStore(),
   };
-  const projects = await listProjects(ctx, {});
-  // A closed or cancelled project takes no new money.
-  const open = (projects.ok ? projects.value : []).filter((p) => p.status !== "closed" && p.status !== "cancelled");
+  const projects = await readCollectionProjects(ctx, { ...ctx, store: session.stores.account() }, scope);
+  const render = (body: ReactNode) => <ViewLayout>
+    <PageCrumbs trail={[{ label: DOMAIN_LABEL.collection, href: returnHref }]} current={DELIVERY_TEXT.newInstalment} />
+    <ViewHeader title={DELIVERY_TEXT.newInstalment} help={DELIVERY_TEXT.instalmentWhy} />
+    {body}
+  </ViewLayout>;
+  const failure = (violations: readonly { code: string }[]) => render(
+    <Card><CardContent><EmptyState title={SHELL_TEXT.loadFailed}
+      description={loadFailureText(violations, LOAD_ERROR)} /></CardContent></Card>);
+  if (!projects.ok) return failure(projects.violations);
+  const open = projects.value.projects.filter(project => project.status !== "closed" && project.status !== "cancelled");
+  // An explicitly requested project cannot silently become an unrelated blank form.
+  if (scope.project !== undefined && open.length === 0) return failure([{ code: "not_found" }]);
   const gates: { id: string; projectId: string; name: string; sequence: number }[] = [];
-  for (const p of open) {
-    const view = await projectView(ctx, p.id);
-    if (!view.ok) continue;
-    for (const m of view.value.milestones) gates.push({ id: m.id, projectId: p.id, name: m.name, sequence: m.sequence });
-  }
-
-  return (
-    <ViewLayout>
-      <PageCrumbs
-        trail={[{ label: DOMAIN_LABEL.collection, href: "/collection" }]}
-        current={DELIVERY_TEXT.newInstalment}
-      />
-      <ViewHeader title={DELIVERY_TEXT.newInstalment} help={DELIVERY_TEXT.instalmentWhy} />
-      <InstalmentForm
-        projects={open.map((p) => ({ id: p.id, name: p.name, currency: p.currency }))}
-        milestones={gates}
-        initialProjectId={(await searchParams).project}
-        onCreate={createInstalmentAction}
-      />
-    </ViewLayout>
-  );
+  try {
+    for (const project of open) {
+      const view = await projectView(ctx, project.id);
+      if (!view.ok) return failure(view.violations);
+      for (const gate of view.value.milestones) gates.push({
+        id: gate.id, projectId: project.id, name: gate.name, sequence: gate.sequence,
+      });
+    }
+  } catch { return failure([{ code: "read_failed" }]); }
+  return render(<InstalmentForm
+    projects={open.map(project => ({ id: project.id, name: project.name, currency: project.currency }))}
+    milestones={gates} initialProjectId={scope.project} returnHref={returnHref}
+    scopeLabel={projects.value.account ? DELIVERY_TEXT.collectOnlyAccount(projects.value.account.name) : undefined}
+    onCreate={createInstalmentAction} />);
 }

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { RunosClient, RunosContext } from "./client";
 import { RunosError } from "./errors";
 import type { CallMeta, InvokeResult, VersionRef } from "./types";
+import { checkExecution } from "../deadline";
 
 // Skill distribution (Runos ADR-006 / ADR-009, interface reference section 08).
 //
@@ -183,6 +184,7 @@ export class SkillLoader {
     ctx: RunosContext,
     version: VersionRef = "stable",
   ): Promise<SkillBundle> {
+    checkExecution(ctx);
     const key = JSON.stringify([capabilityId, version, ctx.tenantId, ctx.workspaceId,
       sha256(ctx.subjectToken ?? ""), sha256(ctx.delegationToken ?? "")]);
     const hit = this.cache.get(key);
@@ -200,6 +202,7 @@ export class SkillLoader {
       },
       ctx,
     );
+    checkExecution(ctx);
 
     const bundle = readDistribution(capabilityId, result, {
       requestedVersion: version,

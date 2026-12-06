@@ -252,6 +252,7 @@ export function ExecutionForm({
                     submit.run(
                       () => onDelete(form.campaignId, form.id),
                       (c) => EXECUTION_ERROR[c] ?? EXECUTION_ERROR.denied,
+                      "delete",
                     )
                   }
                 />

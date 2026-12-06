@@ -17,7 +17,7 @@ export interface DeliveryStatsRow {
   /** Health as the delivery team reported it. */
   readonly reported: ProjectHealth;
   /** Health as the facts leave it. */
-  readonly derived: ProjectHealth;
+  readonly derived: ProjectHealth | null;
   readonly managerSub: string | null;
 }
 
@@ -25,6 +25,8 @@ export interface Bucket {
   readonly key: string;
   readonly amount: number;
   readonly count: number;
+  readonly knownAmounts: number;
+  readonly unknownAmounts: number;
 }
 
 export interface DeliveryStats {
@@ -36,7 +38,11 @@ export interface DeliveryStats {
   readonly byProject: readonly (Bucket & { readonly name: string })[];
   /** Projects whose report was better than the facts. */
   readonly downgraded: number;
-  readonly contractTotal: number;
+  readonly contractTotal: number | null;
+  readonly projectCount: number;
+  readonly knownAmounts: number;
+  readonly unknownAmounts: number;
+  readonly unknownHealth: number;
 }
 
 /** The lifecycle, in the order work moves through it. */
@@ -55,10 +61,17 @@ export const HEALTH_ORDER: readonly ProjectHealth[] = ["red", "amber", "green"];
 export function deliveryStats(rows: readonly DeliveryStatsRow[]): DeliveryStats {
   const sum = (list: readonly DeliveryStatsRow[]) =>
     list.reduce((n, r) => n + (r.contractAmount ?? 0), 0);
+  const bucket = (key: string, at: readonly DeliveryStatsRow[]): Bucket => ({
+    key,
+    amount: sum(at),
+    count: at.length,
+    knownAmounts: at.filter(r => r.contractAmount !== null).length,
+    unknownAmounts: at.filter(r => r.contractAmount === null).length,
+  });
 
   const byStage = PROJECT_STAGES.map((stage) => {
     const at = rows.filter((r) => r.status === stage);
-    return { key: stage, amount: sum(at), count: at.length };
+    return bucket(stage, at);
   }).filter((b) => b.count > 0);
 
   // LIVE WORK ONLY. A cancelled project's health is not a finding and a closed
@@ -69,7 +82,7 @@ export function deliveryStats(rows: readonly DeliveryStatsRow[]): DeliveryStats 
   );
   const byHealth = HEALTH_ORDER.map((h) => {
     const at = live.filter((r) => r.derived === h);
-    return { key: h, amount: sum(at), count: at.length };
+    return bucket(h, at);
   }).filter((b) => b.count > 0);
 
   return {
@@ -78,14 +91,35 @@ export function deliveryStats(rows: readonly DeliveryStatsRow[]): DeliveryStats 
     byProject: [...live]
       .map((r) => ({ key: r.id, name: r.name, amount: r.contractAmount ?? 0, count: 1 }))
       .filter((p) => p.amount > 0)
+      .map(p => ({ ...p, knownAmounts: 1, unknownAmounts: 0 }))
       .sort((a, b) => b.amount - a.amount),
     // THE DOWNGRADE IS THIS DOMAIN'S WHOLE POINT: "we are fine" standing next
     // to "they have not paid" is the most common way a failing engagement
     // stays green until it is a crisis. Counted on live work for the same
     // reason the health chart is.
-    downgraded: live.filter((r) => worseThan(r.derived, r.reported)).length,
-    contractTotal: sum(rows),
+    downgraded: live.filter((r) => r.derived !== null && worseThan(r.derived, r.reported)).length,
+    contractTotal: rows.length > 0 && rows.every(r => r.contractAmount === null) ? null : sum(rows),
+    projectCount: rows.length,
+    knownAmounts: rows.filter(r => r.contractAmount !== null).length,
+    unknownAmounts: rows.filter(r => r.contractAmount === null).length,
+    unknownHealth: live.filter(r => r.derived === null).length,
   };
+}
+
+export interface DeliveryCurrencyStats {
+  readonly currency: string;
+  readonly stats: DeliveryStats;
+}
+
+/** A currency is a unit, so totals never cross its boundary. */
+export function deliveryStatsByCurrency(
+  rows: readonly (DeliveryStatsRow & { readonly currency: string })[],
+): readonly DeliveryCurrencyStats[] {
+  const currencies = [...new Set(rows.map(r => r.currency))].sort((a, b) => a.localeCompare(b));
+  return currencies.map(currency => ({
+    currency,
+    stats: deliveryStats(rows.filter(r => r.currency === currency)),
+  }));
 }
 
 /** Is `a` a worse reading than `b`? red > amber > green. */

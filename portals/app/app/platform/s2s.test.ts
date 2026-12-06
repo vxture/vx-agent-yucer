@@ -35,6 +35,32 @@ const CFG: S2SConfig = {
 const WS = "11111111-1111-1111-1111-111111111111";
 const TN = "22222222-2222-2222-2222-222222222222";
 
+test("token exchange carries cancellation through the real fetch and does not cache an aborted body", async () => {
+  resetS2SCache();
+  const controller = new AbortController(), reason = new Error("task stopped");
+  let signal: AbortSignal | undefined, aborted = false, calls = 0;
+  const fetchImpl: FetchLike = async (_url, init) => {
+    calls++;
+    signal = init.signal as AbortSignal;
+    return new Response(new ReadableStream({ start(body) {
+      body.enqueue(new TextEncoder().encode('{"access_token":'));
+      signal!.addEventListener("abort", () => { aborted = true; body.error(signal!.reason); }, { once: true });
+    } }));
+  };
+  const pending = mintS2SToken(req(), { config: CFG, fetchImpl, signal: controller.signal });
+  const timer = setTimeout(() => controller.abort(reason), 20);
+  try { await assert.rejects(pending, error => error === reason); }
+  finally { clearTimeout(timer); }
+  assert.equal(signal?.aborted, true); assert.equal(aborted, true);
+  await assert.rejects(mintS2SToken(req(), { config: CFG, fetchImpl, signal: controller.signal }), error => error === reason);
+  assert.equal(calls, 1, "an already-cancelled request must not start another token exchange");
+  const fresh = await mintS2SToken(req(), { config: CFG, fetchImpl: async () => {
+    calls++; return Response.json({ access_token: "fresh", expires_in: 300 });
+  } });
+  assert.equal(fresh.accessToken, "fresh"); assert.equal(calls, 2);
+  resetS2SCache();
+});
+
 function req(over: Partial<S2SRequest> = {}): S2SRequest {
   return { audience: "atlas", mode: "service", workspaceId: WS, tenantId: TN, ...over };
 }

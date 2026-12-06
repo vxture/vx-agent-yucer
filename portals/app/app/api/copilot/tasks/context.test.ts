@@ -3,7 +3,8 @@ import { test, afterEach } from "node:test";
 import type { AppSession } from "../../../(app)/lib/session";
 import { EMPTY_ENTITLEMENT } from "../../../entitlement/types";
 import { permissionsForRoles } from "../../../authz/catalog";
-import { scopeAccountStore } from "../../../authz/scoped-stores";
+import { scopeAccountStore, scopePipelineStore } from "../../../authz/scoped-stores";
+import { InMemoryPipelineStore } from "../../../domains/pipeline/store";
 import {
   InMemoryAccountStore,
   type AccountRecord,
@@ -23,6 +24,7 @@ function session(store: InMemoryAccountStore, owner = "alice"): AppSession {
   return {
     workspaceId: WS,
     user: { sub: owner },
+    scope: { kind: "own", sub: owner, accountIds: [] },
     authz: { permissions: new Set(permissionsForRoles(["sales_rep"])) },
     entitlement: {
       ...EMPTY_ENTITLEMENT,
@@ -31,6 +33,7 @@ function session(store: InMemoryAccountStore, owner = "alice"): AppSession {
       tier: "pro",
     },
     stores: {
+      pipeline: () => scopePipelineStore(new InMemoryPipelineStore(), { kind: "own", sub: owner, accountIds: [] }),
       account: () =>
         scopeAccountStore(store, { kind: "own", sub: owner, accountIds: [] }),
     },

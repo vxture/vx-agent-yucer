@@ -12,7 +12,9 @@ import {
   PopoverTrigger, Textarea,
 } from "@vxture/design-ui";
 import { AssistantComposer, AssistantMessage, AssistantTranscript } from "./assistant-conversation";
-import { useXiaoyu } from "./xiaoyu-provider";
+import { useXiaoyu, useXiaoyuContinuity } from "./xiaoyu-provider";
+import { XiaoyuTaskContext } from "./xiaoyu-task-context";
+import { TaskBriefPanel } from "./xiaoyu-task-brief";
 import { useMessages } from "../lib/i18n/provider";
 import { workspaceHref } from "../lib/xiaoyu-client";
 import { UUID } from "../../domains/copilot/lib/task-contract";
@@ -94,6 +96,7 @@ function TaskBoard({ outputKey, editor, labels }: {
     </header>
     <div className={styles.boardScroll} >
       {editor}
+      {bundle ? <TaskBriefPanel /> : null}
       {loading ? <p role="status" className="text-body text-muted-foreground">{H.taskRestoring}</p> : outputKey ? <>
         {recoveryTaskId ? <XiaoyuFormLinks /> : null}
         {view.panels.map(panel => panel === "context" ? <TaskContext key={panel} labels={labels} /> : panel === "forms" ? <XiaoyuFormLinks key={panel} /> : panel === "sources" ? <XiaoyuResearch key={panel} /> : panel === "activity" ? <TaskActivity key={panel} /> : latest ? <Card key={panel} className="gap-sm p-md">
@@ -159,7 +162,8 @@ function TaskActivity() {
 
 function ConversationHistory() {
   const { XIAOYU_TEXT: T } = useMessages();
-  const { client, bundle, tasks, busy, loading, notesDirty } = useXiaoyu();
+  const { client, bundle, tasks, busy, loading, notesDirty, forkPending } = useXiaoyu();
+  const continuity = useXiaoyuContinuity();
   const executionPending = useXiaoyuExecution()?.pending;
   const [open, setOpen] = useState(false);
   return <Popover open={open} onOpenChange={setOpen}>
@@ -172,9 +176,9 @@ function ConversationHistory() {
       <h3 className="mb-xs text-label">{T.history}</h3>
       {tasks.length ? <nav className="flex flex-col gap-2xs" aria-label={T.history}>
         {tasks.map(row => <Button key={row.id} variant={bundle?.task.id === row.id ? "secondary" : "ghost"} size="md"
-          data-control-size="preserve" className={styles.taskButton} disabled={busy || loading || notesDirty || executionPending}
+          data-control-size="preserve" className={styles.taskButton} disabled={busy || loading || notesDirty || executionPending || !!forkPending}
           aria-current={bundle?.task.id === row.id ? "true" : undefined}
-          onClick={() => { setOpen(false); void client.select(row.id); }}>
+          onClick={() => { setOpen(false); if (continuity) continuity.selectTask(row.id); else void client.select(row.id); }}>
           <span className="min-w-0">
             <span className="line-clamp-2 break-words text-body">{readableText(row.goal)}</span>
             <span className="block text-body-small text-muted-foreground">{taskStatus(T, row.status)}</span>
@@ -194,28 +198,6 @@ function AgentReply({ children }: { readonly children: ReactNode }) {
 
 type PageTools = { readonly label: string; readonly open: () => void };
 
-function FocusControl() {
-  const { XIAOYU_TEXT: T, DOMAIN_LABEL } = useMessages();
-  const { client, pageContext, focus, bundle } = useXiaoyu();
-  const moduleLabel = pageContext ? DOMAIN_LABEL[pageContext.module] ?? T.currentPage : T.noFocus;
-  const label = focus.mode === "none" ? T.noFocus : focus.mode === "manual" ? T.linkedFocus : moduleLabel;
-  return <div className={styles.pageContext} data-xiaoyu-focus>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="md" className={styles.focusTrigger} aria-label={`${T.focus}: ${label}`}>
-        <Icon name="map-pin" size="sm" /><span className="truncate">{label}</span><Icon name="chevron-down" size="xs" />
-      </Button></DropdownMenuTrigger>
-      <DropdownMenuContent align="start" width="sm">
-        <DropdownMenuItem onSelect={() => client.setFocus({ mode: "auto" })}>{T.followPage}</DropdownMenuItem>
-        {pageContext?.object ? <DropdownMenuItem onSelect={() => client.setFocus({ mode: "manual", object: pageContext.object! })}>{T.focusPage}</DropdownMenuItem> : null}
-        {bundle?.references.filter(r => r.role === "target").map((r, index) => <DropdownMenuItem key={r.referenceId}
-          onSelect={() => client.setFocus({ mode: "manual", object: { kind: r.kind, id: r.id } })}>{T.focusTarget(index + 1)}</DropdownMenuItem>)}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => client.setFocus({ mode: "none" })}>{T.clearFocus}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>;
-}
-
 export function XiaoyuConversation({ full, showResults, labels, outputKey, controls, pageTools }: {
   readonly full: boolean;
   readonly labels: Record<string,string>; readonly showResults: () => void;
@@ -227,6 +209,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const { width, toggle } = useAssistantWidth();
   const panel = useAssistantVisibility();
   const s = useXiaoyu();
+  const continuity = useXiaoyuContinuity();
   const { client, bundle, busy, loading, notesDirty } = s;
   const execution = useXiaoyuExecution();
   const executionPending = execution?.pending ?? false;
@@ -237,7 +220,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const ended = task?.status === "completed" || task?.status === "cancelled";
   const paused = task?.status === "paused" || bundle?.ruleChanged;
   const running = bundle?.turns.find(t => t.status === "running");
-  const frozen = busy || loading || !!running || executionPending;
+  const frozen = busy || loading || !!running || executionPending || !!s.forkPending;
   const hasMessages = !!bundle?.messages.length;
   const latestTurn = bundle?.turns.at(-1);
   const failedTurn = !busy && latestTurn?.status === "failed" ? latestTurn : null;
@@ -250,7 +233,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <span className="min-w-0 flex-1" />
       <span className={styles.widthControl}><AssistantWidthToggle wide={width === "wide"} onToggle={toggle} /></span>
       <Button size="icon-default" variant="secondary" className={styles.newChat} aria-label={T.newChat} title={T.newChat}
-        disabled={busy || loading || notesDirty || executionPending} onClick={client.newTask}>
+        disabled={busy || loading || notesDirty || executionPending || !!s.forkPending} onClick={() => continuity ? continuity.newTask() : void client.newTask()}>
         <Icon name="plus" size="sm" />
       </Button>
       <ConversationHistory />
@@ -283,7 +266,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       </DropdownMenu>
       {controls ?? <Button size="icon-default" variant="ghost" aria-label={T.close} title={T.close} data-assistant-close onClick={panel.close}><Icon name="x" size="sm" /></Button>}
     </header>
-    <FocusControl />
+    <XiaoyuTaskContext labels={labels} />
     <div className={styles.chatBody}>
       <AssistantTranscript key={task?.id ?? "new"} revision={bundle?.messages.length ?? 0} busy={busy}>
         {loading ? <output className="text-body text-muted-foreground">{T.loading}</output> : null}
@@ -331,7 +314,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         disabled={frozen || notesDirty} onClick={() => void client.change({ action: "resume", checkpointId: bundle?.checkpoint?.id })}>{T.resume}</Button> : null}
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
-        disabled={loading || s.revalidating || executionPending || !!s.creation || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
+        disabled={loading || s.revalidating || executionPending || !!s.creation || !!s.forkPending || ended || paused || !!running} busy={busy} sendDisabled={!!s.pending || notesDirty}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

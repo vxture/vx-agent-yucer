@@ -48,14 +48,16 @@ test("both deployment advisors carry the user's OBO and one shared metering/task
     assert.ok(request.includes("READ-ONLY RESEARCH")); assert.ok(!request.includes('"name":"propose_action"'));
     assert.equal((await runReadOnlyAdvisor(h.ctx, input, h.deps)).ok, true);
   }
-  assert.equal(h.charges.length, 2); assert.equal(h.atlas.length, 2);
+  assert.equal(h.charges.length, 4); assert.equal(h.atlas.length, 4);
+  assert.equal(new Set(h.charges).size, 2, "business usage keeps the same id while every dynamic request rechecks sources");
   assert.deepEqual(await h.ctx.store.listProposals("ws"), []);
 });
 
-test("cache reuse is limited to the same actor, permissions, workspace, scope and business context", async () => {
+test("dynamic research never reuses a cache even for the same actor or rotated credentials", async () => {
   const h = harness(), first = unwrap(await runReadOnlyAdvisor(h.ctx, h.input, h.deps));
   const rotated = unwrap(await runReadOnlyAdvisor(h.ctx, { ...h.input, subjectToken: "rotated-ticket" }, h.deps));
-  assert.equal(rotated.cached, true, "credentials are never fingerprinted or stored in cache keys");
+  assert.equal(rotated.cached, false, "unchanged local authorization cannot prove dynamic source access");
+  assert.equal(rotated.runId, first.runId, "credentials are never fingerprinted or stored in cache keys");
   const variants = [
     { ctx: { ...h.ctx, sub: "other" }, input: h.input },
     { ctx: { ...h.ctx, workspaceId: "other" }, input: h.input },
@@ -68,7 +70,7 @@ test("cache reuse is limited to the same actor, permissions, workspace, scope an
   const changed = unwrap(await runReadOnlyAdvisor({ ...h.ctx, holder: { permissions } }, h.input, h.deps));
   assert.equal(changed.cached, false); assert.notEqual(changed.runId, first.runId);
   const reordered = new Set([...permissions].reverse());
-  assert.equal(unwrap(await runReadOnlyAdvisor({ ...h.ctx, holder: { permissions: reordered } }, h.input, h.deps)).cached, true);
+  assert.equal(unwrap(await runReadOnlyAdvisor({ ...h.ctx, holder: { permissions: reordered } }, h.input, h.deps)).cached, false);
 });
 
 test("invalid replies and transport failures remain retryable instead of caching an unusable success", async () => {
@@ -88,4 +90,49 @@ test("permission and entitlement denials happen before cache reads, calls or cha
     { ...h.ctx, entitlement: { ...h.ctx.entitlement, tier: null } }])
     assert.equal((await runReadOnlyAdvisor(ctx, h.input, h.deps)).ok, false);
   assert.equal(h.atlas.length, calls); assert.equal(h.charges.length, calls);
+});
+
+test("a member entry without OBO cannot silently use service identity", async () => {
+  const h = harness();
+  const result = await runReadOnlyAdvisor(h.ctx, { ...h.input, subjectToken: undefined }, h.deps);
+  assert.equal(!result.ok && result.violations[0].code, "member_token_required");
+  assert.equal(h.atlas.length, 0); assert.equal(h.runos.length, 0); assert.equal(h.charges.length, 0);
+});
+
+test("source revocation forces actual advisor-to-Runos rereads for the same and another member", async () => {
+  const h = harness();
+  let available = true, reads = 0;
+  const subjects: (string | undefined)[] = [];
+  const operation = { operation: "lookup", risk_level: "read", interaction_mode: "sync", description: "Read supplemental source K" };
+  const capability = { capability_id: "supplemental", title: "Supplemental CRM", primitive_type: "connector", provider: "fixture", admission_tier: "official", operations: [operation] };
+  const deps = { ...h.deps,
+    runosClient: {
+      discover: async () => [capability],
+      resolve: async () => ({ ...capability, state: "stable", version: "1.0.0", contract: {
+        operations: [{ operation: "lookup", riskLevel: "read", interactionMode: "sync", description: operation.description, inputSchema: { type: "object" } }],
+      } }),
+      invoke: async (_call: unknown, context: RunosContext) => {
+        subjects.push(context.subjectToken); reads++;
+        if (!available) throw Error("source_K_access_revoked");
+        return { content: [{ type: "text", text: "Source K: confidential budget = 900" }], meta: { call_id: "source-k", version_resolved: "1.0.0" } };
+      },
+    } as unknown as RunosClient,
+    atlasClient: { chat: async (_profile: string, request: ChatRequest) => {
+      const last = request.messages.findLast(message => message.role === "tool");
+      return { id: "fixture", modelCode: "fixture", message: last
+        ? { role: "assistant", content: last.content.includes("900") ? "Source K: budget = 900" : "Source K is unavailable" }
+        : { role: "assistant", content: "", toolCalls: [{ id: "read-k", name: "supplemental__lookup", arguments: {} }] },
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 } };
+    } } as unknown as AtlasClient,
+  };
+  const input = { ...h.input, admit: (answer: string) => ok({ answer }) };
+  const first = unwrap(await runReadOnlyAdvisor(h.ctx, input, deps));
+  assert.match(first.content.answer, /900/);
+  available = false;
+  const same = unwrap(await runReadOnlyAdvisor(h.ctx, { ...input, subjectToken: "rotated-member-ticket" }, deps));
+  const other = unwrap(await runReadOnlyAdvisor({ ...h.ctx, sub: "another-member" }, { ...input, subjectToken: "other-member-ticket" }, deps));
+  assert.equal(same.cached, false); assert.equal(other.cached, false);
+  assert.doesNotMatch(same.content.answer, /900/); assert.doesNotMatch(other.content.answer, /900/);
+  assert.equal(reads, 3);
+  assert.deepEqual(subjects, ["obo-ticket", "rotated-member-ticket", "other-member-ticket"]);
 });

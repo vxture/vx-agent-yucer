@@ -24,6 +24,11 @@ import { recordAuditEvent } from "../../audit/lib/record";
 import { checkTaskMemory } from "./memory-service";
 import { checkTaskKnowledge } from "./knowledge-service";
 import type { BusinessReceipt } from "./execution-domain";
+import { businessPageHref } from "./lib/business-route";
+import { isConfirmedSaveBatch } from "./lib/execution-batch";
+import { visitTaskOperation } from "./lib/visit-task-form";
+import { continuationRequestId, readTaskContinuationLocator, TASK_CONTINUITY_KEY, TASK_CONTINUITY_VERSION } from "./task-continuity";
+import { taskCreationFingerprint, taskSeededCreationFingerprint, type TaskSeed } from "./task-store";
 export interface ExecutionContext {
   task: TaskContext;
   sessionHash: string;
@@ -119,7 +124,13 @@ async function validReceipt(
     source && source.version === receipt.version,
     "receipt_source_changed",
   );
-  return receipt;
+  // Old receipts stay immutable. Derive a current registered destination only
+  // after source access/version verification; the stored receipt is untouched.
+  const year = receipt.object.kind === "sales_plan"
+    ? new URL(receipt.href, "https://yucer.invalid").searchParams.get("year") : undefined;
+  const href = businessPageHref(receipt.object.kind, receipt.object.id, { year });
+  demand(href, "receipt_route_unavailable");
+  return { ...receipt, href: href! };
 }
 /** Proposals are server-created from an existing immutable private form only.
  * The browser/model never supplies executable payloads or object versions. */
@@ -148,9 +159,10 @@ export async function proposeExecution(
   demand(row, "form_changed");
   if (!row) throw Error("form_changed");
   const form = readBusinessForm(row.text);
+  demand(form.module!=="visit"||visitTaskOperation(form.fields)===v.operation,"operation_not_registered");
   demand(
     v.operation !== "publish" ||
-      ["strategy", "sales_plan"].includes(form.module),
+      (["strategy", "sales_plan"].includes(form.module)||form.module==="visit"&&visitTaskOperation(form.fields)==="publish"),
     "operation_not_registered",
   );
   const prepared = await live.business?.prepare(form);
@@ -184,6 +196,14 @@ export async function grantExecution(
   taskId: string,
   input: unknown,
 ) {
+  return withDomainTransaction(async()=>{
+    const live=await fresh(ctx,taskId), db=await getPrismaClient();
+    await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${live.workspaceId}::uuid AND actor_sub=${live.sub} FOR UPDATE`;
+    await db.agentTask.updateMany({where:{id:taskId,workspaceId:live.workspaceId,actorSub:live.sub},data:{updatedAt:new Date()}});
+    return grantExecutionLocked(ctx,taskId,input);
+  });
+}
+async function grantExecutionLocked(ctx:ExecutionContext,taskId:string,input:unknown) {
   const v = body(input, [
     "stepIds",
     "confirmedIds",
@@ -396,11 +416,8 @@ async function writeReceipt(ctx: ExecutionContext, taskId: string, step: AgentEx
   if (exactTarget) demand(object.kind === form.module && object.id === form.targetId, "execution_target_changed");
   const source = await live.source(object);
   demand(source, "receipt_source_unavailable");
-  const href = object.kind === "lead" ? `/lead?focus=${object.id}`
-    : object.kind === "campaign" ? `/campaign?focus=${object.id}`
-    : object.kind === "execution" ? `/campaign/new?execution=${object.id}`
-    : object.kind === "sales_plan" ? `/planning?year=${form.fields.year}`
-    : object.kind === "solution" ? `/solution/${object.id}` : `/${object.kind}/${object.id}`;
+  const href = businessPageHref(object.kind, object.id, { year: form.fields.year });
+  demand(href, "receipt_route_unavailable");
   return (await getPrismaClient()).agentExecutionReceipt.create({ data: {
     ...scope(ctx, taskId), stepId: step.id, grantId, ruleVersion: EXECUTION_RULE_VERSION,
     result: json({ object, version: source!.version, operation, href }),
@@ -410,7 +427,7 @@ async function writeReceipt(ctx: ExecutionContext, taskId: string, step: AgentEx
 /** Distinct existing targets share a preflight, never a relaxed source check.
  * All original sources and exact payloads must validate before the first write.
  * Non-batch shapes retain the existing per-step execution and partial recovery. */
-export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: string, grantId: string) {
+export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: string, grantId: string, requestedStepId?: string) {
   demand(UUID.test(grantId), "invalid_execution_request");
   await fresh(ctx, taskId);
   const owned = scope(ctx, taskId);
@@ -422,6 +439,7 @@ export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: s
       const grant = await db.agentExecutionGrant.findFirst({ where: { ...owned, id: grantId, sessionHash: ctx.sessionHash } });
       demand(grant, "grant_unavailable");
       if (!grant) throw Error("grant_unavailable");
+      demand(requestedStepId === undefined || grant.stepIds.includes(requestedStepId), "grant_unavailable");
       if (grant.stepIds.length < 2 || grant.stepIds.length > 20 || !grant.stepIds.every(id => grant.confirmedIds.includes(id))) return null;
       await db.$queryRaw`SELECT id FROM yucer_agent.agent_execution_grant WHERE id=${grant.id}::uuid FOR UPDATE`;
       const rows = await db.agentExecutionStep.findMany({ where: { ...owned, id: { in: grant.stepIds } } });
@@ -429,7 +447,7 @@ export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: s
       const steps = grant.stepIds.map(id => rows.find(step => step.id === id)!);
       const forms = steps.map(formOf);
       const targets = forms.map(form => `${form.module}:${form.targetId}`);
-      if (steps.some(step => step.operation !== "save") || forms.some(form => form.targetId === null) || new Set(targets).size !== targets.length) return null;
+      if (!isConfirmedSaveBatch(grant, steps.map((step, index) => ({ ...step, form: forms[index]! })))) return null;
       affectedIds = steps.map(step => step.id);
       // Advance the locked row so a concurrent Serializable execution restarts
       // rather than missing a batch receipt committed while it waited.
@@ -463,12 +481,13 @@ export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: s
       }
       return completed;
     });
+    const safe: Array<Omit<NonNullable<typeof receipts>[number], "result"> & { result: BusinessReceipt }> | null = receipts ? [] : null;
     if (receipts) for (const receipt of receipts) {
-      await validReceipt(ctx, taskId, receipt.result);
+      safe!.push({ ...receipt, result: await validReceipt(ctx, taskId, receipt.result) });
       await recordAuditEvent({ workspaceId: owned.workspaceId, actorId: owned.actorSub, objectType: "xiaoyu_execution", objectId: receipt.id,
         taskId, action: EXECUTION_RULE_VERSION, outcome: "success" });
     }
-    return receipts;
+    return safe;
   } catch (error) {
     if (affectedIds.length) {
       const code = error instanceof Error && /^[a-z_]{1,64}$/.test(error.message) ? error.message : "execution_interrupted";
@@ -479,6 +498,63 @@ export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: s
     throw error;
   }
 }
+/** A bound native page's Save is an explicit confirmation of its exact visible
+ * values. Never dispatch the page's direct mutation as a fallback. The same
+ * transaction owns proposal, grant, native service write and durable receipt. */
+export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,input:unknown) {
+  const v=body(input,["key","draftId","module","targetId","fields"]);
+  demand(typeof v.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(v.key)&&typeof v.draftId==="string"&&UUID.test(v.draftId)&&
+    typeof v.module==="string"&&(v.targetId===null||typeof v.targetId==="string"&&UUID.test(v.targetId))&&
+    v.fields&&typeof v.fields==="object"&&!Array.isArray(v.fields)&&JSON.stringify(v.fields).length<=20000,"invalid_execution_request");
+  return withDomainTransaction(async()=>{
+    const live=await fresh(ctx,taskId), db=await getPrismaClient(), owned=scope(ctx,taskId);
+    await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${owned.workspaceId}::uuid AND actor_sub=${owned.actorSub} FOR UPDATE`;
+    await db.agentTask.updateMany({where:{id:taskId,workspaceId:owned.workspaceId,actorSub:owned.actorSub},data:{updatedAt:new Date()}});
+    const supplied=await db.agentTaskDraft.findFirst({where:{...owned,id:v.draftId as string},select:{draftKey:true}});
+    demand(supplied?.draftKey===v.key,"native_form_changed");
+    if(v.targetId===null){
+      const steps=await db.agentExecutionStep.findMany({where:{...owned,operation:"save"}});
+      for(const step of steps){
+        const form=formOf(step);
+        if(form.module!==v.module||form.targetId!==null)continue;
+        const identity=await db.agentTaskDraft.findFirst({where:{...owned,id:step.draftId},select:{draftKey:true}});
+        if(identity?.draftKey!==v.key)continue;
+        const receipt=await db.agentExecutionReceipt.findUnique({where:{stepId:step.id}});
+        if(!receipt)continue;
+        demand(digest(form.fields)===digest(v.fields),"native_creation_already_saved");
+        const grant=await db.agentExecutionGrant.findFirst({where:{...owned,id:receipt.grantId,sessionHash:ctx.sessionHash}});
+        demand(grant,"grant_unavailable");
+        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
+      }
+    }
+    const prior=await db.agentExecutionStep.findFirst({where:{...owned,draftId:v.draftId as string,operation:"save"}});
+    if(prior){
+      const identity=await db.agentTaskDraft.findFirst({where:{...owned,id:prior.draftId},select:{draftKey:true}});
+      demand(identity?.draftKey===v.key,"native_form_changed");
+      const form=formOf(prior);
+      demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
+      const grants=await db.agentExecutionGrant.findMany({where:{...owned,stepIds:{has:prior.id}}});
+      demand(!grants.some(grant=>grant.stepIds.length>1),"native_batch_requires_review");
+      const receipt=await db.agentExecutionReceipt.findUnique({where:{stepId:prior.id}});
+      if(receipt){
+        const grant=grants.find(grant=>grant.id===receipt.grantId&&grant.sessionHash===ctx.sessionHash);
+        demand(grant,"grant_unavailable");
+        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
+      }
+    }
+    const b=await bundle({...ctx,task:live},taskId);
+    const draft=b.drafts.find(draft=>draft.key===v.key&&draft.id===v.draftId&&draft.contractVersion===BUSINESS_FORM_CONTRACT);
+    demand(draft,"form_changed");
+    const form=readBusinessForm(draft!.text);
+    demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
+    const step=prior??await proposeExecution(ctx,taskId,{key:v.key,draftId:v.draftId,operation:"save"});
+    const grant=await grantExecutionLocked(ctx,taskId,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always",maxActions:1});
+    const receipt=await executeStep(ctx,taskId,{stepId:step.id,grantId:grant.id});
+    demand(receipt.result.object.kind===form.module&&(!form.targetId||receipt.result.object.id===form.targetId),"execution_target_changed");
+    return receipt;
+  });
+}
+
 /** Persisted steps can be resumed after a lost HTTP response. No effect is
  * inferred from text and no completed request is blindly sent again. */
 export async function executeStep(
@@ -496,6 +572,11 @@ export async function executeStep(
   );
   const owned = scope(ctx, taskId);
   await fresh(ctx, taskId);
+  // A retry never changes the semantics of an already granted batch. The
+  // dispatcher derives its shape from the immutable grant and exact payloads,
+  // before the single-step path can commit any partial business effect.
+  const batch = await executeConfirmedSaveBatch(ctx, taskId, v.grantId as string, v.stepId as string);
+  if (batch) return batch.find(receipt => receipt.stepId === v.stepId)!;
   try {
     const receipt = await withDomainTransaction(async () => {
       const db = await getPrismaClient();
@@ -544,7 +625,7 @@ export async function executeStep(
         await db.agentExecutionReceipt.count({ where: { grantId: grant.id } }));
       return writeReceipt(ctx, taskId, step, grant.id, form, operation, live);
     });
-    await validReceipt(ctx, taskId, receipt.result);
+    const result = await validReceipt(ctx, taskId, receipt.result);
     await recordAuditEvent({
       workspaceId: owned.workspaceId,
       actorId: owned.actorSub,
@@ -554,7 +635,7 @@ export async function executeStep(
       action: EXECUTION_RULE_VERSION,
       outcome: "success",
     });
-    return receipt;
+    return { ...receipt, result };
   } catch (error) {
     const code =
       error instanceof Error && /^[a-z_]{1,64}$/.test(error.message)
@@ -622,40 +703,49 @@ export async function continueExecution(
     && reference.kind === completed.object.kind && reference.version === completed.version), "receipt_source_changed");
   // Multiple receipts get one deterministic identity, independent of order or
   // anchor. Singletons keep their original UUID with either API shape.
-  const hash = ids.length > 1 ? digest({ taskId: taskId.toLowerCase(), receiptIds: ids }) : null;
-  const requestId = hash ? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}` : anchor;
-  const next = await live.store.create(
-    { workspaceId: live.workspaceId, actorSub: live.sub },
-    previous.task.goal,
-    TASK_RULE_VERSION,
-    references,
-    requestId,
-  );
-  const all = await live.store.load(
-    { workspaceId: live.workspaceId, actorSub: live.sub },
-    next.id,
-    true,
-  );
-  if (all && !all.drafts.some((d) => d.key === "execution-receipt"))
-    await live.store.mutate(
-      { workspaceId: live.workspaceId, actorSub: live.sub },
-      next.id,
-      all.task.revision,
-      {
-        ruleVersion: TASK_RULE_VERSION,
-        draft: {
-          key: "execution-receipt",
-          text: JSON.stringify({
-            sourceTaskId: taskId,
-            receiptId,
-            completed: result,
-            ...(receiptIds ? { receiptIds: ids, completedResults: results } : {}),
-            historicalContentCopied: false,
-            grantsCopied: false,
-          }),
-        },
-      },
-    );
+  const requestId = continuationRequestId(taskId, ids);
+  const taskScope = { workspaceId: live.workspaceId, actorSub: live.sub };
+  const seed: TaskSeed = { drafts: [
+    { key: "execution-receipt", text: JSON.stringify({ sourceTaskId: taskId, receiptId, completed: result,
+      ...(receiptIds ? { receiptIds: ids, completedResults: results } : {}), historicalContentCopied: false, grantsCopied: false }) },
+    { key: TASK_CONTINUITY_KEY, text: JSON.stringify({ version: TASK_CONTINUITY_VERSION, sourceTaskId: taskId.toLowerCase(), receiptIds: ids }) },
+  ] };
+  let next;
+  try {
+    // New children, their source closure and both locators commit together.
+    // A lost response cannot expose an unseeded child as a successful phase.
+    next = await live.store.createSeeded(taskScope, previous.task.goal, TASK_RULE_VERSION, references, requestId, seed);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== "request_conflict") throw error;
+    // Deployed children used the legacy creation fingerprint. Also tolerate
+    // replays of an atomic child with a different multi-receipt anchor: its
+    // original marker bytes stay intact, while the exact receipt set is fixed.
+    next = await live.store.create(taskScope, previous.task.goal, TASK_RULE_VERSION, references, requestId);
+    const existing = await live.store.load(taskScope, next.id, true);
+    demand(existing && next.goal === previous.task.goal && next.ruleVersion === TASK_RULE_VERSION &&
+      next.requestId?.toLowerCase() === requestId && references.every(reference => existing.references.some(old =>
+        old.kind === reference.kind && old.id === reference.id && old.role === reference.role && old.version === reference.version)), "request_conflict");
+    if (!existing) throw Error("request_conflict");
+    const storedSeed: TaskSeed = { drafts: existing.drafts.filter(draft => seed.drafts.some(item => item.key === draft.key))
+      .map(draft => ({ key: draft.key, text: draft.text, contractVersion: draft.contractVersion })) };
+    const legacy = next.requestHash === taskCreationFingerprint(previous.task.goal, references);
+    const atomic = storedSeed.drafts.length === seed.drafts.length &&
+      next.requestHash === taskSeededCreationFingerprint(previous.task.goal, references, storedSeed);
+    demand(legacy || atomic, "request_conflict");
+    const locator = readTaskContinuationLocator(existing);
+    demand(!locator || locator.sourceTaskId === taskId.toLowerCase() &&
+      locator.receiptIds.length === ids.length && locator.receiptIds.every((id, index) => id === ids[index]), "request_conflict");
+    for (const draft of seed.drafts) {
+      const current = await live.store.load(taskScope, next.id, true);
+      demand(current, "task_conflict");
+      if (current!.drafts.some(row => row.key === draft.key)) continue;
+      const saved = await live.store.mutate(taskScope, next.id, current!.task.revision, { ruleVersion: TASK_RULE_VERSION, draft });
+      if (!saved) {
+        const recovered = await live.store.load(taskScope, next.id, true);
+        demand(recovered?.drafts.some(row => row.key === draft.key), "task_conflict");
+      }
+    }
+  }
   return {
     taskId: next.id,
     sourceTaskId: taskId,

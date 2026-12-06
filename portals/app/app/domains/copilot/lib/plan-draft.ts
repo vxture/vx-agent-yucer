@@ -30,6 +30,8 @@ export function planQuestion(input: {
   /** Unmet criteria of the current stage, then the next stage's - by name. */
   readonly goals: readonly string[];
   readonly openCommitments: readonly { readonly direction: string; readonly statement: string; readonly dueAt: string }[];
+  /** Shared pending business proposals, never represented as signed promises. */
+  readonly pendingStatements?: readonly string[];
   readonly today: string;
 }): string {
   const promises = input.openCommitments.map((c) => `  - ${c.direction} by ${c.dueAt}: ${c.statement}`);
@@ -40,6 +42,8 @@ export function planQuestion(input: {
     ...input.goals.map((g) => `  - ${g}`),
     `Promises already open (do not repeat them):`,
     ...(promises.length > 0 ? promises : ["  (none)"]),
+    `Suggestions awaiting human review (not accepted promises; do not repeat them):`,
+    ...(input.pendingStatements?.length ? input.pendingStatements.map(statement => `  - ${statement}`) : ["  (none)"]),
     ``,
     `Propose 3 to ${PLAN_MAX_STEPS} concrete steps with \`propose_action\`, each action_type "${PLAN_STEP_ACTION_TYPE}",`,
     `subject_type "opportunity", subject_id "${input.opportunityId}", payload:`,

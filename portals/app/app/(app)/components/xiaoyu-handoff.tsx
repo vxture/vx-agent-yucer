@@ -8,7 +8,7 @@ import { useXiaoyuExecution } from "./xiaoyu-execution-provider";
 import { useXiaoyuCatalog } from "./use-xiaoyu-catalog";
 import { useMessages } from "../lib/i18n/provider";
 import { formChanges, readBusinessForm } from "../../domains/copilot/lib/business-form";
-import { readableText, reviewValue, type FormReviewCatalog } from "../../domains/copilot/lib/form-review";
+import { readableText, reviewValue, formReviewTitle, type FormReviewCatalog } from "../../domains/copilot/lib/form-review";
 import type { HandoffSelection } from "../lib/xiaoyu-handoff-client";
 import styles from "./xiaoyu-handoff.module.css";
 
@@ -26,7 +26,10 @@ function TaskHandoff() {
   const [redo, setRedo] = useState(false), [feedback, setFeedback] = useState("");
   const [opening, setOpening] = useState(false), [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  if (!execution || (!execution.view.total && !execution.readError && !bundle?.drafts.some(d => d.contractVersion === "business-form/1"))) return null;
+  if (!execution || (!execution.view.total && !execution.readError && !bundle?.drafts.some(d => {
+    if(d.contractVersion!=="business-form/1")return false;
+    try{const form=readBusinessForm(d.text);return !(form.module==="visit"&&form.fields.action==="publish_report");}catch{return true;}
+  }))) return null;
   const { view, taskId, pending, handoffOutcome } = execution;
   const actionBlocked = busy || loading || pending || opening || !!turnPending || notesDirty;
   const disabled = actionBlocked || (!!bundle && bundle.task.status !== "active");
@@ -61,7 +64,7 @@ function TaskHandoff() {
   }
   async function requestRedo() {
     if (disabled || !feedback.trim() || input.trim() || !bundle || bundle.task.id !== taskId) return;
-    const titles = outstanding.map(item => readableText(item.title || (item.module ? F[item.module] : F.fields), {}, F.referenceUnavailable));
+    const titles = outstanding.map(item => item.form ? formReviewTitle(item.form,catalogs[item.key]?.labels??{},F[item.form.module]) : readableText(item.title || (item.module ? F[item.module] : F.fields), {}, F.referenceUnavailable));
     client.setInput(T.redoRequest(titles.join(" / "), feedback.trim()));
     setRedo(false); setFeedback("");
     await client.send();
@@ -72,7 +75,7 @@ function TaskHandoff() {
   return <>
     <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? T.completeHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
       complete={view.allSaved} saved={view.savedCount} total={view.total} label={T.label} notice={hint}
-      items={view.items.map((item,index) => ({key:item.key,title:readableText(item.title || (item.module ? F[item.module] : T.item(index+1)), catalogs[item.key]?.labels, F.referenceUnavailable),
+      items={view.items.map((item,index) => ({key:item.key,title:item.form?formReviewTitle(item.form,catalogs[item.key]?.labels??{},F[item.form.module]):readableText(item.title || (item.module ? F[item.module] : T.item(index+1)), catalogs[item.key]?.labels, F.referenceUnavailable),
         saved:item.status === "saved",current:item.key === view.nextKey, status:T.status[item.status], href:item.status === "saved" ? item.receipt?.result.href : undefined,
         disabled:disabled || !item.form || item.status === "unavailable" || item.status === "checking",onReview:() => void openReview(item.key)}))}>
       {view.allSaved ? <div className={styles.actions}>
@@ -148,7 +151,7 @@ export function XiaoyuHandoffReview({items,catalogs}: {readonly items:HandoffSel
             const copy = {empty:F.empty,unavailable:F.referenceUnavailable,yes:F.yes,no:F.no,entries:F.structured};
             const changes = formChanges(item.form).filter(change => change.changed);
             return <article key={item.key} className={styles.reviewItem}>
-              <h4><span>{F[item.form.module]}</span>{readableText(String(item.form.fields.name ?? item.form.fields.title ?? item.form.fields.subject ?? F[item.form.module]),labels,F.referenceUnavailable)}</h4>
+              <h4><span>{F[item.form.module]}</span>{formReviewTitle(item.form,labels,F[item.form.module])}</h4>
               <dl>{changes.map(change => <div key={change.path} className={styles.change}>
                 <dt>{F.labels[change.path.split(".").at(-1) as keyof typeof F.labels] ?? F.labels[change.path.split(".")[0] as keyof typeof F.labels] ?? F.fields}</dt>
                 <dd><span className={styles.before}>{F.before}: {reviewValue(change.before,labels,copy,0,change.path.split(".").at(-1))}</span><span className={styles.after}>{F.after}: {reviewValue(change.after,labels,copy,0,change.path.split(".").at(-1))}</span></dd>

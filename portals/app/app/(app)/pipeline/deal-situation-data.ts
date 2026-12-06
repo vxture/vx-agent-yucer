@@ -1,4 +1,4 @@
-import { peekAdvisor } from "../../domains/copilot/advisor";
+import { peekAdvisor, type AdvisorRunRequest } from "../../domains/copilot/advisor";
 import {
   SITUATION_CAPABILITY,
   SITUATION_NOTE_WINDOW,
@@ -16,7 +16,7 @@ import { DEFAULT_STAGE_DEFINITIONS } from "../../domains/pipeline/lib/stage";
 import { getCopilotStore, getFieldStore } from "../../domains/shared/registry";
 import { getMessages } from "../lib/i18n/server";
 import { stageLabelFor } from "../lib/view-model";
-import type { AppSession } from "../lib/session";
+import { tenantIdOf, type AppSession } from "../lib/session";
 import { assessDeals } from "./deal-assessments";
 
 // 局势简报's input for one open deal (deal batch 8b) - ONE assembly, read by
@@ -141,12 +141,14 @@ export async function situationFrameFor(session: AppSession, opportunityId: stri
 }
 
 /** What runAdvisor keys the run on - the deck's peek and the action must agree. */
-export function situationRun(frame: SituationFrame) {
+export function situationRun(frame: SituationFrame, authorization: AdvisorRunRequest<unknown>["authorization"]) {
   return {
     capability: SITUATION_CAPABILITY,
     kind: "situation",
     subject: { type: "opportunity", id: frame.opportunityId },
-    input: { question: frame.question },
+    authorization,
+    cache: { mode: "input_snapshot", version: "1" },
+    input: { question: frame.question, facts: frame.input },
   } as const;
 }
 
@@ -163,7 +165,7 @@ export async function peekSituation(session: AppSession, frame: SituationFrame):
     entitlement: session.entitlement,
     store: getCopilotStore(),
   };
-  const hit = await peekAdvisor<SituationRun>(ctx, situationRun(frame));
+  const hit = await peekAdvisor<SituationRun>(ctx, situationRun(frame, { tenantId: tenantIdOf(session) ?? "", scope: session.scope }));
   return hit ? hit.content : null;
 }
 

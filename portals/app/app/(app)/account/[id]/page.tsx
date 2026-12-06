@@ -1,4 +1,5 @@
 import { AccountDetailWorkspace } from "../../components/account-detail-workspace";
+import dossierStyles from "../../components/account-dossier.module.css";
 import { accountStatusTone } from "../../lib/account-overview-presentation";
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { readCooperationHistory } from "../../../domains/account/cooperation-service";
@@ -1269,12 +1270,13 @@ export default async function AccountDetailPage({
           (owner: 聚焦客户全景图页面 - 全局 header 的战况板开关恢复后, 返回/
           收起展开都变得多余), 只有"客户总编辑"跟着搬到这里, 见下面面包屑行
           自己的说明。 */}
-      <WorkspaceSidebar>
-      <div className="flex flex-col gap-lg">
+      <WorkspaceSidebar size="detail">
+      <div className={dossierStyles.dossier}>
         {/* ======== 单位信息 + 联系人 + 决策链摘要 + 档案缺口, portaled into
             the shell's left sidebar. 目标 div 自己已经是 flex flex-col
             gap-lg(app-shell.tsx), 这里不再重复包一层。 ======== */}
         <OrgUnitPanel
+          surface="panel"
           title={account.name}
           accountNo={account.accountNo}
           ownerRow={ownerRow}
@@ -1303,6 +1305,7 @@ export default async function AccountDetailPage({
         />
 
         <ContactRoster
+          surface="panel"
           contacts={contacts}
           canEdit={canLinkContact}
           editHref={`/contact/new?account=${id}&back=/account/${id}`}
@@ -1323,6 +1326,7 @@ export default async function AccountDetailPage({
             后, 详情在栏2 展开 (ChainDetailSlot), 不再是三个组件平铺在这里。 */}
         {chain.ok ? (
           <ChainSummaryList
+            surface="panel"
             emptyTitle={CHAIN_TEXT.noOpenDealTitle}
             emptyDescription={CHAIN_TEXT.noOpenDealDescription}
           />
@@ -1335,6 +1339,7 @@ export default async function AccountDetailPage({
 
         {completeness.ok ? (
           <AccountCompleteness
+            surface="panel"
             accountId={id}
             gaps={completeness.value.gaps}
             canFill={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}
@@ -1525,6 +1530,7 @@ export default async function AccountDetailPage({
             business={
           <AnalysisTabs
             id="account-lifecycle"
+            contentSurface="open"
             icon="map-pin"
             // 收起后的一行重点 (owner, 2026-09-23): what is still in the air
             // across both layers - open deals and overdue money (L3), a
@@ -1604,6 +1610,7 @@ export default async function AccountDetailPage({
                 // 2026-09-22: 存量资产合成一张卡, 是阵地清单里的一个 tab,
                 // 不是第四张卡)。
                 key: "contracts",
+                contentSurface: "open",
                 // This tab's 查看 / 编辑 in the roster's "⋮" (owner, 2026-09-23).
                 edit: canWriteContract ? ("contract-create" as const) : { hint: PANEL_MENU_TEXT.noEditRight },
                 editLabel: CONTRACT_TEXT.add,
