@@ -1,5 +1,17 @@
 # Agent entry point
 
+Latest checkpoint: PR873 final7e and independentmain0e7 passed six gates,
+4308ordinary/635realDB/build88, actualsecurity identities unchanged. Tagv168
+exact0e7 image identity passed, BUT actualTrivy added2HIGH tar CVEs in globalnpm
+(installed7.5.22/fixed8.0.0). Deployrun48087601438 cancelled before ownerapproval;
+do not approve/rerun/relabel it clean. Production staysv167, Atlasv0.10.4.
+Newlocalbranch codex/yucer-runtime-npm-removal from exactoriginmain0e7 removes
+only unused runner globalnpm/npm/npx; builder/base/DS/lock unchanged. LocalNode22
+standalone officialentrypoint boot passed2.67s/health200 with onlynodePATH,
+npm/npxabsent/noDBormodelcredentials/scheduleroff/serverstopped. This is macOS,
+not Docker/Linux. Review/newPR/main/actualDockerbuild+scan still required. No businesssave success
+claimed. Evidence v168-image-independent-review-blocked.json in AI05 tempdir.
+
 Latest checkpoint (2026-12-08 America/Los_Angeles): owner-approved Yucer v167/fc19
 and Atlas v0.10.4/a70 are deployed; production identity checks passed. Platform
 stays v0.33.29. Native same-task remounted form had exact14fields/no-plan and

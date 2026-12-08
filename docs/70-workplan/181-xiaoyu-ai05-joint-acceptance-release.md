@@ -1,5 +1,17 @@
 # 181 小聿 AI-05 联合验收与发布
 
+## 当前检查点：v168镜像新增安全项，部署已取消
+
+PR873最终head7e25757b的六项必需检查、实际PR Sonar／CodeQL、4308项常规测试、635项真实数据库及88页构建通过，正常squash为0e7bc213，完整tree与受审候选一致。独立主干CI48083963897再次通过全部六门、4308常规／630条件数据库跳过、635真库零跳过／失败及88页构建。实际主干Sonar仍为历史ERROR：16项缺陷、8项指定维护问题及本次修改源文件55项代码异味均逐标识不变，6项门条件也与v167相同；CodeQL9项历史medium不变。未把历史门说成清零。
+
+v0.1.168标签准确指向0e7bc213，镜像构建run48087601438成功；GHCR双标签实际manifest／config与两仓四标签推送摘要一致，配置为v168／0e7bc213／production。随后实际Trivy发现相对v167新增2项HIGH：CVE-2026-140118及140119，均来自运行镜像全局npm内tar7.5.22，报告修复版本8.0.0。原49项告警身份不变，总51项。该镜像未获生产批准；部署已主动取消并确认cancelled，保留标签、扫描和失败证据，不覆盖原结果。生产仍为v167，Atlas仍v0.10.4。
+
+最小后续候选仅从runner移除应用运行不需要的全局npm和npm／npx命令链接；builder的冻结安装、Node基础镜像、应用依赖、DS、锁文件、非root用户和直接Node启动方式不变。应用standalone及Compose健康检查没有运行期npm依赖。候选需本地无npm启动验证、独立审评、新PR／主干完整检查、实际Docker构建内Node／npm缺失断言及新镜像安全扫描，不能沿用v168发布结论或忽略新增告警。原生客户及项目持久回执、实际模型在途取消与扩展计量仍未通过，AI-05继续进行。
+
+本地Node22.23.5仅Node可用的PATH环境已验证npm／npx不可见，通过精确官方entrypoint启动standalone，2.67秒内health200，未提供数据库／模型凭据且scheduler关闭，进程已停止。这证明本地启动不依赖npm，不能当作Linux容器或Docker删除断言已执行；实际候选镜像构建及扫描仍待完成。端口／文档／diff守卫通过，独立审评与新远端检查继续进行。验证证据`runtime-npm-removal/local-standalone-proof.json`。
+
+证据：`v168-image-build-safe-extraction.json`、`v168-image-provenance.json`、`v168-image-independent-review-blocked.json`、`main0e7bc21-audit/main0e7bc21-release-ready-evidence.json`及`main-pr873-scan-audit/main-0e7bc21-actual-scan-review.json`，均位于`/private/tmp/yucer-ai05-20261206/`。
+
 ## 当前检查点：v167及Atlas v0.10.4已上线，原生保存浏览器根因已复现
 
 用户本人批准两项生产部署。Yucer `v0.1.167`／`fc19e6da`（run48069036163）与Atlas `v0.10.4`／`a70b4daa`（run48067764994）均部署成功，公网健康身份与构建一致。Yucer实际主机ACR拉取摘要与审核镜像一致，两次部署health200；Atlas部署健康／就绪和资源检查通过，实际运行容器RepoDigest未独立读取，不作额外断言。两项发布不等同业务验收全部通过。

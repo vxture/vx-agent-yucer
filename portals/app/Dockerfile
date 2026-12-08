@@ -38,7 +38,13 @@ ENV NODE_ENV=production PORT=4060 HOSTNAME=0.0.0.0 \
     GIT_SHA=${GIT_SHA} \
     BUILD_TIME=${BUILD_TIME} \
     DEPLOY_STAGE=${DEPLOY_STAGE}
-RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+# The standalone runner starts with node directly; npm is build-time tooling.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+    && test ! -e /usr/local/lib/node_modules/npm \
+    && ! command -v npm \
+    && ! command -v npx \
+    && node --version \
+    && addgroup -S nodejs && adduser -S nextjs -G nodejs
 COPY --from=builder /repo/portals/app/.next/standalone ./
 COPY --from=builder /repo/portals/app/.next/static ./portals/app/.next/static
 COPY --from=builder /repo/portals/app/public ./portals/app/public
