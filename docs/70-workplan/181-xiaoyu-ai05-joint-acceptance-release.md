@@ -17,6 +17,8 @@
 
 候选实现已完成：仅`lib/db.ts`共享ALS容器，现有强制服务角色原生验收文件增加4项回归。旧源码4项全失败，新源码4项全通过；服务角色107项及最终原生23项通过、0跳过／失败／取消，类型检查和88页构建通过。真实重建的page／API两个方向均同事务连接且编号锁可重入；并发两工作空间使用不同连接，跨图嵌套保留原事务，吞掉SQL错误仍整体回滚，事务内创建的异步后代在提交后只会命中已关闭事务并拒绝写入，不逃逸到自动提交。完整变更文件Gitleaks0发现，独立审评无阻断；新PR和main完整门禁仍需执行。
 
+[PR870](https://github.com/vxture/vx-agent-yucer/pull/870)首head`269b6a12`的CI48031530534保留真实失败：普通4915项／4285通过／630条件跳过／0失败，管理员528项全通过；服务角色103通过、4新增项因Node22的query导入以default包装模块而失败，未进入预期事务断言。Sonar因此跳过，没有该head通过结论。最小后续仅解包测试导入的`namespace.default ?? namespace`，保留两个函数实例不同的断言和全部事务用例，不修改业务修正／跳过条件。Node24导入及类型复验通过，新的head必须重新完整CI；首轮失败不重跑抹除。
+
 Opera现有运营登录已恢复。项目轮次`d26a0b0c`的5个逻辑调用标识与本地算法逐项吻合，Atlas原始上游计量合计31,206输入＋1,222输出＝32,428tokens，与应用成果记录完全一致；另有标题生成2,204tokens，单独分组。同日成员Credit事件接口未找到这5个调用，对照正式复盘请求`1ab953de`可找到1Credit用量事件及同ID的6,579tokens。现有日志的`usageEventId=null/not_applicable`在两组均出现，不能单凭该字段或缺少流水认定漏报；成员事件的`amount`也不等同池余额实际扣减，故完整账务对账仍未通过。取消探针`c3b15228`在离开页面前已经成功完成，不算在途取消通过，未产生业务表单或保存。
 
 证据位于`/private/tmp/yucer-ai05-20261206/`：`v165-platform-v03329-production-deploy-verified.json`、`production-v165-native-and-C2-qa.json`、`production-v165-review-publication-action-recovery.json`、`production-v165-model-credit-reconciliation.json`及`native-multigraph-probe/`。累计AI-00审计及AI-01至04能力已上线；AI-05仍进行中，余原生保存／恢复与项目回执、实际取消／续跑、完整计量及本次窄修发布。真实多成员、多工作空间、多租户和beta按用户决定递延。

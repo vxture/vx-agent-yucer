@@ -28,7 +28,10 @@ const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 // query-qualified ESM import reproduces those separate module closures without
 // duplicating the implementation or replacing the real PostgreSQL adapter.
 async function independentDomainGraph(): Promise<typeof import("../../lib/db")> {
-  return import(`${pathToFileURL(resolve("app/lib/db.ts")).href}?native-acceptance-graph`);
+  const namespace = await import(`${pathToFileURL(resolve("app/lib/db.ts")).href}?native-acceptance-graph`);
+  // Node 22 exposes tsx's CommonJS exports through default; newer runtimes
+  // also expose named exports. Both must resolve the independent module itself.
+  return namespace.default ?? namespace;
 }
 async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
   const f = await setup();

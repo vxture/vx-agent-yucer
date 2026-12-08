@@ -47,6 +47,12 @@ event. usageEventId null/not_applicable occurs in both, not a failure proof.
 Console amount is an aggregate usage event, not confirmed pool-balance debit.
 production-v165-model-credit-reconciliation.json records this unresolved boundary.
 Cancel probe c3b15228 completed before leaving; not in-flight cancellation proof.
+PR870firsthead269b6a12 CI48031530534 FAILED: ordinary4915/4285pass/630skip,
+admin528pass,service103pass/4newfail due Node22 query-import default wrapping,
+not transaction assertions. Sonar skipped; first-head-failure-evidence.json kept.
+Minimal test-only namespace.default??namespace interop correction preserves
+independent getter assertion and all test cases. Node24/types pass; newhead full
+remote checks required. Do not rerun away the original failure.
 
 Latest checkpoint (2026-12-07 America/Los_Angeles): PR868 merged and main
 46dfc6880b32bb1af5508711f14b883db61c2e1c independently passed six required
