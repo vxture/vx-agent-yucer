@@ -1,5 +1,43 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-07 America/Los_Angeles): correcting-main-deadline-regression.
+Production remainsv0.1.162/4630059,notv163. PR865 head131c85c1d26730abea8795f5a09242fca5e4c657
+passed6required,Node22app4873total/4247pass/626skip/0fail,realPG528admin+103svc
+0fail/skip/cancel,bothLCOVgenerated,HTTP13/wiring11/build88. ActualCodeQLPRsuccess
+openalerts0; exactSonarPRgateOK/newcoverage94.2/dup0/BUG0/VULN0/hotspots0,
+ratingsA. Merged01:27:34Z asmain4a14e1e978d6035d7172a7341fa7924b597516a5,
+treecc9973e91a7ae9cabfaa6e1642cf7a9be563a4ce equalsPR. mainCI47962725784
+ordinary4873/4246pass/626skip/1fail: Runos absolute30ms deadline test received
+genericRunos5000ms timeout instead ofExecutionDeadlineError after31.65ms,
+beforefetch. Controller deadline reason can be lost if repeatedclockcheck has
+not crossed deadline. Fix+deterministic timer/clock regression in progress,
+do not weaken test/rerun-away failure. mainDB528+103pass0skip/fail/cancel,
+LCOV298+321→403,pathsvalid,job10m10s; Sonar actuallyskipped due testfailure,
+so no freshmainSonar claim. mainCodeQL9historicmedium numbers unchanged
+fromv162; Sonar16historic baseline retained. Localbranchcodex/xiaoyu-ai05-v163-release
+frommain,othermainworktree untouched; nextfix must go PR+fullCI beforetag.
+Deadline4file narrowfix independently reviewed,no blockers:ctx cancellation
+check remains first,then preserve existingcontrollerExecutionDeadlineError
+before generictransportclassification,includingAtlas JSON body completion.
+Six deterministic regressions holdDate.now1000/ticktimer30 acrossmint/headers/
+body and require same signalreason object; transportAbortError/budget/retry
+unchanged. Sixnewcasesred6→green6; related231/231pass0skip/fail/cancel,
+typesexit0,4sourcefrozen. Do not rerun localfull merely for this narrowfix;
+newPR must run complete remote tests/build/DB and6required,still pending.
+Production selected-note inheritance PASSED for this one path: parentab193199/
+rev10 note2e44fd57-94e2-47ff-92bb-9deb78829bec QA_SELECTED_HANDOVER_1207 only;
+childbaa60f40-0dff-4931-8cee-4a70aa3b0718/sessionbaeac817-e6c1-4276-bb07-e34e0dc862b8/
+rev1/created2026-12-08T01:22:37.168Z,URLexact. GETonlynotesff292e66-b3f3-45af-a16a-a72a1bfdea09
+andinheritance37bba458-74c1-40d3-9202-7965639fe6aa,0messages/turns/businessforms/legacy,
+fullJSONcontainsselectednote/notPRIVATE_ONLY_QA05_1207. Sources4originalaccess/
+account/A/project,selectedTargets[],executioncanPreparetrue/steps[]/receipts[]/
+grants[],no model called. Does not replace older customer-receipt continuation
+missingidentity or deferredmultiuser/tenantQA. Production ordinary navigation
+withoutcarry fromparentprivateworkspace toQAaccountdetail then loadedassistant
+showed account/detail scope,no task/emptywelcome andnocanaryDOM,no model/write;
+returnedparentURL. Ordinaryisolationpassed,explicitcarry/returnpending.
+Evidence /private/tmp/yucer-ai05-20261206/.
+
 Latest release checkpoint (2026-12-07 America/Los_Angeles): owner approved
 production in GitHub. v0.1.162/run47669416676 deployed successfully23:33:45Z
 (15:33:45PST), exactmain4630059b85f5a96e5e74948a4f7f0fa015c9b8c2. Public

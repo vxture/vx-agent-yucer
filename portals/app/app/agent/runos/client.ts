@@ -1,6 +1,6 @@
 import { mintS2SToken, type FetchLike } from "../../platform/s2s";
 import { RunosError, parseToolError, transportError } from "./errors";
-import { checkExecution, executionScope, type ExecutionControl } from "../deadline";
+import { checkExecution, executionScope, ExecutionDeadlineError, type ExecutionControl } from "../deadline";
 import {
   TASK_ID_MAX_LENGTH,
   type CallMeta,
@@ -391,6 +391,9 @@ export class RunosClient {
       // Task cancellation is final. A transport's own shorter timeout keeps
       // the existing retryable Runos classification for callers without one.
       checkExecution(ctx);
+      // Timer precision can precede the wall-clock boundary. Its actual abort
+      // reason still distinguishes the task deadline from a transport timeout.
+      if (controller.signal.reason instanceof ExecutionDeadlineError) throw controller.signal.reason;
       if (controller.signal.aborted) throw new RunosError({
         errorClass: "gateway_timeout", errorCode: "provider_unavailable",
         message: `runos did not finish within ${this.cfg.timeoutMs}ms`, retryable: true,

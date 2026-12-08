@@ -460,6 +460,7 @@ export class AtlasClient {
       });
     } catch (e) {
       checkExecution(ctx);
+      if (controller.signal.reason instanceof ExecutionDeadlineError) throw controller.signal.reason;
       // A synchronous call only gets its headers when generation ENDS, so this
       // is the deadline a long answer runs into. It used to escape as a bare
       // AbortError - not an AtlasError, so it reached the member as a generic
@@ -506,6 +507,7 @@ export class AtlasClient {
       try {
         const json = await this.json(res);
         checkExecution(ctx);
+        if (controller.signal.reason instanceof ExecutionDeadlineError) throw controller.signal.reason;
         // json() is deliberately tolerant - it turns an unreadable body into null
         // so a non-JSON error envelope is still carried. That tolerance would
         // silently swallow a timeout, so the abort is checked explicitly and a

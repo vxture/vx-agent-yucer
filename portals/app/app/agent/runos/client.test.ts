@@ -84,6 +84,41 @@ test("the absolute tool deadline includes token exchange and aborts its actual s
   assert.equal(signal?.aborted, true); assert.equal(fetched, 0);
 });
 
+for (const phase of ["mint", "headers", "body"] as const) test(`an absolute tool timer retains its deadline reason before the wall clock reaches the boundary (${phase})`, async t => {
+  const now = 1000;
+  t.mock.method(Date, "now", () => now);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let signal: AbortSignal | undefined, entered!: () => void, fetched = 0;
+  const ready = new Promise<void>(resolve => { entered = resolve; });
+  const client = new RunosClient(CFG, {
+    mintToken: (req, opts) => {
+      signal = opts?.signal;
+      if (phase === "mint") return new Promise((_resolve, reject) => {
+        signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+        entered();
+      });
+      return Promise.resolve({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode });
+    },
+    fetchImpl: async (_url, init) => {
+      fetched++; signal = init.signal as AbortSignal;
+      if (phase === "headers") return new Promise((_resolve, reject) => {
+        signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+        entered();
+      });
+      return new Response(new ReadableStream({ start(controller) {
+        signal!.addEventListener("abort", () => controller.error(new DOMException("Aborted", "AbortError")), { once: true });
+        entered();
+      } }));
+    },
+  });
+  const pending = client.resolve("crm", { ...CTX, deadlineAt: now + 30 });
+  const rejected = assert.rejects(pending, error => error instanceof ExecutionDeadlineError && error === signal?.reason, phase);
+  await ready;
+  t.mock.timers.tick(30);
+  await rejected;
+  assert.equal(Date.now(), now); assert.equal(signal?.aborted, true); assert.equal(fetched, phase === "mint" ? 0 : 1);
+});
+
 test("tool discovery, loading and invocation cancel in-flight response bodies at the task deadline", async () => {
   for (const operation of ["discover", "resolve", "invoke"] as const) {
     let signal: AbortSignal | undefined, bodyAborted = false;
