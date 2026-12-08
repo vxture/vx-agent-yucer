@@ -1,4 +1,12 @@
 type FetchVisit = (url: string, init?: RequestInit) => Promise<Response>;
+const diagnosticCodes = new Set([
+  "VISIT_ADVICE_UNAVAILABLE", "VISIT_UNAVAILABLE", "VISIT_ACCESS_DENIED",
+  "VISIT_VISIT_ADVICE_INVALID_JSON", "VISIT_VISIT_ADVICE_INVALID_OUTPUT",
+  "VISIT_VISIT_ADVICE_INVALID_SCOPE", "VISIT_VISIT_ADVICE_STALE_SCOPE",
+  "VISIT_VISIT_ADVICE_INVALID_CITATION", "VISIT_VISIT_ADVICE_INVALID_EXPLORATION",
+  "VISIT_VISIT_ADVICE_INSUFFICIENT_EVIDENCE", "VISIT_VISIT_ADVICE_UNSUPPORTED_CONTENT",
+  "VISIT_VISIT_ADVICE_EMPTY_REVIEW", "VISIT_VISIT_ADVICE_SOURCES_CHANGED",
+]);
 const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
   : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => [k,canonical(v)])) : value;
 /** A retry, including one after a lost response, retains the exact command identity. */
@@ -10,7 +18,12 @@ export class VisitTransport {
     if (serialized && new TextEncoder().encode(serialized).length > 32768) throw Error("VISIT_BODY_TOO_LARGE");
     const response = await this.fetcher(url,{method:body===undefined?"GET":"POST",headers:body===undefined?undefined:{"Content-Type":"application/json"},body:serialized,cache:"no-store"});
     const data = await response.json();
-    if (!response.ok) throw Error(data.code ?? "VISIT_UNAVAILABLE");
+    if (!response.ok) {
+      // Keep diagnostic context separate from member content and route IDs.
+      console.warn("[visit-request]", { status: response.status,
+        code: diagnosticCodes.has(data.code) ? data.code : "unknown" });
+      throw Error(data.code ?? "VISIT_UNAVAILABLE");
+    }
     return data as T;
   }
   async mutation<T>(url: string, command: string, input: Record<string,unknown>): Promise<T> {

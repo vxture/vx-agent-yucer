@@ -26,3 +26,17 @@ test("transport enforces UTF-8 bytes before sending and preserves consumable err
  await assert.rejects(transport.mutation("/api/visits","create",{subject:"\u5b57".repeat(11000)}),/VISIT_BODY_TOO_LARGE/);assert.equal(calls,0);
  await assert.rejects(transport.request("/api/visits/v"),/VISIT_VISIT_CONFLICT/);assert.equal(calls,1);
 });
+test("failed requests expose only bounded diagnostic codes and status without member data",async()=>{
+ const warnings:unknown[][]=[];const original=console.warn;console.warn=(...values:unknown[])=>{warnings.push(values);};
+ try {
+  for(const code of ["VISIT_VISIT_ADVICE_INVALID_CITATION","SECRET_BODY_TOKEN"]) {
+   const transport=new VisitTransport(async()=>Response.json({code,message:"PRIVATE_NOTE_SECRET",field:"PRIVATE_FIELD_SECRET",token:"PRIVATE_TOKEN_SECRET"},{status:400}));
+   await assert.rejects(transport.request("/api/visits/PRIVATE_ID/advice",{note:"PRIVATE_REQUEST_SECRET"}));
+  }
+  assert.deepEqual(warnings,[
+   ["[visit-request]",{status:400,code:"VISIT_VISIT_ADVICE_INVALID_CITATION"}],
+   ["[visit-request]",{status:400,code:"unknown"}],
+  ]);
+  assert.doesNotMatch(JSON.stringify(warnings),/PRIVATE_|SECRET_/);
+ } finally {console.warn=original;}
+});
