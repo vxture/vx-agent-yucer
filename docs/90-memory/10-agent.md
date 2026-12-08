@@ -1,5 +1,45 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-07 America/Los_Angeles): v163deployed-followupQA.
+Owner approvedrun47976651452; productionv0.1.163/b253a383052d166db179db2f4ccce8860d3d4dcd
+at03:27:59Z(19:27:59PST). Bothregistries4tagsandhostACRpull digest
+e2cf05ff6c3debd1b6a06e325be912e63615bc4276ccccedc84a38df18ea1d85,
+GHCRconfig/twohealthverify/publichealthmatch. PR867/mainfull6gates,unit4885/
+4259pass/626conditionalskip0fail,realDB528+103zero skips,HTTP13/wiring11/build88.
+ActualmainSonar16keys/CodeQL9mediumunchanged,noadded; SonarhistoricalERROR.
+Evidence v163-deploy-final-evidence.json andmainb253a38-release-ready-evidence.json.
+AI00-04deployed,AI05stillincomplete. NoDDL/env/dep/DSchange.
+Actualv163QA: visitF6dd8d98bc-479f-478b-abb0-0a1aa3c2203d/interaction
+f3730506-dee5-43f0-b998-32c7d3e55435 correctlyUTC00:10/planRevisiond24a;
+F5be6bd0a8 mistakenlystill00:07becauseDOMtimefilldidnottriggerReact,then
+nativestepperusedbeforeF6; allhistoryretained. F6reviewfailednoconfirmedreport;
+F7 21ca9b35-7e54-4fba-a6d0-48685feb554c splitidenticalfactsbyfulloppnames,
+reviewfailedsameUItext. ActualPOSTcode/finishReasonnotcaptured,noexactcauseclaim.
+adviceGETintermittent503; oncefulloldprepareloaded. Localfakeprobe confirms
+3+N+PfreshcallsandaccessTokenForbusyrefreshthrow; readmodecurrentlyaskstoken
+unnecessarily. CandidatefollowupmakesreadnoOBOfetch,generate/refreshstillfresh.
+Oldprojecttasksourcechanged,refusednosave. Newnativetask5094ddd6-14fa-4e0f-a224-6d6544549cc0/
+session7d1e7ff2-ebf3-49e6-ba32-8ff7a1bf642c syncedURLbeforeform; turnc1fc56ce-6bb1-49f7-82ed-837869ce7290
+37276ms/23807tokens/4modelresponses/3toolrounds/truncatedfalse preparednameonly
+draftfbefc4c5-0279-46d5-a915-dfe96832ee64/keyqa_ai05_v163_native,
+noPRIVATE_NATIVE_V163infields. Nativefirstsaveunknown; executionGETempty
+steps/receipts/grants,exactretrydidnotsucceed. Keepnative tab48/RAMsnapshot,
+do notrefreshorcreatereplacement. Candidateguardfixonlyaddressesnewlyadded
+pagefieldmissingfrompending(oldguardmissedplan),notconfirmedprodunknowncause.
+Newbranchcodex/xiaoyu-ai05-v163-followup fromb253;17filefollowupfrozen,
+14sourceASCII/Gitleaks0. Finalapp4908total/4277pass/631conditionalDBskip/
+0fail/cancel,build88andtypespass. Firstfull4908failed1duplicateimportinnew
+contexttest,consolidatedthenfullrerunpassed; originalfailurelogretained.
+Newcontext/HTTP14andfocused53pass,nativediagnostic16,snapshot/native14,
+prompt/advice28overlapnotaddedtogether. NewPR/mainfullgatesandrealDBmust
+stillrun. NoPR/tagyet; localchangesnotdeployed.
+Evidenceproduction-qa-v163-progress.json/workplan181.
+OperaownerURLprovidedhttps://opera.vxture.com,tab44independentworkforcelogin
+stillneeded; ConsoleOwnerrecordlookupverifiedonly(notrawtokenledger).
+Browser31visit,35newnativetask,48frozennativesave,43usage,44Operalogin.
+PendingrealQA: nativesave/projectreceipt/review/Aonlypublish/action/carryreturn/
+cancellationandmetering. Multimember/tenant/betadeferredbyowner,donotcallpassed.
+
 Latest checkpoint (2026-12-07 America/Los_Angeles): fixing-model-call-metering-identity.
 Production remainsv0.1.162/4630059; no v163tag/deploy. PR866 headf3c639b passed
 sixrequired,actualPRSonarOK/newcoverage100/BUG0/VULN0,CodeQL0openalerts;
