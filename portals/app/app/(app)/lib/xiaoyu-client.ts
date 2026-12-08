@@ -120,9 +120,10 @@ export class XiaoyuClient {
   }
   private async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
     const lifetime = this.lifetime;
+    const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(30_000)]) : this.abort.signal;
     try {
       const response = await this.transport(`/api/copilot/tasks${path}`, {
-        method, cache: "no-store", credentials: "same-origin", signal: this.abort.signal,
+        method, cache: "no-store", credentials: "same-origin", signal,
         headers: body === undefined ? undefined : { "Content-Type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -132,6 +133,7 @@ export class XiaoyuClient {
       });
       if (!this.active || lifetime !== this.lifetime) throw new StaleRequest();
       if (!response.ok) throw new RequestFailure(typeof result?.code === "string" ? result.code : "COPILOT_TASK_UNAVAILABLE", response.status);
+      signal.throwIfAborted();
       return result as T;
     } catch (error) {
       if (!this.active || lifetime !== this.lifetime) throw new StaleRequest();
@@ -233,11 +235,14 @@ export class XiaoyuClient {
     this.abort = new AbortController();
     this.setPageContext(this.routeContext);
     this.update({ loading: true, busy: false, revalidating: false });
-    const generation = this.generation;
+    const generation = this.generation, lifetime = this.lifetime;
+    if (id && UUID.test(id)) {
+      await this.select(id);
+      if (this.active && lifetime === this.lifetime && this.state.bundle?.task.id === id.toLowerCase()) void this.refreshList();
+      return;
+    }
     await this.refreshList();
-    if (!this.active || generation !== this.generation) return;
-    if (id && UUID.test(id)) await this.select(id);
-    else this.update({ loading: false });
+    if (this.active && generation === this.generation) this.update({ loading: false });
   }
   async refreshList() {
     const generation = this.generation, mutation = this.mutationEpoch, request = ++this.listRequest;
@@ -247,7 +252,10 @@ export class XiaoyuClient {
     } catch (error) {
       if (generation !== this.generation) return;
       if (revoked(error)) this.fail(error);
-      else if (mutation === this.mutationEpoch && request === this.listRequest) { this.update({ tasks: [] }); this.fail(error); }
+      else if (mutation === this.mutationEpoch && request === this.listRequest) {
+        this.update({ tasks: [] });
+        if (!this.state.bundle) this.fail(error);
+      }
     }
   }
   async select(id: string) {
@@ -320,7 +328,10 @@ export class XiaoyuClient {
         const bundle = await this.request<TaskView>(`/${id}`);
         if (generation === this.generation && mutation === this.mutationEpoch) this.accept(bundle, true, !this.state.bundle && !this.state.inputDirty);
       }
-      if (generation === this.generation && mutation === this.mutationEpoch) { await this.refreshList(); if (!id) this.update({revalidating:false}); }
+      if (generation === this.generation && mutation === this.mutationEpoch) {
+        if (id) void this.refreshList();
+        else { await this.refreshList(); this.update({revalidating:false}); }
+      }
     } catch (error) {
       if (generation === this.generation && (revoked(error) || (mutation === this.mutationEpoch && accepted === this.acceptedEpoch))) this.fail(error);
     }

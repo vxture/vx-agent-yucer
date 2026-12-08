@@ -1,5 +1,26 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-08 America/Los_Angeles): owner-approved Yucer v167/fc19
+and Atlas v0.10.4/a70 are deployed; production identity checks passed. Platform
+stays v0.33.29. Native same-task remounted form had exact14fields/no-plan and
+QA-name0/35 precheck, one confirm yielded network/null/unknown, execution empty.
+Original tab48 remains untouched. Real local browser bundled released native
+class proved default fetch receiver Illegal invocation/POST0; safe wrapper
+candidate yielded valid receipt/POST1/prepare1/samePromise for2concurrentcalls.
+No production native success claimed. Newbranch codex/xiaoyu-task-restoration
+from exactfc19 contains local native transport fix and bounded explicit-task
+restore candidate; no commit/release yet. FinalNode22 targets107/0fail/skip/cancel, types/build88
+andDS/page/docs/fullfilegitleaks passed; independent4filereview no blockers.
+NewPR/actualSonar/CodeQL/sixremotegates and independentmain stillrequired.
+Project one prepare+grant/execute attempt produced pendingstep19fb8b6e/no grants
+or receipts. Later exacttaskGET revision3 stillvalid; delivery milestone pending,
+no dates/progress0. UI source_changed alone is not authoritative; no repeat save.
+AI00audit and AI01-04 total54tasks shippedv162; AI05 notcomplete. Real provider
+cancel/recovery/durableC3 and expanded anomaly matrix remain; fixed5calls
+32428tokens/525757microCredit already reconciled. Diagnostic allowance exhausted.
+Multi-member/workspace/tenant/beta deferred. Evidence/workplan181 supersede older
+waiting-release statements below. Keep source/credential/privacy boundaries.
+
 Latest checkpoint (2026-12-08 UTC): production stillv166/3d68bf8e, platformv0.33.29.
 PR871/c32 diagnostics merged6ecc6b7d56d51ed21b622ab69d27b583d2240a71; exacttree
 matchesPR. PR+independentmain48057241793 sixgates/635realDB/build88pass;
