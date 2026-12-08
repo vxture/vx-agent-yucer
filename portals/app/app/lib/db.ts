@@ -3,7 +3,13 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 // A business execution and its receipt must commit together. Domain stores
 // continue acquiring their normal client, scoped to this one transaction.
-const domainTransaction = new AsyncLocalStorage<PrismaClient>();
+// Next page, route and instrumentation graphs share cached domain stores. Their
+// client getters must see the same request-local transaction even when those
+// getters were constructed by another graph. Only the AsyncLocalStorage object
+// is process-wide; its values still belong to each asynchronous request chain.
+const DOMAIN_TRANSACTION = Symbol.for("yucer.domain-transaction");
+const transactionScopes = globalThis as unknown as Record<symbol, AsyncLocalStorage<PrismaClient> | undefined>;
+const domainTransaction = transactionScopes[DOMAIN_TRANSACTION] ??= new AsyncLocalStorage<PrismaClient>();
 
 export async function withDomainTransaction<T>(
   work: () => Promise<T>,
