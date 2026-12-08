@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import type { AtlasClient, AtlasContext } from "../atlas/client";
 import type { ChatMessage, ChatResponse, ToolCall, ToolDefinition } from "../atlas/types";
 import { profileSettings, type CallProfile } from "../atlas/profiles";
@@ -193,6 +194,7 @@ export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnRes
 
 async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResult> {
   const startedAt=Date.now(); let toolCalls=0, modelRequests=0;
+  const modelRequestRoot = input.atlas.requestId ?? randomUUID();
   const maxRounds = input.maxToolRounds ?? DEFAULT_MAX_TOOL_ROUNDS;
   const profile: CallProfile = input.profile ?? "dialogue";
   const noTools = !!input.draftOnly && (!input.readOnlyTools || !!input.snapshotOnly);
@@ -342,7 +344,11 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
     modelRequests++;
     progress("model");
     const request = tools ? { messages, tools, toolChoice: "auto" as const, ...limits } : { messages, ...limits };
-    const response = await deps.atlasClient.chat(profile, request, input.atlas).catch((error: unknown) => {
+    // C3 meters each logical model call, not the whole tool loop. Derive once
+    // here so transport retries keep one identity and nested turns keep theirs.
+    const context = { ...input.atlas, requestId: createHash("sha256")
+      .update(JSON.stringify(["yucer:atlas:chat:1", modelRequestRoot, modelRequests])).digest("hex") };
+    const response = await deps.atlasClient.chat(profile, request, context).catch((error: unknown) => {
       if (turnOutputCap !== undefined && error instanceof AtlasError && error.code === "OUTPUT_BUDGET_EXHAUSTED") {
         throw exhausted("tokens");
       }

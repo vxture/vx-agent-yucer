@@ -1,5 +1,30 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-07 America/Los_Angeles): fixing-model-call-metering-identity.
+Production remainsv0.1.162/4630059; no v163tag/deploy. PR866 headf3c639b passed
+sixrequired,actualPRSonarOK/newcoverage100/BUG0/VULN0,CodeQL0openalerts;
+squashmain1253723a931b6f0444495f84a600abc360d8be66 treeadef1bc4d4c3659da892a3f3568eec6f029c1d92
+matchesPR. IndependentmainCI47967334083 passed6gates,Node22unit4879/4253pass/
+626conditionalskip/0fail,realDB528+103pass0skip/fail,bothLCOV,HTTP13/wiring11,
+build88. ActualmainSonar16historicalBUG/VULNkeys andCodeQL9medium unchanged
+fromv162; mainSonarstillhistoricalERROR. Evidence main1253723-release-ready-evidence.json
+retained,nonfinalcandidateflagged; do not reuse these gates for the nexthead.
+Beforetag,read-onlytwo-sidedaudit confirmed C3requestIdcollision:task-service
+turn.id reused byallchatcalls; Atlas854e3fd9 startsfallbackAttempt0eachHTTP;
+platform3996767f UNIQUE(workspace,product,request_id,attempt_index)conflict
+replaysoldreceiptwithoutcheckingnewtokens. Providerstillrunsnewcall. No
+productionledgerqueried,nohistoricamountclaim. ledger-request-identity-* has
+fixedsourceSHAevidence andpurelocalfakeHTTP reproduction. Branch
+codex/xiaoyu-ai05-model-call-identity fromorigin/main125; narrowfix perlogical
+runTurnchat assignsboundedstableSHA256requestId,keepssameidwithintransport
+retries,metadata/budget/cancelunchanged; innerformalrunTurn allocatesownid,
+nestedproxyonlypassesit. ModelUsage staysnumeric;rerank/rootandrouteFor
+semanticsunchanged. Integrationtests red4/5fail then6/6green; related237/237
+pass0skip/fail/cancel,typesexit0,readonlyreviewnoblockers. NewPR/mainfull
+gates stillrequired. NoDDL/env/dependency/DSchange. AI05productionQAstill
+incomplete; productionloginQAobjects/tabs anddeferredbeta/multitenant scopes
+from checkpointsbelow remainvalid. Maininotherworktree mustnotbereset.
+
 Latest checkpoint (2026-12-07 America/Los_Angeles): correcting-main-deadline-regression.
 Production remainsv0.1.162/4630059,notv163. PR865 head131c85c1d26730abea8795f5a09242fca5e4c657
 passed6required,Node22app4873total/4247pass/626skip/0fail,realPG528admin+103svc
