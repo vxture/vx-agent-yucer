@@ -79,6 +79,8 @@ function TaskExecution({ client, state, taskId, children }: {
       setSnapshot({client, taskId, data: next as ExecutionState, readError: null});
     } catch {
       if (!request.signal.aborted && mounted.current) setSnapshot({client, taskId, data: null, readError: "unavailable"});
+    } finally {
+      if (reading.current === request) reading.current = null;
     }
   }, [client, path, taskId]);
 
@@ -100,7 +102,8 @@ function TaskExecution({ client, state, taskId, children }: {
     window.addEventListener("focus", check);
     window.addEventListener("yucer:business-updated", check);
     document.addEventListener("visibilitychange", check);
-    const timer = window.setInterval(check, 15000);
+    // A slow read may outlast one tick. Active refresh events still replace it.
+    const timer = window.setInterval(() => { if (!reading.current) check(); }, 15000);
     return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", check); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
   }, [client, hasContent, refresh]);
 
