@@ -242,6 +242,50 @@ test("compacted read sources remain enforced and incomplete analysis survives pe
   }
 });
 
+test("exact project form-contract selection is forwarded and its target version stays bound through final verification", async () => {
+  for (const changed of [false, true]) {
+    const f = fixture(), t = await f.create(), project = { kind: "project" as const, id: randomUUID(), version: "project-v1" };
+    f.sources.set(project.id, project);
+    let contracts = 0, models = 0;
+    f.c.business = {
+      access: f.sources.get(ACCOUNT.id)!,
+      contract: async (module, selection) => {
+        contracts++; assert.equal(module, "project"); assert.deepEqual(selection, { targetId: project.id, action: "milestone" });
+        if (changed) f.sources.set(project.id, { ...project, version: "project-v2" });
+        return { version: "business-form/1", module, fields: ["milestoneId", "reason"], configuration: { targetScoped: true } };
+      },
+      query: async () => { assert.fail("exact contract must not query directories"); },
+      prepare: async () => { assert.fail("contract does not create a draft"); },
+    };
+    f.setChat(async () => ++models === 1 ? { toolCalls: [{ id: "contract", name: "business_form_contract", arguments: { module: "project", targetId: project.id, action: "milestone" } }] }
+      : { content: "The authorized project's configuration was read. No draft was prepared." });
+    const result = await runPrivateTaskTurn(f.c, t.id, { revision: t.revision, requestId: randomUUID(), question: "Read the exact project milestone form contract" }, f.deps);
+    assert.equal(contracts, 1);
+    if (changed) { code(result, "source_changed"); assert.equal(models, 1); }
+    else {
+      assert.ok(result.ok); assert.equal(models, 2);
+      const saved = unwrap(await readPrivateTask(f.c, t.id));
+      assert.ok(saved.references.some(ref => ref.kind === "project" && ref.id === project.id && ref.version === "project-v1"));
+      assert.equal(saved.drafts.length, 0);
+    }
+  }
+});
+
+test("project form-contract selectors cannot supply workspace scope, incomplete target-action pairs or another module", async () => {
+  for (const fields of [
+    { module: "project", targetId: ACCOUNT.id }, { module: "project", action: "milestone" },
+    { module: "project", targetId: "invalid", action: "milestone" }, { module: "project", targetId: ACCOUNT.id, action: "create" },
+    { module: "contract", targetId: ACCOUNT.id, action: "edit" }, { module: "project", targetId: ACCOUNT.id, action: "edit", workspaceId: OTHER },
+  ]) {
+    const f = fixture(), t = await f.create(); let contracts = 0;
+    f.c.business = { access: f.sources.get(ACCOUNT.id)!, contract: async () => { contracts++; return {}; },
+      query: async () => { assert.fail("no query"); }, prepare: async () => { assert.fail("no draft"); } };
+    f.setChat(async () => ({ toolCalls: [{ id: "contract", name: "business_form_contract", arguments: fields }] }));
+    code(await runPrivateTaskTurn(f.c, t.id, { revision: t.revision, requestId: randomUUID(), question: "Read project configuration" }, f.deps), "invalid_form_fields");
+    assert.equal(contracts, 0);
+  }
+});
+
 test("owned task persists goal, page context, independent targets, note revisions and checkpoints", async () => {
   const f = fixture(),
     t = await f.create([ACCOUNT]);

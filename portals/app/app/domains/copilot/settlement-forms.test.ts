@@ -202,6 +202,59 @@ test("milestone edits carry frozen baseline, append reasons and attribute custom
   await assert.rejects(f.prepare("project", f.projectId, { action: "milestone", sequence: 1, name: "Cannot silently replace gate", status: "pending" }), /invalid_form_relation/);
 });
 
+test("the project contract explains the real existing-milestone requirements before drafting", async () => {
+  const f = fixture(), bindings = businessBindings(f.session, f.source);
+  const contract = await bindings.contract("project");
+  assert.match(contract.notes!, /milestoneId/);
+  assert.match(contract.notes!, /reason/);
+  assert.match(contract.notes!, /completedAt/);
+  await f.delivery.upsertMilestone(f.ws, f.projectId, { ...f.milestone, dueAt: null, baselineDueAt: null });
+  const fields = { action: "milestone", milestoneId: f.milestoneId, sequence: 1, dueAt: "2026-12-10", status: "done", completedAt: "2026-12-08" };
+  await assert.rejects(f.prepare("project", f.projectId, fields), /change_reason_required/);
+  const before = await f.source({ kind: "project", id: f.projectId });
+  const prepared = await f.prepare("project", f.projectId, { ...fields, reason: "Customer confirmed the revised delivery plan" });
+  assert.equal(prepared.fields.milestoneId, f.milestoneId); assert.equal(prepared.fields.reason, "Customer confirmed the revised delivery plan");
+  assert.deepEqual(await f.source({ kind: "project", id: f.projectId }), before);
+});
+
+test("an exact project contract reads only that scoped target and its action without enumerating unrelated directories", async () => {
+  const f = fixture(), bindings = businessBindings(f.session, f.source);
+  f.accounts.listAccounts = async () => { assert.fail("exact target must not list customers"); };
+  f.pipeline.listOpportunities = async () => { assert.fail("exact target must not list opportunities"); };
+  f.delivery.listProjects = async () => { assert.fail("exact target must not list projects"); };
+  f.delivery.listContracts = async () => { assert.fail("exact target must not list contracts"); };
+  f.delivery.listMilestones = async () => { assert.fail("milestones use their bounded detail query"); };
+  for (const action of ["milestone", "edit", "cancel"] as const) {
+    const result = await bindings.contract("project", { targetId: f.projectId, action });
+    const config = result.configuration as Record<string, unknown>;
+    assert.deepEqual(config.actions, [action]);
+    assert.equal(config.targetScoped, true);
+    assert.deepEqual(config.target, { id: f.projectId, name: f.project.name, currency: "CNY", status: "active" });
+    assert.deepEqual(Object.keys(config.actionFields as object), [action]);
+    assert.ok(result.fields.includes("action")); assert.ok(!result.fields.includes("accountId"));
+    for (const unrelated of ["accounts", "opportunities", "projects", "contracts", "products"]) assert.ok(!Object.hasOwn(config.vocabulary as object, unrelated));
+    if (action === "milestone") {
+      assert.deepEqual(config.milestoneQuery, { kind: "project", id: f.projectId, section: "milestones", limit: 20 });
+      assert.match(String((config.milestoneRules as Record<string, unknown>).reason), /user-provided reason/);
+    }
+  }
+});
+
+test("exact project configuration refuses hidden and mismatched parents, foreign workspaces, unsupported actions and missing permissions", async () => {
+  const f = fixture(), bindings = businessBindings(f.session, f.source), selection = { targetId: f.projectId, action: "milestone" as const };
+  await assert.rejects(bindings.contract("project", { ...selection, targetId: f.hiddenProjectId }), /source_unavailable/);
+  await assert.rejects(businessBindings({ ...f.session, workspaceId: randomUUID() }, f.source).contract("project", selection), /source_unavailable/);
+  await assert.rejects(bindings.contract("contract", selection), /invalid_form_fields/);
+  await assert.rejects(bindings.contract("project", { ...selection, action: "create" } as never), /invalid_form_fields/);
+  await assert.rejects(bindings.contract("project", { ...selection, targetId: "invalid" }), /invalid_form_fields/);
+  const permissions = new Set(f.session.authz.permissions); permissions.delete("delivery.write");
+  await assert.rejects(businessBindings({ ...f.session, authz: { ...f.session.authz, permissions } }, f.source).contract("project", selection), /permission_denied/);
+  const otherCustomer = (await f.accounts.getAccount(f.ws, f.hiddenCustomerId))!;
+  f.accounts.seed({ accounts: [{ ...otherCustomer, ownerSub: "alice" }] });
+  f.delivery.seed({ projects: [{ ...f.project, accountId: f.hiddenCustomerId }] });
+  await assert.rejects(bindings.contract("project", selection), /source_unavailable/);
+});
+
 test("settlement transition requires actual received amount and exact native lifecycle; risky actions require confirmation", async () => {
   const f = fixture();
   await assert.rejects(f.prepare("instalment", f.instalmentId, { action: "transition", to: "settled" }), /invalid_form_fields/);

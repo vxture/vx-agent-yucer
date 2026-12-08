@@ -3,13 +3,14 @@ import { test } from "node:test";
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { XiaoyuClient, type TaskView } from "./xiaoyu-client";
-import { XiaoyuConversationSessions } from "./xiaoyu-conversation-sessions";
+import { XiaoyuConversationSessions, type XiaoyuConversationSessionDeps } from "./xiaoyu-conversation-sessions";
+import { conversationRoute, conversationSelectionHref, withoutConversationTask } from "./xiaoyu-conversation-route";
 
 async function fixture() {
   const store = new InMemoryTaskStore(), scope = {workspaceId:"workspace-a",actorSub:"alice"};
   const first = await store.create(scope,"Strategy discussion",TASK_RULE_VERSION,[],crypto.randomUUID());
   const second = await store.create(scope,"Market discussion",TASK_RULE_VERSION,[],crypto.randomUUID());
-  const pointers = new Map<string,string>(), writes: {scope:string;id:string|null}[] = [], opens: string[] = [];
+  const pointers = new Map<string,string>(), writes: {scope:string;id:string|null}[] = [], opens: string[] = [], selections:string[]=[];
   const calls: {client:number;url:string;method:string;body:Record<string,unknown>}[] = [];
   const clients: XiaoyuClient[] = [];
   let hook: ((call: typeof calls[number]) => Promise<Response | undefined>) | undefined;
@@ -18,8 +19,8 @@ async function fixture() {
     if (!value) throw Error("unknown_fixture_task");
     return {...value,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}};
   }
-  const sessions = new XiaoyuConversationSessions({
-    create: (remember,open) => {
+  const deps:XiaoyuConversationSessionDeps = {
+    create: (remember,open,selected) => {
       const index = clients.length;
       const client = new XiaoyuClient(async (url,init) => {
         const method = init?.method ?? "GET", body = JSON.parse(String(init?.body ?? "{}")) as Record<string,unknown>;
@@ -34,17 +35,74 @@ async function fixture() {
           await store.mutate(scope,id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,draft:{key:String(body.key),text:String(body.text),contractVersion:"private-notes/1"}});
         }
         return Response.json(await bundle(id));
-      },remember,{sync:async()=>{},open});
+      },remember,{sync:async()=>{},open,selected});
       clients.push(client);
       return client;
     },
     readPointer: key => pointers.get(key) ?? null,
     writePointer: (key,id) => {writes.push({scope:key,id});if(id)pointers.set(key,id);else pointers.delete(key);},
     open: href => opens.push(href),
-  });
-  return {sessions,store,scope,first,second,pointers,writes,opens,calls,clients,bundle,setHook:(next:typeof hook)=>{hook=next;}};
+    selected:id=>selections.push(id),
+  };
+  const sessions = new XiaoyuConversationSessions(deps);
+  return {sessions,store,scope,first,second,pointers,writes,opens,selections,calls,clients,bundle,fresh:()=>new XiaoyuConversationSessions(deps),setHook:(next:typeof hook)=>{hook=next;}};
 }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test("new from an explicit workspace preserves parent history, clears the board pointer and reloads the exact subsequently created task",async()=>{
+ const f=await fixture();f.pointers.set("copilot",f.second.id);
+ const url=`/copilot?task=${f.first.id}&form=old_form`;
+ const bridge=f.sessions.get(conversationRoute("/copilot",url.split("?")[1]));await f.sessions.activate(bridge,"copilot");
+ bridge.client.setInput("Keep the unsent parent question");
+ const before=f.selections.length;
+ const blank=await f.sessions.newTask(bridge,"copilot");assert.ok(blank);assert.notEqual(blank,bridge);
+ assert.equal(blank.client.getSnapshot().bundle,null);assert.equal(f.pointers.has("copilot"),false);
+ assert.equal(f.selections.length,before,"restoring then clearing the board does not navigate through its previous task");
+ assert.equal((await f.bundle(f.first.id)).drafts.find(row=>row.key==="conversation-input")?.text,"Keep the unsent parent question");
+ assert.equal(withoutConversationTask("/copilot",url.split("?")[1]),"/copilot");
+ blank.client.setInput("A different new task");await blank.client.send();
+ const selected=blank.client.getSnapshot().bundle!.task.id;assert.notEqual(selected,f.first.id);
+ assert.equal(f.selections.at(-1),selected);assert.equal(f.pointers.get("copilot"),selected);
+ const href=conversationSelectionHref("/copilot","",selected)!,parsed=new URL(href,"https://yucer.invalid");
+ const restored=f.fresh(),session=restored.get(conversationRoute(parsed.pathname,parsed.search));await restored.activate(session,"copilot");
+ assert.equal(session.client.getSnapshot().bundle?.task.id,selected);
+ const parent=f.sessions.get({scope:"copilot",taskId:f.first.id,explicit:true});await f.sessions.activate(parent,"copilot");
+ assert.equal(parent.client.getSnapshot().bundle?.task.id,f.first.id);
+});
+test("history or receipt continuation selection notifies only its visible session and never moves another board",async()=>{
+ const f=await fixture();const workspace=f.sessions.get({scope:"copilot"});await f.sessions.activate(workspace,"copilot");
+ await workspace.client.select(f.first.id);await workspace.client.select(f.second.id);
+ assert.equal(f.selections.at(-1),f.second.id);
+ const href=conversationSelectionHref("/copilot",`task=${f.first.id}&form=saved`,f.selections.at(-1)!)!;
+ assert.equal(conversationRoute("/copilot",href.split("?")[1]).taskId,f.second.id);
+ const other=f.sessions.get({scope:"strategy"});await f.sessions.activate(other,"strategy");const before=f.selections.length;
+ await workspace.client.refresh();assert.equal(f.selections.length,before,"a hidden task finishing a read never changes the visible URL");
+ assert.equal(other.client.getSnapshot().bundle,null);assert.equal(f.pointers.has("strategy"),false);
+});
+test("a blocked or failed private-input save never clears the selected URL or switches to a new board",async()=>{
+ const f=await fixture(),bridge=f.sessions.get({scope:"copilot",taskId:f.first.id,explicit:true});await f.sessions.activate(bridge,"copilot");
+ bridge.client.setNotes("Unsaved decision");assert.equal(await f.sessions.newTask(bridge,"copilot"),null);assert.equal(f.sessions.isForeground(bridge),true);
+ await bridge.client.saveNotes();bridge.client.setInput("Unsaved question");
+ f.setHook(async call=>call.method==="PATCH"?Response.json({code:"UNAVAILABLE"},{status:503}):undefined);
+ const before=f.selections.length;assert.equal(await f.sessions.newTask(bridge,"copilot"),null);
+ assert.equal(f.sessions.isForeground(bridge),true);assert.equal(bridge.client.getSnapshot().bundle?.task.id,f.first.id);assert.equal(f.selections.length,before);
+});
+test("a delayed new-task save cannot reset a carried task after changing modules or another object in the same module",async()=>{
+ for(const changeScope of [false,true]){
+  const f=await fixture();f.pointers.set("strategy",f.first.id);
+  const session=f.sessions.get({scope:"strategy"});await f.sessions.activate(session,"strategy");assert.equal(f.sessions.carry(session),true);
+  session.client.setInput("Keep this question while navigating");
+  let release!:(response:Response)=>void,location="/strategy/first";
+  f.setHook(async call=>call.method==="PATCH"?new Promise<Response>(resolve=>{release=resolve;}):undefined);
+  const pending=f.sessions.newTask(session,"strategy",()=>location==="/strategy/first");
+  while(!release)await tick();
+  location=changeScope?"/segment":"/strategy/second";
+  await f.sessions.activate(session,changeScope?"segment":"strategy");
+  release(Response.json(await f.bundle(f.first.id)));assert.equal(await pending,null);
+  assert.equal(session.client.getSnapshot().bundle?.task.id,f.first.id);assert.equal(f.pointers.get("strategy"),f.first.id);
+  assert.equal(f.sessions.carriedTaskId(),f.first.id,"navigation retains the intentional carry rather than reviving the old reset");
+ }
+});
 
 test("explicit carry continues one task across boards without replacing their defaults", async () => {
   const f = await fixture(); f.pointers.set("strategy", f.first.id); f.pointers.set("segment", f.second.id);

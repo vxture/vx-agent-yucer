@@ -1,5 +1,7 @@
 import type { ToolDefinition } from "../../agent/atlas/types";
 import { FORM_FIELDS, FORM_MODULES } from "./lib/business-form";
+export const PROJECT_FORM_ACTIONS = ["edit", "cancel", "milestone"] as const;
+export interface BusinessFormContractSelection { targetId: string; action: typeof PROJECT_FORM_ACTIONS[number] }
 export const BUSINESS_TOOLS: ToolDefinition[] = [
   {name:"request_visit_analysis",description:"Generate or recover a formal visit preparation/review report from current authorized native visit data, separate from private task conversation. Review requires the exact current feedback revision when supplied. This invokes the registered analysis service, never publishes or saves chat as business knowledge. A ready report returns independently verifiable report sources; prepare a separate publish_report draft with selected blockIds to share findings.",parameters:{type:"object",properties:{visitId:{type:"string"},type:{type:"string",enum:["prepare","review"]},feedbackRevisionId:{type:"string"}},required:["visitId","type"]}},
   {
@@ -41,10 +43,13 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
   {
     name: "business_form_contract",
     description:
-      "Get the native versioned form fields before preparing a business draft. This does not save or publish business records.",
+      "Read native form fields before drafting. For a known project, pass targetId+action together for scoped configuration. No writes.",
     parameters: {
       type: "object",
-      properties: { module: { type: "string", enum: [...FORM_MODULES] } },
+      properties: { module: { type: "string", enum: [...FORM_MODULES] },
+        targetId: { type: "string" },
+        action: { type: "string", enum: [...PROJECT_FORM_ACTIONS] },
+      },
       required: ["module"],
     },
   },
@@ -96,7 +101,7 @@ export const formContract = (module: keyof typeof FORM_FIELDS) => ({
   notes: {
     visit:"Formal customer visit commands. action create/save_plan/confirm_plan/feedback/correct_feedback/schedule_action/action_result/publish_report are separate fixed drafts. Use configuration planSchema; existing visit targetId is required except create. Actor, revision and idempotency are server-derived. Never copy private chat as feedback or share private coaching. Generate formal prepare/review report with request_visit_analysis; publication requires exact reportId, blockIds, optional same-visit opportunity target and operation publish. All other actions save.",
     contract:"Fixed action create/edit/line/renewal_outcome/renew. Existing target required except create/renew. Renew creates a successor with parentContractId; do not mutate lineage. Native configured products and parent scope only. Financial/renewal outcomes need explicit confirmation; supported fields come from actionFields.",
-    project:"Fixed action create/edit/cancel/milestone. Existing target required except create. Customer/opportunity/currency and baseline milestone sequence are immutable after creation. Milestone edits require the exact milestoneId; acceptance is a reported customer sign-off, never invented. Derived renewal is read via section renewal.",
+    project:"Fixed action create/edit/cancel/milestone. Existing project targetId required except create. Customer/opportunity/currency and baseline milestone sequence are immutable after creation. For milestone edits, read the exact project's milestones section and supply the saved milestoneId; sequence alone cannot identify an existing milestone and cannot be changed. Creating a milestone requires sequence, name and status. Changing an existing milestone's name or dueAt (including null to a date) requires a user-provided reason; do not invent a business justification. If the reason is missing, ask one focused question instead of repeating reads or claiming the draft is ready. Status done requires completedAt; other statuses require completedAt null. Preserve omitted fields. acceptanceAt and acceptanceBy must be supplied together only for a reported customer sign-off, never invented. Dates use YYYY-MM-DD. Derived renewal is read via section renewal.",
     instalment:"Fixed action create/transition. Creation needs projectId and same-project milestoneId. Transition needs exact existing instalment target. Settled requires actualAmount; currency is fixed by original plan. Never infer payment from a forecast or a person's chat. Operation save, always review real financial changes.",
     campaign: "Marketing activity, not strategy. New campaigns start as drafts. campaignNo is required at creation and immutable afterwards; no lifecycle status field. Budget is a number or null; currency is ISO code. Relations must be authorized; dates are YYYY-MM-DD or null.",
     execution: "Campaign execution item. campaignId is required and immutable on edit. title, actionType (outreach/content/event/nurture/handoff), assigneeSub, dueAt YYYY-MM-DD/null, status pending/in_progress/done/skipped. Completed/cancelled campaigns cannot be changed.",

@@ -15,7 +15,7 @@ import { VisitPlanEditor } from "./preparation";
 import { VisitDateTime } from "./fields";
 import { VisitAttendees,VisitPersonName } from "../visit-ui/attendees";
 import { VisitAdviceContent,VisitRow,VisitSection,type AdviceView } from "./reports";
-import { visitFeedbackDraft,visitReportPlan,visitPreparationConfirmed,shanghaiInstant,shanghaiLocal,type VisitOptions,type VisitView } from "./contract";
+import { visitFeedbackDraft,visitFeedbackInstant,visitReportPlan,visitPreparationConfirmed,shanghaiInstant,shanghaiLocal,type VisitOptions,type VisitView } from "./contract";
 import { VisitTransport,VisitRevisionOrder,finishVisitPreparation } from "./client";
 import { V,PHASES,type VisitPhase } from "./copy";
 import localStyles from "./visit-workspace.module.css";
@@ -26,7 +26,7 @@ import w from "../xiaoyu-workspace.module.css";
 const styles=mergeVisitStyles(commonStyles,localStyles);
 
 const emptyPlan=(opportunityId?:string):VisitPlanContent=>({schemaVersion:1,opportunityIds:opportunityId?[opportunityId]:[],goals:[{id:crypto.randomUUID(),text:"",expectedResult:"",opportunityId:opportunityId??null,expectation:"mostly"}],attendees:[],plannedAt:null,timeZone:"Asia/Shanghai",durationMinutes:60,mode:"solo",partners:[],location:null});
-function errorMessage(code:string){return /TOO_LARGE/.test(code)?V.tooLarge:/CONFLICT|PLAN_CHANGED/.test(code)?V.conflict:/SOURCE.*CHANGED|STALE/.test(code)?V.sourceChanged:/ACCESS|POLICY|NOT_ENTITLED|UNAVAILABLE_SCOPE|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE/.test(code)?V.accessDenied:/MODEL|ADVICE_INVALID|UNGROUNDED|EVIDENCE/.test(code)?V.modelError:/INVALID|INCOMPLETE|REQUIRED|OUTSIDE/.test(code)?V.invalid:V.error;}
+function errorMessage(code:string){return /TOO_LARGE/.test(code)?V.tooLarge:/CONFLICT|PLAN_CHANGED/.test(code)?V.conflict:/SOURCE.*CHANGED|STALE/.test(code)?V.sourceChanged:/ACCESS|POLICY|NOT_ENTITLED|UNAVAILABLE_SCOPE|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE|SESSION_CHANGED/.test(code)?V.accessDenied:/MODEL|ADVICE_INVALID|UNGROUNDED|EVIDENCE/.test(code)?V.modelError:/INVALID|INCOMPLETE|REQUIRED|OUTSIDE/.test(code)?V.invalid:V.error;}
 export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonly initialVisitId:string;readonly accountId?:string;readonly opportunityId?:string}) {
  const router=useRouter();const {width}=useAssistantWidth();const client=useOptionalXiaoyuClient();
  const [transport]=useState(()=>new VisitTransport());
@@ -38,19 +38,21 @@ export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonl
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[dirty,setDirty]=useState(false),[loading,setLoading]=useState(true);
  const locked=useRef(false),epoch=useRef(0),loadedKey=useRef("");
  const [reports,setReports]=useState<AdviceView[]>([]),[publications,setPublications]=useState<{id:string;reportId:string;targetOpportunityId:string|null;createdAt:string;blockIds:string[];current:boolean}[]>([]),[selected,setSelected]=useState<string[]>([]),[publishTarget,setPublishTarget]=useState(""),[publishGeneral,setPublishGeneral]=useState(false);
+ const [reportsPending,setReportsPending]=useState(false);
  const [selectedReports,setSelectedReports]=useState<Partial<Record<VisitAdviceCapability,string>>>({});
  const [drawer,setDrawer]=useState<"background"|"sources"|"material"|null>(null),[citations,setCitations]=useState<VisitAdviceCitation[]>([]);
  const [note,setNote]=useState(""),[actualAt,setActualAt]=useState(""),[channel,setChannel]=useState("visit"),[actualAttendees,setActualAttendees]=useState<VisitPlanContent["attendees"]>([]),[actualMembers,setActualMembers]=useState<string[]>([]),[feedbackScope,setFeedbackScope]=useState<string[]>([]);
  const [feedbackDirty,setFeedbackDirty]=useState(false),feedbackDirtyRef=useRef(false);
+ const actualInstant=useRef<string|null>(null);
  const markFeedback=()=>{feedbackDirtyRef.current=true;setFeedbackDirty(true);};
  const [material,setMaterial]=useState<{name:string;text:string}|null>(null);
  const [actionText,setActionText]=useState(""),[actionDue,setActionDue]=useState(""),[actionOwner,setActionOwner]=useState(""),[actionOpportunity,setActionOpportunity]=useState(""),[actionResults,setActionResults]=useState<Record<string,string>>({}),[actionResultDates,setActionResultDates]=useState<Record<string,string>>({});
  const visitId=bundle?.visit.id??(initialVisitId!=="new"?initialVisitId:null);
  const scopeKey=JSON.stringify([initialVisitId,accountId,opportunityId]);
- const fillFeedback=(b:VisitView)=>{if(loadedKey.current!==scopeKey)return;const draft=visitFeedbackDraft(b);setNote(draft.note);setActualAt(draft.actualAt);setChannel(draft.channel);setActualAttendees(draft.attendees);setActualMembers(draft.memberSubs);setFeedbackScope(b.feedback.find(f=>f.id===b.visit.latestFeedbackId)?.opportunityIds??b.plans.find(p=>p.id===b.visit.currentPlanId)?.content.opportunityIds??[]);feedbackDirtyRef.current=false;setFeedbackDirty(false);};
+ const fillFeedback=(b:VisitView)=>{if(loadedKey.current!==scopeKey)return;const draft=visitFeedbackDraft(b);actualInstant.current=draft.actualInstant;setNote(draft.note);setActualAt(draft.actualAt);setChannel(draft.channel);setActualAttendees(draft.attendees);setActualMembers(draft.memberSubs);setFeedbackScope(b.feedback.find(f=>f.id===b.visit.latestFeedbackId)?.opportunityIds??b.plans.find(p=>p.id===b.visit.currentPlanId)?.content.opportunityIds??[]);feedbackDirtyRef.current=false;setFeedbackDirty(false);};
  const install=(b:VisitView)=>{if(loadedKey.current!==scopeKey||!revisionOrder.accept(b))return false;setBundle(b);setPlan(b.plans.find(p=>p.id===b.visit.currentPlanId)?.content??emptyPlan(opportunityId));setSubject(b.visit.subject);setDirty(false);if(!feedbackDirtyRef.current)fillFeedback(b);setActionResultDates(old=>({...Object.fromEntries(b.actions.filter(a=>!a.result).map(a=>[a.id,shanghaiLocal(new Date())])),...old}));return true;};
- const refreshReports=async(id:string)=>{const ticket=epoch.current;const value=await request<{reports:AdviceView[];publications:typeof publications}>(`/api/visits/${id}/advice`);if(ticket!==epoch.current)return;setReports(value.reports);setPublications(value.publications);};
- const clearVisible=()=>{setOptions(null);setBundle(null);setPlan(null);setReports([]);setPublications([]);setCitations([]);setDrawer(null);};
+ const refreshReports=async(id:string)=>{const ticket=epoch.current;const value=await request<{reports:AdviceView[];publications:typeof publications}>(`/api/visits/${id}/advice`);if(ticket!==epoch.current)return;setReports(value.reports);setPublications(value.publications);setReportsPending(false);};
+ const clearVisible=()=>{setOptions(null);setBundle(null);setPlan(null);setReports([]);setPublications([]);setReportsPending(false);setCitations([]);setDrawer(null);};
  const load=useCallback(async()=>{
    const ticket=++epoch.current,key=JSON.stringify([initialVisitId,accountId,opportunityId]);
    const changed=loadedKey.current!==key;setLoading(true);setError("");
@@ -62,13 +64,13 @@ export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonl
      const [opts,advice]=await Promise.all([request<VisitOptions>(`/api/visits?account=${encodeURIComponent(aid)}`),b?request<{reports:AdviceView[];publications:typeof publications}>(`/api/visits/${b.visit.id}/advice`):Promise.resolve({reports:[],publications:[]})]);
      if(ticket!==epoch.current)return;setOptions(opts);setActionOwner(opts.sub);
      if(b){if(!install(b))return;if(changed)fillFeedback(b);}else{setBundle(null);setPlan(emptyPlan(opportunityId));setActualAt(shanghaiLocal(new Date()));setActualAttendees([]);setActualMembers([]);setFeedbackScope(opportunityId?[opportunityId]:[]);}
-     setReports(advice.reports);setPublications(advice.publications);client?.setFocus({mode:"manual",object:{kind:opportunityId?"opportunity":"account",id:opportunityId??aid}});
+     setReports(advice.reports);setPublications(advice.publications);setReportsPending(false);client?.setFocus({mode:"manual",object:{kind:opportunityId?"opportunity":"account",id:opportunityId??aid}});
    }catch(e){if(ticket===epoch.current){clearVisible();setError(errorMessage(e instanceof Error?e.message:""));}}finally{if(ticket===epoch.current)setLoading(false);}
  },[initialVisitId,accountId,opportunityId,client,transport]);
  useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
  const hasDrafts=dirty||feedbackDirty||!!actionText.trim()||Object.values(actionResults).some(v=>v.trim());
  useEffect(()=>{if(!hasDrafts)return;const handler=(event:BeforeUnloadEvent)=>{event.preventDefault();};window.addEventListener("beforeunload",handler);return()=>window.removeEventListener("beforeunload",handler);},[hasDrafts]);
- async function run(work:()=>Promise<void>){if(locked.current)return;const ticket=epoch.current;locked.current=true;setBusy(true);setError("");setNotice("");try{await work();}catch(e){if(ticket!==epoch.current)return;const code=e instanceof Error?e.message:"";if(/ACCESS|POLICY|NOT_ENTITLED|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE/.test(code))clearVisible();else if(/CONFLICT|CHANGED|STALE/.test(code)){setReports(old=>old.map(r=>({...r,current:false})));setSelected([]);setPublishGeneral(false);}setError(errorMessage(code));}finally{locked.current=false;setBusy(false);}}
+ async function run(work:()=>Promise<void>){if(locked.current)return;const ticket=epoch.current;locked.current=true;setBusy(true);setError("");setNotice("");try{await work();}catch(e){if(ticket!==epoch.current)return;const code=e instanceof Error?e.message:"";if(/ACCESS|POLICY|NOT_ENTITLED|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE|SESSION_CHANGED/.test(code))clearVisible();else if(/CONFLICT|CHANGED|STALE/.test(code)){setReports(old=>old.map(r=>({...r,current:false})));setSelected([]);setPublishGeneral(false);}setError(errorMessage(code));}finally{locked.current=false;setBusy(false);}}
  const visitHref=(b:VisitView)=>`/copilot?visit=${b.visit.id}&account=${b.visit.accountId}`;
  async function save(settings:{navigate?:boolean;refresh?:boolean}={}){
    if(!plan||!options)throw Error("VISIT_INVALID_INPUT");
@@ -78,18 +80,35 @@ export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonl
    const b=visitId?await mutation<VisitView>(`/api/visits/${visitId}`,"savePlan",{revision:bundle!.visit.revision,plan:content}):await mutation<VisitView>("/api/visits","create",{accountId:options.account.id,subject,plan:content});
    install(b);if(visitId&&settings.refresh!==false)await refreshReports(visitId);else if(!visitId&&settings.navigate!==false&&loadedKey.current===scopeKey)router.replace(visitHref(b));return b;
  }
- const write=!!options?.canWrite&&!busy,advise=!!options?.canAdvise&&!busy,publishAllowed=!!options?.canPublish&&!busy&&!dirty&&!feedbackDirty;
+ const write=!!options?.canWrite&&!busy,advise=!!options?.canAdvise&&!busy,publishAllowed=!!options?.canPublish&&!busy&&!dirty&&!feedbackDirty&&!reportsPending;
  const canEdit=write&&(!bundle||bundle.visit.ownerSub===options?.sub)&&!bundle?.visit.latestFeedbackId;
  const latestFeedback=bundle?.feedback.find(f=>f.id===bundle.visit.latestFeedbackId);
  const capability:VisitAdviceCapability=phase==="prepare"?"account.visit.prepare":"account.visit.review";
  const reportChoices=reports.filter(r=>r.content.capability===capability);
  const report=reportChoices.find(r=>r.id===selectedReports[capability])??reportChoices.find(r=>r.current)??reportChoices[0];
  const confirmed=bundle?.plans.find(p=>p.id===bundle.visit.confirmedPlanId);
+ const feedbackInstant=visitFeedbackInstant(actualAt,actualInstant.current);
+ const feedbackBeforePreparation=!!confirmed&&!!feedbackInstant&&new Date(feedbackInstant).getTime()<new Date(confirmed.createdAt).getTime();
  const reportPlan=visitReportPlan(bundle,plan,report);
  const actionScope=latestFeedback?.opportunityIds??confirmed?.content.opportunityIds??[];
  const showSources=(items:VisitAdviceCitation[])=>{setCitations(items);setDrawer("sources");};
- async function generate(cap:VisitAdviceCapability){if(!visitId||dirty)throw Error("VISIT_PLAN_CHANGED");const generated=await request<{report:AdviceView}>(`/api/visits/${visitId}/advice`,{command:"generate",capability:cap});await refreshReports(visitId);setSelectedReports(old=>({...old,[cap]:generated.report.id}));setSelected([]);setPublishGeneral(false);setNotice(V.saved);}
- async function record(){if(!visitId||!bundle||!actualAt||dirty)throw Error("VISIT_INVALID_INPUT");const b=await mutation<VisitView>(`/api/visits/${visitId}`,"recordFeedback",{revision:bundle.visit.revision,occurredAt:shanghaiInstant(actualAt),channel,rawNote:note,attendees:actualAttendees,memberSubs:actualMembers,opportunityIds:feedbackScope,correctsFeedbackId:bundle.visit.latestFeedbackId});feedbackDirtyRef.current=false;install(b);fillFeedback(b);setMaterial(null);setNotice(V.saved);await refreshReports(visitId);}
+ async function generate(cap:VisitAdviceCapability){
+   if(!visitId||dirty)throw Error("VISIT_PLAN_CHANGED");
+   const ticket=epoch.current;
+   const generated=await request<{report:AdviceView}>(`/api/visits/${visitId}/advice`,{command:"generate",capability:cap});
+   if(ticket!==epoch.current)return;
+   setReports(old=>[generated.report,...old.filter(r=>r.id!==generated.report.id).map(r=>r.content.capability===cap?{...r,current:false}:r)]);
+   setReportsPending(true);
+   setSelectedReports(old=>({...old,[cap]:generated.report.id}));setSelected([]);setPublishGeneral(false);setNotice(V.saved);
+   try{await refreshReports(visitId);}catch(error){
+     if(ticket!==epoch.current)return;
+     const code=error instanceof Error?error.message:"";
+     if(/ACCESS|POLICY|NOT_ENTITLED|NOT_OWNER|NOT_FOUND|DENIED|SCOPE_UNAVAILABLE|CONFLICT|CHANGED|STALE/.test(code))throw error;
+     setSelected([]);setPublishGeneral(false);
+     setError(V.reportRefresh);
+   }
+ }
+ async function record(){if(!visitId||!bundle||!actualAt||dirty)throw Error("VISIT_INVALID_INPUT");const b=await mutation<VisitView>(`/api/visits/${visitId}`,"recordFeedback",{revision:bundle.visit.revision,occurredAt:visitFeedbackInstant(actualAt,actualInstant.current),channel,rawNote:note,attendees:actualAttendees,memberSubs:actualMembers,opportunityIds:feedbackScope,correctsFeedbackId:bundle.visit.latestFeedbackId});feedbackDirtyRef.current=false;install(b);fillFeedback(b);setMaterial(null);setNotice(V.saved);await refreshReports(visitId);}
  async function readMaterial(file:File|undefined){if(!file)return;try{if(!/\.(txt|md)$/i.test(file.name)||file.size>24576)throw Error("file");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(text.length>8000||text.includes("\0"))throw Error("file");setMaterial({name:file.name,text});setDrawer("material");}catch{setError(V.fileError);}}
  const appendedMaterial=material?`${note}\n\n${V.materialLabel}: ${material.name}\n${material.text}`.trim():note;
  async function publish(){if(!report||!visitId||!report.current||!report.content.blocks.length&&!publishGeneral)throw Error("VISIT_INVALID_INPUT");await mutation(`/api/visits/${visitId}/advice`,"publish",{reportId:report.id,targetOpportunityId:publishTarget||null,blockIds:[...selected].sort((a,b)=>a.localeCompare(b))});await refreshReports(visitId);setSelected([]);setPublishGeneral(false);setNotice(V.published);}
@@ -109,7 +128,8 @@ export function VisitWorkspace({initialVisitId,accountId,opportunityId}:{readonl
 })} onBackground={()=>setDrawer("background")}/><VisitSection title={V.focus} icon="chat-circle" action={<Button size="md" disabled={!advise||!visitId||dirty||!plan.goals.some(g=>g.text.trim())} onClick={()=>void run(()=>generate("account.visit.prepare"))}><Icon name="sparkles" size="sm"/>{V.generatePrepare}</Button>}><p className={s.meta}>{V.prepareHint}</p>{reportSelector}{report&&reportPlan?<VisitAdviceContent report={report} plan={reportPlan} onSource={showSources}/>:<div className={s.card}><p className={s.meta}>{V.prepareEmpty}</p></div>}</VisitSection><VisitSection title={V.materials} icon="file-text"><article className={styles.materialCard}><Icon name="file-text" size="lg"/><div><h3>{V.download}</h3><p className={s.meta}>{V.materialEmpty}</p><div className={s.actions}>{visitId&&!dirty?<Button size="md" variant="secondary" asChild><a href={`/api/visits/${visitId}/export${report?`?report=${report.id}`:""}`} download><Icon name="download" size="sm"/>{V.download}</a></Button>:null}</div></div></article><div className={styles.agendaSection}><h3 className={styles.agendaTitle}><Icon name="list-checks" size="sm"/>{V.agenda}</h3><div className={styles.agendaDocument}><p>{V.agendaHint}</p><ol>{plan.goals.filter(g=>g.text.trim()).map(g=><li key={g.id}>{g.text}{" \u2014 "}{g.expectedResult}</li>)}</ol></div></div></VisitSection></>:null;
  const feedback=plan?<><VisitSection title={V.feedbackTitle} icon="edit"><div className={s.card}>
    {latestFeedback?<p className={s.meta}>{latestFeedback.createdBySub===options?.sub?V.feedbackCorrectHint:V.feedbackOtherAuthor}</p>:null}
-   <VisitRow icon="calendar" label={V.actualWhen}><VisitDateTime value={actualAt} onChange={v=>{setActualAt(v);markFeedback();}} disabled={formDisabled} label={V.actualWhen}/></VisitRow>
+   <VisitRow icon="calendar" label={V.actualWhen}><VisitDateTime value={actualAt} onChange={v=>{actualInstant.current=null;setActualAt(v);markFeedback();}} disabled={formDisabled} label={V.actualWhen}/></VisitRow>
+   {feedbackBeforePreparation?<Banner tone="warning" title={V.feedbackBeforePreparation}/>:null}
    <VisitRow icon="users" label={V.noPeople}><VisitAttendees people={people} selected={actualAttendees.map(a=>a.contactId??`external:${a.externalName}`)} disabled={formDisabled}
      onChange={ids=>{setActualAttendees(ids.flatMap(id=>{const previous=actualAttendees.find(a=>(a.contactId??`external:${a.externalName}`)===id);if(previous)return [previous];const p=people.find(p=>p.id===id);return p?[{contactId:id.startsWith("external:")?null:id,externalName:id.startsWith("external:")?p.name:null,roleAtTime:p.detail.slice(0,100)||null}]:[];}));markFeedback();}}
      onAdd={person=>{setActualAttendees(v=>[...v,{contactId:null,externalName:person.name,roleAtTime:person.detail.slice(0,100)||null}]);markFeedback();}}/></VisitRow>

@@ -4,6 +4,29 @@ import { UUID } from "../../domains/copilot/lib/task-contract";
 import { activeDomainFromPath } from "./functional-domains";
 import { copilotRoute } from "./copilot-route";
 
+const taskBindings = ["task", "form", "xyTask", "xyForm"] as const;
+/** Starting a conversation never reuses a former task's editable form key. */
+export function withoutConversationTask(pathname: string, search = ""): string {
+  const params = new URLSearchParams(search);
+  for (const key of taskBindings) params.delete(key);
+  return `${pathname}${params.size ? `?${params}` : ""}`;
+}
+/** Display metadata only. Ordinary business modules keep their own pointers;
+ * changing tasks on a bound native form opens the task without rebinding it. */
+export function conversationSelectionHref(pathname: string, search: string, id: string): string | null {
+  if (!UUID.test(id)) return null;
+  const route = conversationRoute(pathname, search);
+  if (route.scope.startsWith("visit:")) return null;
+  if (pathname.replace(/\/$/, "") === "/copilot" && copilotRoute("/copilot", new URLSearchParams(search)) === "workspace") {
+    if (route.explicit && route.taskId === id.toLowerCase()) return null;
+    const params = new URLSearchParams(search);
+    for (const key of taskBindings) params.delete(key);
+    params.set("task", id.toLowerCase());
+    return `${pathname}?${params}`;
+  }
+  return route.explicit && route.taskId !== id.toLowerCase() ? `/copilot?task=${encodeURIComponent(id.toLowerCase())}` : null;
+}
+
 export interface ConversationRoute {
   readonly scope: string;
   readonly taskId: string | null;

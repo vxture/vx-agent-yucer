@@ -8,17 +8,17 @@ import { readTaskSource } from "../../api/copilot/tasks/context";
 import { executionHttp } from "../../api/copilot/tasks/[taskId]/execution/handler";
 import { PERM_CODES } from "../../authz/catalog";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
-import { getPrismaClient } from "../../lib/db";
+import { getPrismaClient, inDomainTransaction } from "../../lib/db";
 import { getAccountStore, getPipelineStore, getSignalStore, getStrategyStore } from "../shared/registry";
 import { unwrap } from "../shared/result";
 import { upsertSegment } from "../strategy/service";
 import { writeBusinessForm } from "./execution-domain";
 import { executeStep, grantExecution, proposeExecution, saveNativeTaskForm, type ExecutionContext } from "./execution-service";
-import { mergeForm } from "./lib/business-form";
+import { mergeForm, type FormModule } from "./lib/business-form";
 import { TASK_RULE_VERSION, type TaskObject } from "./lib/task-contract";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaTaskStore } from "./task-prisma-store";
-import type { TaskContext } from "./task-service";
+import { changePrivateTask, type TaskContext } from "./task-service";
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
@@ -53,8 +53,8 @@ async function setup() {
     const execution: ExecutionContext = { task, sessionHash: createHash("sha256").update(`ai04-${workspaceId}`).digest("hex"),
       write: (...args) => writeBusinessForm(session, ...args) };
     const record = await store.create(scope, "Save the exact reviewed native form", TASK_RULE_VERSION, [], randomUUID());
-    async function draft(key = "native", fields: Record<string, unknown> = { name: "AI04 exact native market", priority: 1, status: "active", criteria: { industries: [], regions: [], needSummary: "Reviewed user input" } }, targetId: string | null = null) {
-      const form = await task.business!.prepare(mergeForm(null, "segment", targetId, fields));
+    async function draft(key = "native", fields: Record<string, unknown> = { name: "AI04 exact native market", priority: 1, status: "active", criteria: { industries: [], regions: [], needSummary: "Reviewed user input" } }, targetId: string | null = null, module: FormModule = "segment") {
+      const form = await task.business!.prepare(mergeForm(null, module, targetId, fields));
       const current = (await store.load(scope, record.id, true))!;
       assert.equal(await store.mutate(scope, record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION,
         draft: { key, contractVersion: "business-form/1", text: JSON.stringify(form) } }), true);
@@ -79,6 +79,68 @@ test("AI04 native page save uses the service role and commits one exact business
   const grant = (await f.admin.query("SELECT step_ids,confirmed_ids,session_hash,actor_sub FROM yucer_agent.agent_execution_grant WHERE id=$1", [receipt.grantId])).rows[0];
   assert.deepEqual(grant.step_ids, [receipt.stepId]); assert.deepEqual(grant.confirmed_ids, [receipt.stepId]);
   assert.equal(grant.session_hash, f.execution.sessionHash); assert.equal(grant.actor_sub, f.sub);
+}));
+
+test("AI05 native account creation accepts the complete nullable original-page fields and commits its receipt atomically", { skip }, () => fixture(async f => {
+  const fields = { name: "AI05 exact native account", tier: "standard", region: null, province: null,
+    industryId: null, segmentId: null, customerTypeId: null, customerSizeId: null, customerNatureId: null,
+    creditCode: null, website: null, employeeCount: null, parentId: null, childLinks: [] };
+  await f.draft("account", { name: fields.name, tier: fields.tier }, null, "account");
+  const before = (await f.store.load(f.scope, f.record.id, true))!;
+  const updated = unwrap(await changePrivateTask(f.task, f.record.id, { action: "business_form", revision: before.task.revision, key: "account", fields }));
+  const row = updated.drafts.find(item => item.key === "account")!, form = JSON.parse(row.text);
+  assert.equal(form.manualFields.length, 12);
+  let refreshCalls = 0;
+  f.task.refresh = async () => { refreshCalls++; assert.equal(inDomainTransaction(), refreshCalls > 1); return f.task; };
+  const receipt = await saveNativeTaskForm(f.execution, f.record.id, { key: row.key, draftId: row.id, module: "account", targetId: null, fields: form.fields });
+  assert.equal(refreshCalls, 2, "identity is checked before the transaction and once at the write boundary");
+  assert.equal(receipt.result.object.kind, "account");
+  const saved = await getAccountStore().getAccount(f.workspaceId, receipt.result.object.id);
+  assert.equal(saved?.name, fields.name); assert.equal(saved?.tier, "standard");
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
+}));
+
+test("AI05 native execution retains the registered writer's independent identity check before any business write", { skip }, () => fixture(async f => {
+  const d = await f.draft();
+  let refreshCalls = 0, writeChecks = 0;
+  f.task.refresh = async () => ++refreshCalls <= 2 ? f.task : null;
+  const execution: ExecutionContext = { ...f.execution, write: async (...args) => {
+    writeChecks++;
+    // The HTTP writer re-resolves the signed-in member independently of the
+    // execution helpers' transaction-local authorization snapshot.
+    const current = await f.task.refresh();
+    if (!current || current.workspaceId !== f.task.workspaceId || current.sub !== f.task.sub) throw Error("access_changed");
+    return f.execution.write(...args);
+  } };
+  await assert.rejects(saveNativeTaskForm(execution, f.record.id, d.input), /access_changed/);
+  assert.equal(writeChecks, 1); assert.equal(refreshCalls, 3);
+  assert.deepEqual(await f.counts(), { markets: 0, receipts: 0 });
+  const counts = (await f.admin.query("SELECT (SELECT count(*)::int FROM yucer_agent.agent_execution_step WHERE workspace_id=$1) steps,(SELECT count(*)::int FROM yucer_agent.agent_execution_grant WHERE workspace_id=$1) grants", [f.workspaceId])).rows[0];
+  assert.deepEqual(counts, { steps: 0, grants: 0 });
+}));
+
+test("AI05 decision permission revoked after preflight prevents a native write despite its verified transaction context", { skip }, () => fixture(async f => {
+  const d = await f.draft();
+  const revoked: TaskContext = { ...f.task, holder: { permissions: new Set([...f.task.holder.permissions].filter(code => code !== "copilot.decide")) } };
+  let refreshCalls = 0, writes = 0;
+  f.task.refresh = async () => ++refreshCalls === 1 ? f.task : revoked;
+  await assert.rejects(saveNativeTaskForm({ ...f.execution, write: async (...args) => { writes++; return f.execution.write(...args); } }, f.record.id, d.input), /permission_denied/);
+  assert.equal(writes, 0); assert.equal(refreshCalls, 2);
+  assert.deepEqual(await f.counts(), { markets: 0, receipts: 0 });
+}));
+
+test("AI05 source changes at the native write boundary invalidate the earlier verified transaction context", { skip }, () => fixture(async f => {
+  const d = await f.draft();
+  const changed: TaskContext = { ...f.task, source: async object => {
+    const source = await f.task.source(object);
+    return source ? { ...source, version: `${source.version}-changed` } : null;
+  } };
+  let refreshCalls = 0, writes = 0;
+  f.task.refresh = async () => ++refreshCalls === 1 ? f.task : changed;
+  await assert.rejects(saveNativeTaskForm({ ...f.execution, write: async (...args) => { writes++; return f.execution.write(...args); } }, f.record.id, d.input), /source_changed/);
+  assert.equal(writes, 0); assert.equal(refreshCalls, 2);
+  assert.deepEqual(await f.counts(), { markets: 0, receipts: 0 });
 }));
 
 test("AI04 page input, key, target, module and full registered fields must match the exact immutable draft", { skip }, () => fixture(async f => {

@@ -125,6 +125,8 @@ export interface TurnResult {
   modelUsage?: ModelUsage[];
   /** One private-draft-only completion batch; the caller reports actual forms. */
   privateFormsFinalized?: boolean;
+  /** Safe native validation codes from the last bounded preparation batch. */
+  privateFormFailures?: Array<{ module: string; code: string }>;
 }
 
 /** Only successful gateway results may ground externally filled form fields. */
@@ -242,6 +244,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
   const businessContext = new BusinessReadContext();
   const formContracts = new Set<string>();
   let privateFormsFinalized = false;
+  const privateFormFailures = new Map<string, { module: string; code: string }>();
   const modelUsage: ModelUsage[] = [];
   const progress = (stage: TurnProgress["stage"]) => input.onProgress?.({ stage,
     elapsedMs: Math.max(0, Date.now()-startedAt), totalTokens, toolRounds: rounds,
@@ -448,6 +451,11 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       const outcome = await handleToolCall(call, surface, input, deps, proposals, pinnedVersions, `read-${rounds}-${readEvidence.length + 1}`,readEvidence,nestedDeps);
       checkBudget();
       if (outcome.formContract) formContracts.add(outcome.formContract);
+      if (businessContext.completing && outcome.privateForm) {
+        const { module, key, code } = outcome.privateForm, identity = `${module}:${key}`;
+        if (code) privateFormFailures.set(identity, { module, code });
+        else privateFormFailures.delete(identity);
+      }
       if (outcome.invocation) invocations.push(outcome.invocation);
       if (outcome.evidence) readEvidence.push(outcome.evidence);
       if (outcome.catalogSelection) compactSelectedCatalog(messages, catalogReceipts, outcome.catalogSelection);
@@ -482,6 +490,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
     readEvidence,
     ...(input.totalBudget ? { modelUsage } : {}),
     ...(privateFormsFinalized ? { privateFormsFinalized: true } : {}),
+    ...(privateFormFailures.size ? { privateFormFailures: [...privateFormFailures.values()] } : {}),
   };
 }
 
@@ -613,6 +622,7 @@ interface ToolOutcome {
   catalogSelection?: string;
   businessReceipt?: { query: Record<string, unknown>; result: unknown };
   formContract?: string;
+  privateForm?: { module: string; key: string; code?: string };
 }
 
 function hasReferenceData(value: unknown): boolean {
@@ -644,6 +654,11 @@ async function handleToolCall(
     const receipt = result && typeof result === "object" ? result as Record<string, unknown> : null;
     return { content:JSON.stringify(result), ...(call.name === "query_business" ? { businessReceipt: { query: args, result } } : {}),
       ...(call.name === "business_form_contract" && typeof args.module === "string" && receipt?.module === args.module && receipt.version === "business-form/1" && receipt.ok !== false ? { formContract: args.module } : {}),
+      ...(call.name === "prepare_business_form" && typeof args.module === "string" && typeof args.key === "string" ? {
+        privateForm: { module: args.module, key: args.key, ...(receipt?.status === "private_form_prepared" && receipt.ok !== false ? {} : {
+          code: typeof receipt?.error === "string" && /^[a-z_]{1,64}$/.test(receipt.error) ? receipt.error : "business_tool_failed",
+        }) },
+      } : {}),
     };
   }
 

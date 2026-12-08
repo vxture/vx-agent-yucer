@@ -3,7 +3,7 @@ import { prepareAccountOpportunityForm, opportunityFormConfiguration } from "../
 import { OPPORTUNITY_ACTIONS } from "../../../domains/copilot/lib/account-opportunity-form";
 import { prepareVisitTaskForm,visitTaskConfiguration,runVisitTaskAdvice } from "../../../domains/copilot/visit-task-adapter";
 import { prepareSettlementForm,settlementFormConfiguration } from "../../../domains/copilot/settlement-forms";
-import { isSettlementModule } from "../../../domains/copilot/lib/settlement-form";
+import { isSettlementModule, SETTLEMENT_ACTION_FIELDS } from "../../../domains/copilot/lib/settlement-form";
 import { queryVisitTask,readVisitTaskSnapshot } from "./visit-detail";
 import { visitTaskContext } from "../../../domains/copilot/visit-task-context";
 import { listVisits } from "../../../domains/account/visit-service";
@@ -18,7 +18,7 @@ import {
   listStrategyOptions,
   listStrategyTypes,
 } from "../../../domains/strategy/type-service";
-import { formContract } from "../../../domains/copilot/business-tools";
+import { formContract, type BusinessFormContractSelection } from "../../../domains/copilot/business-tools";
 import { queryBusinessDetail, DETAIL_RECORD_ID, readBusinessDetailSnapshot, businessDetailMatchesRecord } from "./business-detail";
 import { businessQueryPage, validBusinessField } from "../../../domains/copilot/lib/business-query";
 import { emptyStrategyResult } from "../../../domains/strategy/lib/strategy-result";
@@ -208,9 +208,12 @@ export function businessBindings(
   return {
     access: accessSource(session),
     analyzeVisit:async(input:Record<string,unknown>,control?:import("../../../agent/deadline").ExecutionControl,modelDeps?:Parameters<typeof runVisitTaskAdvice>[3])=>runVisitTaskAdvice(session,input as unknown as Parameters<typeof runVisitTaskAdvice>[1],undefined,modelDeps,control),
-    async contract(module: FormModule, year = new Date().getFullYear()) {
+    async contract(module: FormModule, yearOrSelection: number | BusinessFormContractSelection = new Date().getFullYear()) {
+      const selection = typeof yearOrSelection === "number" ? undefined : yearOrSelection;
+      const year = typeof yearOrSelection === "number" ? yearOrSelection : new Date().getFullYear();
+      if(selection && module!=="project")throw Error("invalid_form_fields");
       if(module==="visit")return {...formContract(module),configuration:await visitTaskConfiguration(session) as Record<string,unknown>};
-      if(isSettlementModule(module))return {...formContract(module),configuration:await settlementFormConfiguration(session,module) as Record<string,unknown>};
+      if(isSettlementModule(module))return {...formContract(module),...(selection?{fields:SETTLEMENT_ACTION_FIELDS.project[selection.action]}:{}),configuration:await settlementFormConfiguration(session,module,selection) as Record<string,unknown>};
       const base = {
         workspaceId: session.workspaceId,
         sub: session.user.sub,

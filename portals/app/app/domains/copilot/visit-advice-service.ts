@@ -47,7 +47,7 @@ function capability(value: unknown): VisitAdviceCapability {
 }
 
 /** Fresh isolated generation; caller text, private tasks and memory are absent. */
-export async function runVisitAdvice(ctx: VisitAdviceContext, input: unknown, deps: VisitAdviceDeps = { atlasClient: new AtlasClient(), runosClient: new RunosClient() }): Promise<RuleResult<{ report: VisitAdviceReport; cached: boolean }>> {
+export async function runVisitAdvice(ctx: VisitAdviceContext, input: unknown, deps: VisitAdviceDeps = { atlasClient: new AtlasClient(), runosClient: new RunosClient() }): Promise<RuleResult<{ report: VisitAdviceReportView; cached: boolean }>> {
   return guarded(async () => {
     ctx = await fresh(ctx);
     const body = visitObject(input, ["visitId", "capability"]);
@@ -95,7 +95,7 @@ export async function runVisitAdvice(ctx: VisitAdviceContext, input: unknown, de
     // Permission and source closure apply after persistence too, including a cache hit.
     const visible = value(await readVisitAdviceReport(ctx, report.id));
     demand(visible.current, "visit_advice_sources_changed", "sources");
-    return { report, cached: generated.cached };
+    return { report: visible, cached: generated.cached };
   });
 }
 
@@ -121,7 +121,13 @@ export async function listVisitAdviceReports(ctx: VisitAdviceContext, visitIdVal
     ctx = await fresh(ctx);
     const visit = value(await readVisit(ctx, visitId(visitIdValue, "visitId")));
     const result: VisitAdviceReportView[] = [];
-    for (const row of await ctx.reportStore.reports(ctx.workspaceId, visit.visit.id)) result.push(value(await readVisitAdviceReport(ctx, row.id)));
+    for (const row of await ctx.reportStore.reports(ctx.workspaceId, visit.visit.id)) {
+      const report = await readVisitAdviceReport(ctx, row.id);
+      // Earlier rule versions admitted content-free reviews. Keep their stored
+      // audit rows but never present them as an analysis or block valid reports.
+      if (!report.ok && report.violations.every(v => v.code === "visit_advice_empty_review")) continue;
+      result.push(value(report));
+    }
     return result;
   });
 }
@@ -186,7 +192,9 @@ export async function listVisitAdvicePublications(ctx: VisitAdviceContext, filte
     const result = [];
     for (const publication of await ctx.reportStore.publications(ctx.workspaceId, filter)) {
       if (filter.visitId && publication.visitId !== filter.visitId) continue;
-      const report = value(await readVisitAdviceReport(ctx, publication.reportId));
+      const checked = await readVisitAdviceReport(ctx, publication.reportId);
+      if (!checked.ok && checked.violations.every(v => v.code === "visit_advice_empty_review")) continue;
+      const report = value(checked);
       result.push({ ...publication, current: report.current });
     }
     return result;

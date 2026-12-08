@@ -127,10 +127,23 @@ test("positive findings and mistakes need known feedback citations; uncertain an
   assert.equal(acceptedReview({ ...valid, positive: [{ ...finding, evidence: valid.blocks[0]!.evidence }] }).ok, true);
   assert.equal(acceptedReview({ ...valid, uncertain: [finding] }).ok, true);
 });
+test("feedback-only reviews require substantive findings without inventing baseline goals or forced praise", () => {
+ const input=adviceInput();input.planRevision=null;input.goals=[];input.feedback=input.feedback.map(row=>({...row,goalIds:[]}));
+ const empty={...review(),planRevision:null,blocks:[]};
+ const refused=acceptedReview(empty,input);
+ assert.equal(refused.ok,false);
+ if(!refused.ok)assert.equal(refused.violations[0]!.code,"visit_advice_empty_review");
+ const feedback=input.feedback[0]!;
+ const findings={...empty,uncertain:[{goalId:null,opportunityId:"deal-a",text:"Budget approval remains unresolved.",evidence:[{sourceId:feedback.id,sourceRevision:feedback.revision,quote:feedback.text}]}]};
+ assert.equal(acceptedReview(findings,input).ok,true);
+ assert.deepEqual(findings.positive,[]);assert.deepEqual(findings.mistakes,[]);
+ assert.equal(acceptedReview({...findings,uncertain:[{...findings.uncertain[0],goalId:"goal-a"}]},input).ok,false);
+ assert.match(unwrap(buildVisitAdviceQuestion(input,"account.visit.review")),/without baseline goals must still analyze the actual feedback/);
+});
 
 test("unprepared visits do not acquire a retrospective baseline", () => {
   const input = { ...adviceInput(), planRevision: null, goals: [], feedback: adviceInput().feedback.map(row => ({ ...row, goalIds: [] })) };
-  const answer = { ...review(), planRevision: null, blocks: [] };
+  const answer = { ...review(), planRevision: null, blocks: [], uncertain: [{goalId:null,opportunityId:"deal-a",text:"Budget approval remains unresolved.",evidence:review().blocks[0]!.evidence}] };
   assert.equal(acceptedReview(answer, input).ok, true);
   assert.equal(acceptedReview({ ...answer, blocks: review().blocks }, input).ok, false);
   assert.equal(buildVisitAdviceQuestion({ ...input, goals: adviceInput().goals }, "account.visit.review").ok, false);

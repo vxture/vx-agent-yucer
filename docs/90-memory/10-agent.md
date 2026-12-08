@@ -1,5 +1,105 @@
 # Agent entry point
 
+Latest release checkpoint (2026-12-07 America/Los_Angeles): owner approved
+production in GitHub. v0.1.162/run47669416676 deployed successfully23:33:45Z
+(15:33:45PST), exactmain4630059b85f5a96e5e74948a4f7f0fa015c9b8c2. Public
+health statusok/v0.1.162/git4630059b/production; deploy2verifyOK. Both registries
+push digest2de2c662eb2b0c7d1e1162204656301d2a0a37b0b5816443f298a0c22b2547d6.
+PR864 final82966ebe has6required+actualCodeQL/SonarOK; main independent6checks,
+4226offlinepass/621conditional skips/0fail,realPG527+99pass0skip,HTTP13,wiring11,
+build88. MainSonar16historicBUG/vulnkeys and9CodeQLmedium unchanged; do not
+claim globalmainSonar green. Evidence /private/tmp/yucer-ai05-20261206/.
+Current working branch codex/xiaoyu-ai05-production-acceptance from exactmain,
+production QA follow-up and local native-save investigation/fix are in progress;
+local edits are not deployed changes. Localmain is occupied by old otherworktree;
+do not force checkout/reset it. QA is still authorized in
+production by owner, beta/multi-tenant/member tests deferred explicitly.
+Real production login has resumed in Ruyin Studio/default workspace; no new
+authorization is needed. Task b44a14d3-952b-473b-8658-e37dd0b8da01 generated a
+private draft successfully:13689ms/16316tokens/3model requests/2tool calls.
+First native-save attempts showed unknown outcomes (UI action rejected/result
+not verified). Separate prepare/grant/execute then created QA customer
+491ded8b-fd9b-4ab0-ba04-a9f2d610f288/ACC0035,
+QA-AI05-20261207-客户（内部验收）; step01b8e17f-a829-4efb-90cf-f0704baa7c07,
+receiptbe73896c-c4f3-4b1e-be18-85b0a90acb15,
+grant5a6eb994-6120-47c8-9021-58728f83c4c7. Retrying the original native request
+recovered that same customer without an observed duplicate. The first unknown
+outcome has a local timeout fix with49real servicePG tests passed, not deployed;
+production root cause is not fully confirmed. QA contact QA陈工（内部验收）/
+QA技术评估/内部验收组 saved without phone/email; GET id
+c8650531-6472-4c6b-8750-09666475d76c. Continue-from-receipt showed a new empty task with business record,
+without old private chat/draft copying, but new task URL/id was not captured:
+partial observation only. Two native QA opportunities now saved under that same
+customer, amount0 each:A7533e803-3f4f-4109-a888-7d968e68d16a equipment diagnosis,
+B c240ddb5-9022-4549-a5c7-0aafa045337a knowledge assistant. Visit draft
+a907e16d-63e3-46a7-8b5f-fcb700904fa2 saved with QA陈工,solo60min and planned
+2026-12-08 14:00; this is a synthetic planned visit, never claim it occurred.
+Goal4615bd6d-4adc-4149-911f-351a899856e7 links A/mostly/scope+sample owner;
+goal3edc426b-b7ef-4e7a-bee6-b364586988fd links B/explore/find owner,pending IT,
+no expectation of full authorization. Formal prepare succeeded:
+report5e124896-4968-4151-8383-72aa2ee14a59/runbdd0eb59-470e-bd1a-3eff-f2a547a48dbb,
+deepseek-v4-flash,two separate goal blocks with sources,A budget/B authorization
+remain unknown. Confirmed plan d24a826e-d0a3-48c8-a32f-246d1117f4a4 atUTC00:07:29.983;
+original/correction synthetic feedback occurredUTC00:07:00.000 with null plan,
+because minute-only UI default predates confirmation29s, not confirmed data loss.
+Do not backfill later plan into earlier feedback. Review POST failed in UI;
+GET report6f002f6b-09cb-403c-82e9-07a7a407145b/rund5849eaa-fcf2-bc24-72b1-2e7c05a1ccde
+atUTC00:08:49.359 has inputgoals[]/planRevisionnull and all empty content arrays:
+not passed. Time precision/default and empty-report local fix in progress,
+not deployed. Synthetic contract a4840006-368c-4875-8f7d-1d2c4695ae82/CNY0/active
+and child renewal e1c2e6b2-03a2-4a67-bee4-479732a975a6/CNY0/draft saved under
+customer/A; UI chain2/2 and parent cannot renew again. QA subscription project
+faef58af-fcb8-4c46-b70a-aee1241f84ca/CNY0 and milestone
+c8233534-2087-41f0-a858-01a250be7a90/pending saved; due null because initial UI
+date fill was cleared by React before save, not confirmed server data loss.
+Synthetic project/milestone payment CNY0.01/due2026-12-10 marked invoiced then
+settled actualCNY0.01; settled list visible/actions disabled, paymentid not
+captured. No actual invoice or funds movement. Child full number confirmed
+QA-AI05-20261207-CON-R1. New private task ab193199-bffd-4ec9-937b-91fb825083d1/
+session383e64ec-174b-450d-b1f5-ac0e18bff63e has read/formDraft/save true and exact
+project reference, but only private-notes/conversation-input draft, no business
+draft. Two turns succeeded yet truncatedtrue/toolRounds3/model3 each:
+44469ms/25203tokens and89675ms/27055tokens,externalcalls[]; model drafting not
+passed. PRIVATE_ONLY_QA05_1207 has no business write observed; full exclusion
+acceptance not passed without a save. UI URL remains oldb44a14d3 task, refresh
+restores wrong task, confirmed bug pending fix. Local candidate app4858 total/
+4227pass/631DB conditional skip/0fail; nativePG49,visitPG4,targeted60,time12pass,
+build88 passed,but those precede new URL/draft-finalization fixes: final full
+rerun required,not deployed. Confirmed code defects: prepareokfalse was ignored
+before privateFormsFinalized/break; project contract omitted domain-required
+reason for existing milestone name/dueAt changes. Actual production prepare
+error was not recorded,so do not assert exact cause. Fix exposes known safe
+failure/required input,keeps0business forms and existing40k/240s budget,no extra
+model calls or automatic execution. Production third turn42a3c783-9a71-45e7-a3c0-832378646ee2
+after exact milestoneId+reason produced project draft42903e91-eebc-4841-964e-7ac0d099a1ea/
+qa_ai05_milestone/rev9,same project/base,done/due12-10/completed12-08,reason
+internal synthetic QA,acceptance empty; draft excludesPRIVATE_ONLY_QA05_1207.
+106260ms/28014tokens/3model/2toolRounds/truncatedtrue,not executed yet. Form
+navigation then updatedURLtoab193,does not erase prior no-form task URL bug.
+This proves explicit completed input can draft,not exact previous failure code.
+Continue route/draft fixes,
+correct-basis review and private receipt/isolation QA; preserve
+deferred scopes and unknown outcomes. Evidence
+production-qa-evidence-20261207.json and workplan181 latest section.
+Latest frozen candidate: r2 app4873total/4242pass/631conditionalDBskip/0fail/
+0cancel,prod-fixes-final-r2-tests.log; local aggregate coverage91.36line/
+89.57branch/79.13func is not remote PR coverage. First4873 run failed the old
+compound budget boundary after tool schema grew; only description compression
+fixed it,no budget/fixture/assertion change. Service11files103pass0skip0fail:
+Node24 coverage reporter startOffset error caused first commandexit1,retained
+prod-fixes-service-lane-final.log; full same103 withoutcoverage exit0 in
+prod-fixes-service-without-coverage.log. RemoteNode22coverage still mandatory,
+CI unchanged. Exact config/failure feedback174targeted+typespass; synthetic
+98perkind fixture contract64756→2358bytes/96.36% reduction,not productiontoken
+measurement. URL94,visitPG4,nativePG49 overlap other suites,do not sum.
+Last source r2 guardscan33full files/Gitleaks0,704addedsourceASCII0,
+30sourcebefore/afterSHAunchanged,11nontestguards pass. Final r2 build exit0,
+88pages/types pass in prod-fixes-final-r2-build.log; final source independently
+verified. Local candidate frozen33files,ready for PR/remote gates,not deployed;
+production failures and deferred scope remain.
+AI00audit/AI01-04 now deployed; AI05 engineering/release complete but real
+business QA pending. Do not mark AI05 complete or overwrite known limits.
+
 Latest AI-05 continuation (2026-12-06 America/Los_Angeles): owner explicitly says
 authorization completed, continue. This authorizes proceeding past the AI-04
 checkpoint below. Workplan181 tracks joint acceptance and release, still in

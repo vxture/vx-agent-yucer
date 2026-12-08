@@ -62,6 +62,13 @@ test("a preparation confirmed after the actual occurrence cannot become a retros
   current=unwrap(await recordVisitFeedback(f.ctx,current.visit.id,feedback(current.visit.revision,[])));
   assert.ok(current.visit.confirmedPlanId);assert.equal(current.feedback[0]!.planRevisionId,null);
 });
+test("even an occurrence immediately before confirmation cannot borrow that later baseline",async()=>{
+  const f=await fixture();let current=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Exact temporal boundary",plan:f.plan}));
+  current=unwrap(await confirmVisitPlan(f.ctx,current.visit.id,{requestId:randomUUID(),revision:current.visit.revision,planRevisionId:current.visit.currentPlanId}));
+  const confirmed=current.plans.find(row=>row.id===current.visit.confirmedPlanId)!;
+  current=unwrap(await recordVisitFeedback(f.ctx,current.visit.id,{...feedback(current.visit.revision,[]),occurredAt:new Date(confirmed.createdAt.getTime()-1).toISOString()}));
+  assert.equal(current.feedback[0]!.planRevisionId,null,"no minute-wide tolerance can turn a later confirmation into prior evidence");
+});
 test("same-customer validation, goal scope and current scoped adapters reject unavailable relations",async()=>{
   const f=await fixture();
   assert.equal(code(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Mixed",plan:{...f.plan,opportunityIds:[f.foreign.id],goals:[]}})),"visit_scope_unavailable");
