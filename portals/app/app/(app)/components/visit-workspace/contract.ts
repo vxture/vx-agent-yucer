@@ -23,13 +23,19 @@ export function shanghaiInstant(value:string):string|null {
 }
 
 
-export function visitFeedbackDraft(bundle: VisitView) {
+/** Keep the actual instant independently of the minute-precision control. A
+ * note-only correction must not move an occurrence earlier than its plan. */
+export function visitFeedbackInstant(value: string, instant: string | null): string | null {
+ return instant && shanghaiLocal(instant) === value ? new Date(instant).toISOString() : shanghaiInstant(value);
+}
+export function visitFeedbackDraft(bundle: VisitView, now = new Date()) {
  const latest=bundle.feedback.find(f=>f.id===bundle.visit.latestFeedbackId);
  const planned=bundle.plans.find(p=>p.id===bundle.visit.currentPlanId)?.content;
- return latest ? {note:latest.interaction.rawNote,actualAt:shanghaiLocal(latest.interaction.occurredAt),channel:latest.interaction.channel,
+ const actualInstant = latest?.interaction.occurredAt ?? now.toISOString();
+ return latest ? {note:latest.interaction.rawNote,actualAt:shanghaiLocal(actualInstant),actualInstant,channel:latest.interaction.channel,
    attendees:(latest.participants??[]).filter(p=>p.contactId||p.externalName).map(p=>({contactId:p.contactId??null,externalName:p.externalName??null,roleAtTime:p.roleAtTime??null})),
    memberSubs:(latest.participants??[]).flatMap(p=>p.memberSub?[p.memberSub]:[])}
-  : {note:"",actualAt:shanghaiLocal(new Date()),channel:"visit",attendees:planned?.attendees??[],memberSubs:planned?.partners.map(p=>p.memberSub)??[]};
+  : {note:"",actualAt:shanghaiLocal(actualInstant),actualInstant,channel:"visit",attendees:planned?.attendees??[],memberSubs:planned?.partners.map(p=>p.memberSub)??[]};
 }
 export function visitReportPlan(bundle:VisitView|null,plan:VisitPlanContent|null,report:{planRevisionId:string|null}|undefined):VisitPlanContent|null {
  if(!report)return plan;

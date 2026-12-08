@@ -506,8 +506,28 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
   demand(typeof v.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(v.key)&&typeof v.draftId==="string"&&UUID.test(v.draftId)&&
     typeof v.module==="string"&&(v.targetId===null||typeof v.targetId==="string"&&UUID.test(v.targetId))&&
     v.fields&&typeof v.fields==="object"&&!Array.isArray(v.fields)&&JSON.stringify(v.fields).length<=20000,"invalid_execution_request");
+  const verified = await fresh(ctx, taskId);
+  // The native Save is one confirmed operation. Reuse its verified identity
+  // while the transaction re-reads task rows, source versions and exact fields;
+  // nested proposal/grant/execute helpers must not repeatedly call the remote
+  // identity chain while holding the task lock. Recheck current authorization
+  // and exact provenance once at the write boundary; the registered writer
+  // retains its independent fresh member check before the domain write.
+  const locked: TaskContext = { ...verified, refresh: async () => locked };
+  const execution: ExecutionContext = { ...ctx, task: locked, write: async (form, operation, stepId) => {
+    const latest = await fresh(ctx, taskId);
+    demand(can(latest.holder, latest.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
+    for (const ref of form.sources) {
+      const source = await latest.source(ref);
+      demand(source && source.version === ref.version, "source_changed");
+    }
+    const prepared = await latest.business?.prepare(form);
+    demand(prepared, "business_adapter_unavailable");
+    demand(digest(json(prepared)) === digest(json(form)), "proposal_changed");
+    return ctx.write(form, operation, stepId);
+  } };
   return withDomainTransaction(async()=>{
-    const live=await fresh(ctx,taskId), db=await getPrismaClient(), owned=scope(ctx,taskId);
+    const live=await fresh(execution,taskId), db=await getPrismaClient(), owned=scope(execution,taskId);
     await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${owned.workspaceId}::uuid AND actor_sub=${owned.actorSub} FOR UPDATE`;
     await db.agentTask.updateMany({where:{id:taskId,workspaceId:owned.workspaceId,actorSub:owned.actorSub},data:{updatedAt:new Date()}});
     const supplied=await db.agentTaskDraft.findFirst({where:{...owned,id:v.draftId as string},select:{draftKey:true}});
@@ -524,7 +544,7 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
         demand(digest(form.fields)===digest(v.fields),"native_creation_already_saved");
         const grant=await db.agentExecutionGrant.findFirst({where:{...owned,id:receipt.grantId,sessionHash:ctx.sessionHash}});
         demand(grant,"grant_unavailable");
-        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
+        return {...receipt,result:await validReceipt(execution,taskId,receipt.result)};
       }
     }
     const prior=await db.agentExecutionStep.findFirst({where:{...owned,draftId:v.draftId as string,operation:"save"}});
@@ -539,17 +559,17 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
       if(receipt){
         const grant=grants.find(grant=>grant.id===receipt.grantId&&grant.sessionHash===ctx.sessionHash);
         demand(grant,"grant_unavailable");
-        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
+        return {...receipt,result:await validReceipt(execution,taskId,receipt.result)};
       }
     }
-    const b=await bundle({...ctx,task:live},taskId);
+    const b=await bundle({...execution,task:live},taskId);
     const draft=b.drafts.find(draft=>draft.key===v.key&&draft.id===v.draftId&&draft.contractVersion===BUSINESS_FORM_CONTRACT);
     demand(draft,"form_changed");
     const form=readBusinessForm(draft!.text);
     demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
-    const step=prior??await proposeExecution(ctx,taskId,{key:v.key,draftId:v.draftId,operation:"save"});
-    const grant=await grantExecutionLocked(ctx,taskId,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always",maxActions:1});
-    const receipt=await executeStep(ctx,taskId,{stepId:step.id,grantId:grant.id});
+    const step=prior??await proposeExecution(execution,taskId,{key:v.key,draftId:v.draftId,operation:"save"});
+    const grant=await grantExecutionLocked(execution,taskId,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always",maxActions:1});
+    const receipt=await executeStep(execution,taskId,{stepId:step.id,grantId:grant.id});
     demand(receipt.result.object.kind===form.module&&(!form.targetId||receipt.result.object.id===form.targetId),"execution_target_changed");
     return receipt;
   });

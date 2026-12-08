@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<void>; open: (href: string) => void }) {
+async function fixture(navigation?: { sync: () => Promise<void>; open: (href: string) => void; selected?: (id:string)=>void }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -34,6 +34,15 @@ test("pointers isolate owner/workspace; only UUID detail routes bind objects",()
 });
 test("refresh restores the same task without a model call",async()=>{
   const f=await fixture();await f.client.start(f.task.id);await f.client.refresh();assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);assert.ok(f.calls.every(c=>c.method==="GET"));
+});
+test("creation and verified history selection publish their exact ID once; ordinary refresh and failures never select a different URL",async()=>{
+ const selected:string[]=[],f=await fixture({sync:async()=>{},open:()=>{},selected:id=>selected.push(id)});
+ await f.client.start(null);f.client.setInput("Create this conversation");await f.client.send();
+ assert.deepEqual(selected,[f.task.id],"creation updates location before subsequent task reads");
+ await f.client.refresh();assert.deepEqual(selected,[f.task.id],"a background read cannot supersede a pending business navigation");
+ await f.client.newTask();await f.client.select(f.task.id);assert.deepEqual(selected,[f.task.id,f.task.id]);
+ f.setHook(async()=>Response.json({code:"POLICY_DENIED"},{status:403}));await f.client.select(crypto.randomUUID());
+ assert.equal(selected.length,2,"a refused selection never publishes an unverified task");
 });
 test("late response from previous task cannot replace the current conversation",async()=>{
   const f=await fixture();await f.client.start(null);let finish!:(r:Response)=>void;

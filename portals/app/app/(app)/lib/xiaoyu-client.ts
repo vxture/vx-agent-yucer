@@ -100,7 +100,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<void>;open:(href:string)=>void},
+    private readonly navigation?: {sync:()=>Promise<void>;open:(href:string)=>void;selected?:(id:string)=>void},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -250,13 +250,16 @@ export class XiaoyuClient {
     this.update({ bundle: null, recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, revalidating: false, error: null });
     try {
       const bundle = await this.request<TaskView>(`/${id}`);
-      if (generation === this.generation) this.accept(bundle, false, true);
+      if (generation === this.generation) {
+        this.accept(bundle, false, true);
+        if (this.state.bundle?.task.id === id) this.navigation?.selected?.(id);
+      }
     } catch (error) { if (generation === this.generation) this.fail(error, true); }
     finally { if (this.active && generation === this.generation) this.update({ loading: false }); }
   }
-  newTask = async () => {
-    if (this.state.busy || this.state.notesDirty || this.state.forkPending) return;
-    if (!await this.persistInput() || !this.active) return;
+  newTask = async (current: () => boolean = () => true) => {
+    if (!current() || this.state.busy || this.state.notesDirty || this.state.forkPending) return;
+    if (!await this.persistInput() || !this.active || !current()) return;
     this.generation++;
     this.selectedId = null;
     this.remember(null);
@@ -402,6 +405,7 @@ export class XiaoyuClient {
         this.inputs.delete("new");
         this.remember(task.id);
         this.update({ creation: null });
+        this.navigation?.selected?.(task.id);
       }
       const latest = await this.request<TaskView>(`/${task.id}`);
       if (!current()) return;

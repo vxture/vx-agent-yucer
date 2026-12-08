@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conversationRoute } from "./xiaoyu-conversation-route";
+import { conversationRoute, conversationSelectionHref, withoutConversationTask } from "./xiaoyu-conversation-route";
 import { FUNCTIONAL_DOMAINS } from "./functional-domains";
 
 const task = "a0000000-0000-4000-a000-000000000001";
@@ -84,4 +84,22 @@ test("arbitrary visit parameters on ordinary modules and malformed visits do not
   assert.deepEqual(conversationRoute("/account", `visit=${other}&task=${task}`), plain("account"));
   assert.deepEqual(conversationRoute("/copilot", `visit=bad&task=${task}`), plain("copilot"));
   assert.deepEqual(conversationRoute("/copilot", `visit=${other}&visit=${task}`), plain("copilot"));
+});
+test("workspace selection replaces old task/form bindings and keeps unrelated focus and layout metadata",()=>{
+  const href=conversationSelectionHref("/copilot",`task=${task}&form=old_form&xyTask=${task}&xyForm=old_native&focus=${account}&layout=wide`,other)!;
+  const url=new URL(href,"https://yucer.invalid");
+  assert.equal(url.searchParams.get("task"),other);assert.equal(url.searchParams.get("focus"),account);assert.equal(url.searchParams.get("layout"),"wide");
+  for(const key of ["form","xyTask","xyForm"])assert.equal(url.searchParams.has(key),false);
+  assert.equal(conversationRoute(url.pathname,url.search).taskId,other,"reload restores the selected task");
+  assert.equal(conversationSelectionHref("/copilot",`task=${task}&form=kept_form`,task),null,"same-task reads keep the selected form");
+  assert.equal(withoutConversationTask("/copilot",url.search),`/copilot?focus=${account}&layout=wide`);
+});
+test("URL synchronization does not widen module routing, change visit scenes or retarget a native form",()=>{
+  assert.equal(conversationSelectionHref("/account",`focus=${account}&task=${task}`,other),null);
+  assert.equal(conversationSelectionHref("/copilot",`visit=${account}&task=${task}`,other),null);
+  assert.equal(conversationSelectionHref("/copilot",`view=proposals&task=${task}`,other),null);
+  assert.equal(conversationSelectionHref("/account/new",`xyTask=${task}&xyForm=customer`,task),null);
+  assert.equal(conversationSelectionHref("/account/new",`xyTask=${task}&xyForm=customer`,other),`/copilot?task=${other}`);
+  assert.equal(withoutConversationTask("/account/new",`xyTask=${task}&xyForm=customer&tier=strategic`),"/account/new?tier=strategic");
+  assert.equal(conversationSelectionHref("/copilot","","not-a-task"),null);
 });

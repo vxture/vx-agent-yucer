@@ -17,7 +17,8 @@ import type { ContractRecord, MilestoneRecord, ProjectRecord } from "../delivery
 import { fieldsFor, type BusinessForm } from "./lib/business-form";
 import { formDay } from "./lib/account-opportunity-form";
 import { isSettlementModule, settlementAction, settlementFormPermission, validateSettlementFields, SETTLEMENT_ACTION_FIELDS, type SettlementModule } from "./lib/settlement-form";
-import type { TaskObject, TaskSource } from "./lib/task-contract";
+import { UUID, type TaskObject, type TaskSource } from "./lib/task-contract";
+import { PROJECT_FORM_ACTIONS, type BusinessFormContractSelection } from "./business-tools";
 
 const value = <T>(result: RuleResult<T>): T => { if (!result.ok) throw Error(result.violations[0]?.code ?? "business_write_refused"); return result.value; };
 const date = (item: unknown): Date | null => item === undefined || item === null ? null : item instanceof Date ? new Date(item) : new Date(`${formDay(item)}T00:00:00Z`);
@@ -197,10 +198,28 @@ export async function writeSettlementForm(session: AppSession, form: BusinessFor
 
 /** Read-only option catalogue. Every business selector comes from the same
  * scoped native reads used by preparation; unavailable vocabularies are named. */
-export async function settlementFormConfiguration(session: AppSession, module: SettlementModule) {
+export async function settlementFormConfiguration(session: AppSession, module: SettlementModule, selection?: BusinessFormContractSelection) {
   const base = { workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement };
   const actions = Object.keys(SETTLEMENT_ACTION_FIELDS[module]).filter(action => can(session.authz, session.entitlement, settlementFormPermission({ module, fields: { action } }), "data").allowed);
   if (!actions.length) throw Error("permission_denied");
+  if(selection){
+    if(module!=="project"||Object.keys(selection).some(key=>!["targetId","action"].includes(key))||typeof selection.targetId!=="string"||
+      !UUID.test(selection.targetId)||!(PROJECT_FORM_ACTIONS as readonly string[]).includes(selection.action))throw Error("invalid_form_fields");
+    if(!actions.includes(selection.action))throw Error("permission_denied");
+    const held=await readSettlementRecord(session,{kind:"project",id:selection.targetId});
+    if(held?.kind!=="project")throw Error("source_unavailable");
+    const project=held.record, vocabulary:Record<string,unknown[]>={};
+    if(selection.action==="milestone")vocabulary.milestoneStatuses=["pending","in_progress","done","missed"].map(id=>({id,name:id}));
+    if(selection.action==="edit")vocabulary.engagementTypes=["one_off","subscription"].map(id=>({id,name:id}));
+    return {actions:[selection.action],actionFields:{[selection.action]:SETTLEMENT_ACTION_FIELDS.project[selection.action]},vocabulary,
+      members:selection.action==="edit"?[{sub:session.user.sub,name:session.user.displayName||"Current user"}]:[],unavailable:[],dates:"YYYY-MM-DD",
+      target:{id:project.id,name:project.name,currency:project.currency,status:project.status},
+      targetContract:"Existing project targetId is fixed; parent customer/opportunity/currency cannot be changed.",
+      ...(selection.action==="milestone"?{milestoneQuery:{kind:"project",id:project.id,section:"milestones",limit:20},
+        milestoneRules:{existing:"Use the exact saved milestoneId; sequence is immutable.",reason:"A user-provided reason is required when name or dueAt changes, including null to a date. Never invent it.",
+          completion:"done requires completedAt; every other status requires completedAt null.",acceptance:"Only reported customer sign-off; acceptanceAt and acceptanceBy must appear together."}}:{}),
+      readOnlyConfiguration:true,targetScoped:true};
+  }
   const vocabulary: Record<string, unknown[]> = {}, unavailable: string[] = [];
   const accounts = await listAccounts({ ...base, store: session.stores.account() });
   if (accounts.ok) vocabulary.accounts = accounts.value.map(item => ({ id: item.id, name: item.name }));

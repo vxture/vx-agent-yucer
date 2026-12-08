@@ -8,7 +8,7 @@ import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, ta
   inheritanceSelectionMatches, type TaskInheritance } from "./lib/task-inheritance";
 import { buildTaskContinuationContext, isReservedTaskDraftKey, TaskContinuityError, type TaskContinuationPort } from "./task-continuity";
 import { SkillLoader } from "../../agent/runos/skills";
-import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract } from "./business-tools";
+import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract, PROJECT_FORM_ACTIONS, type BusinessFormContractSelection } from "./business-tools";
 import { isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } from "./lib/page-context";
 import { BUSINESS_FORM_CONTRACT, isFormModule, mergeForm, readBusinessForm, formHref, type BusinessForm } from "./lib/business-form";
 import { createHash } from "node:crypto";
@@ -61,7 +61,7 @@ export interface TaskContext {
   };
   business?: {
     access: TaskSource;
-    contract?:(module:import("./lib/business-form").FormModule)=>Promise<unknown>;
+    contract?:(module:import("./lib/business-form").FormModule, selection?:BusinessFormContractSelection)=>Promise<unknown>;
     analyzeVisit?:(input:Record<string,unknown>,control?:import("../../agent/deadline").ExecutionControl,modelDeps?:import("./visit-advice-service").VisitAdviceDeps)=>Promise<{sources:TaskSource[];[key:string]:unknown}>;
     query:(input:Record<string,unknown>)=>Promise<{records:unknown[];sources:TaskSource[];limited:boolean;recordState:string}>;
     prepare:(form:BusinessForm)=>Promise<BusinessForm>;
@@ -864,7 +864,18 @@ export async function runPrivateTaskTurn(
               const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await recheck();
               const report=await live.business.analyzeVisit(args,control,modelDeps);bind(report.sources);await recheck();return report;
             }
-            if(name==="business_form_contract"){demand(isFormModule(args.module)&&Object.keys(args).length===1,"invalid_form_fields");return live.business.contract?await live.business.contract(args.module):formContract(args.module);}
+            if(name==="business_form_contract"){
+              demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
+              let selection:BusinessFormContractSelection|undefined;
+              if(args.targetId!==undefined||args.action!==undefined){
+                demand(args.module==="project"&&typeof args.targetId==="string"&&UUID.test(args.targetId)&&
+                  typeof args.action==="string"&&(PROJECT_FORM_ACTIONS as readonly string[]).includes(args.action),"invalid_form_fields");
+                selection={targetId:args.targetId,action:args.action as BusinessFormContractSelection["action"]};
+                const target=await live.source({kind:"project",id:selection.targetId});demand(target,"source_unavailable");bind([target]);
+              }
+              const contract=live.business.contract?await live.business.contract(args.module,selection):formContract(args.module);
+              await recheck();return contract;
+            }
             if(name==="prepare_business_form") {
               demand(typeof args.key === "string" && !isReservedTaskDraftKey(args.key) && !args.key.startsWith("result_"), "invalid_form_fields");
               demand(Object.keys(args).every(k=>["module","key","targetId","fields","fieldEvidence"].includes(k))&&isFormModule(args.module)&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.targetId===undefined||(typeof args.targetId==="string"&&UUID.test(args.targetId))),"invalid_form_fields");
@@ -981,7 +992,7 @@ export async function runPrivateTaskTurn(
         stage = "validate";
         demand(result.answer.trim().length > 0 || result.privateFormsFinalized, "task_model_failed");
         if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,
-          finalized: result.privateFormsFinalized, truncated: result.truncated });
+          finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures });
         // No model output is persisted or delivered after revocation or source
         // changes. Sources are re-read, not trusted from the old checkpoint.
         stage = "verify";

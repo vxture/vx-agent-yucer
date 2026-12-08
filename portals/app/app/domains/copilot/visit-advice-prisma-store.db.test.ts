@@ -9,7 +9,8 @@ import { PrismaAccountStore } from "../account/prisma-store";
 import { PrismaFieldStore } from "../account/field-prisma-store";
 import { PrismaVisitStore } from "../account/visit-prisma-store";
 import { PrismaPipelineStore } from "../pipeline/prisma-store";
-import { createVisit, confirmVisitPlan } from "../account/visit-service";
+import { createVisit, confirmVisitPlan, readVisit, recordVisitFeedback } from "../account/visit-service";
+import { visitFeedbackDraft, visitFeedbackInstant, type VisitView } from "../../(app)/components/visit-workspace/contract";
 import type { VisitPlanContent } from "../account/lib/visit";
 import { unwrap } from "../shared/result";
 import { InMemoryCopilotStore } from "./store";
@@ -85,4 +86,21 @@ test("historical report stays readable but source changes cannot be published", 
   const result = await publishVisitAdvice(f.ctx, { reportId: report.id, requestId: randomUUID(), targetOpportunityId: null, blockIds: report.content.blocks.map(row => row.id) });
   assert.equal(result.ok, false);
   assert.equal((await f.pg.query("SELECT count(*)::int AS n FROM yucer_field.visit_advice_publication WHERE workspace_id=$1", [f.ctx.workspaceId])).rows[0].n, 0);
+}));
+
+test("minute-precision native feedback preserves a confirmed baseline and note-only corrections retain the actual instant", { skip }, async () => fixture(async f => {
+  let visit=unwrap(await readVisit(f.ctx,f.report.visitId));
+  const confirmed=visit.plans.find(row=>row.id===visit.visit.confirmedPlanId)!;
+  const now=new Date(Math.max(Date.now(),confirmed.createdAt.getTime()+1));
+  const draft=visitFeedbackDraft(JSON.parse(JSON.stringify(visit)) as VisitView,now);
+  const input={requestId:randomUUID(),revision:visit.visit.revision,occurredAt:visitFeedbackInstant(draft.actualAt,draft.actualInstant),channel:"visit",rawNote:"Buyer confirmed the pilot scope; approval remains unknown.",attendees:draft.attendees,opportunityIds:[f.opportunityId]};
+  visit=unwrap(await recordVisitFeedback(f.ctx,visit.visit.id,input));
+  const original=visit.feedback.find(row=>row.id===visit.visit.latestFeedbackId)!;
+  assert.equal(original.planRevisionId,confirmed.id);
+  assert.equal(original.interaction.occurredAt.toISOString(),now.toISOString());
+  const correction=visitFeedbackDraft(JSON.parse(JSON.stringify(visit)) as VisitView);
+  visit=unwrap(await recordVisitFeedback(f.ctx,visit.visit.id,{...input,requestId:randomUUID(),revision:visit.visit.revision,correctsFeedbackId:original.id,occurredAt:visitFeedbackInstant(correction.actualAt,correction.actualInstant),rawNote:"Buyer confirmed the pilot scope; budget approval remains unknown."}));
+  const source=unwrap(await loadVisitAdviceSnapshot(f.ctx,visit.visit.id,"account.visit.review"));
+  assert.equal(source.planRevisionId,confirmed.id);assert.equal(source.input.goals.length,1);assert.equal(source.input.goals[0]!.expectation,"mostly");
+  assert.equal(visit.feedback.find(row=>row.id===visit.visit.latestFeedbackId)!.interaction.occurredAt.toISOString(),now.toISOString());
 }));

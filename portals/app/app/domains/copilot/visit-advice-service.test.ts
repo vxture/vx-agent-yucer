@@ -18,7 +18,7 @@ import { unwrap } from "../shared/result";
 import { InMemoryCopilotStore } from "./store";
 import { InMemoryVisitAdviceReportStore } from "./visit-advice-store";
 import { loadVisitAdviceSnapshot } from "./visit-advice-source";
-import { listVisitAdvicePublications, publishVisitAdvice, readVisitAdviceReport, runVisitAdvice, type VisitAdviceContext } from "./visit-advice-service";
+import { listVisitAdvicePublications, listVisitAdviceReports, publishVisitAdvice, readVisitAdviceReport, runVisitAdvice, type VisitAdviceContext } from "./visit-advice-service";
 import { admitVisitAdvice, type VisitAdvice, type VisitAdviceInput } from "./lib/visit-advice";
 
 const RAW = "Buyer supplied the named sample owner and confirmed the pilot scope. Budget remains unapproved.";
@@ -71,6 +71,7 @@ test("real advisor and fresh draft-only turn preserve metering, business sources
   assert.equal(f.requests.every(request => !request.tools?.length), true);
   assert.equal((await f.ctx.copilotStore.listProposals(f.ctx.workspaceId)).length, 0);
   assert.deepEqual(first.report.modelCodes, ["test-model"]);
+  assert.equal(first.report.current, true, "the POST result is already access-checked and usable without a second GET");
   assert.equal(unwrap(await readVisitAdviceReport(f.ctx, first.report.id)).current, true);
 });
 
@@ -249,4 +250,55 @@ test("an unprepared customer visit can publish reviewed customer findings withou
   assert.equal(published.publication.content.positive.length, 1);
   assert.equal(published.publication.content.planRevision, null);
   assert.deepEqual(published.publication.content.blocks, []);
+});
+
+test("feedback-only generation corrects an empty review once and never stores an empty success", async () => {
+  for (const correct of [false,true]) {
+    const f=await fixture();
+    let visit=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.account.id,subject:"Feedback-only review"}));
+    visit=unwrap(await recordVisitFeedback(f.ctx,visit.visit.id,{requestId:randomUUID(),revision:visit.visit.revision,occurredAt:new Date().toISOString(),channel:"visit",rawNote:RAW,attendees:f.plan.attendees,opportunityIds:[]}));
+    const source=unwrap(await loadVisitAdviceSnapshot(f.ctx,visit.visit.id,"account.visit.review"));
+    let calls=0;
+    const deps={...f.deps,atlasClient:{chat:async()=>{
+      const content=output(source.input,true);calls++;
+      if(content.capability!=="account.visit.review")throw Error("wrong fixture");
+      if(correct&&calls>1)content.uncertain=[{goalId:null,opportunityId:null,text:"Budget approval remains unresolved.",evidence:[{sourceId:source.input.feedback[0]!.id,sourceRevision:source.input.feedback[0]!.revision,quote:RAW}]}];
+      return {id:"review",modelCode:"test-model",message:{role:"assistant",content:JSON.stringify(content)},usage:{promptTokens:1,completionTokens:1,totalTokens:2}};
+    }} as unknown as AtlasClient};
+    const result=await runVisitAdvice(f.ctx,{visitId:visit.visit.id,capability:"account.visit.review"},deps);
+    assert.equal(calls,2,"only the existing bounded correction is used");
+    assert.equal(result.ok,correct);
+    const reports=await f.ctx.reportStore.reports(f.ctx.workspaceId,visit.visit.id);
+    assert.equal(reports.length,correct?1:0);
+    if(result.ok){assert.equal(result.value.report.current,true);assert.equal(result.value.report.planRevisionId,null);assert.deepEqual(result.value.report.content.blocks,[]);}
+  }
+});
+
+test("legacy empty reviews stay stored but cannot hide valid report history or be published", async () => {
+  const f=await fixture();
+  let visit=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.account.id,subject:"Earlier empty review"}));
+  visit=unwrap(await recordVisitFeedback(f.ctx,visit.visit.id,{requestId:randomUUID(),revision:visit.visit.revision,occurredAt:new Date().toISOString(),channel:"visit",rawNote:RAW,attendees:f.plan.attendees,opportunityIds:[]}));
+  const source=unwrap(await loadVisitAdviceSnapshot(f.ctx,visit.visit.id,"account.visit.review")),content=output(source.input,true);
+  const empty=await f.ctx.reportStore.saveReport({id:randomUUID(),workspaceId:f.ctx.workspaceId,visitId:visit.visit.id,accountId:f.account.id,capability:content.capability,runId:randomUUID(),visitRevision:source.visitRevision,planRevisionId:null,feedbackRevisionId:source.feedbackRevisionId,sourceFingerprint:source.sourceFingerprint,opportunityIds:[],input:source.input,content,modelCodes:["legacy"],createdBySub:f.ctx.sub,createdAt:new Date()});
+  assert.deepEqual(unwrap(await listVisitAdviceReports(f.ctx,visit.visit.id)),[]);
+  assert.equal((await f.ctx.reportStore.reports(f.ctx.workspaceId,visit.visit.id)).length,1,"history is never rewritten or deleted");
+  assert.equal((await publishVisitAdvice(f.ctx,{reportId:empty.id,requestId:randomUUID(),targetOpportunityId:null,blockIds:[]})).ok,false);
+  await f.ctx.reportStore.publish({id:randomUUID(),workspaceId:f.ctx.workspaceId,visitId:visit.visit.id,accountId:f.account.id,reportId:empty.id,targetOpportunityId:null,blockIds:[],content,sourceFingerprint:source.sourceFingerprint,actorSub:f.ctx.sub,requestId:randomUUID(),requestHash:"legacy-empty",createdAt:new Date()});
+  assert.deepEqual(unwrap(await listVisitAdvicePublications(f.ctx,{accountId:f.account.id,visitId:visit.visit.id})),[]);
+  if(content.capability!=="account.visit.review")throw Error("wrong fixture");
+  const valid={...content,uncertain:[{goalId:null,opportunityId:null,text:"Budget approval remains unresolved.",evidence:[{sourceId:source.input.feedback[0]!.id,sourceRevision:source.input.feedback[0]!.revision,quote:RAW}]}]};
+  const saved=await f.ctx.reportStore.saveReport({...empty,id:randomUUID(),runId:randomUUID(),content:valid});
+  assert.deepEqual(unwrap(await listVisitAdviceReports(f.ctx,visit.visit.id)).map(row=>row.id),[saved.id]);
+  const published=unwrap(await publishVisitAdvice(f.ctx,{reportId:saved.id,requestId:randomUUID(),targetOpportunityId:null,blockIds:[]}));
+  assert.deepEqual(unwrap(await listVisitAdvicePublications(f.ctx,{accountId:f.account.id,visitId:visit.visit.id})).map(row=>row.id),[published.publication.id]);
+});
+
+test("a failed post-persistence identity read preserves the report for verified GET recovery without a new model call", async () => {
+  const f=await fixture();let refreshes=0;
+  f.ctx.refresh=async()=>{if(++refreshes===3)throw Error("identity_read_unavailable");return f.ctx;};
+  await assert.rejects(runVisitAdvice(f.ctx,{visitId:f.visit.visit.id,capability:"account.visit.prepare"},f.deps),/identity_read_unavailable/);
+  assert.equal((await f.ctx.reportStore.reports(f.ctx.workspaceId,f.visit.visit.id)).length,1);
+  f.ctx.refresh=async()=>f.ctx;
+  const recovered=unwrap(await listVisitAdviceReports(f.ctx,f.visit.visit.id));
+  assert.equal(recovered.length,1);assert.equal(recovered[0]!.current,true);assert.equal(f.requests.length,1);
 });

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { XiaoyuClient, pointerKey, workspaceHref, type XiaoyuState } from "../lib/xiaoyu-client";
 import { XiaoyuConversationSessions } from "../lib/xiaoyu-conversation-sessions";
-import { conversationRoute } from "../lib/xiaoyu-conversation-route";
+import { conversationRoute, conversationSelectionHref, withoutConversationTask } from "../lib/xiaoyu-conversation-route";
 import { routePageContext } from "../../domains/copilot/lib/page-context";
 import { UUID } from "../../domains/copilot/lib/task-contract";
 import { XiaoyuExecutionProvider } from "./xiaoyu-execution-provider";
@@ -29,7 +29,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   const visible = useRef<XiaoyuClient | null>(null);
   const [selectionRevision, setSelectionRevision] = useState(0);
   const [sessions] = useState(() => new XiaoyuConversationSessions({
-    create: (remember, open) => {
+    create: (remember, open, selected) => {
       const client = new XiaoyuClient((path, init) => fetch(path, init), remember, {
         sync: async () => {
           if (visible.current !== client) return;
@@ -38,6 +38,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
           await Promise.all(pending);
         },
         open: href => { if (visible.current === client) open(href); },
+        selected,
       });
       return client;
     },
@@ -64,6 +65,10 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
       } catch { /* Private content is never written to browser storage. */ }
     },
     open: href => { window.dispatchEvent(new Event("xiaoyu:refresh-forms")); router.push(href); },
+    selected: id => {
+      const href = conversationSelectionHref(window.location.pathname, window.location.search, id);
+      if (href) router.replace(`${href}${window.location.hash}`, { scroll: false });
+    },
   }));
   // Resolve explicit task links only on navigation. Selecting a different task
   // from history must not immediately reapply the URL on a client update.
@@ -109,16 +114,14 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
       } else void client.select(id);
     },
     newTask: () => {
-      if (!sessions.carriedTaskId()) { void client.newTask(); return; }
-      sessions.deactivate(session); sessions.clearCarry();
-      const destination = sessions.get({ scope: route.scope });
-      setSelectionRevision(value => value + 1);
-      void sessions.activate(destination, route.scope).then(() => destination.client.newTask());
-      if (route.explicit) {
-        const params = new URLSearchParams(search);
-        for (const key of ["task", "form", "xyTask", "xyForm"]) params.delete(key);
-        router.push(`${pathname}${params.size ? `?${params}` : ""}`);
-      }
+      const location = `${window.location.pathname}${window.location.search}`;
+      const currentLocation = () => location === `${window.location.pathname}${window.location.search}`;
+      void sessions.newTask(session, route.scope, currentLocation).then(destination => {
+        if (!destination || !currentLocation() || !sessions.isForeground(destination) || visible.current !== client) return;
+        const href = withoutConversationTask(pathname, search);
+        if (href !== `${pathname}${search ? `?${search}` : ""}`) router.replace(`${href}${window.location.hash}`, { scroll: false });
+        else setSelectionRevision(value => value + 1);
+      });
     },
     returnToBoard: () => {
       sessions.deactivate(session); sessions.clearCarry(); setSelectionRevision(value => value + 1);

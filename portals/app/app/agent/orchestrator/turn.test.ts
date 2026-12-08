@@ -1205,6 +1205,72 @@ test("an unsuccessful or absent form contract never opens private completion", a
   }
 });
 
+test("failed private completion reports actionable native validation failures without another model request or fabricated draft", async () => {
+  const { BUSINESS_TOOLS, formContract } = await import("../../domains/copilot/business-tools");
+  const { taskAnswer } = await import("../../domains/copilot/lib/task-answer");
+  for (const code of ["change_reason_required", "invalid_form_relation", "private customer text must not escape"]) {
+    let prepared = 0;
+    const h = harness({ replies: [
+      { toolCalls: [{ id: "contract", name: "business_form_contract", arguments: { module: "project" } }] },
+      { toolCalls: [{ id: "draft", name: "prepare_business_form", arguments: { module: "project", key: "milestone", targetId: "project", fields: { action: "milestone" } } }] },
+    ] });
+    const chat = h.atlasClient.chat.bind(h.atlasClient);
+    h.atlasClient.chat = async (...args) => {
+      const res = await chat(...args);
+      return { ...res, usage: { promptTokens: h.calls.length === 1 ? 31500 : 2000, completionTokens: 500, totalTokens: h.calls.length === 1 ? 32000 : 2500 } };
+    };
+    const result = await runTurn({ ...BASE, question: "Prepare the exact project milestone", profile: "drafting", readOnlyTools: true, deferCapabilities: true,
+      localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async name => {
+        if (name === "business_form_contract") return formContract("project");
+        prepared++;
+        return { ok: false, error: code };
+      } }, totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+    }, h);
+    assert.equal(h.calls.length, 2); assert.equal(prepared, 1);
+    assert.equal(result.privateFormsFinalized, true); assert.equal(result.truncated, true);
+    assert.deepEqual(result.privateFormFailures, [{ module: "project", code: code.includes(" ") ? "business_tool_failed" : code }]);
+    const answer = taskAnswer(result.answer, { forms: 0, verifiedReceipt: false, finalized: result.privateFormsFinalized,
+      truncated: result.truncated, formFailures: result.privateFormFailures });
+    assert.match(answer, /\u672a\u751f\u6210\u8868\u5355\u8349\u7a3f/);
+    if (code === "change_reason_required") assert.match(answer, /\u53d8\u66f4\u539f\u56e0/);
+    if (code === "invalid_form_relation") assert.match(answer, /\u91cc\u7a0b\u7891/);
+    assert.doesNotMatch(answer, /private customer text/);
+    assert.equal(result.invocations.length, 0); assert.ok(result.totalTokens < 40000);
+  }
+});
+
+test("partial private completion retains successful drafts and clears a failure only after the same draft succeeds", async () => {
+  const { BUSINESS_TOOLS, formContract } = await import("../../domains/copilot/business-tools");
+  const { taskAnswer } = await import("../../domains/copilot/lib/task-answer");
+  for (const repaired of [false, true]) {
+    const forms = new Set<string>(); let attempts = 0;
+    const prepare = (id: string, key: string) => ({ id, name: "prepare_business_form", arguments: { module: "project", key, fields: { action: "milestone" } } });
+    const h = harness({ replies: [
+      { toolCalls: [{ id: "contract", name: "business_form_contract", arguments: { module: "project" } }] },
+      { toolCalls: [prepare("missing-reason", "first"), prepare("valid", "second"), ...(repaired ? [prepare("repaired", "first")] : [])] },
+    ] });
+    const chat = h.atlasClient.chat.bind(h.atlasClient);
+    h.atlasClient.chat = async (...args) => {
+      const res = await chat(...args);
+      return { ...res, usage: { promptTokens: h.calls.length === 1 ? 31500 : 2000, completionTokens: 500, totalTokens: h.calls.length === 1 ? 32000 : 2500 } };
+    };
+    const result = await runTurn({ ...BASE, question: "Prepare the two milestones", profile: "drafting", readOnlyTools: true, deferCapabilities: true,
+      localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async (name, args) => {
+        if (name === "business_form_contract") return formContract("project");
+        if (++attempts === 1) return { ok: false, error: "change_reason_required" };
+        forms.add(String(args.key)); return { status: "private_form_prepared" };
+      } }, totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+    }, h);
+    assert.equal(h.calls.length, 2); assert.equal(forms.size, repaired ? 2 : 1);
+    assert.deepEqual(result.privateFormFailures, repaired ? undefined : [{ module: "project", code: "change_reason_required" }]);
+    const answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt: false, finalized: result.privateFormsFinalized,
+      formFailures: result.privateFormFailures });
+    assert.match(answer, new RegExp(`${forms.size} \u4efd\u5f85\u590d\u6838\u8868\u5355`));
+    if (repaired) assert.doesNotMatch(answer, /\u53d8\u66f4\u539f\u56e0/);
+    else assert.match(answer, /\u53d8\u66f4\u539f\u56e0/);
+  }
+});
+
 test("the original deadline still applies after the final private form tool returns", async () => {
   const { BUSINESS_TOOLS, formContract } = await import("../../domains/copilot/business-tools");
   const budget = { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 };

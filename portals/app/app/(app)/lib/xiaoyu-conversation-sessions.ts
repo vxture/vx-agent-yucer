@@ -11,10 +11,11 @@ export interface XiaoyuConversationSession {
   readonly client: XiaoyuClient;
 }
 export interface XiaoyuConversationSessionDeps {
-  readonly create: (remember: (id: string | null) => void, open: (href: string) => void) => XiaoyuClient;
+  readonly create: (remember: (id: string | null) => void, open: (href: string) => void, selected: (id: string) => void) => XiaoyuClient;
   readonly readPointer: (scope: string) => string | null;
   readonly writePointer: (scope: string, id: string | null) => void;
   readonly open: (href: string) => void;
+  readonly selected?: (id: string) => void;
 }
 interface SessionEntry {
   readonly session: XiaoyuConversationSession;
@@ -35,6 +36,7 @@ export class XiaoyuConversationSessions {
   private epoch = 0;
   private bridgeSequence = 0;
   private carried: { session: XiaoyuConversationSession; taskId: string } | null = null;
+  private resetting = false;
   private foregroundScope: string | null = null;
   constructor(private readonly deps: XiaoyuConversationSessionDeps) {}
 
@@ -96,6 +98,8 @@ export class XiaoyuConversationSessions {
       // A model turn may finish after its board has been hidden. Its result
       // remains in that task's history; it cannot navigate another board.
       if (this.foreground === entry) this.deps.open(href);
+    }, id => {
+      if (this.foreground === entry && !this.resetting) this.deps.selected?.(id);
     });
     entry = { session: { key, client }, scope, explicitId, pointerId: explicitId, lastTaskId: explicitId, started: false, starting: null, refreshing: null };
     this.entries.set(key, entry);
@@ -143,6 +147,28 @@ export class XiaoyuConversationSessions {
 
   isForegroundClient(client: XiaoyuClient): boolean {
     return this.foreground?.session.client === client;
+  }
+
+  /** Leave an explicit bridge intact in history. The new conversation belongs
+   * to this board, whose pointer is cleared only after private input is saved. */
+  async newTask(session: XiaoyuConversationSession, displayScope: string, currentLocation: () => boolean = () => true): Promise<XiaoyuConversationSession | null> {
+    const state = session.client.getSnapshot(), epoch = this.epoch;
+    const current = () => epoch === this.epoch && this.foregroundScope === displayScope && currentLocation();
+    if (this.resetting || !current() || !this.isForeground(session) || state.busy || state.loading || state.revalidating || state.notesDirty || state.forkPending) return null;
+    this.resetting = true;
+    try {
+      if (!await session.client.persistInput() || !current() || !this.isForeground(session)) return null;
+      const destination = this.entry(displayScope, displayScope, null).session;
+      const parked = destination.client.getSnapshot();
+      if (parked.busy || parked.notesDirty || parked.forkPending) return null;
+      await this.activate(destination, displayScope);
+      if (!current() || !this.isForeground(destination)) return null;
+      await destination.client.newTask(() => current() && this.isForeground(destination));
+      const next = destination.client.getSnapshot();
+      if (!current() || !this.isForeground(destination) || next.bundle || next.busy || next.loading || next.notesDirty || next.forkPending || next.error) return null;
+      this.clearCarry();
+      return destination;
+    } finally { this.resetting = false; }
   }
 
   hasUnsaved(): boolean {

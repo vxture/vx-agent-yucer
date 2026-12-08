@@ -1,7 +1,7 @@
 import { fail, ok, violation, type RuleResult, type Violation } from "../../shared/result";
 
 // Business snapshots only. No chat, private memory, tools, persistence or model IO.
-export const VISIT_ADVICE_RULE_VERSION = 1;
+export const VISIT_ADVICE_RULE_VERSION = 2;
 export const VISIT_ADVICE_CAPABILITIES = ["account.visit.prepare", "account.visit.review"] as const;
 export type VisitAdviceCapability = typeof VISIT_ADVICE_CAPABILITIES[number];
 export type VisitExpectation = "full" | "mostly" | "partial" | "explore";
@@ -223,6 +223,7 @@ export function buildVisitAdviceQuestion(value: unknown, capability: VisitAdvice
     "Evidence insufficient/conflicting means actual unknown. Explicit outcomes require available evidenceState and at least one known feedback citation. Do not turn courtesy or silence into consent.",
     "Exploration has actual explored or unknown only, no achievement score, win probability, numeric rating or forced mistakes. Explain learned and still uncertain facts.",
     "Positive and mistakes require known feedback evidence. Gaps and uncertain may explain missing evidence. Actions are internal-action-suggestion only, never writes, proposals to execute, commitments or stage changes.",
+    "A review without baseline goals must still analyze the actual feedback: identify supported learning, useful outcomes, improvements or unresolved questions in the finding arrays with goalId null and the exact opportunity scope. Keep blocks empty, never invent a baseline, and return at least one finding. An entirely empty review is invalid; do not invent praise or mistakes just to fill a category.",
     "Never create numbers, prices, percentages, dates, people or links. Keep amounts and currencies within the same opportunity. Do not use hoped-for results as actual achievement.",
     `OUTPUT_SCHEMA ${JSON.stringify(schema)}`,
     `BUSINESS_SNAPSHOT ${JSON.stringify(input)}`,
@@ -263,6 +264,7 @@ export function admitVisitAdvice(answer: string, value: unknown, capability: Vis
     }
   }
   if (advice.capability === "account.visit.review") {
+    if (!advice.blocks.length && ![advice.positive, advice.gaps, advice.mistakes, advice.uncertain, advice.actions].some(findings => findings.length)) errors.push(problem("visit_advice_empty_review", "answer"));
     for (const [kind, findings] of [["positive", advice.positive], ["gaps", advice.gaps], ["mistakes", advice.mistakes], ["uncertain", advice.uncertain], ["actions", advice.actions]] as const) for (const finding of findings) {
       if (!scopeValid(input, finding.goalId, finding.opportunityId)) { errors.push(problem("visit_advice_invalid_scope", kind)); continue; }
       if (!citationsValid(finding.evidence, sources, finding.goalId, finding.opportunityId, true)) errors.push(problem("visit_advice_invalid_citation", kind));
