@@ -1,5 +1,33 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-08 UTC): production stillv166/3d68bf8e, platformv0.33.29.
+PR871/c32 diagnostics merged6ecc6b7d56d51ed21b622ab69d27b583d2240a71; exacttree
+matchesPR. PR+independentmain48057241793 sixgates/635realDB/build88pass;
+actualmainSonar16historicaldefectidentities/ERROR and CodeQL9medium unchanged.
+PRgateOK/0BUG0VULN0hotspot but8CODE_SMELL retained, no newcoveragevalue.
+No v167tag/deploy yet; do not use6ecc checks for the next candidate.
+
+Projecttask007d12cd samekeydraft reopened, options recovered but confirmation
+stayedchecking; no businesssave/model call. LocalrealReactDOM20s syntheticGET
+with15spoll proves60s/5starts4aborts0completions/datafalse. Not productiontiming
+or unique livecause. Candidate executionprovider only4add1del: periodicpoll
+doesnotreplace active read; finally clears only itsownreadingref. Explicit
+refresh/focus/visibility/business/bundle invalidation, write priority and task
+switchabort unchanged.10realDOMscenarios,56Node22targettests,types/build88,
+design/page/docsguards/fullfilegitleaks pass. Need freshPR/main before unified
+v167 diagnostics+pollfix. Originalnative48 RAM and project35 preserved; new62
+is only reopened projectreview. Do not claim either businesssave passed.
+
+AtlasPR154 userapprovedextra2deps/build.yml scope now6files. Exactf10f68d8
+fivegates+actualSonar passed; actualisolationjob48059451893/147454264158 failed
+pulled_config_mismatch before DB/appboot; cleanupverifiedabsent. Preservefailure,
+do not rerunaway or removehashcheck. ModernDockercontainerdID semantics under
+investigation; safeprojectionnewheadbeingprepared. No Atlasmerge/release.
+CodeQLdisabled_manually is not success. Metering5calls passed only scoped
+32428tokens/525757microCredits/allwholeDue0; separatebacklink anomaly remains.
+Evidence /private/tmp/yucer-ai05-20261206/execution-poll-dom/ and ACTIVE-STATE.json.
+AI00-04deployed;AI05incomplete; multi-member/workspace/tenant/beta deferred.
+
 Latest checkpoint (2026-12-08 America/Los_Angeles): Yucer v0.1.166/3d68bf8e
 is owner-approved and deployed (run48045479915). Platform staysv0.33.29/0b1cd5ea.
 PR870 finalecf sixgates+actualPRSonarOK and independentmain3d68 sixgates passed;
