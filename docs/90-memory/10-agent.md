@@ -1,5 +1,53 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-07 America/Los_Angeles): PR868 merged and main
+46dfc6880b32bb1af5508711f14b883db61c2e1c independently passed six required
+checks, 4908 ordinary tests (4282 pass / 626 conditional DB skips / 0 fail),
+real PG18 528 admin + 103 service (0 skips/failures), HTTP13/wiring11/build88.
+Tree2ed9346708348afd23b222ea9b42f27b76618598 equals reviewed PR head6bf5992d.
+Actual main Sonar16 historical BUG/VULN keys and gate conditions unchanged,
+still ERROR; CodeQL9 historical medium unchanged. PR Sonar OK/new coverage88.4,
+dup0/BUG0/VULN0/hotspots0, with12 CODE_SMELL findings retained.
+Evidence main46dfc68-release-ready-evidence.json in /private/tmp/yucer-ai05-20261206/.
+Tagv0.1.164 points46df; run48001406731 image build succeeded, four push tags
+and direct GHCR reads digest58da13205d97f117b4fe42bd0ed213e618e8fb7bef26dccfba378bd92c456f0f;
+baked version/sha/stage match. Trivy is report-only, not zero-vulnerability proof.
+Run cancelled while waiting for owner approval after the source-recovery gap
+below was confirmed; no deploy/DDL/env/DS change. Production remains v163/b253.
+Current local branch codex/xiaoyu-ai05-v164-acceptance from origin/main46df;
+merged followup local branch deleted and remote refs pruned, other worktrees intact.
+
+New production evidence: explicit carry5094ddd6 from copilot through account
+list to QA account491ded8b detail retains same task/private marker and updates
+current-page context. Return stays at account detail, restores empty module task
+and excludes private marker. Strategy/segment likewise exclude it. Copilot
+history retains original task and restores its exact URL. Separate full carry/
+return before/after browser JSON GET comparison: task/references/messages/drafts/
+turns/checkpoint all unchanged, revision4. Single-member path only; evidence
+production-carry-return-20261207.json. No model or business save in this check.
+Old project taskab193199 GET returns COPILOT_TASK_MEMORY_SOURCE_CHANGED;
+tab52 clears old context but omits inheritance recovery action. Inheritance GET
+supports modefresh_sources, parentRevision10, changed2/unavailable0, empty
+goal/targets/drafts. Cold-start client reproduction confirms missing memory/
+knowledge/receipt error allowlist entries. Minimal client recovery-entry fix is
+locally complete in3 files. Explicit server allowlist plus original continuation
+compatibility; 401/403/unknown/ordinary NOT_FOUND keep no pointer. Three new
+regressions failed before fix, then client54/54 and related190/190 passed with
+0 skips/failures. Real memory-store/error-envelope/inheritance GET/POST tests
+confirm clean child with current sources, no old conversation/memory/forms.
+Final types/import/ASCII pass; first new-test generic typing error corrected,
+original log retained. source-recovery-pointer-freeze.json records final hashes.
+New PR/main gates required before a final candidate/one owner approval.
+Evidence production-source-recovery-read-20261207.json and
+fresh-source-cold-start-readonly.json. Do not call full source continuation passed.
+Browser48 native unknown-save RAM preserved;31 visit;35 carry task now account
+detail;44 Opera independent login still required;52 source recovery. New GET
+tab51 is temporary. Do not refresh48 or create a duplicate replacement customer.
+AI00-04 deployed; AI05 incomplete: native save/idempotent receipt/handoff,
+fresh project save, effective review/A-only publication/action, actual cancellation
+and model/platform metering remain. Multiple members/tenants/workspaces/beta
+deferred by owner, not passed. ACTIVE-STATE.json is the temporary live checkpoint.
+
 Latest checkpoint (2026-12-07 America/Los_Angeles): v163deployed-followupQA.
 Owner approvedrun47976651452; productionv0.1.163/b253a383052d166db179db2f4ccce8860d3d4dcd
 at03:27:59Z(19:27:59PST). Bothregistries4tagsandhostACRpull digest

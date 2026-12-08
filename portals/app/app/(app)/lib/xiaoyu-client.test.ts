@@ -59,10 +59,10 @@ test("dirty notes and composer survive refresh; switching is blocked until expli
   assert.equal(f.client.getSnapshot().notes,"My decision");assert.equal(f.client.getSnapshot().input,"Unsent question");assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
   await f.client.saveNotes();assert.equal(f.client.getSnapshot().notesDirty,false);assert.equal((await f.bundle()).drafts.at(-1)?.text,"My decision");
 });
-test("permission/source rejection clears messages, notes, composer and pointers",async()=>{
-  for(const [code,status]of [["source_changed",409],["memory_source_changed",409],["knowledge_source_changed",409],["POLICY_DENIED",403],["COPILOT_TASK_SOURCE_CHANGED",409],["COPILOT_TASK_NOT_FOUND",404]]as const){
+test("permission/source rejection clears private content and keeps only supported recovery pointers",async()=>{
+  for(const [code,status,recovery]of [["source_changed",409,true],["memory_source_changed",409,true],["knowledge_source_changed",409,true],["POLICY_DENIED",403,false],["COPILOT_TASK_SOURCE_CHANGED",409,true],["COPILOT_TASK_NOT_FOUND",404,false]]as const){
     const f=await fixture();await f.client.start(f.task.id);f.client.setNotes("secret");f.client.setInput("secret");f.setHook(async()=>Response.json({code},{status}));await f.client.refresh();const s=f.client.getSnapshot();
-    assert.equal(s.bundle,null);assert.equal(s.notes,"");assert.equal(s.input,"");assert.deepEqual(s.tasks,[]);assert.equal(f.pointers.at(-1), /^(?:COPILOT_TASK_)?SOURCE_CHANGED$/i.test(code) ? f.task.id : null);
+    assert.equal(s.bundle,null);assert.equal(s.notes,"");assert.equal(s.input,"");assert.deepEqual(s.tasks,[]);assert.equal(f.pointers.at(-1), recovery ? f.task.id : null);
   }
 });
 test("list access rejection also clears the already open task",async()=>{
@@ -286,7 +286,7 @@ test("ordinary refresh preserves local drafts and its task pointer through trans
 });
 
 test("refresh source invalidation and access revocation still clear private content during retry", async () => {
-  for (const [code, status] of [["COPILOT_TASK_ACCESS_DENIED", 403], ["COPILOT_TASK_SOURCE_CHANGED", 409], ["COPILOT_TASK_SOURCE_UNAVAILABLE", 409]] as const) {
+  for (const [code, status, recovery] of [["COPILOT_TASK_ACCESS_DENIED", 403, false], ["COPILOT_TASK_SOURCE_CHANGED", 409, true], ["COPILOT_TASK_SOURCE_UNAVAILABLE", 409, true]] as const) {
     const f = await fixture(); await f.client.start(f.task.id);
     f.client.setInput("Private question"); f.client.setNotes("Private note");
     f.setHook(async () => Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await f.client.refresh(false);
@@ -294,7 +294,7 @@ test("refresh source invalidation and access revocation still clear private cont
     const state = f.client.getSnapshot();
     assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, ""); assert.deepEqual(state.tasks, []);
     assert.equal(state.inputDirty, false); assert.equal(state.notesDirty, false); assert.equal(state.revalidating, false);
-    assert.equal(f.pointers.at(-1), code === "COPILOT_TASK_SOURCE_CHANGED" ? f.task.id : null);
+    assert.equal(f.pointers.at(-1), recovery ? f.task.id : null);
     assert.ok(f.calls.every(call => call.method === "GET"));
   }
 });
@@ -600,14 +600,14 @@ test("inheritance completing after identity suspension cannot open or select the
 });
 
 test("ancestor inheritance and continuation refusals clear cached private content", async () => {
-  for (const code of ["COPILOT_TASK_INHERITANCE_SOURCE_CHANGED", "COPILOT_TASK_INHERITANCE_UNAVAILABLE",
-    "COPILOT_TASK_INVALID_TASK_INHERITANCE", "COPILOT_TASK_INVALID_TASK_CONTINUITY",
-    "COPILOT_TASK_CONTINUATION_SOURCE_CHANGED", "COPILOT_TASK_CONTINUATION_UNAVAILABLE"]) {
+  for (const [code, recovery] of [["COPILOT_TASK_INHERITANCE_SOURCE_CHANGED", true], ["COPILOT_TASK_INHERITANCE_UNAVAILABLE", true],
+    ["COPILOT_TASK_INVALID_TASK_INHERITANCE", false], ["COPILOT_TASK_INVALID_TASK_CONTINUITY", false],
+    ["COPILOT_TASK_CONTINUATION_SOURCE_CHANGED", true], ["COPILOT_TASK_CONTINUATION_UNAVAILABLE", false]] as const) {
     const f = await fixture(); await f.client.start(f.task.id); f.client.setInput("Private question"); f.client.setNotes("Private decision");
     f.setHook(async () => Response.json({ code }, { status: 409 })); await f.client.refresh(false);
     assert.equal(f.client.getSnapshot().bundle, null); assert.equal(f.client.getSnapshot().input, "");
     assert.equal(f.client.getSnapshot().notes, ""); assert.equal(f.client.getSnapshot().forkPending, null);
-    assert.equal(f.client.getSnapshot().recoveryTaskId, code.endsWith("SOURCE_CHANGED") ? f.task.id : null);
+    assert.equal(f.client.getSnapshot().recoveryTaskId, recovery ? f.task.id : null);
   }
 });
 
