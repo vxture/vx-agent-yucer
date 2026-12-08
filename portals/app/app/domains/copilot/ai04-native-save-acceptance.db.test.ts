@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { Client } from "pg";
+import { register, type NamespacedUnregister } from "tsx/esm/api";
 import type { AppSession } from "../../(app)/lib/session";
 import { businessBindings } from "../../api/copilot/tasks/business";
 import { readTaskSource } from "../../api/copilot/tasks/context";
@@ -24,14 +25,20 @@ import { PrismaTaskStore } from "./task-prisma-store";
 import { changePrivateTask, type TaskContext } from "./task-service";
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
-// Next evaluates the same server source in independent page/route graphs. A
-// query-qualified ESM import reproduces those separate module closures without
-// duplicating the implementation or replacing the real PostgreSQL adapter.
+// Next evaluates the same server source in independent page/route graphs.
+// An explicit tsx namespace reproduces those separate module closures without
+// query-import/CommonJS ambiguity, copied code or a fake PostgreSQL adapter.
+let graphLoader: NamespacedUnregister | undefined;
+after(async () => { await graphLoader?.unregister(); });
 async function independentDomainGraph(): Promise<typeof import("../../lib/db")> {
-  const namespace = await import(`${pathToFileURL(resolve("app/lib/db.ts")).href}?native-acceptance-graph`);
-  // Node 22 exposes tsx's CommonJS exports through default; newer runtimes
-  // also expose named exports. Both must resolve the independent module itself.
-  return namespace.default ?? namespace;
+  graphLoader ??= register({ namespace: "yucer-native-acceptance-graph" });
+  const namespace = await graphLoader.import(pathToFileURL(resolve("app/lib/db.ts")).href,
+    pathToFileURL(resolve("app/domains/copilot/ai04-native-save-acceptance.db.test.ts")).href);
+  const graph = namespace.default ?? namespace;
+  assert.equal(typeof graph.getPrismaClient, "function");
+  assert.equal(typeof graph.withDomainTransaction, "function");
+  assert.equal(typeof graph.inDomainTransaction, "function");
+  return graph;
 }
 async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
   const f = await setup();
@@ -118,7 +125,7 @@ test("AI05 native account saves retain one transaction when a cached store belon
   assert.notEqual(graph.getPrismaClient, getPrismaClient, "the regression must evaluate two independent module instances");
   const alternate = new PrismaAccountStore(async () => {
     const client = await graph.getPrismaClient();
-    if (inDomainTransaction()) assert.equal(client, await getPrismaClient(), "the cached native store escaped the owning execution transaction");
+    if (inDomainTransaction()) assert.ok(client === await getPrismaClient(), "the cached native store escaped the owning execution transaction");
     return client;
   });
   f.session.stores.account = () => alternate;
@@ -135,7 +142,7 @@ test("AI05 writes through another module graph roll back with their owning domai
   const id = randomUUID();
   await assert.rejects(withDomainTransaction(async () => {
     const client = await graph.getPrismaClient();
-    assert.equal(client, await getPrismaClient(), "a cross-graph write must use the owning connection");
+    assert.ok(client === await getPrismaClient(), "a cross-graph write must use the owning connection");
     await client.marketSegment.create({ data: { id, workspaceId: f.workspaceId, name: "Must roll back with its owner", segmentCode: "ROLLBACK", status: "active", priority: 0, criteria: {} } });
     assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { id, workspaceId: f.workspaceId } }), 1);
     throw Error("cross_graph_rollback");
@@ -160,10 +167,10 @@ test("AI05 shared module transaction scope isolates concurrent workspace request
       const pid = (await client.$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid()::int pid`)[0]!.pid;
       if (++arrived === 2) release();
       await together;
-      assert.equal(await graph.getPrismaClient(), client);
+      assert.ok(await graph.getPrismaClient() === client);
       assert.equal((await (await graph.getPrismaClient()).$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid()::int pid`)[0]!.pid, pid);
       await graph.withDomainTransaction(async () => {
-        assert.equal(await graph.getPrismaClient(), client, "nested graph transactions retain the owning connection");
+        assert.ok(await graph.getPrismaClient() === client, "nested graph transactions retain the owning connection");
         await (await graph.getPrismaClient()).marketSegment.create({ data: { workspaceId: workspaces[index]!, name: `Concurrent workspace ${index}`, segmentCode: "CONCURRENT", status: "active", priority: 0, criteria: {} } });
       });
       assert.equal(await client.marketSegment.count({ where: { workspaceId: workspaces[index]! } }), 1);

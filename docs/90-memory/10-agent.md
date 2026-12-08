@@ -53,6 +53,17 @@ not transaction assertions. Sonar skipped; first-head-failure-evidence.json kept
 Minimal test-only namespace.default??namespace interop correction preserves
 independent getter assertion and all test cases. Node24/types pass; newhead full
 remote checks required. Do not rerun away the original failure.
+49bd secondCI48034981076 also failed the4 imports, Sonar skipped. Exact official
+Node22.23.5 runtime+CI coverage flags then proved query import namedvalues all
+undefined/defaultempty; wrapping was insufficient. Final helper uses existing
+tsx namespaced register.import of real db.ts, not copied implementation/mock.
+Three callable function assertions and distinctgetter retained. SameNode22 olddb
+4red then fixeddb finalnative23green/0skip/fail/cancel,typespass,LCOV305 valid
+paths/noquerysuffix/db.ts one entry. Bool identity assertions are equivalent and
+avoid PrismaProxy formatter highCPU in a negative test; interrupted probe kept.
+db.ts restored hash150eb8, testsfinal bb2797 prefix; final evidence at
+native-multigraph-probe/namespaced-node22-final-evidence.json. Newhead gates must
+run; neither previous failedhead may be released.
 
 Latest checkpoint (2026-12-07 America/Los_Angeles): PR868 merged and main
 46dfc6880b32bb1af5508711f14b883db61c2e1c independently passed six required
