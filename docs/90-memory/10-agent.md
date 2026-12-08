@@ -1,5 +1,53 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-08 America/Los_Angeles): owner-approved releases are
+live: Yucer v0.1.165/affa2153 and isolated platform v0.33.29/0b1cd5ea.
+16 platform images and app health verified; C2 expiring now returns business,
+5 seats and product access ready. No Office/edge/DDL scope bundled.
+Production review fbc85270 persisted with confirmed plan d24a/rev2 and
+F7 21ca/rev7: A mostly->partial, B explore->explored. Only-A publication
+6913d604 verified in advice and A publications; B publications empty.
+Synthetic internal action085a8c22/resultab2cf181 saved and reread done,
+A-only with F7 source; no real customer contact/notification/transaction.
+Fresh-source child8873e3f6/session3b4c2a47 created clean at revision1,
+messages/turns/legacy0 and only empty-selection inheritance note; no model.
+These are single-member/workspace checks, not multi-tenant acceptance.
+Evidence production-v165-review-publication-action-recovery.json.
+
+Native task5094ddd6/keyqa_ai05_v163_native remains unverified: v165 explicit
+save produced no steps/receipts/grants. Keep tab48 and do not create replacement.
+Compiled Next page/API modules + isolated PG18 prove a separate code defect:
+global cached Prisma stores capture one module graph getPrismaClient, but db.ts
+AsyncLocalStorage was graph-local. Cross-graph store escapes active transaction
+to another connection and cannot reenter its own account_no advisory lock.
+Single-graph control passes, both cross directions fail. Production stack not
+captured; do not claim this is the observed HTTP error. Minimal shared-ALS fix
+is being implemented on fresh branch codex/xiaoyu-ai05-transaction-scope from
+origin/main affa; no new release yet. Keep clientPromise, timeout, retries,
+Serializable and permissions unchanged; require new PR/main full gates.
+Probe evidence native-multigraph-probe/result.json and fixed-result.json.
+
+Browser35 now current project task007d12cd, keyqa_ai05_v165_milestone prepared
+from current projectfaef58af/milestonec8233534, not yet saved. Tab31 visit,
+48 frozen native,52 clean recovered child,44 Opera now logged in via existing
+workforce session after normal navigation (no credentials read). Opera metering
+aggregate readable; raw model/C3 reconciliation still pending. AI00-04 deployed,
+AI05 incomplete: native save/recovery and project receipts, actual cancellation,
+ledger reconciliation and transaction-scope fix release. Multi-member/workspace/
+tenant/beta remain explicitly deferred. ACTIVE-STATE.json is temporary live state.
+Shared-ALS candidate final local validation: 4 new regressions old4fail/new4pass,
+service107pass and finalnative23pass, no skips/failures/cancellations; types and
+88page build pass. Actual rebuilt compiled page/API both directions now same
+transaction/PID and lock reentry. Independent final diff review no blockers.
+Old19 native tests unchanged. PR/main full gates still required, not deployed.
+Opera raw logs for project turn d26a0b0c match all5 derivedrequestIds and app
+31206input+1222output=32428tokens; separate title2204. Console same-day member
+Credit events omit these5ids; formalreview1ab953de matches6579tokens and1Credit
+event. usageEventId null/not_applicable occurs in both, not a failure proof.
+Console amount is an aggregate usage event, not confirmed pool-balance debit.
+production-v165-model-credit-reconciliation.json records this unresolved boundary.
+Cancel probe c3b15228 completed before leaving; not in-flight cancellation proof.
+
 Latest checkpoint (2026-12-07 America/Los_Angeles): PR868 merged and main
 46dfc6880b32bb1af5508711f14b883db61c2e1c independently passed six required
 checks, 4908 ordinary tests (4282 pass / 626 conditional DB skips / 0 fail),

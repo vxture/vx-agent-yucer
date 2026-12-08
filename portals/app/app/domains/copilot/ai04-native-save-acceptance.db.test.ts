@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { Client } from "pg";
 import type { AppSession } from "../../(app)/lib/session";
@@ -8,7 +10,8 @@ import { readTaskSource } from "../../api/copilot/tasks/context";
 import { executionHttp } from "../../api/copilot/tasks/[taskId]/execution/handler";
 import { PERM_CODES } from "../../authz/catalog";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
-import { getPrismaClient, inDomainTransaction } from "../../lib/db";
+import { getPrismaClient, inDomainTransaction, withDomainTransaction } from "../../lib/db";
+import { PrismaAccountStore } from "../account/prisma-store";
 import { getAccountStore, getPipelineStore, getSignalStore, getStrategyStore } from "../shared/registry";
 import { unwrap } from "../shared/result";
 import { upsertSegment } from "../strategy/service";
@@ -21,6 +24,12 @@ import { PrismaTaskStore } from "./task-prisma-store";
 import { changePrivateTask, type TaskContext } from "./task-service";
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
+// Next evaluates the same server source in independent page/route graphs. A
+// query-qualified ESM import reproduces those separate module closures without
+// duplicating the implementation or replacing the real PostgreSQL adapter.
+async function independentDomainGraph(): Promise<typeof import("../../lib/db")> {
+  return import(`${pathToFileURL(resolve("app/lib/db.ts")).href}?native-acceptance-graph`);
+}
 async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
   const f = await setup();
   try { await work(f); }
@@ -99,6 +108,98 @@ test("AI05 native account creation accepts the complete nullable original-page f
   assert.equal(saved?.name, fields.name); assert.equal(saved?.tier, "standard");
   assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
   assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
+}));
+
+test("AI05 native account saves retain one transaction when a cached store belongs to another server module graph", { skip }, () => fixture(async f => {
+  const graph = await independentDomainGraph();
+  assert.notEqual(graph.getPrismaClient, getPrismaClient, "the regression must evaluate two independent module instances");
+  const alternate = new PrismaAccountStore(async () => {
+    const client = await graph.getPrismaClient();
+    if (inDomainTransaction()) assert.equal(client, await getPrismaClient(), "the cached native store escaped the owning execution transaction");
+    return client;
+  });
+  f.session.stores.account = () => alternate;
+  const d = await f.draft("native-cross-graph", { name: "AI05 cross-graph exact account", tier: "standard" }, null, "account");
+  const receipt = await saveNativeTaskForm(f.execution, f.record.id, d.input);
+  assert.equal(receipt.result.object.kind, "account");
+  assert.equal((await alternate.getAccount(f.workspaceId, receipt.result.object.id))?.name, d.form.fields.name);
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1", [f.workspaceId])).rows[0].n, 1);
+}));
+
+test("AI05 writes through another module graph roll back with their owning domain transaction", { skip }, () => fixture(async f => {
+  const graph = await independentDomainGraph();
+  const id = randomUUID();
+  await assert.rejects(withDomainTransaction(async () => {
+    const client = await graph.getPrismaClient();
+    assert.equal(client, await getPrismaClient(), "a cross-graph write must use the owning connection");
+    await client.marketSegment.create({ data: { id, workspaceId: f.workspaceId, name: "Must roll back with its owner", segmentCode: "ROLLBACK", status: "active", priority: 0, criteria: {} } });
+    assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { id, workspaceId: f.workspaceId } }), 1);
+    throw Error("cross_graph_rollback");
+  }), /cross_graph_rollback/);
+  assert.equal(await (await graph.getPrismaClient()).marketSegment.count({ where: { id, workspaceId: f.workspaceId } }), 0);
+  await assert.rejects(withDomainTransaction(async () => {
+    const client = await graph.getPrismaClient();
+    await client.marketSegment.create({ data: { id, workspaceId: f.workspaceId, name: "Must roll back a swallowed SQL error", segmentCode: "FIRST-ERROR", status: "active", priority: 0, criteria: {} } });
+    try { await client.$queryRaw`SELECT 1 / 0`; } catch { /* A domain collision handler must not hide the first database error. */ }
+  }), (error: unknown) => !!error && typeof error === "object" && "code" in error && error.code === "P2010");
+  assert.equal(await (await graph.getPrismaClient()).marketSegment.count({ where: { id, workspaceId: f.workspaceId } }), 0);
+}));
+
+test("AI05 shared module transaction scope isolates concurrent workspace requests and unrelated asynchronous callers", { skip }, () => fixture(async f => {
+  const graph = await independentDomainGraph();
+  const workspaces = [f.workspaceId, randomUUID()];
+  let arrived = 0, release!: () => void;
+  const together = new Promise<void>(resolve => { release = resolve; });
+  try {
+    const pids = await Promise.all([withDomainTransaction, graph.withDomainTransaction].map((begin, index) => begin(async () => {
+      const client = await getPrismaClient();
+      const pid = (await client.$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid()::int pid`)[0]!.pid;
+      if (++arrived === 2) release();
+      await together;
+      assert.equal(await graph.getPrismaClient(), client);
+      assert.equal((await (await graph.getPrismaClient()).$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid()::int pid`)[0]!.pid, pid);
+      await graph.withDomainTransaction(async () => {
+        assert.equal(await graph.getPrismaClient(), client, "nested graph transactions retain the owning connection");
+        await (await graph.getPrismaClient()).marketSegment.create({ data: { workspaceId: workspaces[index]!, name: `Concurrent workspace ${index}`, segmentCode: "CONCURRENT", status: "active", priority: 0, criteria: {} } });
+      });
+      assert.equal(await client.marketSegment.count({ where: { workspaceId: workspaces[index]! } }), 1);
+      return pid;
+    })));
+    assert.equal(new Set(pids).size, 2, "concurrent workspaces must not share a connection or transaction");
+    for (const workspaceId of workspaces) assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { workspaceId } }), 1);
+  } finally { await f.admin.query("DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1", [workspaces[1]]); }
+  let inspect!: () => void, inspected!: () => void;
+  const ready = new Promise<void>(resolve => { inspect = resolve; });
+  const checked = new Promise<void>(resolve => { inspected = resolve; });
+  const unrelated = (async () => {
+    await ready;
+    try {
+      assert.equal(inDomainTransaction(), false);
+      assert.equal(graph.inDomainTransaction(), false);
+    } finally { inspected(); }
+  })();
+  await withDomainTransaction(async () => { assert.equal(graph.inDomainTransaction(), true); inspect(); await checked; });
+  await unrelated;
+  assert.equal(inDomainTransaction(), false);
+  assert.equal(graph.inDomainTransaction(), false);
+}));
+
+test("AI05 asynchronous descendants retain a closed transaction and cannot escape into an autocommit write", { skip }, () => fixture(async f => {
+  const graph = await independentDomainGraph();
+  const id = randomUUID();
+  let resume!: () => void, child!: Promise<unknown>;
+  const ready = new Promise<void>(resolve => { resume = resolve; });
+  await withDomainTransaction(async () => {
+    child = (async () => {
+      await ready;
+      assert.equal(graph.inDomainTransaction(), true, "existing AsyncLocalStorage descendant semantics remain unchanged");
+      return (await graph.getPrismaClient()).marketSegment.create({ data: { id, workspaceId: f.workspaceId, name: "Must not escape after commit", segmentCode: "CLOSED", status: "active", priority: 0, criteria: {} } });
+    })();
+  });
+  resume();
+  await assert.rejects(child, (error: unknown) => !!error && typeof error === "object" && "code" in error && error.code === "P2028");
+  assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { id, workspaceId: f.workspaceId } }), 0);
 }));
 
 test("AI05 native execution retains the registered writer's independent identity check before any business write", { skip }, () => fixture(async f => {
