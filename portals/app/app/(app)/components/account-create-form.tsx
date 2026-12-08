@@ -6,8 +6,8 @@ import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter,useSearchParams } from "next/navigation";
-import { nativeSaveFeedback, saveBoundNativeForm } from "../lib/xiaoyu-native-save";
-import { AccountSaveFeedback, type AccountSaveFailure } from "./account-save-feedback";
+import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
+import { accountSaveFailure, AccountSaveFeedback, type AccountSaveFailure, type AccountSaveContext } from "./account-save-feedback";
 import { Button, Card, Combobox, Separator, useToast } from "@vxture/design-ui";
 import { AccountHierarchyFields, type AccountHierarchyValues } from "./account-hierarchy-fields";
 import { planAccountRegistrationHierarchy, type RegistrationHierarchy } from "../../domains/account/lib/parent";
@@ -42,6 +42,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const assistantSlot = usePageAssistantSlot();
   const router = useRouter();
   const params=useSearchParams();
+  const saveContext:AccountSaveContext=taskReview?"draft":params.has("xyTask")||params.has("xyForm")?"native":"ordinary";
   const { toast } = useToast();
   const [saving, startSave] = useTransition();
   const [assisting, startAssist] = useTransition();
@@ -157,14 +158,14 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
       setSaveFailure(null);
       try {
         const invalid = hierarchyError() ?? operatingError(tier, operating);
-        if (invalid) { setSaveFailure({kind:"refused",detail:ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied}); return; }
+        if (invalid) { setSaveFailure({kind:"refused",context:saveContext,detail:ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied}); return; }
         if(taskReview){await taskReview.commit();setConfirm(false);return;}
         const receipt=await saveBoundNativeForm(params.get("xyTask"),params.get("xyForm"));
         if(receipt){router.push(receipt.result.href);router.refresh();return;}
         const r = await onCreate({ ...toAccountPatch(values), ...hierarchyInput(), tier, plan: operatingPlan(tier, operating) });
-        if (!r.ok) { setSaveFailure({kind:"refused",detail:ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied}); return; }
+        if (!r.ok) { setSaveFailure({kind:"refused",context:"ordinary",detail:ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied}); return; }
         router.push(`/account/${r.id}`); router.refresh();
-      } catch (error) { setSaveFailure(nativeSaveFeedback(error)); }
+      } catch (error) { setSaveFailure(accountSaveFailure(error,saveContext,xyForm.nativePending)); }
       finally { submitting.current = false; }
     });
   };
@@ -173,6 +174,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const display = { ...values, region: named("regions", values.region), industryId: named("industries", values.industryId), segmentId: named("segments", values.segmentId),
     customerTypeId: named("customerTypes", values.customerTypeId), customerSizeId: named("customerSizes", values.customerSizeId), customerNatureId: named("customerNatures", values.customerNatureId) };
   const tierLabel = tier === "strategic" ? POSITION_TEXT.tierStrategic : tier === "key" ? POSITION_TEXT.tierKey : POSITION_TEXT.tierStandard;
+  const reviewLabel=taskReview?T.confirmDraftTitle:T.reviewSubmit;
   const adjustmentValue = (adjustment: RegistrationAdjustment, value: string) => {
     const choices = { region: "regions", industryId: "industries", segmentId: "segments", customerTypeId: "customerTypes", customerSizeId: "customerSizes", customerNatureId: "customerNatures" } as const;
     return adjustment.field in choices ? named(choices[adjustment.field as keyof typeof choices], value) : value;
@@ -213,7 +215,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   };
   return <div className={`flex min-w-0 flex-col gap-lg ${FORM_ENTRY_CLASS}`} data-business-form data-account-registration>
     <ViewHeader icon="user-plus" title={B.createTitle} help={T.createHelp}
-      pageActions={{ primary: <PageActionButton intent="primary" disabled={busy || !values.name.trim()} onClick={review}>{T.reviewSubmit}</PageActionButton> }} />
+      pageActions={{ primary: <PageActionButton intent="primary" disabled={busy || !values.name.trim()} onClick={review}>{reviewLabel}</PageActionButton> }} />
     <XiaoyuFormNotice binding={xyForm}/>
     {!taskReview ? <AccountRegistrationAssistant {...assistantProps} compact={!!assistantSlot} /> : null}
     {assistantSlot && !taskReview ? createPortal(<AccountRegistrationAssistant {...assistantProps} dock />, assistantSlot) : null}
@@ -225,11 +227,11 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
       <AccountOperatingFields tier={tier} onTierChange={setTier} values={operating} onChange={setOperating} disabled={busy} />
       <div className="flex justify-end gap-sm border-t border-dashed border-border pt-lg">
         <Button size="default" variant="secondary" disabled={busy} onClick={() => router.push("/account")}>{B.createCancel}</Button>
-        <Button size="default" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{T.reviewSubmit}</Button>
+        <Button size="default" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{reviewLabel}</Button>
       </div>
     </Card>
-    <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={T.confirmTitle}
-      submitLabel={T.confirmSubmit} cancelLabel={T.confirmEdit} submitting={saving} onSubmit={event => { event.preventDefault(); submit(); }}>
+    <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={taskReview?T.confirmDraftTitle:T.confirmTitle}
+      submitLabel={taskReview?T.confirmDraftSubmit:T.confirmSubmit} cancelLabel={T.confirmEdit} submitting={saving} onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="flex flex-col gap-md" data-registration-confirm>
         <AccountSaveFeedback failure={saveFailure}/>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-lg gap-y-sm">
@@ -243,7 +245,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
             <div key={key} className="contents"><dt className="text-body-small text-muted-foreground">{labels[key]}</dt><dd className="text-body">{operating[key] || T.notProvided}</dd></div>) : null}
           <dt className="text-body-small text-muted-foreground">{B.accountNo}</dt><dd className="text-body">{T.numberAuto}</dd>
         </dl>
-        <p className="text-body-small text-muted-foreground">{T.confirmHelp}</p>
+        <p className="text-body-small text-muted-foreground">{taskReview?T.confirmDraftHelp:T.confirmHelp}</p>
       </div>
     </DialogForm>
   </div>;

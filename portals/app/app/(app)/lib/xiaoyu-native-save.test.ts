@@ -53,6 +53,24 @@ test("unlisted or malformed error envelopes log unknown and preserve the same pe
   assert.equal(JSON.stringify(warnings).includes(canary), false);
 });
 
+test("registered permission and duplicate-customer refusals expose only their fixed code while preserving response bodies", async t => {
+  const warnings:unknown[][]=[];
+  t.mock.method(console,"warn",(...args:unknown[])=>{warnings.push(args);});
+  const secret="PRIVATE_CUSTOMER_PERMISSION_RESPONSE_BODY";
+  for(const [code,status] of [["COPILOT_EXECUTION_PERMISSION_DENIED",403],["COPILOT_EXECUTION_DUPLICATE_CUSTOMER",409]] as const){
+    const input=snapshot(),response=Response.json({code,message:secret,fields:{name:secret},taskId:input.taskId,url:`https://private.invalid/${secret}`,token:secret},{status});
+    const save=new XiaoyuNativeSave(request(async()=>response));
+    const error=await save.save(async()=>input).catch(error=>error);
+    assert.deepEqual(nativeSaveFeedback(error),{kind:"refused",diagnostic:{stage:"http",status,code}});
+    assert.equal(response.bodyUsed,false);
+    assert.equal((await response.json()).message,secret);
+    assert.equal(save.snapshot,null);
+    assert.deepEqual(warnings.at(-1),diagnosticWarning("http",status,code));
+    assert.equal(JSON.stringify(nativeSaveFeedback(error)).includes(input.taskId),false);
+  }
+  assert.equal(JSON.stringify(warnings).includes(secret),false);
+});
+
 test("network diagnostics disclose no exception and later known 403 keeps an unknown request frozen", async t => {
   const warnings: unknown[][] = [];
   t.mock.method(console, "warn", (...args: unknown[]) => { warnings.push(args); });
