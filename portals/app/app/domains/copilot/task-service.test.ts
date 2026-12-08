@@ -30,6 +30,7 @@ import {
   type TaskContext,
 } from "./task-service";
 import { unwrap, type RuleResult } from "../shared/result";
+import { TaskLineageDependencyError } from "./task-lineage-dependencies";
 import { routePageContext } from "./lib/page-context";
 
 const WS = "aa000000-0000-4000-a000-000000000001",
@@ -1199,4 +1200,52 @@ test("a malformed source from a business adapter is refused before model deliver
   assert.equal(saved.turns[0]!.artifacts!.diagnostic!.stage, "tool");
   assert.equal(saved.messages.length, 1);
   assert.equal(saved.drafts.length, 0);
+});
+
+
+for (const malformed of [true, false]) test(`fresh task lists omit an unrelated ${malformed ? "malformed" : "identity-changed"} continuation without leaking its title`, async () => {
+  const f=fixture(), current=await f.create();
+  const hidden=await f.store.create(f.scope,"PRIVATE_UNAVAILABLE_HISTORY_TITLE",TASK_RULE_VERSION,[],randomUUID());
+  const original=f.store.systemDrafts.bind(f.store);let refreshed=false;
+  f.c.continuity={readReceipts:async()=>[]};
+  f.store.systemDrafts=async(scope,id)=>refreshed&&id===hidden.id?[{
+    id:randomUUID(),key:"task-continuity",contractVersion:"private-notes/1",revision:1,createdAt:new Date(),
+    text:malformed?"{invalid":JSON.stringify({version:"task-continuity/1",sourceTaskId:current.id,receiptIds:[randomUUID()]}),
+  }]:original(scope,id);
+  f.c.refresh=async()=>{refreshed=true;return f.c;};
+  const listed=unwrap(await listPrivateTasks(f.c));
+  assert.deepEqual(listed.map(task=>task.id),[current.id]);
+  assert.equal(JSON.stringify(listed).includes(hidden.goal),false);
+  assert.equal((await readPrivateTask(f.c,current.id)).ok,true);
+  code(await readPrivateTask(f.c,hidden.id),malformed?"invalid_task_continuity":"task_continuity_identity_changed");
+});
+
+test("fresh task lists omit unavailable lineage without exposing unrelated history or denying current work", async () => {
+  const f=fixture(), current=await f.create();
+  const hidden=await f.store.create(f.scope,"PRIVATE_LINEAGE_HISTORY_TITLE",TASK_RULE_VERSION,[],randomUUID());
+  const original=f.store.systemDrafts.bind(f.store);let refreshed=false;
+  f.store.systemDrafts=async(scope,id)=>{
+    if(refreshed&&id===hidden.id)throw new TaskLineageDependencyError("inheritance_unavailable");
+    return original(scope,id);
+  };
+  f.c.refresh=async()=>{refreshed=true;return f.c;};
+  const listed=unwrap(await listPrivateTasks(f.c));
+  assert.deepEqual(listed.map(task=>task.id),[current.id]);assert.equal(JSON.stringify(listed).includes(hidden.goal),false);
+  assert.equal((await readPrivateTask(f.c,current.id)).ok,true);
+  code(await readPrivateTask(f.c,hidden.id),"inheritance_unavailable");
+});
+
+test("fresh task list infrastructure failures and access changes still refuse the full response", async () => {
+  const f=fixture(), current=await f.create(), hidden=await f.create();
+  const original=f.store.systemDrafts.bind(f.store);let refreshed=false;
+  f.store.systemDrafts=async(scope,id)=>{
+    if(refreshed&&id===hidden.id)throw Error("history backend offline");
+    return original(scope,id);
+  };
+  f.c.refresh=async()=>{refreshed=true;return f.c;};
+  await assert.rejects(listPrivateTasks(f.c),/history backend offline/);
+  assert.equal((await readPrivateTask(f.c,current.id)).ok,true);
+  f.store.systemDrafts=original;f.c.refresh=async()=>null;
+  const refused=await listPrivateTasks(f.c);code(refused,"access_changed");
+  assert.equal(JSON.stringify(refused).includes(current.goal),false);
 });

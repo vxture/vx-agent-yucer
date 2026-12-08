@@ -11,7 +11,12 @@ No production native success claimed. Newbranch codex/xiaoyu-task-restoration
 from exactfc19 contains local native transport fix and bounded explicit-task
 restore candidate; no commit/release yet. FinalNode22 targets107/0fail/skip/cancel, types/build88
 andDS/page/docs/fullfilegitleaks passed; independent4filereview no blockers.
-NewPR/actualSonar/CodeQL/sixremotegates and independentmain stillrequired.
+PR873/b3ab oldscope is superseded by a minimal task-service history fix: second
+fresh pass now omits known continuity/lineage failures like the first pass,
+including private titles. New4regressions baseline3red/1controlpass, fixed78
+relatedNode22pass; global access/backend failures still refuse all. Independent
+review passed. Newhead/fullsixgates/actualSonar/CodeQL/main required; oldhead
+results are not newhead proof. This does not prove live project interruption.
 Project one prepare+grant/execute attempt produced pendingstep19fb8b6e/no grants
 or receipts. Later exacttaskGET revision3 stillvalid; delivery milestone pending,
 no dates/progress0. UI source_changed alone is not authoritative; no repeat save.

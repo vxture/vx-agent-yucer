@@ -343,7 +343,7 @@ export async function listPrivateTasks(
         // A denied dependency hides this task, including its title. It must not
         // suppress unrelated tasks; infrastructure failures still fail closed.
         if (!(e instanceof TaskRefusal) && !(e instanceof MemoryRefusal) &&
-            !(e instanceof KnowledgeRefusal)) throw e;
+            !(e instanceof KnowledgeRefusal) && !(e instanceof TaskContinuityError) && !(e instanceof TaskLineageDependencyError)) throw e;
       }
     }
     return result;
