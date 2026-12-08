@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { NATIVE_SAVE_EVENT, saveBoundNativeForm, XiaoyuNativeSave, type NativeSaveEvent, type NativeSaveReceipt, type NativeSaveSnapshot } from "./xiaoyu-native-save";
+import { NATIVE_SAVE_EVENT, NativeSaveFailure, nativeSaveFeedback, nativeSaveDiagnosticText, saveBoundNativeForm, XiaoyuNativeSave, type NativeSaveEvent, type NativeSaveReceipt, type NativeSaveSnapshot } from "./xiaoyu-native-save";
 
 const snapshot = (): NativeSaveSnapshot => ({ taskId: randomUUID(), key: "native-form", draftId: randomUUID(), module: "segment", targetId: null,
   fields: { name: "Reviewed exact input", criteria: { industries: [], regions: [], needSummary: "Original full input" } } });
 const receipt = (input: NativeSaveSnapshot): NativeSaveReceipt => ({ id: randomUUID(), result: { object: { kind: input.module, id: input.targetId ?? randomUUID() },
   version: "verified-version", operation: "save", href: "/segment" } });
 const request = (run: (input: string, init?: RequestInit) => Promise<Response>) => run as typeof fetch;
+const diagnosticWarning = (stage: string, status: number | null, code = "unknown") => [`[xiaoyu-native-save] ${JSON.stringify({stage,status,code})}`];
 
 test("HTTP diagnostics clone only a known envelope code and keep a 503 retry immutable without private values", async t => {
   const warnings: unknown[][] = [];
@@ -28,7 +29,7 @@ test("HTTP diagnostics clone only a known envelope code and keep a 503 retry imm
   assert.deepEqual(save.snapshot, frozen);
   assert.deepEqual(await save.save(async () => { assert.fail("unknown result must reuse its request"); }), result);
   assert.equal(bodies[0], bodies[1]); assert.equal(save.snapshot, null);
-  assert.deepEqual(warnings, [["[xiaoyu-native-save]", { stage: "http", status: 503, code: "COPILOT_EXECUTION_EXECUTION_UNAVAILABLE" }]]);
+  assert.deepEqual(warnings, [diagnosticWarning("http", 503, "COPILOT_EXECUTION_EXECUTION_UNAVAILABLE")]);
   const logged = JSON.stringify(warnings);
   for (const secret of [canary, input.taskId, input.draftId, result.id, result.result.object.id, bodies[0]]) assert.equal(logged.includes(secret!), false);
 });
@@ -48,8 +49,26 @@ test("unlisted or malformed error envelopes log unknown and preserve the same pe
   }
   await save.save(async () => { assert.fail("unreadable envelopes must not replace the request"); });
   assert.equal(new Set(bodies).size, 1);
-  assert.deepEqual(warnings, [503, 502, 503].map(status => ["[xiaoyu-native-save]", { stage: "http", status, code: "unknown" }]));
+  assert.deepEqual(warnings, [503, 502, 503].map(status => diagnosticWarning("http", status)));
   assert.equal(JSON.stringify(warnings).includes(canary), false);
+});
+
+test("registered permission and duplicate-customer refusals expose only their fixed code while preserving response bodies", async t => {
+  const warnings:unknown[][]=[];
+  t.mock.method(console,"warn",(...args:unknown[])=>{warnings.push(args);});
+  const secret="PRIVATE_CUSTOMER_PERMISSION_RESPONSE_BODY";
+  for(const [code,status] of [["COPILOT_EXECUTION_PERMISSION_DENIED",403],["COPILOT_EXECUTION_DUPLICATE_CUSTOMER",409]] as const){
+    const input=snapshot(),response=Response.json({code,message:secret,fields:{name:secret},taskId:input.taskId,url:`https://private.invalid/${secret}`,token:secret},{status});
+    const save=new XiaoyuNativeSave(request(async()=>response));
+    const error=await save.save(async()=>input).catch(error=>error);
+    assert.deepEqual(nativeSaveFeedback(error),{kind:"refused",diagnostic:{stage:"http",status,code}});
+    assert.equal(response.bodyUsed,false);
+    assert.equal((await response.json()).message,secret);
+    assert.equal(save.snapshot,null);
+    assert.deepEqual(warnings.at(-1),diagnosticWarning("http",status,code));
+    assert.equal(JSON.stringify(nativeSaveFeedback(error)).includes(input.taskId),false);
+  }
+  assert.equal(JSON.stringify(warnings).includes(secret),false);
 });
 
 test("network diagnostics disclose no exception and later known 403 keeps an unknown request frozen", async t => {
@@ -67,8 +86,7 @@ test("network diagnostics disclose no exception and later known 403 keeps an unk
   }
   await save.save(async () => { assert.fail("unknown then forbidden cannot clear the original request"); });
   assert.equal(new Set(bodies).size, 1);
-  assert.deepEqual(warnings, [["[xiaoyu-native-save]", { stage: "network", status: null, code: "unknown" }],
-    ["[xiaoyu-native-save]", { stage: "http", status: 403, code: "POLICY_DENIED" }]]);
+  assert.deepEqual(warnings, [diagnosticWarning("network", null), diagnosticWarning("http", 403, "POLICY_DENIED")]);
   for (const secret of [canary, input.taskId, input.draftId, "https://private.invalid"]) assert.equal(JSON.stringify(warnings).includes(secret), false);
 });
 
@@ -84,7 +102,7 @@ test("known first 4xx diagnostics retain the definitive rejection and allow a co
   assert.equal(save.snapshot, null);
   await save.save(async () => corrected);
   assert.notEqual(bodies[0], bodies[1]);
-  assert.deepEqual(warnings, [["[xiaoyu-native-save]", { stage: "http", status: 409, code: "COPILOT_EXECUTION_NATIVE_FORM_CHANGED" }]]);
+  assert.deepEqual(warnings, [diagnosticWarning("http", 409, "COPILOT_EXECUTION_NATIVE_FORM_CHANGED")]);
   assert.equal(JSON.stringify(warnings).includes(first.taskId), false);
 });
 
@@ -97,8 +115,43 @@ test("successful HTTP with unreadable or invalid receipts logs only fixed valida
     await assert.rejects(save.save(async () => input), /native_save_unknown/);
     assert.deepEqual(save.snapshot, input);
   }
-  assert.deepEqual(warnings, ["receipt_parse", "receipt_validation"].map(stage => ["[xiaoyu-native-save]", { stage, status: 200, code: "unknown" }]));
+  assert.deepEqual(warnings, ["receipt_parse", "receipt_validation"].map(stage => diagnosticWarning(stage, 200)));
   assert.equal(JSON.stringify(warnings).includes(canary), false);
+});
+
+test("visible feedback retains only the fixed diagnostic and distinguishes rejection from an unknown replay", async t => {
+  const warnings: unknown[][]=[];
+  t.mock.method(console,"warn",(...args:unknown[])=>{warnings.push(args);});
+  const input=snapshot(),body=JSON.stringify(input),responses=[503,403];
+  const save=new XiaoyuNativeSave(request(async()=>Response.json({code:"POLICY_DENIED",message:body},{status:responses.shift()!})));
+  for(let i=0;i<2;i++){
+    const error=await save.save(async()=>input).catch(error=>error);
+    assert.deepEqual(nativeSaveFeedback(error),{kind:"unknown",diagnostic:{stage:"http",status:i===0?503:403,code:"POLICY_DENIED"}});
+    assert.deepEqual(save.snapshot,input);
+  }
+  assert.equal(warnings.every(args=>args.length===1&&typeof args[0]==="string"),true);
+  assert.deepEqual(warnings.map(args=>JSON.parse(String(args[0]).slice("[xiaoyu-native-save] ".length))),
+    [503,403].map(status=>({stage:"http",status,code:"POLICY_DENIED"})));
+  const rejected=new XiaoyuNativeSave(request(async()=>Response.json({code:"COPILOT_EXECUTION_NATIVE_FORM_CHANGED"},{status:409})));
+  const error=await rejected.save(async()=>input).catch(error=>error);
+  assert.equal(nativeSaveFeedback(error).kind,"refused");
+  assert.equal(rejected.snapshot,null);
+  assert.equal(JSON.stringify(warnings).includes(body),false);
+});
+
+test("feedback never reflects an exception message or injected diagnostic fields", () => {
+  const secret="PRIVATE_DIAGNOSTIC_TOKEN_URL_ID_BODY";
+  assert.deepEqual(nativeSaveFeedback(Object.assign(Error(secret),{diagnostic:{stage:"network",status:503,code:secret}})),{kind:"unknown"});
+  for(const code of ["native_binding_unavailable","form_sync_failed","native_form_changed","form_changed"])
+    assert.deepEqual(nativeSaveFeedback(Error(code)),{kind:"refused"});
+  const injected={stage:"http" as const,status:503,code:secret,body:secret,url:secret,taskId:secret,token:secret};
+  const safe=nativeSaveFeedback(new NativeSaveFailure("unknown",injected));
+  assert.deepEqual(safe,{kind:"unknown",diagnostic:{stage:"http",status:503,code:"unknown"}});
+  assert.equal(nativeSaveDiagnosticText(injected),JSON.stringify({stage:"http",status:503,code:"unknown"}));
+  assert.equal(JSON.stringify(safe).includes(secret),false);
+  const invalid={...injected,stage:secret} as unknown as typeof injected;
+  assert.equal(nativeSaveDiagnosticText(invalid),undefined);
+  assert.deepEqual(nativeSaveFeedback(new NativeSaveFailure("unknown",invalid)),{kind:"unknown"});
 });
 
 test("unknown native saves freeze deep request values and recover the same receipt without preparing a replacement draft", async () => {

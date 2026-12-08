@@ -1,5 +1,45 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-08 America/Los_Angeles): Yucer v0.1.166/3d68bf8e
+is owner-approved and deployed (run48045479915). Platform staysv0.33.29/0b1cd5ea.
+PR870 finalecf sixgates+actualPRSonarOK and independentmain3d68 sixgates passed;
+realDB528admin+107service/0skip/fail/cancel,ordinary4285pass+630conditionalDBskip,
+build88. MainSonar16historicaldefectidentities/ERROR and CodeQL9medium unchanged.
+ActualhostACRpull and directGHCRtags matchdigestba194885, publichealth exactv166.
+Trivy49historicalfindings unchanged; not a zero-vulnerability claim.
+
+Originaltab48 was not reloaded/edited. Native task5094ddd6 revision4/draft07667a2f
+and emptyexecution GET were checked before one original confirm retry. Still no
+steps/receipts/grants; newwarning11:14:55.976 is only Object in browsertool. Exact
+stage/status/code and production cause remain unknown. Do not call native save
+passed, create a replacement or infer no orphan solely from emptyreceipts.
+Normal/account exactQAname search gave0/35 visibleworkspace records before retry.
+Projecttask007d12cd rev3/draft97fc6116/source2f9b21ed and canPreparetrue reread;
+no project save. Local realPG nativeHTTP controls prove 503 timeout and409source
+refusal both yield this emptyexecution shape. These are simulations, not live
+rootcause evidence. Client safe-stringdiagnostic and persistentdialog feedback
+candidate is local oncodex/xiaoyu-ai05-native-diagnostics; not deployed.
+
+Approved platformPR782/main67a8828 readonly diagnosticrun48039296015 attempt1
+succeeded with ownerapproval; allowance exhausted, do not rerun. Fixed5calls raw
+and fourtoken dimensions match32428total; converted525757microCredit summed,
+allwholeDue0, no missing-rate/settlement evidence. Not currentworkspacecarry.
+Separate5compoundbacklinkmismatches; localDate microsecondloss reproduced;
+idempotency/replay/settlement do not consume timestamp, no financialloss shown.
+No platform writer/backfill/release permission from this readonlyapproval.
+
+Atlas publichealth v0.10.3/854e3fd9 matches inspectednonstream relaygap.
+In-flight cancellation remainsunproved; do not run another blindprobe.
+LocalAtlascandidate3files: Node24 full1771pass/9PGskip,14new baseline12red/new14green,
+types/lint/build/10guardrails pass; independentreview no newcodeblocker. Unknown
+usage leaves unresolved intent, not zero charge/settled reservation. User expressly
+approved itscommit/push/technicalIssue+PR/originalCI and Dockerorderexception;
+noAtlasrelease. Docker/fullmutationaudit/exactPRCI/realPGC3/proxyQA stillpending.
+Evidence in /private/tmp/yucer-ai05-20261206/, latestACTIVE-STATE.json. AI00-04
+deployed; AI05 stillincomplete; multi-member/workspace/tenant/beta deferred.
+
+Historical checkpoint follows (superseded by the exact v166 facts above).
+
 Latest checkpoint (2026-12-08 America/Los_Angeles): owner-approved releases are
 live: Yucer v0.1.165/affa2153 and isolated platform v0.33.29/0b1cd5ea.
 16 platform images and app health verified; C2 expiring now returns business,
