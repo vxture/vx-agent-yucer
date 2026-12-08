@@ -6,7 +6,8 @@ import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter,useSearchParams } from "next/navigation";
-import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
+import { nativeSaveFeedback, saveBoundNativeForm } from "../lib/xiaoyu-native-save";
+import { AccountSaveFeedback, type AccountSaveFailure } from "./account-save-feedback";
 import { Button, Card, Combobox, Separator, useToast } from "@vxture/design-ui";
 import { AccountHierarchyFields, type AccountHierarchyValues } from "./account-hierarchy-fields";
 import { planAccountRegistrationHierarchy, type RegistrationHierarchy } from "../../domains/account/lib/parent";
@@ -67,6 +68,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const [similar, setSimilar] = useState<readonly { id: string; name: string; accountNo: string }[]>([]);
   const [error, setError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
+  const [saveFailure,setSaveFailure]=useState<AccountSaveFailure|null>(null);
   const busy = saving || assisting;
   const submitting = useRef(false);
   const assistInFlight = useRef(false);
@@ -152,16 +154,17 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     if (submitting.current) return;
     submitting.current = true;
     startSave(async () => {
+      setSaveFailure(null);
       try {
         const invalid = hierarchyError() ?? operatingError(tier, operating);
-        if (invalid) { toast({ tone: "danger", title: ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied }); return; }
+        if (invalid) { setSaveFailure({kind:"refused",detail:ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied}); return; }
         if(taskReview){await taskReview.commit();setConfirm(false);return;}
         const receipt=await saveBoundNativeForm(params.get("xyTask"),params.get("xyForm"));
         if(receipt){router.push(receipt.result.href);router.refresh();return;}
         const r = await onCreate({ ...toAccountPatch(values), ...hierarchyInput(), tier, plan: operatingPlan(tier, operating) });
-        if (!r.ok) { toast({ tone: "danger", title: ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied }); return; }
+        if (!r.ok) { setSaveFailure({kind:"refused",detail:ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied}); return; }
         router.push(`/account/${r.id}`); router.refresh();
-      } catch { toast({ tone: "danger", title: ACCOUNT_ERROR.denied }); }
+      } catch (error) { setSaveFailure(nativeSaveFeedback(error)); }
       finally { submitting.current = false; }
     });
   };
@@ -228,6 +231,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={T.confirmTitle}
       submitLabel={T.confirmSubmit} cancelLabel={T.confirmEdit} submitting={saving} onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="flex flex-col gap-md" data-registration-confirm>
+        <AccountSaveFeedback failure={saveFailure}/>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-lg gap-y-sm">
           {REGISTRATION_FIELDS.filter(key => display[key].trim()).map(key => <div key={key} className="contents"><dt className="text-body-small text-muted-foreground">{labels[key]}</dt><dd className="min-w-0 break-words text-body text-foreground">{display[key]}</dd></div>)}
           <dt className="text-body-small text-muted-foreground">{P.field}</dt><dd className="text-body">{accounts?.find(a=>a.id===hierarchy.parentId)?.name ?? P.none}</dd>

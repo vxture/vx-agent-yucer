@@ -1,6 +1,22 @@
 # 181 小聿 AI-05 联合验收与发布
 
-## 当前检查点：v165／平台v0.33.29线上验收与事务上下文修正
+## 当前检查点：v166上线、真实保存仍待核实与安全诊断候选
+
+2026-12-08，PR870最终head `ecf31254` 的六项必需检查及实际PR Sonar／CodeQL通过，新增7行覆盖100%、新增问题0；前两个Node22测试加载失败完整保留。squash主干 `3d68bf8eb2e8d41738fe8f710b3b344ff8983b7e` 的tree与受审head一致，独立CI48042345584通过，真实数据库528管理员＋107服务角色均通过、0跳过／失败／取消，普通4285通过及630条件数据库跳过、88页构建通过。实际主干Sonar的16项历史缺陷及CodeQL的9项历史medium逐标识不增不减；历史Sonar ERROR未清零。
+
+用户本人在GitHub批准run48045479915，`v0.1.166`于UTC11:11:24完成部署。实际主机ACR拉取与GHCR双标签的镜像摘要均为 `sha256:ba194885ac67f4f560c9831ac9a6e6fd7d31fec4af753e9c7e72ad39d3121944`；独立公网health返回200、`v0.1.166`／`3d68bf8e`／production，与镜像配置一致。Trivy为报告模式，49项历史告警身份与v165一致，新增0，不能表述为镜像漏洞0。平台仍为隔离补丁 `v0.33.29`，未发布平台main。
+
+上线后没有刷新原tab48或修改其字段，先GET核对原task `5094ddd6`、revision4及草稿 `07667a2f`，execution返回canPrepare=true且steps／receipts／grants均空；此前原生客户列表按完整QA名称检索为0／35。仅点击一次原确认按钮后仍没有持久回执，新console警告为UTC11:14:55.976的 `[xiaoyu-native-save] Object`，准确stage／status／code尚不可读。不能把真实模块图缺陷已修正等同本次生产保存通过，也不能从空回执推出绝无孤立客户；原现场继续保留，不创建替代对象。项目task `007d12cd` 的当前草稿 `97fc6116`、来源及canPrepare=true经GET核对，仍未执行保存。
+
+隔离PG18的真实native HTTP入口证明不同原因可产生同一外观：控制组200并提交客户与回执；写边界授权刷新受控等待26秒产生503／EXECUTION_UNAVAILABLE，来源变化产生409／SOURCE_CHANGED，两者均回滚且后续GET为canPrepare=true／空执行记录。这些是本地反例，不能当生产实测根因。若原GET与警告时戳来自同一次请求且同一浏览器时钟，至多10.86秒的窗口也不足以认定本次耗尽25秒事务。新本地诊断候选仅把固定stage／HTTP状态／允许列表错误码输出为可读字符串，并在客户确认框内持续展示拒绝或未核实状态及脱敏详情；原未知请求、幂等与禁止后备原生写入的语义保留。候选尚未提交或部署。
+
+平台只读计量PR782及独立main `67a8828` 的全部检查与实际Sonar通过，owner本人批准的唯一诊断run48039296015／attempt1成功，运行额度已用完。固定5条原始事实、四维token与转换逐项一致：31,206输入＋1,222输出＝32,428tokens，转换169487＋56810＋57826＋48995＋192639＝525757 microCredit，即本次五条合计0.525757 Credit；每条wholeDue均0，无缺率或欠结算证据。这不是工作空间当前结转余额。另5条原始复合回链不匹配；本地已复现Node Date丢微秒，当前幂等与结算路径不读该时间键，未据此发现财损路径。历史修复与新写入修正不在本次只读运行授权内。
+
+实际模型在途取消仍未通过。普通板块切换按设计保留后台任务，先前关闭探针或早于模型、或早于服务轮次，不重复盲测。Atlas公开health单次只读确认生产 `v0.10.3`／`854e3fd9`，与已核验源码前缀一致：非流式controller没有将响应断开信号传给provider。Atlas隔离本地候选已形成，Node24全量1771通过、9项数据库条件跳过，14项新回归在原源码12红、候选全绿，类型／lint／构建及10项guardrail通过，独立代码审评无新增阻断；未知用量仅保留待对账意图，不称已结算或零费用。Docker、完整变异审计、精确PR CI及真实C3／代理验收未完成。用户已明确批准该3文件的提交、技术Issue／PR、原有CI及本次Docker验证顺序例外，不包含Atlas发布。
+
+证据位于 `/private/tmp/yucer-ai05-20261206/`：`main3d68bf8-audit/`、`v166-production-independent-review.json`、`production-v166-native-project-qa.json`、`v166-native-save-post-als-readonly-review.md`、`ai05-metering-production-independent-review.md`、`token-backlink-precision-source-impact-review.md`及`atlas-cancel-independent-review.md`。累计AI-00审计及AI-01至04能力已上线；AI-05继续原生保存／项目回执、实际取消／续跑与有限样本之外的计量验收，真实多成员／工作空间／租户及beta按用户决定递延。
+
+## 前置检查点：v165／平台v0.33.29线上验收与事务上下文修正
 
 2026-12-08，用户批准的平台隔离发布例外已经执行，原应用及平台生产审批均由`stonesmoker`本人完成。Yucer生产为`v0.1.165`／`affa215310cc1b8434da2853a4a97bc36682e98a`，平台为`v0.33.29`／`0b1cd5ea589eae4fd5bad91043fab20e543eeb94`；平台以原生产`3996767f`为基线，只包含C2修正及独立分支CI接线，未带入main上的Office、网关或DDL。16个运行镜像及健康检查已独立核验。临近到期订阅已正确返回`expiring`、`business`和5席位，页面可正常进入。
 
