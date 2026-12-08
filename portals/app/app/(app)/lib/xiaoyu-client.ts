@@ -67,6 +67,15 @@ class RequestFailure extends Error {
   constructor(readonly code: string, readonly status: number) { super(code); }
 }
 class StaleRequest extends Error {}
+// Matches the server's fresh_sources recovery cases. This preserves only an
+// opaque task id; the inheritance endpoint rechecks ownership/current sources.
+// Keep the existing continuation-source case without accepting arbitrary suffixes.
+const SOURCE_RECOVERY_CODES = new Set([
+  "source_changed", "source_unavailable", "memory_source_changed", "knowledge_source_changed",
+  "inheritance_source_changed", "inheritance_unavailable", "receipt_source_changed", "continuation_source_changed",
+]);
+const sourceRecovery = (error: RequestFailure) => [400, 404, 409].includes(error.status) &&
+  SOURCE_RECOVERY_CODES.has(error.code.toLowerCase().replace(/^copilot_task_/, ""));
 const revoked = (e: unknown) => e instanceof RequestFailure && (
   e.status === 401 || e.status === 403 || e.status === 404 || /(?:source_changed|source_unavailable)/i.test(e.code) ||
   /(?:^|_)(?:INHERITANCE_UNAVAILABLE|INVALID_TASK_INHERITANCE|INVALID_TASK_CONTINUITY|CONTINUATION_UNAVAILABLE)$/i.test(e.code)
@@ -132,8 +141,8 @@ export class XiaoyuClient {
   private fail(error: unknown, clear = revoked(error)) {
     if (error instanceof StaleRequest || !this.active) return;
     const code = error instanceof RequestFailure ? error.code : "COPILOT_TASK_UNAVAILABLE";
-    const recoveryTaskId = clear && error instanceof RequestFailure &&
-      /^(?:COPILOT_TASK_)?(?:(?:INHERITANCE|CONTINUATION)_)?SOURCE_CHANGED$/i.test(error.code) ? this.selectedId ?? this.state.recoveryTaskId : null;
+    const recoveryTaskId = clear && error instanceof RequestFailure && sourceRecovery(error)
+      ? this.selectedId ?? this.state.recoveryTaskId : null;
     if (clear) {
       this.inputs.clear();
       this.generation++;
