@@ -10,6 +10,41 @@ const receipt = (input: NativeSaveSnapshot): NativeSaveReceipt => ({ id: randomU
 const request = (run: (input: string, init?: RequestInit) => Promise<Response>) => run as typeof fetch;
 const diagnosticWarning = (stage: string, status: number | null, code = "unknown") => [`[xiaoyu-native-save] ${JSON.stringify({stage,status,code})}`];
 
+test("the default browser fetch is called without binding the native-save controller as its receiver", async t => {
+  const input = snapshot(), result = receipt(input), calls: {url:string;body:string;receiver:unknown}[] = [];
+  const browserFetch:typeof fetch = async function(this:unknown, url, init) {
+    if(this!==undefined&&this!==globalThis)throw new TypeError("Illegal invocation");
+    calls.push({url:String(url),body:String(init?.body),receiver:this});
+    return Response.json(result);
+  };
+  t.mock.method(globalThis,"fetch",browserFetch);
+  const save = new XiaoyuNativeSave();
+  assert.deepEqual(await save.save(async()=>input),result);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0]!.url,`/api/copilot/tasks/${input.taskId}/execution`);
+  assert.deepEqual(JSON.parse(calls[0]!.body),{action:"native_save",key:input.key,draftId:input.draftId,module:input.module,targetId:input.targetId,fields:input.fields});
+  assert.equal(save.snapshot,null);
+});
+
+test("an explicitly injected native-save transport keeps its existing receiver and immutable retry contract", async t => {
+  t.mock.method(console,"warn",()=>{});
+  const input = snapshot(), result = receipt(input), bodies:string[] = [];
+  let owner:unknown, prepares=0;
+  const injected:typeof fetch = async function(this:unknown,_url,init) {
+    assert.equal(this,owner);
+    bodies.push(String(init?.body));
+    if(bodies.length===1)throw Error("lost_after_commit");
+    return Response.json(result);
+  };
+  const save = new XiaoyuNativeSave(injected);owner=save;
+  await assert.rejects(save.save(async()=>{prepares++;return input;}),/native_save_unknown/);
+  const frozen=save.snapshot;
+  input.fields.name="Later edit";
+  assert.deepEqual(save.snapshot,frozen);
+  assert.deepEqual(await save.save(async()=>{prepares++;throw Error("must_not_reprepare");}),result);
+  assert.equal(prepares,1);assert.equal(bodies.length,2);assert.equal(bodies[0],bodies[1]);assert.equal(save.snapshot,null);
+});
+
 test("HTTP diagnostics clone only a known envelope code and keep a 503 retry immutable without private values", async t => {
   const warnings: unknown[][] = [];
   t.mock.method(console, "warn", (...args: unknown[]) => { warnings.push(args); });

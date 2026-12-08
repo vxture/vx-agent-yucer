@@ -1,5 +1,25 @@
 # 181 小聿 AI-05 联合验收与发布
 
+## 当前检查点：v167及Atlas v0.10.4已上线，原生保存浏览器根因已复现
+
+用户本人批准两项生产部署。Yucer `v0.1.167`／`fc19e6da`（run48069036163）与Atlas `v0.10.4`／`a70b4daa`（run48067764994）均部署成功，公网健康身份与构建一致。Yucer实际主机ACR拉取摘要与审核镜像一致，两次部署health200；Atlas部署健康／就绪和资源检查通过，实际运行容器RepoDigest未独立读取，不作额外断言。两项发布不等同业务验收全部通过。
+
+v167使用同一客户task5094ddd6、key `qa_ai05_v163_native`及草稿07667a2f重新打开表单；原tab48继续保留，新页面不是原RAM快照重试。完整14项与当前草稿一致、无经营计划，完整QA名称客户检索0／35，execution先为空；只提交一次确认后，确认框显示脱敏诊断 `network / status=null / unknown`，后续execution仍无step／grant／receipt，不记保存成功。
+
+随后在真实浏览器本地站点重现直接原因：原`XiaoyuNativeSave`把原生`fetch`保存为实例方法，调用时WebIDL接收者变成控制器，抛出`Illegal invocation`。使用已发布源码实际打包的类产生与生产相同的network诊断，服务端POST计数0；最小默认transport包装后，实际同类收到有效回执，两次并发调用共用同一Promise，仅prepare1次／POST1次，并清空pending。这是本地真实浏览器证据，不将其冒充修正后生产保存。显式注入transport、不可变快照、未知结果保留和回执验证保持原语义。新回归在旧源码失败、修正后通过。
+
+另发现指定任务恢复前会等待整个任务历史列表；慢列表令页面长期停留“正在恢复任务”，即使指定task GET已可用。合成控制器已复现前置依赖；本地候选优先恢复指定任务，历史列表后台读取，GET设有限期限；不改POST／PATCH／模型期限、权限或来源验证。临时历史失败不覆盖已验证任务，确定撤权仍清理私密信息。完整新候选检查及独立审评仍需完成，尚未提交或发布。
+
+项目task007d12cd／draft97fc6116完成一次prepare（step19fb8b6e），核对原状态及目标日期后仅提交一次授权执行。UI提示响应中断及来源变化，但后续独立task GET仍返回完整revision3和原来源；execution为canPrepare=true、pending step1、grant0／receipt0；交付清单里程碑仍“未开始／未排期”、进展0%。因此未保存，不把UI来源提示当成已写入或真实来源失效，也不重复提交掩盖结果。准确中断原因继续核查。
+
+进一步本地实证发现独立历史异常：listPrivateTasks首轮会隐藏失效continuity／lineage任务，但刷新授权后的第二轮漏了这两类已知拒绝，可能让整个历史列表失败，误清当前仍有效任务。最小修正只让第二轮处理与第一轮一致；失效旧项及其标题被省略，当前task、来源和权限仍独立校验，基础设施故障及全局访问变化继续拒绝整个响应。4项新增回归在旧代码3项失败、1项拒权控制通过，修正后相关78项Node22测试全过，独立审评无阻断。真实ReactDOM受控对照证实某些continuity身份／范围错误可清空当前上下文并取消浏览器grant，但不能证明已到服务端的写入停止。该路径是确定代码缺陷，未捕获生产项目请求的精确HTTP时序，不宣称已解释本次生产中断。
+
+合并候选为3个源码及3个测试文件，另3份进度文档。与CI相同Node22.23.5最终107项客户端定向测试全部通过、0跳过／失败／取消；原生receiver新反例及指定任务恢复的3项旧源码反例均先失败后通过。独立审评发现的已知401／403／404响应体超时降级边界已修正并增加确定性测试，最终六文件无剩余阻断发现。类型、设计锁定／页面／文档守卫和完整变更源码Gitleaks通过，初始客户端候选真实Next生产构建及88页守卫通过。PR873旧head b3abf10d的检查结果单独保留；增补历史异常处理后的新head须重新完成构建、实际Sonar／CodeQL、六项必需远端检查及独立main，不以旧head或本地验证代替发布门。
+
+累计AI-00审计、AI-01至04共54项能力任务已完成并随v162上线。AI-05仍在验收：原生及项目持久保存／回执、真实provider在途取消和恢复／durable C3，以及限定五调用外的异常计量矩阵。固定五调用32428tokens／525757microCredit已对账；复合时间回链异常单独登记，没有财损证据，不重复已耗尽的只读诊断运行。多成员、多工作空间、多租户及beta按用户决定递延。
+
+生产及本地证据位于`/private/tmp/yucer-ai05-20261206/`：`v167-production-independent-review.json`、`atlas-v0.10.4-production-verification.json`、`production-v167-native-project-qa.json`、`native-fetch-local-probe/actual-browser-old-red-new-green.json`及`AI05-remaining-acceptance-independent-audit-20261208.md`。
+
 ## 当前检查点：诊断PR871已合并，慢读取轮询修正待发布
 
 PR871最终 `c32efa03` 的六项必需检查、635项真实数据库测试及88页构建通过，普通4292通过／630条件数据库跳过／0失败，实际Sonar质量门OK、BUG／漏洞／热点0，另保留8项CODE_SMELL（1项维护复杂度CRITICAL、7项嵌套条件MAJOR），不是新增漏洞；新增可覆盖行为0、无新覆盖率值，不表述100%。已squash为 `6ecc6b7d56d51ed21b622ab69d27b583d2240a71`，完整tree与PR相同；独立main CI48057241793及实际Sonar／CodeQL已核对，16项历史BUG／漏洞和9项历史medium告警身份均与生产v166相同，无新增。该提交尚未打标签或上线，生产仍为owner批准的v166／3d68bf8e。

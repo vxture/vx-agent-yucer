@@ -9,10 +9,10 @@ async function fixture(navigation?: { sync: () => Promise<void>; open: (href: st
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
   const calls: {url:string;method:string;body:Record<string,unknown>}[] = [], pointers:(string|null)[]=[];
-  let hook: ((url:string,method:string,body:Record<string,unknown>)=>Promise<Response|undefined>)|undefined;
+  let hook: ((url:string,method:string,body:Record<string,unknown>,signal?:AbortSignal)=>Promise<Response|undefined>)|undefined;
   const client = new XiaoyuClient(async (url,init) => {
     const method=init?.method??"GET",body=JSON.parse(String(init?.body??"{}"));calls.push({url,method,body});
-    const override=await hook?.(url,method,body);if(override)return override;
+    const override=await hook?.(url,method,body,init?.signal??undefined);if(override)return override;
     if(method==="POST"&&url.endsWith("/tasks"))return Response.json(task);
     if(method==="PATCH"){
       await store.mutate(scope,task.id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,...(body.action==="notes"?{draft:{key:String(body.key),text:String(body.text)}}:{})});
@@ -51,7 +51,7 @@ test("late response from previous task cannot replace the current conversation",
 });
 test("unmount rejects late results and storage writes; effect replay safely restarts",async()=>{
   const f=await fixture();let finish!:(r:Response)=>void;f.setHook(async()=>new Promise(r=>{finish=r;}));
-  const loading=f.client.start(f.task.id);f.client.suspend();f.setHook(undefined);await f.client.start(null);finish(Response.json([f.task]));await loading;
+  const loading=f.client.start(f.task.id);await tick();f.client.suspend();f.setHook(undefined);await f.client.start(null);finish(Response.json([f.task]));await loading;
   assert.equal(f.client.getSnapshot().bundle,null);assert.deepEqual(f.pointers,[]);assert.equal(f.client.getSnapshot().loading,false);
 });
 test("dirty notes and composer survive refresh; switching is blocked until explicit save",async()=>{
@@ -97,7 +97,7 @@ test("missing receipt can recover after a notes revision without changing its re
 });
 
 test("unverifiable task lists do not retain cached private titles",async()=>{
-  const f=await fixture();await f.client.start(f.task.id);assert.ok(f.client.getSnapshot().tasks.length);
+  const f=await fixture();await f.client.start(f.task.id);await tick();assert.ok(f.client.getSnapshot().tasks.length);
   f.setHook(async()=>Response.json({code:"COPILOT_TASK_UNAVAILABLE"},{status:503}));await f.client.refreshList();
   assert.deepEqual(f.client.getSnapshot().tasks,[]);
 });
@@ -631,5 +631,138 @@ test("the server's task continuity refusal codes clear parent content during inh
     assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, "");
     assert.deepEqual(state.tasks, []); assert.equal(state.recoveryTaskId, null); assert.equal(f.pointers.at(-1), null);
     assert.equal(state.revalidating, false); assert.equal(state.busy, false);
+  }
+});
+
+
+test("explicit restoration reveals its verified task while history remains pending", async () => {
+  const f=await fixture(), list=deferred<Response>();
+  f.setHook(async url=>url.endsWith("/tasks")?list.promise:undefined);
+  let settled=false;
+  const restoring=f.client.start(f.task.id).then(()=>{settled=true;});
+  try {
+    await tick();
+    assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);
+    assert.equal(f.client.getSnapshot().loading,false);
+    assert.equal(settled,true);
+    assert.ok(f.calls.some(call=>call.url.endsWith(f.task.id)));
+  } finally {list.resolve(Response.json([f.task]));await restoring;}
+  await tick();assert.deepEqual(f.client.getSnapshot().tasks.map(task=>task.id),[f.task.id]);
+  assert.ok(f.calls.every(call=>call.method==="GET"));
+});
+
+test("returning to an explicit task finishes revalidation before its slow history read", async () => {
+  const f=await fixture();await f.client.start(f.task.id);await tick();
+  f.client.setInput("Keep the unsent question");f.client.setNotes("Keep the private note");
+  const list=deferred<Response>();f.setHook(async url=>url.endsWith("/tasks")?list.promise:undefined);
+  let settled=false;const validating=f.client.revalidate().then(()=>{settled=true;});
+  try {
+    await tick();
+    const state=f.client.getSnapshot();
+    assert.equal(state.bundle?.task.id,f.task.id);assert.equal(state.loading,false);assert.equal(state.revalidating,false);assert.equal(settled,true);
+    assert.equal(state.input,"Keep the unsent question");assert.equal(state.notes,"Keep the private note");assert.equal(state.notesDirty,true);
+  } finally {list.resolve(Response.json([f.task]));await validating;}
+});
+
+test("a transient history failure clears private titles without poisoning a verified task", async () => {
+  for(const status of [429,503]) {
+    const f=await fixture();await f.client.start(f.task.id);await tick();
+    f.client.setInput("Keep pending question");f.client.setNotes("Keep pending decision");
+    f.setHook(async url=>url.endsWith("/tasks")?Response.json({code:"COPILOT_TASK_UNAVAILABLE"},{status}):undefined);
+    await f.client.refreshList();const state=f.client.getSnapshot();
+    assert.deepEqual(state.tasks,[]);assert.equal(state.bundle?.task.id,f.task.id);assert.equal(state.loading,false);assert.equal(state.revalidating,false);assert.equal(state.error,null);
+    assert.equal(state.input,"Keep pending question");assert.equal(state.notes,"Keep pending decision");assert.equal(state.notesDirty,true);
+  }
+});
+
+test("history access rejection still clears a successfully restored private task", async () => {
+  for(const status of [401,403,404]) {
+    const f=await fixture(), list=deferred<Response>();f.setHook(async url=>url.endsWith("/tasks")?list.promise:undefined);
+    const restoring=f.client.start(f.task.id);await tick();
+    try {assert.equal(f.client.getSnapshot().bundle?.task.id,f.task.id);}
+    finally {list.resolve(Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status}));await restoring;}
+    await tick();const state=f.client.getSnapshot();assert.equal(state.bundle,null);assert.equal(state.loading,false);assert.equal(state.input,"");assert.equal(state.notes,"");assert.deepEqual(state.tasks,[]);
+  }
+});
+
+test("task reads have a bounded abort outcome and never leave the restoring state indefinitely", async t => {
+  let deadline=new AbortController();const timeouts:number[]=[];
+  t.mock.method(AbortSignal,"timeout",(ms:number)=>{timeouts.push(ms);return deadline.signal;});
+  for(const selected of [true,false]) {
+    deadline=new AbortController();
+    const f=await fixture();
+    f.setHook(async(_url,_method,_body,signal)=>new Promise<Response>((_resolve,reject)=>{
+      if(signal?.aborted)reject(signal.reason);else signal?.addEventListener("abort",()=>reject(signal.reason),{once:true});
+    }));
+    const restoring=f.client.start(selected?f.task.id:null);await tick();
+    assert.equal(f.client.getSnapshot().loading,true);deadline.abort(new DOMException("Read deadline","TimeoutError"));await restoring;
+    assert.equal(f.client.getSnapshot().loading,false);assert.equal(f.client.getSnapshot().bundle,null);assert.equal(f.client.getSnapshot().error,"COPILOT_TASK_UNAVAILABLE");
+  }
+  assert.ok(timeouts.length>=2);assert.ok(timeouts.every(ms=>ms===30000));
+});
+
+test("read deadlines cover a stalled response body and keep lifetime cancellation effective", async t => {
+  let deadline=new AbortController();t.mock.method(AbortSignal,"timeout",()=>deadline.signal);
+  const f=await fixture();f.setHook(async(_url,_method,_body,signal)=>new Response(new ReadableStream({start(controller){
+    signal?.addEventListener("abort",()=>controller.error(signal.reason),{once:true});
+  }})));
+  const restoring=f.client.start(f.task.id);await tick();deadline.abort(new DOMException("Read deadline","TimeoutError"));await restoring;
+  assert.equal(f.client.getSnapshot().loading,false);assert.equal(f.client.getSnapshot().bundle,null);
+  deadline=new AbortController();
+  const next=await fixture();let aborted=false;next.setHook(async(_url,_method,_body,signal)=>new Promise<Response>((_resolve,reject)=>{
+    signal?.addEventListener("abort",()=>{aborted=true;reject(signal.reason);},{once:true});
+  }));
+  const loading=next.client.start(next.task.id);await tick();next.client.suspend();await loading;
+  assert.equal(aborted,true);assert.equal(next.client.getSnapshot().bundle,null);
+});
+
+test("read deadlines are never attached to notes writes or model turns", async t => {
+  const timeouts=t.mock.method(AbortSignal,"timeout",()=>new AbortController().signal);
+  const f=await fixture();await f.client.start(f.task.id);await tick();f.client.setNotes("Save exact private note");await f.client.saveNotes();
+  f.client.setInput("Ask once");await f.client.send();await tick();
+  assert.ok(f.calls.some(call=>call.method==="PATCH"));assert.ok(f.calls.some(call=>call.method==="POST"));
+  assert.equal(timeouts.mock.calls.length,f.calls.filter(call=>call.method==="GET").length);
+});
+
+
+test("known history HTTP access refusals still clear private content when their bodies time out", async t => {
+  let deadline=new AbortController();t.mock.method(AbortSignal,"timeout",()=>deadline.signal);
+  for(const status of [401,403,404]) {
+    deadline=new AbortController();const f=await fixture();await f.client.start(f.task.id);await tick();
+    f.client.setInput("Private draft");f.client.setNotes("Private decision");
+    f.setHook(async(url,_method,_body,signal)=>url.endsWith("/tasks")?new Response(new ReadableStream({start(controller){
+      signal?.addEventListener("abort",()=>controller.error(signal.reason),{once:true});
+    }}),{status}):undefined);
+    const reading=f.client.refreshList();await tick();deadline.abort(new DOMException("Read deadline","TimeoutError"));await reading;
+    const state=f.client.getSnapshot();assert.equal(state.bundle,null);assert.deepEqual(state.tasks,[]);assert.equal(state.input,"");assert.equal(state.notes,"");assert.equal(state.loading,false);
+  }
+});
+
+test("history read timeout preserves verified content and an existing private-save error", async t => {
+  const deadline=new AbortController();t.mock.method(AbortSignal,"timeout",()=>deadline.signal);
+  const f=await fixture();await f.client.start(f.task.id);await tick();
+  f.client.setNotes("Keep unsaved private decision");
+  f.setHook(async(_url,method)=>method==="PATCH"?Response.json({code:"PRIVATE_DRAFT_UNAVAILABLE"},{status:503}):undefined);
+  await f.client.saveNotes();assert.equal(f.client.getSnapshot().error,"PRIVATE_DRAFT_UNAVAILABLE");
+  f.setHook(async(url,_method,_body,signal)=>url.endsWith("/tasks")?new Promise<Response>((_resolve,reject)=>{
+    signal?.addEventListener("abort",()=>reject(signal.reason),{once:true});
+  }):undefined);
+  const reading=f.client.refreshList();await tick();deadline.abort(new DOMException("Read deadline","TimeoutError"));await reading;
+  const state=f.client.getSnapshot();assert.deepEqual(state.tasks,[]);assert.equal(state.bundle?.task.id,f.task.id);assert.equal(state.error,"PRIVATE_DRAFT_UNAVAILABLE");assert.equal(state.notes,"Keep unsaved private decision");assert.equal(state.notesDirty,true);assert.equal(state.loading,false);
+});
+
+test("late history cannot revive source-denied titles or clear a newer local conversation", async () => {
+  for(const revokedList of [false,true]) {
+    const f=await fixture(), list=deferred<Response>();f.setHook(async url=>url.endsWith("/tasks")?list.promise:undefined);
+    await f.client.start(f.task.id);await tick();
+    if(revokedList) {
+      await f.client.newTask();f.client.setInput("New conversation question");
+      list.resolve(Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status:403}));
+      await tick();assert.equal(f.client.getSnapshot().input,"New conversation question");assert.equal(f.client.getSnapshot().error,null);
+    } else {
+      f.setHook(async url=>url.endsWith(f.task.id)?Response.json({code:"COPILOT_TASK_SOURCE_CHANGED"},{status:409}):undefined);
+      await f.client.refresh(false);list.resolve(Response.json([f.task]));await tick();
+      const state=f.client.getSnapshot();assert.equal(state.bundle,null);assert.deepEqual(state.tasks,[]);assert.equal(state.recoveryTaskId,f.task.id);assert.equal(state.loading,false);
+    }
   }
 });

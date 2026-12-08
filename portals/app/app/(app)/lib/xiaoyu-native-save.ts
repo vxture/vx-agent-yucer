@@ -53,7 +53,7 @@ export class XiaoyuNativeSave {
   private pending:NativeSaveSnapshot|null=null;
   private inflight:Promise<NativeSaveReceipt>|null=null;
   private unknown=false;
-  constructor(private readonly request:typeof fetch=fetch){}
+  constructor(private readonly request:typeof fetch=(input,init)=>fetch(input,init)){}
   get snapshot(){return this.pending?structuredClone(this.pending):null;}
   save(prepare:()=>Promise<NativeSaveSnapshot>):Promise<NativeSaveReceipt>{
     if(this.inflight)return this.inflight;
