@@ -30,5 +30,5 @@ export function readExecutionDiagnostic(headers: Headers): ExecutionDiagnostic |
     ...(kind === "database" && databaseCode && /^P\d{4}$/.test(databaseCode) ? { databaseCode } : {}) };
 }
 export function executionFailureDiagnostic(response: Response) {
-  return { stage: "http", status: response.status, ...(readExecutionDiagnostic(response.headers) ?? {}) };
+  return { stage: "http", status: response.status, ...readExecutionDiagnostic(response.headers) };
 }
