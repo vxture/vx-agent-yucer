@@ -2223,3 +2223,36 @@ reload recovered the accepted flows. Occasional homepage429 remains under
 separate platform edge investigation, not resolved by this release.
 Evidence: /private/tmp/yucer-module-release-g6plwo5g/. Docs-only closeout;
 no new application tag or DB init is needed.
+
+
+### 2026-12-08 Independent build/deploy local candidate
+
+Owner says Docker Desktop is installed and requests separate GitHub build/deploy.
+Workplan182, branch codex/separate-image-build-deploy in
+/private/tmp/yucer-task-restoration, based on main671a964c. Local candidate only:
+release tag -> independent build/scan/attempt artifact; main manual deploy selects
+successful same-repo run, strict ZIP SHA and tag/main identity before/after owner
+gate, then digest startup without build and runtime identity/health checks. Keep
+production owner approval, explicit rollback, legacy env-update compatibility and
+DS pins. Platform existing four standards docs amended first locally in
+/private/tmp/vxture-platform-build-deploy-standard; no commit/PR/remote changes
+for either candidate yet. Platform G6 current-scope confirmation remains required
+before its publication. Do not invent another platform application release.
+Docker Desktop29 daemon and Compose config work; old v171 anonymous runtime smoke
+is incomplete (identity assertion then two network timeouts), no container started.
+v171 deployment/public health confirmed; AI05 original project save and provider
+cancellation/metering remainder still pending. See181/182; no new business writes.
+
+Owner subsequently approved this exact split candidate's two-repo commit/push/PR,
+original CI, merge after checks, and first standalone Yucer build verification.
+This supersedes the publication-confirmation pending note above for this scope.
+Do not ask again for those steps; production deploy is explicitly excluded.
+
+PR877 initial1266588c passed all six required checks but actualSonar blocked on
+2 PATH vulnerabilities and5 new smells. Keep initialfailure evidence. Candidate
+fixes pin /usr/bin/git with a malicious PATH regression, preserve bounded5 tag
+dereferencing via recursion, and minimally restructure env/schema checks and shell
+default. Final local Node22 106/106 passes. Re-run exact new head's original gates
+and actualSonar before merge. Platform standard PR786 already merged asede4a0c7;
+no platform application tag/deploy. First Yucer independent build still pending;
+production deploy remains excluded from this authorization.

@@ -1,0 +1,67 @@
+# 182 构建与部署独立工作流
+
+## 本批范围与状态
+
+2026-12-08（America/Los_Angeles），owner 指示本机 Docker Desktop 已安装，
+并要求拆分当前合并运行的 GitHub build/deploy。本批为发布工程调整。本地候选完成后，
+owner 已批准本次两仓提交、PR、原有 CI、检查通过后合并及首次独立构建验证；
+生产部署不在本次执行范围内。下文为提交时的实施和本地验证记录，远端状态以 PR／
+Actions 的精确提交及构建回执为准。
+
+权威标准先在平台既有 governance §4、git workflow §4.1、repo-template 及自整顿
+runbook 四份文档形成最小修订，再在 Yucer 实现；保留其他仓的既有形态，不自动迁移。
+平台四份文档已按本次授权经 PR786 合并，main 为 ede4a0c7；原有五项必需检查与格式检查通过，docs-only 的 Sonar 跳过如实保留。
+
+## 实现
+
+1. `build.yml` 由合法 production/beta release tag 独立触发，也可在该 tag 上重跑；
+   要求提交属于 main 历史。只负责 runner 镜像构建、双仓身份核验、按确切 manifest
+   digest 扫描及发布记录，不进入 Environment 或连接部署主机。保留不可变 sha-tag
+   复用保护，补充 full commit OCI revision，禁止用短前缀掩盖不同提交。
+2. 清单绑定同仓 build run/attempt、tag、完整 SHA、环境、双 registry repository、
+   manifest/config digest 和 buildTime。artifact ZIP 自身 SHA256 单独校验；只在内存
+   解析唯一小型 JSON，不解压执行代码，拒绝缺失、过期、重复、篡改或身份错配。
+3. `deploy.yml` 仅从 main 手动 dispatch，输入成功的 `build_run_id`，无环境 override。
+   prepare 只有只读权限，先核验 build/清单/tag/main；保留 owner 本人 production
+   审批，审批后在 SSH 前重复核验，精确 checkout release SHA。重试部署不再构建。
+4. 主机按 `repo@digest` 拉取和启动；缓存、fallback 仍绑定同一 digest，
+   `compose up --no-build --pull never` 禁止隐式构建。正常晋升依据实际运行镜像的
+   full revision 或 main 历史唯一解析的旧八位身份拒绝降级／分叉；固定可信 Git 绝对路径，避免 PATH 污染。有意降级使用 rollback。
+5. 成功的 runtime provenance、容器镜像身份和 health 校验后，才原子更新 VERSION
+   及已核验清单。主机临时脚本按产品／环境／run／attempt 加随机名隔离。既有
+   env-update/rollback tag 接口兼容；不改变 DB、业务数据、依赖或 DS 版本。
+6. deploy/env-update/rollback/db-init 保留同环境互斥组。GitHub concurrency 非 FIFO，
+   且仅保留一个 pending；每次明确调度一个 promotion，不宣称所有排队发布都会执行。
+
+## 验证与上线边界
+
+- 本地 Node22 全部 106 项回归通过（0 失败／跳过／取消），含新增恶意 PATH 真正执行反例；初版独立 105 项及修正后针对性复核通过；覆盖生产／beta 身份、构建来源、失败／取消／重跑、tag 移动、
+  artifact 完整性、JSON 边界、仓库配置和实际 Git 祖先关系；主机命令回归覆盖
+  digest primary/cache/fallback、错误身份及健康失败，旧 tag 兼容另外验证。
+- 独立审评另用 Python 生成真实 stored/deflated/streaming ZIP 格式，以及主机
+  docker ps/inspect 异常边界；不是实际 GitHub release artifact 验收的替代。
+- actionlint 1.7.12（下载哈希核验）解析本批三份 workflow；未安装 ShellCheck，
+  未宣称 ShellCheck 已执行。STACK_ROOT、文档编号、差异与 Gitleaks 独立检查。
+- 本机 Docker29 离线 scratch build/create 实测确认 `image.Id == container.Image`，
+  与 manifest config.digest 不同；当前主机只把两者作同一 engine 内的身份关联。
+  合成容器从未启动，任务镜像、容器和精确缓存清理完成，不能替代应用 runtime smoke。
+- Docker Desktop daemon 可用；Compose v5.8.1 用隔离空 env/config 对 legacy tag
+  和 digest fallback 解析通过，没有读取真实应用配置或连接业务服务。
+- 旧 v171 镜像首次匿名拉取成功后身份断言保守失败，后两次拉取网络超时；没有
+  启动本地容器，清理完成。不得把本地 Linux runtime smoke 标为通过。
+- 尚待当前候选的 PR 六项必需检查、独立 main 检查、首次独立 build 真实 artifact／
+  镜像检查及显式 promotion 验收。不能用本地结果代替远端或生产验收。
+
+首轮 PR877／1266588c 六项硬门通过，真实数据库 admin528＋service107 均零失败／跳过，
+但实际 Sonar 检出两处命令 PATH 安全问题与五处新增规范问题，不能合并。已固定
+`/usr/bin/git`、补 PATH 污染反例，并最小整理环境校验、tag 解引用和 shell default；
+递归仍最多解引用五层，异常拒绝策略不变。新提交须重新通过原有全部检查及实际
+Sonar，不复用首轮绿灯或撤销首轮阻断证据。
+
+## 累计批次与剩余
+
+AI-00 审计、AI-01 至 AI-04 共 54 项能力已上线；AI-05 继续进行。
+本轮只读核实生产 v0.1.171／671a964c 部署成功及公网 health 匹配，不能代表业务验收完成。
+原生客户保存及固定五调用计量对账已有通过证据；原项目实际保存／回执、部分续接／
+幂等、真实 provider 在途取消／恢复和扩展计量仍待完成。多成员／工作空间／租户及
+beta 真实业务验收按 owner 既有决定递延。详见 181。

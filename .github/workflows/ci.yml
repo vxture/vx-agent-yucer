@@ -276,7 +276,7 @@ jobs:
 
       - name: Image reuse provenance regression checks and coverage
         run: |
-          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/image-provenance.info" scripts/ci/assert-image-provenance.test.mjs
+          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/image-provenance.info" scripts/ci/assert-image-provenance.test.mjs scripts/ci/release-image.test.mjs scripts/ci/deploy-image.test.mjs scripts/ci/assert-release-forward.test.mjs
           node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info "$RUNNER_TEMP/image-provenance.info"
 
       - name: Database lane inventory regression checks and coverage

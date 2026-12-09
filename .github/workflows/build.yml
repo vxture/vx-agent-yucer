@@ -1,37 +1,22 @@
 name: build
 
-# Reusable image build, called by deploy.yml after it routes the tag to an
-# environment. Publishes both an immutable sha-<short> tag (what deploy pulls by,
+# Independent release-image build. It never enters a deployment environment.
+# Publishes both an immutable sha-<short> tag (what deploy pulls by,
 # and the build-dedup key) and the exact pushed ref tag. Dual registry - both
 # GHCR and Aliyun ACR get every push unconditionally; which one the deploy
 # host treats as primary vs fallback is the PULLING side's decision (deploy.yml/
 # env-update.yml/rollback.yml - ACR primary since 2026-09-16, worker02 being
 # a mainland host), not this workflow's.
 on:
-  workflow_call:
-    inputs:
-      pass_sha:
-        description: Commit SHA to build and tag
-        required: true
-        type: string
-    secrets:
-      NODE_AUTH_TOKEN:
-        required: true
-      ALIYUN_ACR_USERNAME:
-        required: true
-      ALIYUN_ACR_PASSWORD:
-        required: true
-    outputs:
-      image_tag:
-        description: Immutable sha-<short> tag the deploy job should pull by
-        value: ${{ jobs.docker-build.outputs.image_tag }}
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'beta-*'
   workflow_dispatch:
-    inputs:
-      pass_sha:
-        description: Commit SHA to build (defaults to branch HEAD)
-        required: false
-        type: string
-        default: ''
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -61,12 +46,15 @@ jobs:
         id: sha
         shell: bash
         env:
-          CALLER_SHA: ${{ inputs.pass_sha }}
           DEFAULT_SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          resolved="${CALLER_SHA:-$DEFAULT_SHA}"
-          test -n "$resolved"
+          test "$REF_TYPE" = tag
+          [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || "$REF_NAME" =~ ^beta-[0-9]{8}\.[0-9]+$ ]]
+          resolved="$DEFAULT_SHA"
+          [[ "$resolved" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$resolved" >> "$GITHUB_OUTPUT"
 
       - name: Validate registry secrets
@@ -87,6 +75,20 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.sha.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Require a release from main
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Dereference annotated tags; image provenance always names a commit.
+          release_sha=$(git rev-parse HEAD)
+          test "$release_sha" = "$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+          git merge-base --is-ancestor "$release_sha" origin/main
+          echo "sha=$release_sha" >> "$GITHUB_OUTPUT"
 
       # Build-time instantiation: bake the real product code into the image
       # source (brand, package scope, DDL, OIDC client, ...) so the deployed app
@@ -104,7 +106,7 @@ jobs:
         id: meta
         shell: bash
         env:
-          PASSED_SHA: ${{ steps.sha.outputs.sha }}
+          PASSED_SHA: ${{ steps.release.outputs.sha }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
@@ -119,7 +121,7 @@ jobs:
         id: prov
         shell: bash
         env:
-          PASSED_SHA: ${{ steps.sha.outputs.sha }}
+          PASSED_SHA: ${{ steps.release.outputs.sha }}
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
         run: |
@@ -169,6 +171,7 @@ jobs:
           APP_VERSION: ${{ steps.prov.outputs.app_version }}
           DEPLOY_STAGE: ${{ steps.prov.outputs.deploy_stage }}
           GIT_SHA: ${{ steps.prov.outputs.git_sha }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
           set -euo pipefail
           ghcr_repo="ghcr.io/${GHCR_NAMESPACE}/${IMAGE}"
@@ -212,6 +215,10 @@ jobs:
           context: ${{ env.IMAGE_CONTEXT }}
           file: ${{ env.IMAGE_DOCKERFILE }}
           push: true
+          target: runner
+          platforms: linux/amd64
+          labels: |
+            org.opencontainers.image.revision=${{ steps.release.outputs.sha }}
           # Buildx defaults to emitting a provenance attestation manifest
           # (media type application/vnd.oci.empty.v1+json for its placeholder
           # layer). Aliyun ACR rejects that media type with "unknown manifest
@@ -239,23 +246,6 @@ jobs:
             ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.image_tag }}
             ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.ref_tag }}
 
-      - name: Scan image (trivy, report-only)
-        if: ${{ steps.decide.outputs.build == 'true' }}
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.image_tag }}
-          format: sarif
-          output: trivy-results.sarif
-          severity: CRITICAL,HIGH
-          exit-code: '0'
-
-      - name: Upload trivy results
-        if: ${{ steps.decide.outputs.build == 'true' }}
-        uses: github/codeql-action/upload-sarif@v4
-        continue-on-error: true
-        with:
-          sarif_file: trivy-results.sarif
-
       - name: Retag unchanged image by digest
         if: ${{ steps.decide.outputs.build == 'false' }}
         shell: bash
@@ -268,8 +258,94 @@ jobs:
           for repo in \
             "ghcr.io/${GHCR_NAMESPACE}/${IMAGE}" \
             "${ACR_REGISTRY}/${ACR_NAMESPACE}/${IMAGE}"; do
-            docker buildx imagetools create \
+            docker buildx imagetools create --prefer-index=false \
               -t "${repo}:${IMAGE_TAG}" \
               -t "${repo}:${REF_TAG}" \
               "${repo}:${IMAGE_TAG}"
           done
+
+      - name: Verify release digest and runtime provenance
+        id: verified
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.prov.outputs.app_version }}
+          DEPLOY_STAGE: ${{ steps.prov.outputs.deploy_stage }}
+          GIT_SHA: ${{ steps.prov.outputs.git_sha }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+          REF_TAG: ${{ steps.meta.outputs.ref_tag }}
+        run: |
+          set -euo pipefail
+          inspect_dir=$(mktemp -d)
+          trap 'rm -rf "$inspect_dir"' EXIT
+          digest=""
+          for registry in ghcr acr; do
+            if [ "$registry" = ghcr ]; then repo="ghcr.io/${GHCR_NAMESPACE}/${IMAGE}"; else repo="${ACR_REGISTRY}/${ACR_NAMESPACE}/${IMAGE}"; fi
+            for tag in "$IMAGE_TAG" "$REF_TAG"; do
+              docker buildx imagetools inspect --raw "${repo}:${tag}" > "$inspect_dir/manifest"
+              actual="sha256:$(sha256sum "$inspect_dir/manifest" | cut -d ' ' -f 1)"
+              if [ -n "$digest" ]; then test "$actual" = "$digest"; else digest="$actual"; fi
+            done
+            docker pull --quiet --platform linux/amd64 "${repo}@${digest}" >/dev/null
+            docker image inspect "${repo}@${digest}" > "$inspect_dir/$registry.json"
+          done
+          node scripts/ci/assert-image-provenance.mjs "$inspect_dir/ghcr.json" "$inspect_dir/acr.json"
+          config_digest=$(node -e 'const fs=require("node:fs"); const m=JSON.parse(fs.readFileSync(process.argv[1])); if(!/^sha256:[a-f0-9]{64}$/.test(m.config?.digest)) process.exit(1); console.log(m.config.digest)' "$inspect_dir/manifest")
+          build_time=$(node -e 'const fs=require("node:fs"); const e=JSON.parse(fs.readFileSync(process.argv[1]))[0].Config.Env.filter(e=>e.startsWith("BUILD_TIME=")); if(e.length!==1) process.exit(1); console.log(e[0].slice(11))' "$inspect_dir/ghcr.json")
+          {
+            echo "digest=$digest"
+            echo "config_digest=$config_digest"
+            echo "build_time=$build_time"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Scan image (trivy, report-only)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}@${{ steps.verified.outputs.digest }}
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
+      - name: Upload trivy results
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: trivy-results.sarif
+
+      - name: Record scanned release image
+        env:
+          REF_TAG: ${{ steps.meta.outputs.ref_tag }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          IMAGE_DIGEST: ${{ steps.verified.outputs.digest }}
+          CONFIG_DIGEST: ${{ steps.verified.outputs.config_digest }}
+          GHCR_IMAGE_REPOSITORY: ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}
+          ACR_IMAGE_REPOSITORY: ${{ env.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/${{ env.IMAGE }}
+          IMAGE_BUILD_TIME: ${{ steps.verified.outputs.build_time }}
+        run: |
+          mkdir -p release-image
+          node scripts/ci/release-image.mjs "$REF_TAG" "$RELEASE_SHA" > release-image/release-image.json
+
+      - name: Publish release image record
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: release-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-image/release-image.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Summarize independent build
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.ref_tag }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          IMAGE_DIGEST: ${{ steps.verified.outputs.digest }}
+        run: |
+          {
+            echo "## Release image ready"
+            echo "Version: $RELEASE_TAG"
+            echo "Commit: $RELEASE_SHA"
+            echo "Digest: $IMAGE_DIGEST"
+            echo "Trivy executed in report-only mode; findings are in the scan report."
+            echo "Deploy separately from main using build_run_id=$GITHUB_RUN_ID. Deployment retries reuse this image."
+            echo "https://github.com/$GITHUB_REPOSITORY/actions/workflows/deploy.yml"
+          } >> "$GITHUB_STEP_SUMMARY"

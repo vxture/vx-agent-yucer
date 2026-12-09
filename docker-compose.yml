@@ -19,7 +19,9 @@ services:
         GIT_SHA: ${GIT_SHA:-unknown}
         BUILD_TIME: ${BUILD_TIME:-unknown}
         DEPLOY_STAGE: ${DEPLOY_STAGE:-dev}
-    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:-vxture}/${PRODUCT_CODE:-yucer}-app:${IMAGE_TAG:-local}
+    # Host deploys set the verified primary/fallback repository@digest. Local
+    # compose builds and historical rollback/env-update callers retain tags.
+    image: ${APP_IMAGE_REF:-${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:-vxture}/${PRODUCT_CODE:-yucer}-app:${IMAGE_TAG:-local}}
     # Load the full operator .env into the app so ALL runtime config (OIDC,
     # platform client, webhook, INTERNAL_JOB_TOKEN, STATUS_PAGE, ...) reaches it -
     # not just the few keys in `environment:` below. APP_ENV_FILE is the absolute

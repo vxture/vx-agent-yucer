@@ -1,112 +1,114 @@
 name: deploy
+run-name: Deploy verified build ${{ inputs.build_run_id }}
 
-# Tag-triggered deploy, TWO TIERS on ONE HOST (owner, 2026-09-10: 接通 beta 通道;
-# beta 主机目录 /srv/md1, 第二个磁盘阵列, 还在 worker02):
-#
-#   v*.*.*  -> production: stack root /srv/md0/<code>, project <code>,
-#              paused on the production Environment's required reviewer.
-#   beta-*  -> beta:       stack root /srv/md1/<code>, project <code>-beta,
-#              no reviewer.
-#
-# Same host (worker02, tailnet, mainland -> ACR primary + GHCR fallback since
-# 2026-09-16, this domestic host's own registry order), same
-# image, two stacks that never collide: the compose project name prefixes
-# every container and the network, the stack root holds each stack's own
-# etc/.env (port 4061 / OIDC <code>-beta / database vxturebiz_<code>_beta for
-# beta) and data. The template this repo was instantiated from is prod-only;
-# the beta route is this repo's addition until the template carries it.
+# Promotion is independent from image building. Dispatch on main, choose a
+# successful build run, then retain the existing owner-only production gate.
 on:
-  push:
-    tags:
-      - 'v*.*.*'
-      - 'beta-*'
   workflow_dispatch:
     inputs:
-      explicit_environment:
-        description: "Debug override of the tag route."
-        required: false
-        type: choice
-        default: auto
-        options:
-          - auto
-          - production
-          - beta
-
-# Serialize per target environment, never per tag. An in-flight deploy is
-# not cancelled. The group is derived from the tag name because the route
-# job has not run yet when concurrency is decided.
-concurrency:
-  group: deploy-${{ startsWith(github.ref_name, 'beta-') && 'beta' || 'production' }}
-  cancel-in-progress: false
+      build_run_id:
+        description: "Successful release build run ID (from build.yml)"
+        required: true
+        type: string
 
 permissions:
   contents: read
-  packages: write
 
 env:
-  # Product code source: PRODUCT_CODE repo variable, else the
-  # yucer literal an instantiated product repo already replaced.
   PRODUCT_CODE: ${{ vars.PRODUCT_CODE || 'yucer' }}
 
 jobs:
-  detect:
-    name: detect-target-environment
+  prepare:
+    name: validate-release-build
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      environment: ${{ steps.route.outputs.environment }}
-    steps:
-      - name: Route tag to GitHub Environment
-        id: route
-        shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-          OVERRIDE: ${{ inputs.explicit_environment || 'auto' }}
-        run: |
-          set -euo pipefail
-          case "$TAG" in
-            v*.*.*) environment=production ;;
-            beta-*) environment=beta ;;
-            *) environment="" ;;
-          esac
-          if [ "$OVERRIDE" != "auto" ]; then environment="$OVERRIDE"; fi
-          if [ -z "$environment" ]; then
-            echo "deploy.yml triggered on unsupported tag: $TAG (v*.*.* or beta-*)" >&2; exit 1
-          fi
-          echo "environment=$environment" >> "$GITHUB_OUTPUT"
-          echo "route: tag=$TAG -> environment=$environment"
-
-  call-build:
-    name: docker-build
-    uses: ./.github/workflows/build.yml
-    needs: detect
     permissions:
       contents: read
-      packages: write
-      security-events: write
-    with:
-      pass_sha: ${{ github.sha }}
-    secrets:
-      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
-      ALIYUN_ACR_USERNAME: ${{ secrets.ALIYUN_ACR_USERNAME }}
-      ALIYUN_ACR_PASSWORD: ${{ secrets.ALIYUN_ACR_PASSWORD }}
+      actions: read
+    outputs:
+      environment: ${{ steps.release.outputs.environment }}
+      commit: ${{ steps.release.outputs.commit }}
+      tag: ${{ steps.release.outputs.tag }}
+      imageTag: ${{ steps.release.outputs.imageTag }}
+      imageDigest: ${{ steps.release.outputs.imageDigest }}
+      configDigest: ${{ steps.release.outputs.configDigest }}
+      buildTime: ${{ steps.release.outputs.buildTime }}
+      release: ${{ steps.release.outputs.release }}
+    steps:
+      - name: Require main controller
+        env:
+          CONTROLLER_REF: ${{ github.ref }}
+        run: test "$CONTROLLER_REF" = refs/heads/main
+      - name: Checkout trusted controller
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify selected build and artifact checksum
+        id: release
+        uses: actions/github-script@v7
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          GHCR_IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/${{ env.PRODUCT_CODE }}-app
+          ACR_IMAGE_REPOSITORY: ${{ vars.ALIYUN_ACR_REGISTRY }}/${{ vars.ALIYUN_ACR_NAMESPACE }}/${{ env.PRODUCT_CODE }}-app
+        with:
+          script: |
+            const { resolveReleaseImage } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
+              ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
+            });
+            for (const [key, value] of Object.entries(release)) core.setOutput(key, value);
+            core.setOutput('release', JSON.stringify(release));
+            await core.summary.addHeading('Verified release for promotion')
+              .addTable(Object.entries(release).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : String(value)]))
+              .addLink('Source build', `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${release.buildRunId}`)
+              .addRaw('Production still requires owner approval. This workflow never builds an image.').write();
 
   deploy:
     name: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    needs: [detect, call-build]
+    needs: prepare
+    # GitHub keeps only one pending job per group; dispatch one promotion at a
+    # time. A stale approved candidate is also rejected against the running app.
+    concurrency:
+      group: deploy-${{ needs.prepare.outputs.environment }}
+      cancel-in-progress: false
     permissions:
       contents: read
+      actions: read
       packages: read
       issues: write
     environment:
-      name: ${{ needs.detect.outputs.environment }}
+      name: ${{ needs.prepare.outputs.environment }}
     steps:
-      - name: Checkout deploy sources
+      - name: Checkout trusted controller after approval
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Revalidate promotion after approval before SSH
+        uses: actions/github-script@v7
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          GHCR_IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/${{ env.PRODUCT_CODE }}-app
+          ACR_IMAGE_REPOSITORY: ${{ vars.ALIYUN_ACR_REGISTRY }}/${{ vars.ALIYUN_ACR_NAMESPACE }}/${{ env.PRODUCT_CODE }}-app
+          PREPARED_RELEASE: ${{ needs.prepare.outputs.release }}
+        with:
+          script: |
+            const { resolveReleaseImage, assertPromotionUnchanged } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
+              ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
+            });
+            assertPromotionUnchanged(JSON.parse(process.env.PREPARED_RELEASE), release);
+            const { writeFileSync } = await import('node:fs');
+            writeFileSync(`${process.env.RUNNER_TEMP}/release-record.json`, JSON.stringify(release));
+      - name: Checkout verified release deployment sources
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Validate deployment secrets and variables
         # EVERY VALUE COMES FROM A GITHUB LAYER (owner, 2026-09-10: 提供了你不用
@@ -196,8 +198,13 @@ jobs:
           ACR_PULL_REGISTRY: ${{ vars.ACR_PULL_REGISTRY || vars.ALIYUN_ACR_REGISTRY }}
           # The GHCR namespace is the repository's owner - never a literal.
           GHCR_NAMESPACE: ${{ github.repository_owner }}
-          PASSED_SHA: ${{ github.sha }}
-          IMAGE_TAG: ${{ needs.call-build.outputs.image_tag }}
+          PASSED_SHA: ${{ needs.prepare.outputs.commit }}
+          IMAGE_DIGEST: ${{ needs.prepare.outputs.imageDigest }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          EXPECTED_BUILD_TIME: ${{ needs.prepare.outputs.buildTime }}
+          EXPECTED_CONFIG_DIGEST: ${{ needs.prepare.outputs.configDigest }}
+          EXPECTED_DEPLOY_STAGE: ${{ needs.prepare.outputs.environment }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.imageTag }}
           ALIYUN_ACR_REGISTRY: ${{ vars.ALIYUN_ACR_REGISTRY }}
           ALIYUN_ACR_NAMESPACE: ${{ vars.ALIYUN_ACR_NAMESPACE }}
           ALIYUN_ACR_USERNAME: ${{ secrets.ALIYUN_ACR_USERNAME }}
@@ -215,6 +222,22 @@ jobs:
           test -n "$image_tag"
           ssh_opts=(-i ~/.ssh/deploy_key -p "$port" -o ServerAliveInterval=30 -o ServerAliveCountMax=20 -o ConnectTimeout=30)
 
+          [[ "$PROJECT_NAME" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$PRODUCT_CODE" =~ ^[a-zA-Z0-9_-]+$ ]]
+          current_revision=$(ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$PROJECT_NAME" <<'CURRENT_IMAGE'
+          set -euo pipefail
+          container="$1-app"
+          names=$(docker ps -a --filter "name=^/${container}$" --format '{{.Names}}')
+          if [ -z "$names" ]; then printf 'absent'; exit 0; fi
+          image=$(docker container inspect --format '{{.Image}}' "$container")
+          revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+          if [[ "$revision" =~ ^[a-f0-9]{40}$ ]]; then printf '%s' "$revision"; else
+            docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image" | sed -n 's/^GIT_SHA=//p'
+          fi
+          CURRENT_IMAGE
+          )
+          node scripts/ci/assert-release-forward.mjs "$current_revision" "$PASSED_SHA"
+
           # Push only the deploy subset (deploy/, configs/, docker-compose.yml)
           # via one staged --delete rsync; the operator .env lives at
           # <root>/etc/.env, outside the rsync target, so --delete is safe.
@@ -223,7 +246,8 @@ jobs:
           cp -a deploy/. "$stage/"
           [ -d configs ] && cp -a configs "$stage/configs" || true
           cp -a docker-compose.yml "$stage/docker-compose.yml"
-          rsync -az --delete --exclude='VERSION' --exclude='data' \
+          cp "$RUNNER_TEMP/release-record.json" "$stage/release-record.pending.json"
+          rsync -az --delete --exclude='VERSION' --exclude='release-record.json' --exclude='data' \
             -e "ssh -i ~/.ssh/deploy_key -p $port -o ServerAliveInterval=30 -o ServerAliveCountMax=20 -o ConnectTimeout=30" \
             "$stage/" "$DEPLOY_USER@$DEPLOY_HOST:$deploy_dir/"
           rm -rf "$stage"
@@ -238,18 +262,22 @@ jobs:
           db_service_re='^  db:[[:space:]]*$'
           ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
             "grep -qE '$db_service_re' '$deploy_dir/docker-compose.yml' && echo '[deliver] compose has db service' || echo '[deliver] WARN: db service missing'"
-          ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "printf '%s\n' '$PASSED_SHA' > '$deploy_dir/VERSION'"
 
           # Remote deploy script: ACR primary (worker02 is a mainland host and
           # this is the domestic registry - 2026-09-16, after GHCR stalled a
           # single layer for ~10 minutes on two separate deploys with no error
           # to trigger the fallback), GHCR as the fallback.
-          cat > /tmp/deploy.sh <<'REMOTE_SCRIPT'
+          payload="$(mktemp)"
+          remote_payload=$(ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "mktemp '/tmp/${PRODUCT_CODE}-${PROJECT_NAME}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.XXXXXX'")
+          [[ "$remote_payload" =~ ^/tmp/[a-zA-Z0-9_.-]+$ ]]
+          trap 'rm -f "$payload"' EXIT
+          cat > "$payload" <<'REMOTE_SCRIPT'
           set -euo pipefail
           cd "$REPO_DIR"
           export IMAGE_REGISTRY="$ACR_PULL_REGISTRY"
           export IMAGE_NAMESPACE="$ALIYUN_ACR_NAMESPACE"
           export IMAGE_TAG="$IMAGE_TAG"
+          export IMAGE_DIGEST="$IMAGE_DIGEST"
           export PROJECT_NAME="$PROJECT_NAME"
           export APP_PUBLISH_PORT="$APP_PUBLISH_PORT"
           export FALLBACK_IMAGE_REGISTRY="ghcr.io"
@@ -264,11 +292,18 @@ jobs:
           fi
           bash deploy.sh all
           bash deploy.sh verify
+          # Publish only the successfully verified version, atomically.
+          printf '%s\n' "$PASSED_SHA" > VERSION.next
+          mv VERSION.next VERSION
+          mv release-record.pending.json release-record.json
+          rm -f "$0"
           REMOTE_SCRIPT
-          scp -i ~/.ssh/deploy_key -P "$port" -o ConnectTimeout=30 /tmp/deploy.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/deploy.sh"
+          scp -i ~/.ssh/deploy_key -P "$port" -o ConnectTimeout=30 "$payload" "$DEPLOY_USER@$DEPLOY_HOST:$remote_payload"
 
           remote_env=(
-            "PRODUCT_CODE=$PRODUCT_CODE" "PROJECT_NAME=$PROJECT_NAME" "REPO_DIR=$deploy_dir" "IMAGE_TAG=$image_tag"
+            "PRODUCT_CODE=$PRODUCT_CODE" "PROJECT_NAME=$PROJECT_NAME" "REPO_DIR=$deploy_dir" "IMAGE_TAG=$image_tag" "IMAGE_DIGEST=$IMAGE_DIGEST" "PASSED_SHA=$PASSED_SHA"
+            "EXPECTED_RELEASE_SHA=$PASSED_SHA" "EXPECTED_APP_VERSION=$RELEASE_TAG" "EXPECTED_DEPLOY_STAGE=$EXPECTED_DEPLOY_STAGE"
+            "EXPECTED_BUILD_TIME=$EXPECTED_BUILD_TIME" "EXPECTED_CONFIG_DIGEST=$EXPECTED_CONFIG_DIGEST"
             "APP_PUBLISH_PORT=$APP_PUBLISH_PORT" "GHCR_NAMESPACE=$GHCR_NAMESPACE" "ACR_PULL_REGISTRY=$ACR_PULL_REGISTRY"
             "ALIYUN_ACR_REGISTRY=$ALIYUN_ACR_REGISTRY" "ALIYUN_ACR_NAMESPACE=$ALIYUN_ACR_NAMESPACE"
             "ALIYUN_ACR_USERNAME=$ALIYUN_ACR_USERNAME" "ALIYUN_ACR_PASSWORD=$ALIYUN_ACR_PASSWORD"
@@ -280,7 +315,8 @@ jobs:
             printf -v escaped '%q=%q ' "$key" "$value"
             remote_cmd+="$escaped"
           done
-          remote_cmd+="bash /tmp/deploy.sh"
+          printf -v escaped 'bash %q' "$remote_payload"
+          remote_cmd+="$escaped"
           # Pipe over stdin (not argv) so secrets never appear in the host's ps/proc.
           printf '%s\n' "$remote_cmd" | ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s
 
@@ -289,13 +325,14 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const env = '${{ needs.detect.outputs.environment }}';
+            const env = '${{ needs.prepare.outputs.environment }}';
             const title = `Deploy failure: ${env}`;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const tag = context.ref.replace('refs/tags/', '');
+            const tag = '${{ needs.prepare.outputs.tag }}';
+            const releaseSha = '${{ needs.prepare.outputs.commit }}';
             const { data: issues } = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'deploy-failure' });
             const existing = issues.find((i) => i.title === title);
-            const body = `Deploy to **${env}** failed for \`${context.sha.substring(0,7)}\` (tag \`${tag}\`).\n\nRun: ${runUrl}`;
+            const body = `Deploy to **${env}** failed for \`${releaseSha.substring(0,7)}\` (tag \`${tag}\`).\n\nRun: ${runUrl}`;
             if (existing) {
               await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             } else {
@@ -307,7 +344,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const env = '${{ needs.detect.outputs.environment }}';
+            const env = '${{ needs.prepare.outputs.environment }}';
             const title = `Deploy failure: ${env}`;
             const { data: issues } = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'deploy-failure' });
             const existing = issues.find((i) => i.title === title);

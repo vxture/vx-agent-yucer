@@ -12,13 +12,15 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
 
 | 工作流 | 触发 | 停门的 job |
 |--------|------|-----------|
-| `deploy.yml` | push tag `v*.*.*`（或 dispatch 时 `explicit_environment=production`） | `deploy`，在 `docker-build` 成功之后 |
+| `deploy.yml` | 从 main dispatch，填写成功的 `build_run_id`，版本为 `vX.Y.Z` | `deploy`，在发布记录只读校验之后 |
 | `db-init.yml` | dispatch `environment=production` | `db-init` |
 | `env-update.yml` | dispatch `environment=production` | `env-update` |
 | `rollback.yml` | dispatch `environment=production` | `rollback` |
 
-四个工作流共用并发组 `deploy-production`：同一时刻只有一个在跑，后来的排队，
-不取消进行中的。`beta` 不设门（owner，2026-09-10）。
+四个工作流共用并发组 `deploy-production`，同一时刻只有一个在跑，不取消进行中的。
+GitHub concurrency 不保证先进先出，且只保留一个 pending，因此每次明确调度一个发布。
+普通 deploy 会对实际运行镜像做祖先检查，旧候选不能覆盖更新版本；有意降级使用 rollback。
+`beta` 不设 reviewer 门（owner，2026-09-10），但同样需要显式选择成功构建。
 
 ## 在哪点
 
@@ -37,10 +39,13 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
   库的 `pg_dump` diff、db 测试两库都过——见 `20-github-bootstrap-checklist.md`
   「twin 必须回放失败的运行」）；`bootstrap_through` 只在账本为空的第一次给；
   分清 `action=apply` 与 `verify`。
-- **deploy（v tag）**：tag 指向的提交所需的增量已经在生产账本里——先 db-init
-  后 deploy（`20-github-bootstrap-checklist.md`「Release」）；`docker-build` 已
-  成功（门在 build 之后）；Environment 的 `STACK_ROOT` / `PROJECT_NAME` /
-  `APP_PUBLISH_PORT` 与目标一致。
+- **deploy（成功构建晋升）**：先完成该提交需要的 db-init；核对 prepare 摘要中的
+  build run/attempt、release tag、完整 SHA、目标环境、双仓库和 manifest digest。
+  生产版本只能来自 production tag，不能 override beta；选中构建必须成功且仍在 main
+  历史上，tag 不得移动。artifact ZIP 自身 SHA256 与镜像 digest 分别核验，清单
+  缺失、过期、重复或被修改即停止，不能自动选最近一次构建。owner 批准后在 SSH 前
+  重验同一清单；Environment 的 `STACK_ROOT` / `PROJECT_NAME` / `APP_PUBLISH_PORT`
+  与目标一致。构建重跑改变 attempt 时，已有 promotion 必须重新 dispatch。
 - **env-update**：`mode=replace`（默认）要求 `ENV_FILE_BASE64` 是**完整**文件——
   它整体替换 `etc/.env`；`mode=patch` 只把 `ENV_PATCH_BASE64` 里的 `KEY=VALUE`
   行合并进主机上现有的文件，其余键不动（2026-09-14 加，因为没有能 ssh 到主机
@@ -55,9 +60,10 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
 
 - db-init：日志里 `[db-init] increments: N applied, M already recorded`，N 等于
   预期；可再 dispatch 一次 `action=verify` 看账本最新五条。
-- deploy：`[deploy] verify OK (health 200)`；`https://yucer.vxture.com/api/health`
-  的 `gitSha` 等于 tag 指向的提交。失败自动开或更新 `deploy-failure` issue，成功
-  自动关。
+- deploy：确认 digest 拉取及容器身份核验、health 的 version/stage/gitSha/buildTime
+  与清单匹配。成功后才更新主机 `VERSION` 和 `release-record.json`。失败保留上次
+  成功记录；自动开或更新 `deploy-failure` issue，成功自动关。部署重试复用同一
+  build run/attempt 和 digest，不触发 build 或重打 tag。
 - 回填：账本高水位记入文档；生产 `.env` 有变动就同步 `ENV_FILE_BASE64`。
 
 ## Environment 配置（2026-09-14 收紧）
@@ -67,7 +73,7 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
 | required reviewers | User `stonesmoker`（owner） | 唯一审批人 |
 | prevent_self_review | off | 单人仓：触发者与审批人是同一个人，开了就没人能批 |
 | wait_timer | 0 | 门是人，不是时间 |
-| deployment branch policy | custom：`main`（branch）+ `v*.*.*`（tag） | db-init / env-update / rollback 只从 main 调度，发布只走 v tag；从别的分支 dispatch 到 production 会被拒 |
+| deployment branch policy | custom：`main`（branch）+ `v*.*.*`（tag） | 所有手动部署工作流只从 main 调度；build 的 v tag 仍标识发布版本；其他分支 dispatch 到 production 会被拒 |
 | can_admins_bypass | off | 管理员也不能绕过审批人列表；owner 本人就是审批人，不受影响 |
 
 配置文件：`rebuild/production-environment.json`，应用与核对命令在
@@ -89,3 +95,14 @@ gh api repos/vxture/vx-agent-yucer/environments/production/deployment-branch-pol
 - `can_admins_bypass` 可以通过 REST PUT 设置（2026-09-14 已验证，随
   `rebuild/production-environment.json` 一起应用）；页面 Settings ->
   Environments -> production 上也能改，改完用上面的核对命令确认。
+
+## 独立构建与部署操作
+
+1. 精确 main 提交的必需检查通过后，推 `vX.Y.Z` 或 `beta-YYYYMMDD.N`。
+2. 在 Actions 的 **build** 等待完成。它只构建、核验双仓镜像并扫描，不连接部署主机。
+   Trivy 保持 report-only；执行成功不能解释为没有漏洞，SARIF 上传失败也会单独可见。
+3. 记录 build run ID；在 **deploy → Run workflow → main** 填写 `build_run_id`。
+   或 `gh workflow run deploy.yml --ref main -f build_run_id=<id>`。
+4. prepare 核验成功后按上述本人审批流程执行；失败时先处理具体校验错误。
+5. 旧版合并工作流不产生新清单，不能直接作为此 deploy 的输入。历史回滚与 env-update
+   保留旧 sha-tag 接口；常规新版本使用完整 digest，不回退到浮动 tag。

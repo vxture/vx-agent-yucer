@@ -59,15 +59,16 @@ product UI (batch 3) - both are explicit blank slots.
 
 ## Branch model
 
-Single long-lived branch: `main` (trunk-based). Deploys are NOT tied to merges -
-they are triggered only by pushing a release tag, which also selects the
-environment (product repos default to two tiers):
+Single long-lived branch: `main` (trunk-based). Merges do not deploy. A release
+tag selects the environment and starts independent `build.yml`; deployment is
+a separate `deploy.yml` dispatch on `main`, selecting that successful build run.
+Product repos default to two tiers:
 
 - `main` - the only integration branch. All feature work merges here via PR.
   Merging to `main` does NOT deploy anything by itself.
-- `beta-YYYYMMDD.N` tag - deploys the beta stack. No approval gate.
-- `vX.Y.Z` tag - deploys the production stack. Gated by a required reviewer on
-  the `production` GitHub Environment - the deploy job pauses until approved.
+- `beta-YYYYMMDD.N` tag - builds for beta; explicit promotion has no reviewer gate.
+- `vX.Y.Z` tag - builds for production. Promotion remains gated by the required
+  reviewer on `production`; build completion itself does not deploy.
 
 `dev-*` and `varda-*` tags are platform-repo-only; product repos do not build
 develop/varda environments.
@@ -85,7 +86,11 @@ Always branch off `origin/main`, never off a stale local branch.
    only sanctioned one.
 4. CI runs on the PR. Squash-merge once green; the branch is auto-deleted on
    merge. This does not deploy anything.
-5. When ready to release, cut a tag from the commit you want deployed and push it.
+5. Cut a release tag from the verified main commit and push it. `build.yml`
+   builds/verifies/scans the exact image and publishes an attempt-bound record.
+6. Dispatch `deploy.yml` on `main` with that successful `build_run_id`. Review its
+   tag/full SHA/environment/digest; the owner approves production on GitHub.
+   A deploy retry reuses the image; it never starts another build.
 
 Squash merge only (merge commits and rebase merges are disabled) to keep a linear
 history.
@@ -107,7 +112,7 @@ ruleset is `docs/50-deployment/rebuild/main-ruleset.json`:
   review), require the six status checks below (strict / up-to-date with base),
   block deletion, block non-fast-forward, require linear history, squash-only.
 - `production` GitHub Environment: required reviewer (the owner, `stonesmoker`).
-  Every `v*.*.*` tag deploy, and every db-init / env-update / rollback dispatch
+  Every production build promotion, and every db-init / env-update / rollback dispatch
   that targets production, pauses here until the OWNER CLICKS APPROVE ON
   GITHUB. An agent never approves a pending deployment - not through the
   `pending_deployments` API, not any other way - even when its token can
@@ -206,9 +211,17 @@ an ISSUE and closing it again when the trunk comes back clean. It exists because
 an unchanged lockfile - see the SCA section. Its job is deliberately not named
 `audit`; `check-sca-consistency.mjs` enforces that and the pin lockstep.
 
-The tag-to-env deploy workflows (`deploy.yml`/`build.yml`/`rollback.yml`/
-`db-init.yml`) and the `tailnet-ssh-connect` composite action are batch E and are
-not present in batch 1.
+The release workflows are now independent: `build.yml` accepts release tags only,
+never enters a deployment environment, and publishes an exact run/attempt record
+including full commit, both registry repositories, manifest/config digests and
+build time. `deploy.yml` dispatches only on main, validates the successful same-repo
+build and artifact ZIP checksum before approval, repeats verification after the
+owner gate, then deploys the exact digest with `--no-build`. Normal promotion
+refuses a release older than the actual running image. Explicit rollback remains
+the deliberate downgrade route. Missing/expired records require a new successful
+build attempt; never substitute the latest run. Legacy env-update/rollback callers
+retain their immutable tag compatibility. See the deployment review runbook.
+This follows platform governance §4's owner-selected independent topology.
 
 ## Secret hygiene (four layers)
 

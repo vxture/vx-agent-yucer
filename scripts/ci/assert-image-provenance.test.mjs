@@ -6,10 +6,11 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { assertImageProvenance } from './assert-image-provenance.mjs';
 
-const expected = { APP_VERSION: 'v0.1.126', DEPLOY_STAGE: 'production', GIT_SHA: '12345678' };
+const revision = '12345678' + 'a'.repeat(32);
+const expected = { APP_VERSION: 'v0.1.126', DEPLOY_STAGE: 'production', GIT_SHA: '12345678', RELEASE_SHA: revision };
 const image = (changes = {}, id = 'sha256:fixture') => [{
   Id: id,
-  Config: { Env: Object.entries({ ...expected, ...changes }).map(([key, value]) => `${key}=${value}`) },
+  Config: { Env: Object.entries({ ...expected, ...changes }).map(([key, value]) => `${key}=${value}`), Labels: { 'org.opencontainers.image.revision': revision } },
 }];
 const verify = (ghcr = image(), acr = ghcr) => assertImageProvenance({ ghcr, acr }, expected);
 
@@ -76,7 +77,7 @@ if (args[0] === 'buildx') {
   console.log(JSON.stringify([{ Id: 'sha256:fixture', Config: { Env: [
     'APP_VERSION=v0.1.126', 'GIT_SHA=12345678',
     'DEPLOY_STAGE=' + (scenario === 'wrong-stage' ? 'dev' : 'production'),
-  ] } }]));
+  ], Labels: { 'org.opencontainers.image.revision': process.env.RELEASE_SHA } } }]));
 }
 `;
       writeFileSync(join(fixtureDir, 'docker.cjs'), docker);
@@ -99,3 +100,11 @@ if (args[0] === 'buildx') {
     }
   });
 }
+
+test('full commit revision prevents matching eight-character prefix reuse', () => {
+  const candidate = image();
+  candidate[0].Config.Labels['org.opencontainers.image.revision'] = '12345678' + 'b'.repeat(32);
+  assert.throws(() => verify(candidate), /full revision/);
+  delete candidate[0].Config.Labels;
+  assert.throws(() => verify(candidate), /full revision/);
+});
