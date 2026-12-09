@@ -12,9 +12,15 @@ owner本人批准run48098806105，Yucer `v0.1.169`／`cab7f1d7d6437f298bf29b148d
 
 最小候选让同client／task／revision的被动bundle、focus、visibility及定时刷新共享进行中的GET；真实revision变化立即取消并重读，快照绑定revision，成功和异常均核验当前作用域；手动检查、业务变化和写后核实仍强制fresh，写优先、loading／revalidating及拒权清空保留。候选尚未发布，最终回归及独立审评继续进行，不能记项目保存通过。
 
+PR875首轮head`1fe6a77f`的4313项常规测试、88页构建、依赖／密钥扫描和精确CodeQL通过；管理员真库528通过，服务角色107中106通过、1失败、0跳过。唯一失败为既有跨模块事务并发工作空间测试，事务内`marketSegment.count`报告写冲突／死锁；该测试和生产事务源码与cab7基线逐字节相同。Sonar被跳过，暂无本head质量门，首轮失败完整保留，未合并或发布。
+
+隔离PG18.6及精确Node22.23.5的原场景100轮均捕获40001，表现为P2034或DriverAdapterError链，现有重试均正确识别并在第二attempt成功；10轮只读锁观测及EXPLAIN确认计数Seq Scan产生relation SIReadLock。未复现CI最终失败／耗尽的完整过程，因此不能把CI唯一根因或重试分类错误宣称已证实。临时最小场景20轮通过、SSI0、每侧仅1attempt；恢复旧module-local ALS的负控制仍在两侧client身份断言失败。
+
+后续仅修正本并发测试：预生成不同记录ID、核对INSERT RETURNING的ID／workspace，保留同时活跃的barrier、不同PID、跨graph及嵌套client身份、两侧真实写入、无关异步调用无scope；提交后保留每workspace count=1并核实精确ID归属。避免本用例非目标的事务内范围计数竞争，生产db.ts／Serializable隔离／重试次数／期限均不变。事务内独立read-your-writes仍由相邻跨graph写后count与回滚案例覆盖，不把RETURNING当作第二次读取或RLS拒读验收。实际工作树整个原生DB文件以精确Node22.23.5／PG18.6及CI覆盖参数执行23项全过，零失败／跳过／取消、LCOV305条、exit0；类型及独立审评通过。新head仍须完整远端检查。
+
 累计AI-00审计完成、AI-01至04共54项能力任务已上线；AI-05已通过双目标复盘、A单独沉淀、内部行动结果、固定五调用32428tokens／525757microCredit对账和本原生客户保存。剩余项目回执／实际读回、部分续接／幂等矩阵、真实provider在途取消／恢复及扩展异常计量。精确provider开始观察入口尚缺，不追加盲目取消探针；一次性平台只读诊断授权已耗尽。多成员／多工作空间／多租户／beta依用户决定递延。
 
-证据均在`/private/tmp/yucer-ai05-20261206/`：`v169-production-independent-review.json`、`v169-independent-trivy-comparison.json`、`production-v169-business-acceptance.json`、`project-v169-source-check/readonly-source-check.json`及`execution-revalidation-dom/`。以下历史检查点以上述最新状态为准。
+证据均在`/private/tmp/yucer-ai05-20261206/`：`v169-production-independent-review.json`、`v169-independent-trivy-comparison.json`、`production-v169-business-acceptance.json`、`project-v169-source-check/readonly-source-check.json`、`execution-revalidation-dom/`、`pr875-independent-audit/`及`pr875-ssi-fixture/readonly-diagnosis.json`。以下历史检查点以上述最新状态为准。
 
 ## 当前检查点：v168镜像新增安全项，部署已取消
 

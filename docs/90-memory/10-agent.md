@@ -20,7 +20,17 @@ fromorigincab7 makes sameclient/task/revision passiveGETssharePromise, true
 revision/explicit/business/writeinvalidationsstillcancelandfresh. Snapshot
 bindsrevision; success/catchscopegates; loading/revalidating/denied clearing
 preserved. Node22targets99/types/build88passed; expandedDOMboundarychecks
-ongoing. NormalPR/mainfullgatesandnewrelease stillrequired; notdeployed.
+22baseline+22candidatepassed,3sourcehashesmatch exactPR875head1fe6a77f.
+PR875firstCI48210501104FAILED: admin528pass/service106pass1fail/0skip;
+existingconcurrentworkspacecount raisedwriteconflict,Sonarskipped. Retainfailure.
+PG18.6/Node22local100runs show10040001properlyretried/attempt2success;
+SeqScan/relationSIReadLockconfirmed. CIfinalexhaustionnotreproduced,notunique
+rootcauseproof. MinimaltestonlyrowIds/INSERTRETURNING+postcommitexactchecks
+20runs0SSI; oldmodulelocalALSnegativecontrolstillidentityassertionred.
+Appliedfixturekeepsbarrier/distinctPID/nestedgraph/unrelatedscopeassertions;
+productiondb.ts/isolation/retries/timeouts unchanged. ActualworktreenativeDB23
+Node22/PG18.6+CIcoverage0fail/skip/cancel/exit0,LCOV305;typesandreviewpass.
+Newheadfullgates/main/release required,notdeployed.
 AI00audit+AI01-04total54tasks shipped; AI05incomplete. Remainingprojectsave,
 continuation/idempotency and actualprovider-inflightcancel/recovery+anomaly
 metering. Fixed5calls32428tokens/525757microCreditpassed; diagnosticallowance

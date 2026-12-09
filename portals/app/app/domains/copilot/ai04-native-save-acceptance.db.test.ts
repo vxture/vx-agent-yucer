@@ -159,6 +159,7 @@ test("AI05 writes through another module graph roll back with their owning domai
 test("AI05 shared module transaction scope isolates concurrent workspace requests and unrelated asynchronous callers", { skip }, () => fixture(async f => {
   const graph = await independentDomainGraph();
   const workspaces = [f.workspaceId, randomUUID()];
+  const rowIds = [randomUUID(), randomUUID()];
   let arrived = 0, release!: () => void;
   const together = new Promise<void>(resolve => { release = resolve; });
   try {
@@ -171,13 +172,22 @@ test("AI05 shared module transaction scope isolates concurrent workspace request
       assert.equal((await (await graph.getPrismaClient()).$queryRaw<Array<{ pid: number }>>`SELECT pg_backend_pid()::int pid`)[0]!.pid, pid);
       await graph.withDomainTransaction(async () => {
         assert.ok(await graph.getPrismaClient() === client, "nested graph transactions retain the owning connection");
-        await (await graph.getPrismaClient()).marketSegment.create({ data: { workspaceId: workspaces[index]!, name: `Concurrent workspace ${index}`, segmentCode: "CONCURRENT", status: "active", priority: 0, criteria: {} } });
+        const created = await (await graph.getPrismaClient()).marketSegment.create({ data: { id: rowIds[index]!, workspaceId: workspaces[index]!, name: `Concurrent workspace ${index}`, segmentCode: "CONCURRENT", status: "active", priority: 0, criteria: {} }, select: { id: true, workspaceId: true } });
+        assert.equal(created.id, rowIds[index]);
+        assert.equal(created.workspaceId, workspaces[index]);
       });
-      assert.equal(await client.marketSegment.count({ where: { workspaceId: workspaces[index]! } }), 1);
+      // A workspace count here can take a relation predicate lock and introduce
+      // unrelated Serializable conflicts between these independent writers.
+      // Check connection ownership now and exact persisted rows after commit.
+      assert.ok(await graph.getPrismaClient() === client, "nested graph returns to its owning request connection");
+      assert.ok(await getPrismaClient() === client, "base graph retains its owning request connection after nesting");
       return pid;
     })));
     assert.equal(new Set(pids).size, 2, "concurrent workspaces must not share a connection or transaction");
-    for (const workspaceId of workspaces) assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { workspaceId } }), 1);
+    for (const [index, workspaceId] of workspaces.entries()) {
+      assert.equal(await (await getPrismaClient()).marketSegment.count({ where: { workspaceId } }), 1);
+      assert.deepEqual(await (await getPrismaClient()).marketSegment.findUnique({ where: { id: rowIds[index]! }, select: { id: true, workspaceId: true } }), { id: rowIds[index], workspaceId });
+    }
   } finally { await f.admin.query("DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1", [workspaces[1]]); }
   let inspect!: () => void, inspected!: () => void;
   const ready = new Promise<void>(resolve => { inspect = resolve; });
