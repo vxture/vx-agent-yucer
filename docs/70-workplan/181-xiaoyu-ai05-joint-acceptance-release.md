@@ -1,5 +1,19 @@
 # 181 小聿 AI-05 联合验收与发布
 
+## 当前检查点：v170已上线，项目单次执行仍未核实
+
+PR875最终远端`0f2d0679`／本地`600e2139`完整tree`8c43e5bd`一致；六门、4313常规测试、635真实数据库零失败／跳过、88页构建及实际PR Sonar质量门通过。新增覆盖率无值，BUG／漏洞／热点0，保留1项非阻断MINOR S7503。首轮数据库失败和Sonar跳过保留。正常squash为main`5a8c6f2f8f2cedcbc7fe1458555a9d5b57b430cf`，同tree；独立main CI48216506647通过，实际Sonar历史ERROR六条件、16项缺陷／漏洞、8项指定维护问题及旧4路径55项smell身份不变；扩大provider查询另含3项12月1日旧问题和本次1项MINOR。CodeQL9项历史medium身份不变，未描述为全部清零。
+
+`v0.1.170`／run48219138699实际构建和扫描成功。GitHub只读approvals证实owner账号`stonesmoker`批准本production运行，时间字段缺失，不能据API断言UI点击来源或具体审批时间。部署于2026-12-09 03:23:08 UTC完成；主机实际ACR拉取摘要`sha256:95f710c8b141752e2713b01ac13a497370ba5fd644c75acf7f91de8893eff5d6`与两仓四push和独立GHCR双标签一致，config为`sha256:d4007aced6d223a111b41ae203597506fb2087e892f6ce0acf6b003ee20d4010`。10层SHA／diffID及runner文件通过：npm／npx缺失，Node／官方entrypoint／server保留，本轮runner断言实际DONE。实际Trivy analysis2351073386为0，较v169新增0；两次部署健康及独立公网health200匹配v170／5a8c6f2f／production／build03:13:00Z。最终OCI冻结晚于owner审批及部署，明确是上线后独立核验，不伪称审批前联合取证已完成。平台与Atlas版本不变。
+
+新v170页面正常加载原项目执行清单。task`007d12cd`／revision3／draft`97fc6116`、原pending step`19fb8b6e`、base`2f9b21ed`及未过期时间均核实；当时canPrepare=true、grant／receipt0，实际里程碑未开始／无日期、项目0%。只选原步骤、勾复核并点击一次“授权并执行”，未替换草稿或重新准备。随后页面上下文消失并提示任务暂不可用；独立execution仍原step pending、lastError=null、grant／receipt0，实际里程碑未变。项目未通过，不重复授权；浏览器abort本身不能证明服务端事务已回滚或解释本次唯一根因。
+
+真实完整Provider本地因果控制证明另一干扰路径：写前在途详情503、写中新30秒后台详情超时、旧历史拒绝均可能清上下文并取消浏览器POST。最小候选给两个执行入口同一个暂停锁：写时暂停后台详情／历史，独立epoch排除旧成功和瞬态失败；不取消旧GET，保留原30秒期限及完整拒绝代码，明确401／403／404和来源拒绝仍取消，包括同task恢复指针。写后当前owner核对且响应受epoch限制；显式任务／scope／安全重验证仍取消。composer自动保存延期至释放后，任务修改／继承／模型续跑不并发，注册表单同步原路径保留。原写owner在取消后也结清pending，旧owner不能清新操作。非2xx仅固定记录stage和数字status，无正文／业务字段／身份。
+
+最终107项Node22定向、类型及88页构建通过，真实完整Provider的13组旧版／18组候选对照全过、pageerror0，三个源文件运行前后hash一致；涵盖旧503／成功隔离、被动GET暂停、明确拒权和同id恢复取消／pending结清、两个执行入口、表单同步、旧owner释放和迟到对账、composer延期后原私有路径。仍须新PR／main完整检查及发布，不把本地结果当项目生产通过；服务端授权、来源、期限、事务隔离和重试不变。AI-00审计及AI-01至04共54项能力已上线；AI-05原生客户及固定五调用32428tokens／525757microCredit通过，剩余项目、部分续接／幂等、真实provider取消／恢复及扩展计量。多成员／工作空间／租户／beta递延；一次性平台诊断授权不复用，无新盲目取消探针。
+
+证据均在`/private/tmp/yucer-ai05-20261206/`：`v170-production-independent-review.json`、`v170-image-independent/`、`v170-exact-trivy-independent-ready.json`、`production-v170-project-acceptance.json`及`execution-write-read-race/`。以下为历史检查点。
+
 ## 当前检查点：v169已上线，原生客户保存通过，项目读取修正中
 
 owner本人批准run48098806105，Yucer `v0.1.169`／`cab7f1d7d6437f298bf29b148da07dce9c970bbc`于2026-12-09 01:34:12 UTC完成部署。主机实际ACR拉取、两次部署health200及独立公网health均与审核镜像一致；manifest为`sha256:84f939f8a0eba1840b898d9eb5c015009a67a8c9918b5005cfc7ce7eb760265a`。PR874及独立main六门、4308常规测试、635真实数据库零跳过／失败、88页构建通过。实际镜像Trivy0项，相对v167移除49项、相对已取消v168移除51项，新增0；10层OCI内容审计和实际Docker RUN断言确认runner无npm／npx。主干历史Sonar ERROR及CodeQL9项medium仍保留真实状态。平台v0.33.29、Atlasv0.10.4不变。
