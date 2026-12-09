@@ -18,6 +18,10 @@ export function assertImageProvenance(images, expected) {
         throw new Error(`${registry}: ${key} does not match requested build; use a new release commit, never overwrite an immutable sha image`);
       }
     }
+    if (expected.RELEASE_SHA && (!/^[a-f0-9]{40}$/.test(expected.RELEASE_SHA) ||
+      image.Config.Labels?.['org.opencontainers.image.revision'] !== expected.RELEASE_SHA)) {
+      throw new Error(`${registry}: full revision label does not match requested build`);
+    }
     if (imageId && imageId !== image.Id) {
       throw new Error('Registry image identities differ; restore matching immutable copies before retrying');
     }

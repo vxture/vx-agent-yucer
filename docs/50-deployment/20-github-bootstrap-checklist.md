@@ -104,7 +104,12 @@ literal the instantiate script wrote (`yucer`).
 
 ### Verification, 2026-09-10 (owner: 首先需要确认发布规划、目录、产品代码、主机是否符合预期)
 
-What the workflows will do on a `v*.*.*` tag, read off `deploy.yml` /
+Current release flow: release tag starts **build only**. After a successful run,
+dispatch `deploy.yml` from main with its `build_run_id`; production still requires
+the owner's GitHub approval. The historical bootstrap observations below describe
+the original combined flow; current operations follow `30-deploy-review-runbook.md`.
+
+What the original workflows did on a `v*.*.*` tag, read off `deploy.yml` /
 `build.yml` / `db-init.yml` / `docker-compose.yml` rather than assumed:
 
 | Item | Value | State |
@@ -140,7 +145,7 @@ root; the same image serves both.
 | OIDC client | `yucer` | `yucer-beta` |
 | db-init / rollback | `-f environment=production` | `-f environment=beta` |
 
-The route lives in `deploy.yml`'s detect job (tag -> environment). EVERYTHING
+The current route is derived from the selected build's verified release tag in `deploy.yml` prepare. EVERYTHING
 ELSE THE PIPELINE NEEDS IS READ FROM A GITHUB LAYER, never a literal (owner,
 2026-09-10: 对照 GitHub 全套多层密码和变量，提供了你不用就是严重错误); the deploy job
 refuses to run without any of them, naming the missing one and its layer.
@@ -184,7 +189,7 @@ the registry allocation baked into the image (rule R3).
 - [ ] SSH `vx-worker-02` once: create `/srv/md1/yucer`, confirm the array is
       mounted there and writable by `DEPLOY_USER`.
 - [ ] First beta release: `git tag beta-YYYYMMDD.1 <sha> && git push origin beta-YYYYMMDD.1`
-      (builds, deploys, no approval), then
+      (builds only; dispatch deploy with its successful run ID, no reviewer gate), then
       `gh workflow run db-init.yml -f environment=beta -f action=apply -f confirm=yes -f expected_sha=<sha>`
       for the structure. Order for a fresh stack: deploy first (it creates the
       db container the DDL runs in), db-init second, then the app reconnects.
@@ -197,8 +202,8 @@ the registry allocation baked into the image (rule R3).
       never through the deploy chain. For yucer this applies the three-part
       baseline (34 tables across 8 schemas) plus
       `incr/0001_seed_authz_catalog.sql` (the role/permission catalog seed).
-- [ ] Release: `git tag v0.1.0 && git push origin v0.1.0` -> approve the pending
-      `production` deployment.
+- [ ] Release: push the exact release tag -> successful standalone build -> dispatch
+      deploy on main with its build run ID -> owner approves `production`.
 
 
 ## db-init 的账本（ADR-032，2026-09-10）
