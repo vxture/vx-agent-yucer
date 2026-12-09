@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { taskReadObservation, type TaskReadObservation } from "../../api/copilot/tasks/read-observability";
 import { checkTaskMemory } from "./memory-service";
-import { readPrivateTask, previewTaskInheritance, inheritPrivateTask } from "./task-service";
+import { readPrivateTask, previewTaskInheritance, inheritPrivateTask, type TaskContext } from "./task-service";
 import { TASK_RULE_VERSION, type TaskObject, type TaskSource } from "./lib/task-contract";
 import { unwrap } from "../shared/result";
 import { setTimeout as delay } from "node:timers/promises";
@@ -16,7 +16,6 @@ import { InMemoryCopilotStore } from "./store";
 import { InMemoryTaskStore } from "./task-store";
 import { TASK_CONTINUITY_KEY, TASK_CONTINUITY_VERSION, type ContinuationReceipt } from "./task-continuity";
 import { EXECUTION_RULE_VERSION } from "./execution-policy";
-import type { TaskContext } from "./task-service";
 
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 function deferred<T = void>() {
