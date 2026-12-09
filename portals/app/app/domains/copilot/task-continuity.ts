@@ -3,6 +3,7 @@ import type { BusinessReceipt } from "./execution-domain";
 import { EXECUTION_RULE_VERSION } from "./execution-policy";
 import { businessPageHref } from "./lib/business-route";
 import { isTaskObject, TASK_RULE_VERSION, UUID, type TaskObject, type TaskSource } from "./lib/task-contract";
+import { readSourceBatches } from "./lib/source-read-batches";
 import type { TaskBundle, TaskStore } from "./task-store";
 
 export const TASK_CONTINUITY_KEY = "task-continuity";
@@ -131,11 +132,12 @@ export async function buildTaskContinuationContext(
   demand(rows.length === locator.receiptIds.length && rows.every(row => typeof row.id === "string" && UUID.test(row.id)) &&
     new Set(rows.map(row => row.id.toLowerCase())).size === rows.length, "task_continuity_unavailable");
   const sources = new Map<string, TaskSource>();
-  for (const ref of bundle.references) {
+  const currentSources = await readSourceBatches(bundle.references, async ref => {
     const current = await ctx.source({ kind: ref.kind, id: ref.id });
     demand(current && keyOf(current) === keyOf(ref) && current.version === ref.version, "source_changed");
-    sources.set(keyOf(ref), current);
-  }
+    return current;
+  });
+  for (const current of currentSources) sources.set(keyOf(current), current);
   // A forged locator cannot drop the parent's dependency closure to reveal
   // its private goal through a more weakly scoped child task.
   for (const ref of parent.references) demand(sources.has(keyOf(ref)), "task_continuity_scope_changed");
@@ -168,10 +170,10 @@ export async function buildTaskContinuationContext(
   // Dependency revocation during receipt assembly refuses the whole context.
   await port.checkDependencies(locator.sourceTaskId);
   await port.checkDependencies(bundle.task.id);
-  for (const ref of bundle.references) {
+  await readSourceBatches(bundle.references, async ref => {
     const current = await ctx.source({ kind: ref.kind, id: ref.id });
     demand(current && keyOf(current) === keyOf(ref) && current.version === ref.version, "source_changed");
-  }
+  });
   const currentParent = await ctx.store.load(scope, locator.sourceTaskId);
   demand(currentParent && currentParent.task.revision === parent.task.revision, "task_conflict");
   return { version: "verified-task-continuation/1", previousTask: { id: parent.task.id, goal: parent.task.goal, goalStatus: "user_stated_goal" },

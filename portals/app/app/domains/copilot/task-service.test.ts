@@ -458,6 +458,34 @@ test("current changed source versions refuse historical recovery rather than sil
   assert.equal(f.calls(), 0);
 });
 
+test("private reads bound both fresh source passes and refuse a change before final delivery", async () => {
+  const f = fixture(), objects = Array.from({ length: 5 }, () => ({ kind: "account" as const, id: randomUUID() }));
+  for (const object of objects) f.sources.set(object.id, { ...object, version: "v1" });
+  const task = await f.create(objects), active = [0, 0], maximum = [0, 0];
+  let reads = 0, refreshes = 0, changeOnFinalRefresh = false;
+  f.c.refresh = async () => {
+    if (++refreshes === 2 && changeOnFinalRefresh)
+      f.sources.set(objects[0]!.id, { ...objects[0]!, version: "v2" });
+    return f.c;
+  };
+  f.c.source = async object => {
+    const pass = Math.floor(reads++ / objects.length);
+    active[pass]++;
+    maximum[pass] = Math.max(maximum[pass]!, active[pass]!);
+    try {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      return f.sources.get(object.id) ?? null;
+    } finally { active[pass]--; }
+  };
+  assert.equal((await readPrivateTask(f.c, task.id)).ok, true);
+  assert.equal(refreshes, 2); assert.equal(reads, 10);
+  assert.deepEqual(maximum, [4, 4]); assert.deepEqual(active, [0, 0]);
+  reads = 0; refreshes = 0; changeOnFinalRefresh = true;
+  code(await readPrivateTask(f.c, task.id), "source_changed");
+  assert.equal(refreshes, 2); assert.deepEqual(active, [0, 0]);
+  assert.equal(f.calls(), 0);
+});
+
 test("multiple allowed objects are additive and cannot be replaced by page navigation", async () => {
   const f = fixture(),
     t = await f.create([ACCOUNT]);

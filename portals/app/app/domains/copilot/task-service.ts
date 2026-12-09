@@ -7,6 +7,7 @@ import { createTaskResult, readTaskResult } from "./lib/task-result";
 import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, taskDraftInheritanceIdentity,
   inheritanceSelectionMatches, type TaskInheritance } from "./lib/task-inheritance";
 import { buildTaskContinuationContext, isReservedTaskDraftKey, TaskContinuityError, type TaskContinuationPort } from "./task-continuity";
+import { readSourceBatches } from "./lib/source-read-batches";
 import { SkillLoader } from "../../agent/runos/skills";
 import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract, PROJECT_FORM_ACTIONS, type BusinessFormContractSelection } from "./business-tools";
 import { isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } from "./lib/page-context";
@@ -148,14 +149,14 @@ async function checkSources(ctx: TaskContext, b: TaskBundle, ancestry = new Set<
   const seen = new Set(ancestry).add(b.task.id);
   await checkTaskKnowledge(ctx, b.task.id);
   await checkTaskMemory(ctx, b.task.id);
-  for (const r of b.references) {
+  await readSourceBatches(b.references, async r => {
     const live = await ctx.source({ kind: r.kind, id: r.id });
     demand(live, "source_unavailable");
     demand(
       live.kind === r.kind && live.id === r.id && live.version === r.version,
       "source_changed",
     );
-  }
+  });
   const drafts = await ctx.store.systemDrafts(scopeOf(ctx), b.task.id);
   const system = { ...b, drafts };
   await checkInheritance(ctx, system, seen);
