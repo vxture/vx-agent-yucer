@@ -15,6 +15,7 @@ export const SERVICE_ROLE_DB_TESTS = Object.freeze([
   "app/domains/copilot/execution.db.test.ts",
   "app/domains/copilot/knowledge-prisma-store.db.test.ts",
   "app/domains/copilot/memory-prisma-store.db.test.ts",
+  "app/domains/copilot/memory-read-concurrency.db.test.ts",
   "app/domains/copilot/recon-execution.db.test.ts",
   "app/domains/copilot/task-continuity.db.test.ts",
   "app/domains/copilot/task-prisma-store.db.test.ts",
