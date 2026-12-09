@@ -88,7 +88,7 @@ export function continuationRequestId(sourceTaskId: string, receiptIds: readonly
 
 /** Both old editable notes and the new reserved marker are locators only.
  * Their claimed results, grant flags and prose never establish completion. */
-export function readTaskContinuationLocator(bundle: TaskBundle): TaskContinuationLocator | null {
+export function readTaskContinuationLocator(bundle: Pick<TaskBundle, "drafts">): TaskContinuationLocator | null {
   const marker = bundle.drafts.find(draft => draft.key === TASK_CONTINUITY_KEY)
     ?? bundle.drafts.find(draft => draft.key === "execution-receipt");
   if (!marker) return null;

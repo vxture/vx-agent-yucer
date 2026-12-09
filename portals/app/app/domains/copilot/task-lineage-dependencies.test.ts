@@ -24,9 +24,44 @@ test("selected ancestry merges exact private and knowledge dependencies without 
   const f = fixture(), parent = await f.create(), child = await f.child(parent.id), grandchild = await f.child(child.id);
   const memory = { id: randomUUID(), revision: 3 }, knowledge = { id: randomUUID(), revision: 5 };
   f.memory.set(parent.id, [memory]); f.memory.set(child.id, [memory]); f.knowledge.set(parent.id, [knowledge]);
-  const load = f.store.load.bind(f.store);
-  f.store.load = async (scope, id, content) => { assert.equal(content, undefined, "only metadata may be read"); return load(scope, id, content); };
+  f.store.load = async () => { throw Error("lineage must not load task projections or transcripts"); };
+  const record = f.store.record.bind(f.store), reads = new Map<string, number>();
+  f.store.record = async (scope, id) => { reads.set(id, (reads.get(id) ?? 0) + 1); return record(scope, id); };
   assert.deepEqual(await collectTaskLineageDependencies(f.ctx, grandchild.id), { parents: [memory], knowledgeSources: [knowledge] });
+  assert.deepEqual(reads, new Map([[grandchild.id, 2], [child.id, 2], [parent.id, 2]]));
+});
+
+test("task record reads stay scoped and return detached task data", async () => {
+  const f = fixture(), task = await f.create();
+  await f.store.mutate(f.scope, task.id, task.revision, { ruleVersion: TASK_RULE_VERSION, page: { kind: "account", id: randomUUID() }, draft: { key: "notes", text: "Private body" } });
+  const record = (await f.store.record(f.scope, task.id))!;
+  assert.deepEqual(record, (await f.store.load(f.scope, task.id, true))!.task);
+  record.goal = "Outside mutation";
+  record.createdAt.setTime(0);
+  record.page!.id = randomUUID();
+  const fresh = (await f.store.record(f.scope, task.id))!;
+  assert.equal(fresh.goal, task.goal);
+  assert.notEqual(fresh.createdAt.getTime(), 0);
+  assert.notEqual(fresh.page!.id, record.page!.id);
+  assert.equal(await f.store.record({ ...f.scope, actorSub: "bob" }, task.id), null);
+  assert.equal(await f.store.record({ ...f.scope, workspaceId: randomUUID() }, task.id), null);
+  assert.equal(await f.store.record(f.scope, randomUUID()), null);
+});
+
+test("the final task record read rejects an ancestor revision changed during dependency traversal", async () => {
+  const f = fixture(), parent = await f.create(), child = await f.child(parent.id);
+  const read = f.ctx.knowledge.dependencies;
+  let changed = false;
+  f.ctx.knowledge.dependencies = async (scope, id) => {
+    const result = await read(scope, id);
+    if (id === parent.id && !changed) {
+      changed = true;
+      assert.equal(await f.store.mutate(f.scope, parent.id, parent.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Concurrent correction" } }), true);
+    }
+    return result;
+  };
+  await assert.rejects(collectTaskLineageDependencies(f.ctx, child.id), (error: unknown) => error instanceof TaskLineageDependencyError && error.code === "task_conflict");
+  assert.equal(changed, true);
 });
 
 test("fresh source ancestry excludes historical parent dependencies", async () => {

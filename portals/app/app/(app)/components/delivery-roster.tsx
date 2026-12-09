@@ -321,7 +321,7 @@ export function DeliveryRoster({ rows, initialProjectId, canWrite, canPlan, onRe
                   id: "plan",
                   label: DELIVERY_TEXT.newMilestoneEntry,
                   onSelect: () => {
-                    window.location.href = `/delivery/new?project=${encodeURIComponent(row.id)}`;
+                    router.push(`/delivery/new?project=${encodeURIComponent(row.id)}`);
                   },
                 },
               ]
@@ -336,7 +336,7 @@ export function DeliveryRoster({ rows, initialProjectId, canWrite, canPlan, onRe
                 icon: "edit" as const,
                 disabled: ["delivered", "closed", "cancelled"].includes(row.status),
                 onSelect: () => {
-                  window.location.href = `/delivery/project?id=${encodeURIComponent(row.id)}`;
+                  router.push(`/delivery/project?id=${encodeURIComponent(row.id)}`);
                 },
               },
               {
