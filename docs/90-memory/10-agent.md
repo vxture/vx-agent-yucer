@@ -1,5 +1,14 @@
 # Agent entry point
 
+PR876firstf311CI48224920633sixgates/4321ordinary/635realDB/build88passed,
+BUTactualSonarb7f24db5gateERRORdup6.19469%>3(twofinally16lines),2CRITICAL
+complexity+1MINORError; noBUG/VULN/hotspot. Retainfailure,notmerge/release.
+Behaviorpreservingcandidate nowextractsbeginWrite/finishWrite/postExecution
+andClientfailCurrentRead; revoked-first/epoch/mutation/acceptedkept,
+finishfinallyreleases. New107Node22/types/build88pass, refactored13+18DOMall
+passand18candidateobservabletracesidenticaltopreviouscandidate;hashesstable,
+independentreviewnoblocker. NeednewheadfullCI/actualSonar,notreuseoldgreenjobs.
+
 Latest checkpoint: v170/5a8c6f2f deployed03:23:08Z via run48219138699.
 PR875remote0f2d/local600e/main5a8 sametree8c43, fullPR+main6gates/4313ordinary/
 635realDB/build88pass. ActualPRSonarOK/newcoveragenovalue/1MINOR S7503;

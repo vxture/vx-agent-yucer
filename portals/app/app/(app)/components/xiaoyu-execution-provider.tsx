@@ -13,6 +13,7 @@ type Grant = { id: string; stepIds: string[]; confirmedIds: string[]; mode: Auto
 export type ExecutionState = { canPrepare: boolean; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
 type WorkResult = { autoSelect?: string; outcome?: "partial" } | void;
 type Post = <T>(input: object) => Promise<T>;
+type ExecutionWrite = { request: AbortController; pause: ExecutionReadPause; cancel: () => void };
 type Value = {
   taskId: string;
   data: ExecutionState | null;
@@ -116,44 +117,28 @@ function TaskExecution({ client, state, taskId, children }: {
     return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", businessUpdated); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
   }, [client, hasContent, refresh]);
 
-  async function work(action: (post: Post) => Promise<WorkResult>) {
-    if (!client || !taskId || writing.current || !data || client.getSnapshot().busy) return;
+  function beginWrite(): ExecutionWrite | null {
+    if (!client || !taskId || writing.current || !data || client.getSnapshot().busy) return null;
     const pause = client.beginExecutionReadPause(taskId);
-    if (!pause) return;
+    if (!pause) return null;
     const request = new AbortController();
     const cancel = () => { request.abort(); handoff.selectTask(null); };
     pause.signal.addEventListener("abort", cancel, { once: true });
     writePause.current = pause;
     writing.current = request;
     reading.abort();
-    setPending(true); setOutcome(null);
+    setPending(true);
+    return { request, pause, cancel };
+  }
+  async function finishWrite({ request, pause, cancel }: ExecutionWrite) {
     try {
-      let businessWrite = false;
-      const result = await action(async <T,>(input: object): Promise<T> => {
-        request.signal.throwIfAborted();
-        if (["grant", "execute"].includes(String((input as {action?:string}).action))) businessWrite = true;
-        const response = await fetch(path, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal: request.signal });
-        if (!response.ok) {
-          console.warn(`[xiaoyu-execution] ${JSON.stringify({ stage: "http", status: response.status })}`);
-          throw Error("execution_request_failed");
-        }
-        const value = await response.json();
-        request.signal.throwIfAborted();
-        return value as T;
-      });
-      if (businessWrite) await pause.reconcile();
-      if (!mounted.current || request.signal.aborted) return;
-      if (result?.autoSelect) setSelectedStep(result.autoSelect);
-      if (result?.outcome) setOutcome(result.outcome);
-    } catch {
-      if (mounted.current && !request.signal.aborted) setOutcome("unconfirmed");
-    } finally {
       if (mounted.current && !request.signal.aborted) {
         await refresh();
         if (mounted.current && !request.signal.aborted && writing.current === request) {
           window.dispatchEvent(new Event("yucer:business-updated"));
         }
       }
+    } finally {
       if (writing.current === request) {
         writing.current = null;
         if (mounted.current) setPending(false);
@@ -163,18 +148,45 @@ function TaskExecution({ client, state, taskId, children }: {
       if (writePause.current === pause) writePause.current = null;
     }
   }
+  async function postExecution<T>(input: object, signal: AbortSignal): Promise<T> {
+    signal.throwIfAborted();
+    const response = await fetch(path, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal });
+    if (!response.ok) {
+      console.warn(`[xiaoyu-execution] ${JSON.stringify({ stage: "http", status: response.status })}`);
+      throw new Error("execution_request_failed");
+    }
+    const value = await response.json();
+    signal.throwIfAborted();
+    return value as T;
+  }
+  async function work(action: (post: Post) => Promise<WorkResult>) {
+    const owner = beginWrite();
+    if (!owner) return;
+    const { request, pause } = owner;
+    setOutcome(null);
+    try {
+      let businessWrite = false;
+      const result = await action(async <T,>(input: object): Promise<T> => {
+        if (["grant", "execute"].includes(String((input as {action?:string}).action))) businessWrite = true;
+        return postExecution<T>(input, request.signal);
+      });
+      if (businessWrite) await pause.reconcile();
+      if (!mounted.current || request.signal.aborted) return;
+      if (result?.autoSelect) setSelectedStep(result.autoSelect);
+      if (result?.outcome) setOutcome(result.outcome);
+    } catch {
+      if (mounted.current && !request.signal.aborted) setOutcome("unconfirmed");
+    } finally {
+      await finishWrite(owner);
+    }
+  }
   async function acceptAndSave(selection: HandoffSelection) {
     if (!client || !taskId || writing.current || !data?.canPrepare || client.getSnapshot().busy || selection.taskId !== taskId) return;
-    const pause = client.beginExecutionReadPause(taskId);
-    if (!pause) return;
-    const request = new AbortController();
-    const cancel = () => { request.abort(); handoff.selectTask(null); };
-    pause.signal.addEventListener("abort", cancel, { once: true });
-    writePause.current = pause;
+    const owner = beginWrite();
+    if (!owner) return;
+    const { request, pause } = owner;
     handoff.selectTask(taskId);
-    writing.current = request;
-    reading.abort();
-    setPending(true); setHandoffOutcome(null);
+    setHandoffOutcome(null);
     try {
       const result = await handoff.acceptAndSave(selection);
       if (!mounted.current || request.signal.aborted) return;
@@ -182,19 +194,7 @@ function TaskExecution({ client, state, taskId, children }: {
       // A version change requires another review; never approve its replacement.
       await pause.reconcile();
     } finally {
-      if (mounted.current && !request.signal.aborted) {
-        await refresh();
-        if (mounted.current && !request.signal.aborted && writing.current === request) {
-          window.dispatchEvent(new Event("yucer:business-updated"));
-        }
-      }
-      if (writing.current === request) {
-        writing.current = null;
-        if (mounted.current) setPending(false);
-      }
-      pause.signal.removeEventListener("abort", cancel);
-      pause.release();
-      if (writePause.current === pause) writePause.current = null;
+      await finishWrite(owner);
     }
   }
   const recovery = !state?.bundle || (data !== null && !data.canPrepare);

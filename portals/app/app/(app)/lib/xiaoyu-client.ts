@@ -342,16 +342,19 @@ export class XiaoyuClient {
       if (includeList) await this.refreshList();
       return !this.state.revalidating && !this.state.error;
     } catch (error) {
-      if (generation !== this.generation) return false;
-      if (revoked(error)) this.fail(error);
-      else if ((background === undefined || background === this.backgroundReadEpoch) && mutation === this.mutationEpoch && accepted === this.acceptedEpoch) {
-        // Hide unverifiable server content without discarding local input,
-        // dirty notes or the opaque task pointer needed for a read-only retry.
-        if (id) this.update({ revalidating: true });
-        this.fail(error);
-      }
+      this.failCurrentRead(error, {id, generation, mutation, accepted, background});
       return false;
     }
+  }
+  private failCurrentRead(error: unknown, read: {id: string | null; generation: number; mutation: number; accepted: number; background?: number}) {
+    if (read.generation !== this.generation) return;
+    if (revoked(error)) { this.fail(error); return; }
+    if (read.background !== undefined && read.background !== this.backgroundReadEpoch) return;
+    if (read.mutation !== this.mutationEpoch || read.accepted !== this.acceptedEpoch) return;
+    // Hide unverifiable server content while retaining private input and the
+    // opaque task pointer needed for a read-only retry.
+    if (read.id) this.update({ revalidating: true });
+    this.fail(error);
   }
   /** Returning to a board rechecks access before its cached conversation is
    * revealed. Private unsent input and dirty notes remain bound to this client. */

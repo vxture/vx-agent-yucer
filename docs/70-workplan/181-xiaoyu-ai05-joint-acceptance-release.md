@@ -12,6 +12,8 @@ PR875最终远端`0f2d0679`／本地`600e2139`完整tree`8c43e5bd`一致；六�
 
 最终107项Node22定向、类型及88页构建通过，真实完整Provider的13组旧版／18组候选对照全过、pageerror0，三个源文件运行前后hash一致；涵盖旧503／成功隔离、被动GET暂停、明确拒权和同id恢复取消／pending结清、两个执行入口、表单同步、旧owner释放和迟到对账、composer延期后原私有路径。仍须新PR／main完整检查及发布，不把本地结果当项目生产通过；服务端授权、来源、期限、事务隔离和重试不变。AI-00审计及AI-01至04共54项能力已上线；AI-05原生客户及固定五调用32428tokens／525757microCredit通过，剩余项目、部分续接／幂等、真实provider取消／恢复及扩展计量。多成员／工作空间／租户／beta递延；一次性平台诊断授权不复用，无新盲目取消探针。
 
+PR876首轮`f311614b`／CI48224920633六门全部通过：4321常规测试、635真实数据库零失败／跳过及88页构建，实际CodeQL0项PR结果／密钥检查通过。但实际Sonar analysis`b7f24db5-11fd-446e-bea8-1a544b28866a`质量门ERROR：新增重复率6.19469%超过3%，定位为两个保存入口相同16行finally；另2项CRITICAL函数复杂度和1项MINOR Error构造提示，BUG／漏洞／热点0。首轮阻断结果保留，不合并、不降低阈值或排除代码。行为保持重构将执行开始／收尾／POST封为共用函数，finish以finally保证释放，详情读取错误映射独立函数并保持明确拒绝优先及epoch／mutation／accepted校验。重构后107项Node22、类型、88页构建及13组基线／18组候选真实DOM全过，18项候选可见状态和请求／同步事件与重构前逐项相同，源hash稳定、独立审评无阻断；新head仍须完整CI及实际Sonar，不能沿用首轮通过项替代。
+
 证据均在`/private/tmp/yucer-ai05-20261206/`：`v170-production-independent-review.json`、`v170-image-independent/`、`v170-exact-trivy-independent-ready.json`、`production-v170-project-acceptance.json`及`execution-write-read-race/`。以下为历史检查点。
 
 ## 当前检查点：v169已上线，原生客户保存通过，项目读取修正中
