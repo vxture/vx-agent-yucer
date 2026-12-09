@@ -196,11 +196,17 @@ export async function grantExecution(
   taskId: string,
   input: unknown,
 ) {
+  const verified = await fresh(ctx, taskId);
   return withDomainTransaction(async()=>{
-    const live=await fresh(ctx,taskId), db=await getPrismaClient();
-    await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${live.workspaceId}::uuid AND actor_sub=${live.sub} FOR UPDATE`;
-    await db.agentTask.updateMany({where:{id:taskId,workspaceId:live.workspaceId,actorSub:live.sub},data:{updatedAt:new Date()}});
-    return grantExecutionLocked(ctx,taskId,input);
+    const db=await getPrismaClient();
+    await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${verified.workspaceId}::uuid AND actor_sub=${verified.sub} FOR UPDATE`;
+    await db.agentTask.updateMany({where:{id:taskId,workspaceId:verified.workspaceId,actorSub:verified.sub},data:{updatedAt:new Date()}});
+    // Recheck authority after waiting for the task lock. Nested checks share
+    // only this operation's identity; task, source, permission, memory,
+    // knowledge and expiry validation still run. Nothing is cached across requests.
+    const live=await fresh(ctx,taskId);
+    const locked:TaskContext={...live,refresh:async()=>locked};
+    return grantExecutionLocked({...ctx,task:locked},taskId,input);
   });
 }
 async function grantExecutionLocked(ctx:ExecutionContext,taskId:string,input:unknown) {

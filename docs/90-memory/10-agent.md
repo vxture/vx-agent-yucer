@@ -1,5 +1,48 @@
 # Agent entry point
 
+## Current checkpoint: AI05-A execution (2026-12-09)
+
+AI00 audit and AI01-04 implementation54 tasks shipped sincev162. Production is
+v0.1.171/671a964c (deploy48231861455/publichealth verified); AI05 is NOT closed.
+NativeACC0036, ordinary module isolation/carry-return/single-note inheritance,
+dual-goal review/A-only publication/action results and fixed5calls32428tokens /
+525757microCredit are verified. Originalproject007d/draft97fc/step19fb actualsave
+and persistentreceipt, remaining continuation/idempotency, trueprovider in-flight
+cancel/recovery and exceptionmetering remain. Do not repeat unknown writes or
+blind cancel probes; exactprovider-start observation is prerequisite. Previous
+one-shot platformdiagnostic allowance is exhausted. Multi-member/workspace/tenant
+andbeta realacceptance remains user-deferred.
+
+Workplan182 split is merged: platform786/ede4a0c7 andYucer877/b0145f63. ExactPR/main
+gates complete, initial7Sonar findings fixed; no newmain issues, historicalERROR
+remains. v172 build48249409428/attempt1 succeeded; actualartifactZIP/digest/fullSHA
+andTrivyverified. Dockeractualstartup+twoidentityhealth200 succeeded, resources
+cleaned. Supplemental sysfsnetworkassertion left originalsmokeFAIL; no uncollected
+namespacechecks claimed. v172 is BUILT ONLY, no productiondeploy. Newworkflow
+promotion is explicit dispatchbuild_run_id with owner approval; planning does not
+authorize dispatch or waive the personalapproval gate.
+
+Workplan183 now splits remainingAI05 intoA(projectsave6),B(continuation5),
+C(cancel/recovery5),D(exceptionmetering5),E(release/closeout5):26 follow-up work
+items, NOT26 new implemented capabilities. A->B mainsequence, C/Dread-onlyplanning
+can parallelize, Eengineeringgates apply throughout. AI06sixbetaisolation tasks
+remain deferred. Owner approved AI05-A and normal batch process. Original v171
+case preflight passed; one grant/execute click returned503 at08:18:36.850Z, task
+context retained. Independent read still pending/no receipts/project unchanged;
+session-filtered empty grants do NOT prove no grant commit or complete rollback.
+No repeat/reprepare/newdraft/modelcall. Workplan184 records active execution.
+Local ordinary-grant defect: five remote identity refreshes inside25s transaction.
+Candidate refreshes once before tx and once after task lock; request-local nested
+identity only, original source/permission/memory/knowledge/expiry rechecks retained.
+RealPG negative/concurrency/rollback tests pass; production root cause unproven.
+Safe phase diagnostics added without error text or automatic retry. Candidate
+PR/main/build/deploy and originalcase readback remain pending. Production approval
+must be owner personally; prior planning-only no-deploy limit is historical for182,
+not a reason to re-ask already approved AI05-A necessary remediation scope.
+Each batch must report completed/current/remaining with actual evidence. Older
+checkpoints below retain their historical failure details and are superseded by
+this section for present state.
+
 PR876firstf311CI48224920633sixgates/4321ordinary/635realDB/build88passed,
 BUTactualSonarb7f24db5gateERRORdup6.19469%>3(twofinally16lines),2CRITICAL
 complexity+1MINORError; noBUG/VULN/hotspot. Retainfailure,notmerge/release.

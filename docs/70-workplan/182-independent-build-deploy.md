@@ -1,5 +1,31 @@
 # 182 构建与部署独立工作流
 
+## 当前结果：拆分已合并，首次独立构建验收完成
+
+平台PR786合并为ede4a0c7，Yucer PR877合并为b0145f63，两仓PR及独立main检查完成。
+首轮Sonar新增的2个PATH安全问题和5个规范问题已在最终head9ef212e9修复，实际PR质量门OK；
+主干存量门仍ERROR，完整基线新增0、旧全局写权限漏洞修复1项，不描述为全平台问题清零。
+
+v0.1.172／build48249409428 attempt1已成功，完整提交b0145f637461234d828df832675ccc7cf2408f05。
+真实artifact16258228513／ZIP553字节校验通过，SHA256为
+`828dfddfa9465de3f8d6b2feb2d0f46f98b2bb75979cc2882a437b651cd4e5d9`；
+manifest为`sha256:40aa47d7962cbe728e5dea59a472039f19f7e175f7eae083a49439b561497087`，
+config为`sha256:a0e6c016f9e5ccc31c0abe1a9d9154eea4024eae65c655849e68475eba56bb2b`。
+双仓镜像身份及独立GHCR原始字节核验通过，实际Trivy配置扫描的HIGH／CRITICAL结果0。
+
+Node22发布回归106／106，真实数据库管理员528＋服务角色107均通过、零失败或跳过。
+Docker Desktop29可用，实际v172镜像已启动，两次health200身份一致，测试资源清理完成。
+原本地Descriptor注解假设已改用标准OCI原始哈希链核实；额外sysfs目录数量网络断言仍使原smoke
+总结果为FAIL，保留分项启动／健康成功与未采集namespace接口／路由的界限，不修改原失败记录。
+
+本批未dispatch deploy，新提交无production deployment，线上仍v0.1.171／671a964c。
+新deploy首次真实晋升列入[183的AI05-E](183-xiaoyu-acceptance-followup-batches.md)，
+届时选择最新已验证候选，按对应执行授权和owner本人生产审批进行；本轮规划不启动部署。
+
+执行证据位于`/private/tmp/yucer-ai05-20261206/`：`build-deploy-split-completion.md`、
+`build-deploy-split-final-production-separation-proof.json`及`v172-image-independent/`。
+下文保留提交时的候选、验证和首轮失败记录，过去的“尚待PR／main／首build”已由本节覆盖。
+
 ## 本批范围与状态
 
 2026-12-08（America/Los_Angeles），owner 指示本机 Docker Desktop 已安装，

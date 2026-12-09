@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { Client } from "pg";
 import { PrismaTaskStore } from "./task-prisma-store";
 import { PrismaCopilotStore } from "./prisma-store";
@@ -25,9 +25,10 @@ import { readTaskSource } from "../../api/copilot/tasks/context";
 import { getAccountStore, getCatalogStore, getPipelineStore } from "../shared/registry";
 import { listProductUnits, upsertProduct } from "../catalog/service";
 import { adjudicate, execute, type CopilotContext } from "./service";
-import { getPrismaClient, withDomainTransaction } from "../../lib/db";
+import { getPrismaClient, inDomainTransaction, withDomainTransaction } from "../../lib/db";
 import type { AppSession } from "../../(app)/lib/session";
 import { readPrivateTask, type TaskContext } from "./task-service";
+import { readExecutionDiagnostic } from "./lib/execution-diagnostic";
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(
   fn: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>,
@@ -161,6 +162,176 @@ async function setup() {
     throw error;
   }
 }
+test("confirmed grants refresh identity before the transaction and once after acquiring the task lock", { skip }, () => fixture(async f => {
+  const phases: boolean[] = [];
+  f.ctx.task.refresh = async () => {
+    phases.push(inDomainTransaction());
+    if (inDomainTransaction()) await assert.rejects(f.pg.query(
+      "SELECT id FROM yucer_agent.agent_task WHERE id=$1 FOR UPDATE NOWAIT", [f.record.id],
+    ), (error: unknown) => !!error && typeof error === "object" && "code" in error && error.code === "55P03");
+    return f.ctx.task;
+  };
+  const grant = await grantExecution(f.ctx, f.record.id, {
+    stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always",
+  });
+  assert.deepEqual(phases, [false, true], "nested validation must reuse only this operation's locked current identity");
+  assert.deepEqual(grant.stepIds, [f.step.id]);
+  const stored = await (await getPrismaClient()).agentExecutionGrant.findUnique({ where: { id: grant.id } });
+  assert.deepEqual(stored?.confirmedIds, [f.step.id]);
+  assert.equal(stored?.sessionHash, f.ctx.sessionHash);
+}));
+
+test("confirmed grants refuse authorization or workspace changes discovered after waiting for the task lock", { skip }, () => fixture(async f => {
+  const task = f.ctx.task;
+  const before = await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id]);
+  for (const change of ["permission", "workspace", "identity"] as const) {
+    const changed = change === "permission" ? { ...task, holder: { permissions: new Set([...task.holder.permissions].filter(code => code !== "copilot.decide")) } }
+      : change === "workspace" ? { ...task, workspaceId: randomUUID() } : { ...task, sub: "another-member" };
+    task.refresh = async () => inDomainTransaction() ? changed : task;
+    await assert.rejects(grantExecution(f.ctx, f.record.id, {
+      stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always",
+    }), change === "permission" ? /permission_denied/ : /access_changed/);
+  }
+  const after = await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id]);
+  assert.equal(after.rows[0].n, before.rows[0].n);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [f.record.id])).rows[0].n, 0);
+}));
+
+test("confirmed grant source and expiry refusals retain the immutable proposal and roll back its task touch", { skip }, () => fixture(async f => {
+  const task = f.ctx.task;
+  const sourceId = randomUUID(), ref = { kind: "segment" as const, id: sourceId, version: "reviewed-version", role: "context" as const };
+  const current = (await f.store.load(f.scope, f.record.id, true))!;
+  await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION, references: [ref] });
+  const source = task.source;
+  task.source = async object => object.id === sourceId ? { kind: "segment", id: sourceId, version: "current-different-version" } : source(object);
+  const before = (await f.pg.query("SELECT updated_at FROM yucer_agent.agent_task WHERE id=$1", [f.record.id])).rows[0].updated_at;
+  await assert.rejects(grantExecution(f.ctx, f.record.id, {
+    stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always",
+  }), /source_changed/);
+  const after = (await f.pg.query("SELECT updated_at FROM yucer_agent.agent_task WHERE id=$1", [f.record.id])).rows[0].updated_at;
+  assert.equal(after.getTime(), before.getTime());
+  task.source = async object => object.id === sourceId ? { kind: "segment", id: sourceId, version: ref.version } : source(object);
+  const past = new Date(Date.now() - 60000);
+  await f.pg.query("UPDATE yucer_agent.agent_execution_step SET created_at=$1::timestamptz - interval '1 minute',expires_at=$1 WHERE id=$2", [past, f.step.id]);
+  await assert.rejects(grantExecution(f.ctx, f.record.id, {
+    stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always",
+  }), /authorization_expired/);
+  const proposal = await proposeExecution(f.ctx, f.record.id, { key: f.draft.key, draftId: f.draft.id, operation: "save" });
+  assert.equal(proposal.id, f.step.id);
+  assert.equal(proposal.expiresAt.getTime(), past.getTime(), "repreparing does not renew an expired immutable proposal");
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id])).rows[0].n, 1);
+}));
+
+test("concurrent confirmed grants recheck each locked attempt and still recover one native receipt", { skip }, () => fixture(async f => {
+  const traces: Array<{ before: number; lockedTransactions: string[] }> = [];
+  const contexts = Array.from({ length: 2 }, () => {
+    const trace = { before: 0, lockedTransactions: [] as string[] };
+    traces.push(trace);
+    const task = { ...f.ctx.task, refresh: async (): Promise<TaskContext> => {
+      if (inDomainTransaction()) {
+        const rows = await (await getPrismaClient()).$queryRaw<Array<{ id: string }>>`SELECT pg_current_xact_id()::text AS id`;
+        trace.lockedTransactions.push(rows[0]!.id);
+      } else trace.before++;
+      return task;
+    } };
+    return { ...f.ctx, task };
+  });
+  const grants = await Promise.all(contexts.map(ctx => grantExecution(ctx, f.record.id, {
+    stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always",
+  })));
+  for (const trace of traces) {
+    assert.equal(trace.before, 1);
+    assert.ok(trace.lockedTransactions.length > 0);
+    assert.equal(new Set(trace.lockedTransactions).size, trace.lockedTransactions.length, "one current authority refresh per locked transaction attempt");
+  }
+  const receipts = await Promise.all(grants.map((grant, index) => executeStep(contexts[index]!, f.record.id, { stepId: f.step.id, grantId: grant.id })));
+  assert.equal(receipts[0]!.id, receipts[1]!.id);
+  assert.equal(receipts[0]!.result.object.id, receipts[1]!.result.object.id);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_gtm.market_segment WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n, 1);
+  assert.equal((await readExecutions(f.ctx, f.record.id)).receipts.length, 1);
+}));
+
+for (const [failAt, stage, status, expectedGrantDelta] of [
+  [1, "grant", 503, 0], [3, "batch", 503, 1], [4, "execute", 200, 1],
+] as const) test(`execution HTTP identifies ${stage} failure at refresh ${failAt} without claiming a business write`, { skip }, t => fixture(async f => {
+  const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
+  const before = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id])).rows[0].n;
+  const secret = "PRIVATE-REFRESH-COOKIE-SQL";
+  const trace: Array<{ refresh: number; inTransaction: boolean }> = [];
+  const write = f.ctx.write;
+  let writes = 0;
+  f.ctx.write = async (...args) => { writes++; return write(...args); };
+  f.ctx.task.refresh = async () => {
+    trace.push({ refresh: trace.length + 1, inTransaction: inDomainTransaction() });
+    if (trace.length === failAt) throw Object.assign(Error(secret), { code: "P2028", meta: { query: secret } });
+    return f.ctx.task;
+  };
+  const request = new Request("http://localhost/api/copilot/tasks/task/execution", { method: "POST",
+    headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "grant", stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always" }) });
+  const response = await executionHttp(request, f.record.id, async () => f.ctx);
+  assert.equal(response.status, status);
+  const safe = readExecutionDiagnostic(response.headers);
+  assert.ok(safe);
+  assert.equal(safe?.serverStage, stage); assert.equal(safe?.kind, "database"); assert.equal(safe?.databaseCode, "P2028");
+  assert.match(response.headers.get("cache-control")!, /private, no-store/);
+  const body = await response.json();
+  if (status === 503) {
+    assert.deepEqual(Object.keys(body).sort(), ["code", "message", "retryable"]);
+    assert.equal(body.code, "COPILOT_EXECUTION_EXECUTION_UNAVAILABLE"); assert.equal(body.retryable, false);
+  } else {
+    assert.deepEqual(Object.keys(body).sort(), ["completed", "grant", "state"]);
+    assert.equal(body.state, "partial_or_waiting"); assert.deepEqual(body.completed, []);
+    const stored = await (await getPrismaClient()).agentExecutionGrant.findUnique({ where: { id: body.grant.id } });
+    assert.deepEqual(stored?.stepIds, [f.step.id]); assert.deepEqual(stored?.confirmedIds, [f.step.id]);
+  }
+  assert.doesNotMatch(JSON.stringify({ body, headers: [...response.headers] }), new RegExp(secret));
+  const after = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id])).rows[0].n;
+  assert.equal(after - before, expectedGrantDelta);
+  assert.equal(writes, 0);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [f.record.id])).rows[0].n, 0);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_gtm.market_segment WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n, 0);
+  assert.deepEqual(trace.map(item => item.inTransaction), [false, true, false, false].slice(0, failAt));
+  t.diagnostic(JSON.stringify({ stage, status, trace, grantDelta: after - before, receipts: 0, writes }));
+}));
+
+test("execution HTTP response failure preserves a committed receipt and exact-step recovery never repeats the native write", { skip }, t => fixture(async f => {
+  const { executionHttp } = await import("../../api/copilot/tasks/[taskId]/execution/handler");
+  const before = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id])).rows[0].n;
+  const original = Response.json;
+  const secret = "PRIVATE-RESPONSE-COOKIE-SQL";
+  let serializations = 0;
+  const serialize = mock.method(Response, "json", (...args: Parameters<typeof Response.json>) => {
+    serializations++;
+    if (serializations === 1) throw new TypeError(secret);
+    return original(...args);
+  });
+  let response: Response;
+  try {
+    response = await executionHttp(new Request("http://localhost/api/copilot/tasks/task/execution", { method: "POST",
+      headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "grant", stepIds: [f.step.id], confirmedIds: [f.step.id], mode: "ask_always" }) }), f.record.id, async () => f.ctx);
+  } finally { serialize.mock.restore(); }
+  assert.equal(response.status, 503);
+  const safe = readExecutionDiagnostic(response.headers);
+  assert.ok(safe);
+  assert.equal(safe?.serverStage, "response"); assert.equal(safe?.kind, "type"); assert.equal(safe?.databaseCode, undefined);
+  const body = await response.json();
+  assert.deepEqual(Object.keys(body).sort(), ["code", "message", "retryable"]);
+  assert.equal(body.code, "COPILOT_EXECUTION_EXECUTION_UNAVAILABLE"); assert.equal(body.retryable, false);
+  assert.doesNotMatch(JSON.stringify({ body, headers: [...response.headers] }), new RegExp(secret));
+  const db = await getPrismaClient();
+  const receipt = await db.agentExecutionReceipt.findUnique({ where: { stepId: f.step.id } });
+  assert.ok(receipt);
+  const replay = await executeStep(f.ctx, f.record.id, { stepId: f.step.id, grantId: receipt.grantId });
+  assert.equal(replay.id, receipt.id);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_gtm.market_segment WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].n, 1);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [f.record.id])).rows[0].n, 1);
+  const after = (await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_grant WHERE task_id=$1", [f.record.id])).rows[0].n;
+  assert.equal(after - before, 1);
+  assert.equal(serializations, 2);
+  t.diagnostic(JSON.stringify({ stage: safe.serverStage, status: response.status, grantDelta: after - before,
+    receipts: 1, nativeRecords: 1, replayReturnedOriginalReceipt: true }));
+}));
+
 test(
   "native service save and immutable receipt commit once; a lost response recovers the same UUID",
   { skip },

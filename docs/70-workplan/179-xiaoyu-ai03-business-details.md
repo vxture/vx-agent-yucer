@@ -1,6 +1,7 @@
 # 179 小聿 AI-03 客户与商机精准业务接口
 
-日期：2026-12-06，America/Los_Angeles。状态：14项任务本地实施与验收完成，未发布。
+实施日期：2026-12-06，America/Los_Angeles。当前状态（2026-12-08）：14项实施任务已完成并随v0.1.162上线，后续修正版生产为v0.1.171。
+生产业务联合验收见[181](181-xiaoyu-ai05-joint-acceptance-release.md)，后续拆批见[183](183-xiaoyu-acceptance-followup-batches.md)。下文测试及累计表保留当时本地实施快照，不据其旧“未发布”判断当前状态。
 承接[176审计](176-xiaoyu-system-logic-audit.md)、[177可靠性修复](177-xiaoyu-ai01-reliability.md)和[178持续任务](178-xiaoyu-ai02-task-continuity.md)。
 用户明确要求聚焦能力建设、继续AI-03；本批不改页面布局、不升级DS，不把页面抓取作为业务接口。
 

@@ -5,6 +5,7 @@ import type { ExecutionReadPause, XiaoyuClient, XiaoyuState } from "../lib/xiaoy
 import { XiaoyuHandoffClient, type HandoffSelection, type HandoffOutcome } from "../lib/xiaoyu-handoff-client";
 import { XiaoyuExecutionRead } from "../lib/xiaoyu-execution-read";
 import { taskFormHandoff, taskFormHandoffRecovery, type FormHandoffIdentity, type FormHandoffStep, type FormHandoffReceipt, type FormHandoffReadError } from "../lib/xiaoyu-form-handoff";
+import { executionFailureDiagnostic, readExecutionDiagnostic } from "../../domains/copilot/lib/execution-diagnostic";
 import type { AutonomyMode, OperationRisk } from "../../domains/copilot/lib/autonomy";
 
 export type ExecutionStep = FormHandoffStep & { readonly risk?: OperationRisk };
@@ -151,10 +152,10 @@ function TaskExecution({ client, state, taskId, children }: {
   async function postExecution<T>(input: object, signal: AbortSignal): Promise<T> {
     signal.throwIfAborted();
     const response = await fetch(path, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal });
-    if (!response.ok) {
-      console.warn(`[xiaoyu-execution] ${JSON.stringify({ stage: "http", status: response.status })}`);
-      throw new Error("execution_request_failed");
+    if (!response.ok || readExecutionDiagnostic(response.headers)) {
+      console.warn(`[xiaoyu-execution] ${JSON.stringify(executionFailureDiagnostic(response))}`);
     }
+    if (!response.ok) throw new Error("execution_request_failed");
     const value = await response.json();
     signal.throwIfAborted();
     return value as T;

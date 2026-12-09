@@ -1,6 +1,7 @@
 # 180 小聿 AI-04 拜访与履约业务能力
 
-日期：2026-12-06，America/Los_Angeles。状态：14项任务本地实施与验收完成，未发布。
+实施日期：2026-12-06，America/Los_Angeles。当前状态（2026-12-08）：14项实施任务已完成并随v0.1.162上线，后续修正版生产为v0.1.171。
+生产业务联合验收见[181](181-xiaoyu-ai05-joint-acceptance-release.md)，后续拆批见[183](183-xiaoyu-acceptance-followup-batches.md)。下文测试及累计表保留当时本地实施快照，不据其旧“未发布”判断当前状态。
 承接[179客户与商机接口](179-xiaoyu-ai03-business-details.md)。用户要求聚焦能力建设并继续下一批。
 
 | 任务 | 实施内容 | 验收标准 | 状态 |
