@@ -46,6 +46,11 @@ export interface XiaoyuState {
   forkPending: TaskInheritanceRequest | null;
 }
 type Transport = (input: string, init?: RequestInit) => Promise<Response>;
+export interface ExecutionReadPause {
+  readonly signal: AbortSignal;
+  reconcile: () => Promise<void>;
+  release: () => void;
+}
 export const pointerKey = (workspace: string, actor: string, scope?: string) =>
   `yucer:xiaoyu:task:${workspace}:${actor}${scope ? `:module:${encodeURIComponent(scope)}` : ""}`;
 export function pageObject(path: string): TaskObject | null {
@@ -100,6 +105,9 @@ export class XiaoyuClient {
   private mutationEpoch = 0;
   private acceptedEpoch = 0;
   private listRequest = 0;
+  private backgroundReadEpoch = 0;
+  private executionReadPause: AbortController | null = null;
+  private deferredInputSave = false;
   private active = false;
   private selectedId: string | null = null;
   private abort = new AbortController();
@@ -113,6 +121,32 @@ export class XiaoyuClient {
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  private invalidateExecutionReadPause() {
+    this.backgroundReadEpoch++;
+    this.executionReadPause?.abort();
+    this.executionReadPause = null;
+    this.deferredInputSave = false;
+  }
+  /** An execution owns reconciliation while unrelated background reads wait.
+   * Already received access/source refusals still invalidate this owner. */
+  beginExecutionReadPause(taskId: string): ExecutionReadPause | null {
+    if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.inputSaving || this.inputWrite ||
+      (this.state.bundle?.task.id ?? this.state.recoveryTaskId) !== taskId) return null;
+    const owner = new AbortController(), lifetime = this.lifetime, generation = this.generation;
+    this.executionReadPause = owner;
+    this.backgroundReadEpoch++;
+    const current = () => this.executionReadPause === owner && !owner.signal.aborted && this.active &&
+      this.lifetime === lifetime && this.generation === generation && (this.state.bundle?.task.id ?? this.state.recoveryTaskId) === taskId;
+    return {
+      signal: owner.signal,
+      reconcile: async () => { if (current()) await this.readCurrent(false, this.backgroundReadEpoch); },
+      release: () => {
+        if (this.executionReadPause !== owner) return;
+        this.executionReadPause = null; this.backgroundReadEpoch++;
+        if (this.deferredInputSave) { this.deferredInputSave = false; void this.persistInput(); }
+      },
+    };
+  }
   private update(patch: Partial<XiaoyuState>) {
     if (!this.active) return;
     this.state = { ...this.state, ...patch };
@@ -146,6 +180,7 @@ export class XiaoyuClient {
     const recoveryTaskId = clear && error instanceof RequestFailure && sourceRecovery(error)
       ? this.selectedId ?? this.state.recoveryTaskId : null;
     if (clear) {
+      this.invalidateExecutionReadPause();
       this.inputs.clear();
       this.generation++;
       this.selectedId = null;
@@ -203,6 +238,7 @@ export class XiaoyuClient {
   /** Store unsubmitted text only in the existing owner-scoped private draft service. */
   async persistInput(): Promise<boolean> {
     if (this.inputWrite) return this.inputWrite;
+    if (this.executionReadPause) { this.deferredInputSave ||= this.state.inputDirty; return !this.state.inputDirty; }
     if (!this.active || !this.state.bundle || !this.state.inputDirty || this.state.busy || this.state.loading || this.state.pending || this.state.forkPending) return true;
     if (this.state.bundle.task.status !== "active" || this.state.bundle.ruleChanged) return true;
     const id = this.state.bundle.task.id, lifetime = this.lifetime;
@@ -245,14 +281,16 @@ export class XiaoyuClient {
     if (this.active && generation === this.generation) this.update({ loading: false });
   }
   async refreshList() {
+    if (this.executionReadPause) return;
+    const background = this.backgroundReadEpoch;
     const generation = this.generation, mutation = this.mutationEpoch, request = ++this.listRequest;
     try {
       const tasks = await this.request<TaskRecord[]>("");
-      if (generation === this.generation && mutation === this.mutationEpoch && request === this.listRequest) this.update({ tasks });
+      if (background === this.backgroundReadEpoch && generation === this.generation && mutation === this.mutationEpoch && request === this.listRequest) this.update({ tasks });
     } catch (error) {
       if (generation !== this.generation) return;
       if (revoked(error)) this.fail(error);
-      else if (mutation === this.mutationEpoch && request === this.listRequest) {
+      else if (background === this.backgroundReadEpoch && mutation === this.mutationEpoch && request === this.listRequest) {
         this.update({ tasks: [] });
         if (!this.state.bundle) this.fail(error);
       }
@@ -260,6 +298,7 @@ export class XiaoyuClient {
   }
   async select(id: string) {
     if (!UUID.test(id) || this.state.busy || this.state.notesDirty || this.state.forkPending) return;
+    this.invalidateExecutionReadPause();
     if (!await this.persistInput() || !this.active) return;
     const generation = ++this.generation;
     id = id.toLowerCase();
@@ -276,6 +315,7 @@ export class XiaoyuClient {
   }
   newTask = async (current: () => boolean = () => true) => {
     if (!current() || this.state.busy || this.state.notesDirty || this.state.forkPending) return;
+    this.invalidateExecutionReadPause();
     if (!await this.persistInput() || !this.active || !current()) return;
     this.generation++;
     this.selectedId = null;
@@ -285,11 +325,11 @@ export class XiaoyuClient {
   };
   // Refresh is read-only: an orphan request is never automatically replayed.
   async refresh(includeList = true) {
-    if (this.state.busy || this.state.loading || this.state.inputSaving) return;
-    await this.readCurrent(includeList);
+    if (this.state.busy || this.state.loading || this.state.inputSaving || this.executionReadPause) return;
+    await this.readCurrent(includeList, this.backgroundReadEpoch);
   }
   /** The recovery owner may recheck its receipt while holding the busy lock. */
-  private async readCurrent(includeList = true): Promise<boolean> {
+  private async readCurrent(includeList = true, background?: number): Promise<boolean> {
     if (this.state.revalidating) {
       await this.revalidate();
       return !this.state.loading && !this.state.revalidating && !this.state.error;
@@ -297,26 +337,30 @@ export class XiaoyuClient {
     const id = this.selectedId, generation = this.generation, mutation = this.mutationEpoch, accepted = this.acceptedEpoch;
     try {
       const bundle = id ? await this.request<TaskView>(`/${id}`) : null;
-      if (generation !== this.generation || mutation !== this.mutationEpoch) return false;
+      if (generation !== this.generation || mutation !== this.mutationEpoch || background !== undefined && background !== this.backgroundReadEpoch) return false;
       if (bundle) this.accept(bundle, true);
       if (includeList) await this.refreshList();
       return !this.state.revalidating && !this.state.error;
     } catch (error) {
-      if (generation !== this.generation) return false;
-      if (revoked(error)) this.fail(error);
-      else if (mutation === this.mutationEpoch && accepted === this.acceptedEpoch) {
-        // Hide unverifiable server content without discarding local input,
-        // dirty notes or the opaque task pointer needed for a read-only retry.
-        if (id) this.update({ revalidating: true });
-        this.fail(error);
-      }
+      this.failCurrentRead(error, {id, generation, mutation, accepted, background});
       return false;
     }
+  }
+  private failCurrentRead(error: unknown, read: {id: string | null; generation: number; mutation: number; accepted: number; background?: number}) {
+    if (read.generation !== this.generation) return;
+    if (revoked(error)) { this.fail(error); return; }
+    if (read.background !== undefined && read.background !== this.backgroundReadEpoch) return;
+    if (read.mutation !== this.mutationEpoch || read.accepted !== this.acceptedEpoch) return;
+    // Hide unverifiable server content while retaining private input and the
+    // opaque task pointer needed for a read-only retry.
+    if (read.id) this.update({ revalidating: true });
+    this.fail(error);
   }
   /** Returning to a board rechecks access before its cached conversation is
    * revealed. Private unsent input and dirty notes remain bound to this client. */
   async revalidate(fallbackTaskId?: string | null) {
     if (!this.active || this.state.loading) return;
+    this.invalidateExecutionReadPause();
     // A denied explicit link keeps its stable view session after the private
     // pointer is cleared. Retrying that link may read its task again; never
     // replace an actual selection or persist an unverified pointer here.
@@ -338,7 +382,7 @@ export class XiaoyuClient {
     finally { if (this.active && generation === this.generation) this.update({ loading: false }); }
   }
   async change(action: Record<string, unknown>) {
-    if (!this.state.bundle || this.state.busy || this.state.loading || this.state.revalidating || this.state.forkPending) return;
+    if (this.executionReadPause || !this.state.bundle || this.state.busy || this.state.loading || this.state.revalidating || this.state.forkPending) return;
     const id = this.selectedId, generation = this.generation, lifetime = this.lifetime;
     const persisting = this.persistInput();
     this.mutationEpoch++;
@@ -358,7 +402,7 @@ export class XiaoyuClient {
   openTaskWorkspace(id: string) { if (UUID.test(id)) this.navigation?.open(workspaceHref(id)); }
   async previewInheritance(): Promise<TaskInheritancePreview | null> {
     const id = this.selectedId ?? this.state.recoveryTaskId;
-    if (!this.active || !id || this.state.busy || this.state.loading || this.state.revalidating || this.state.notesDirty || this.state.forkPending) return null;
+    if (!this.active || !id || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.notesDirty || this.state.forkPending) return null;
     const generation = this.generation, lifetime = this.lifetime;
     const persisting = this.persistInput();
     this.mutationEpoch++;
@@ -376,7 +420,7 @@ export class XiaoyuClient {
   }
   async inheritTask(input: Omit<TaskInheritanceRequest, "requestId">): Promise<TaskRecord | null> {
     const id = this.selectedId ?? this.state.recoveryTaskId;
-    if (!this.active || !id || this.state.busy || this.state.loading || this.state.revalidating || this.state.notesDirty) return null;
+    if (!this.active || !id || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.notesDirty) return null;
     const generation = this.generation, lifetime = this.lifetime;
     const attempt = this.state.forkPending ?? { ...structuredClone(input), requestId: crypto.randomUUID() };
     this.mutationEpoch++;
@@ -395,7 +439,7 @@ export class XiaoyuClient {
     } finally { if (lifetime === this.lifetime) this.update({ busy: false }); }
   }
   async send() {
-    if (!this.active || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;
+    if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;
     // A turn belongs to what the person submitted, not to whichever page is
     // visible after draft persistence, form sync or task creation completes.
     const creation = this.state.creation ? structuredClone(this.state.creation) : null;
@@ -450,7 +494,7 @@ export class XiaoyuClient {
   // Explicit recovery checks the receipt. Missing receipts replay the SAME
   // idempotency key; a terminal failure only restores text for a new decision.
   async continueAfterFailure() {
-    if (!this.active || this.state.busy || this.state.loading || this.state.inputSaving || !this.state.pending || !this.state.bundle) return;
+    if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.inputSaving || !this.state.pending || !this.state.bundle) return;
     const pending = this.state.pending, id = this.state.bundle.task.id;
     const lifetime = this.lifetime, generation = this.generation;
     const current = () => this.active && lifetime === this.lifetime && generation === this.generation && this.selectedId === id;
@@ -481,6 +525,7 @@ export class XiaoyuClient {
     }
   }
   suspend() {
+    this.invalidateExecutionReadPause();
     this.active = false;
     this.lifetime++;
     this.generation++;

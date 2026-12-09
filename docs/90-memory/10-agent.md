@@ -1,5 +1,43 @@
 # Agent entry point
 
+PR876firstf311CI48224920633sixgates/4321ordinary/635realDB/build88passed,
+BUTactualSonarb7f24db5gateERRORdup6.19469%>3(twofinally16lines),2CRITICAL
+complexity+1MINORError; noBUG/VULN/hotspot. Retainfailure,notmerge/release.
+Behaviorpreservingcandidate nowextractsbeginWrite/finishWrite/postExecution
+andClientfailCurrentRead; revoked-first/epoch/mutation/acceptedkept,
+finishfinallyreleases. New107Node22/types/build88pass, refactored13+18DOMall
+passand18candidateobservabletracesidenticaltopreviouscandidate;hashesstable,
+independentreviewnoblocker. NeednewheadfullCI/actualSonar,notreuseoldgreenjobs.
+
+Latest checkpoint: v170/5a8c6f2f deployed03:23:08Z via run48219138699.
+PR875remote0f2d/local600e/main5a8 sametree8c43, fullPR+main6gates/4313ordinary/
+635realDB/build88pass. ActualPRSonarOK/newcoveragenovalue/1MINOR S7503;
+mainhistoricalERROR/16defect/8maintenance/55oldpathsmells unchanged, expanded
+providerquery3oldscopeissues+1newMINOR. CodeQL9historicalmedium unchanged.
+Owneraccountstonesmokerapprovalverified,noAPIproofofUIclick/timestampnull.
+Hostdigest95f710c8 matches4push/publicGHCR+10layerOCI/configd4007a; npm/npx
+absent,Node/entrypoint/serverpresent,runnerassertionDONE,actualTrivy0,
+2health+anonymousexactpass. FinalOCIjointfreezeafterdeploymentrecordedhonestly.
+Originalproject007d/rev3/draft97fc/step19fb/base2f9 current andpending;
+newtab86executionloaded, prechecknograntreceipt/actual0percentnodatemilestone.
+OnegrantUIclickonly,thenUIcontextlost/unavailable; directexecutionstillpending/
+nograntreceipt/actualunchanged. NOTPASSED,no repeatgrant/rebind/replacement.
+LocalactualProvider provespassive503/history/30srefresh canabortPOST,not
+exactproductionuniquecause orserverrollbackproof. Freshcandidatebranch
+codex/xiaoyu-execution-read-ownership fromoriginmain5a8 adds Clientlease+
+backgroundepoch,notmodelbusy. Passiveblocked/oldtransientignored; recognized
+403/sourcefailstillcancelinclsameidrecovery,oldGETnotaborted/30sretained.
+Bothwritersownlease; scope/select/revalidate/suspendcancel; ownedreconcile
+epochfenced; originalownerpendingclearsalsoonabort. Composerautosavedeferred,
+taskmutation/inheritance/modelrecoveryblocked,registeredformsyncunchanged.
+HTTPnon2xxlogfixedstage/statusonly. 107Node22/types/build88pass; actualProvider
+13baseline+18candidatecontrols/pageerror0/3hashesstable. FullPR/mainrequired,
+notreleased. EvidenceAI05tempdir execution-write-read-race/,
+production-v170-project-acceptance.json,v170-production-independent-review.json.
+NativeACC0036pass remains; AI05incomplete project/continuation/cancel/anomaly.
+Fixed5calls32428tokens/525757microCreditpass,diagnosticallowanceexhausted;
+no blindproviderprobe,multi-member/workspace/tenant/beta deferred.
+
 Latest checkpoint (2026-12-08 America/Los_Angeles): ownerapprovedYucerv169/cab7f1d7
 deploy48098806105 succeeded01:34:12Z; actualhostpull/twohealth/publicidentity
 andmanifest84f939f8 matched. PR874+independentmain sixgates/4308ordinary/

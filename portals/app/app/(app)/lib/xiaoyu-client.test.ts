@@ -28,6 +28,144 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test("execution owns its fresh reconciliation while passive reads and model sends wait", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const pause = f.client.beginExecutionReadPause(f.task.id)!;
+  assert.ok(pause); assert.equal(f.client.getSnapshot().busy, false);
+  assert.equal(f.client.beginExecutionReadPause(f.task.id), null);
+  const before = f.calls.length;
+  await f.client.refresh(); await f.client.refreshList();
+  f.client.setInput("Do not send while saving"); await f.client.send();
+  assert.equal(f.calls.length, before);
+  await pause.reconcile();
+  assert.equal(f.calls.length, before + 1);
+  assert.equal(f.calls.at(-1)?.url, `/api/copilot/tasks/${f.task.id}`);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  pause.release();
+  assert.equal(pause.signal.aborted, false);
+  await f.client.refresh(false);
+  assert.equal(f.calls.length, before + 2);
+});
+
+test("pre-execution detail and history transient failures cannot invalidate the write owner", async () => {
+  for (const kind of ["detail", "history"] as const) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const response = deferred<Response>();
+    f.setHook(async url => (kind === "history" ? url.endsWith("/tasks") : url.endsWith(f.task.id)) ? response.promise : undefined);
+    const old = kind === "history" ? f.client.refreshList() : f.client.refresh(false);
+    await tick();
+    const pause = f.client.beginExecutionReadPause(f.task.id)!;
+    response.resolve(Response.json({code:"UNAVAILABLE"}, {status:503}));
+    await old;
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle?.task.id, f.task.id);
+    assert.equal(state.revalidating, false); assert.equal(state.error, null);
+    assert.equal(pause.signal.aborted, false);
+    pause.release();
+  }
+});
+
+test("late passive successes cannot replace an execution owner's newer reconciliation", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const original = await f.bundle(), response = deferred<Response>(); let held = false;
+  f.setHook(async url => { if (!held && url.endsWith(f.task.id)) { held = true; return response.promise; } });
+  const old = f.client.refresh(false); await tick();
+  const pause = f.client.beginExecutionReadPause(f.task.id)!;
+  await f.store.mutate(f.scope, f.task.id, original.task.revision, {ruleVersion:TASK_RULE_VERSION,draft:{key:"new",text:"Newer private result"}});
+  await pause.reconcile();
+  const revision = f.client.getSnapshot().bundle!.task.revision;
+  assert.ok(revision > original.task.revision);
+  response.resolve(Response.json(original)); await old;
+  assert.equal(f.client.getSnapshot().bundle?.task.revision, revision);
+  assert.equal(f.client.getSnapshot().bundle?.drafts.at(-1)?.text, "Newer private result");
+  pause.release();
+});
+
+test("recognized access and source refusals still cancel execution, including same-id recovery", async () => {
+  for (const kind of ["detail", "history"] as const) {
+    for (const [status, code, recovery] of [[401,"UNAUTHENTICATED",false],[403,"POLICY_DENIED",false],[404,"COPILOT_TASK_NOT_FOUND",false],[409,"COPILOT_TASK_SOURCE_CHANGED",true]] as const) {
+      const f = await fixture(); await f.client.start(f.task.id); await tick();
+      const response = deferred<Response>();
+      f.setHook(async url => (kind === "history" ? url.endsWith("/tasks") : url.endsWith(f.task.id)) ? response.promise : undefined);
+      const old = kind === "history" ? f.client.refreshList() : f.client.refresh(false); await tick();
+      const pause = f.client.beginExecutionReadPause(f.task.id)!;
+      response.resolve(Response.json({code}, {status})); await old;
+      assert.equal(pause.signal.aborted, true);
+      assert.equal(f.client.getSnapshot().bundle, null);
+      assert.equal(f.client.getSnapshot().recoveryTaskId, recovery ? f.task.id : null);
+      const calls = f.calls.length; await pause.reconcile(); assert.equal(f.calls.length, calls);
+      pause.release();
+    }
+  }
+});
+
+test("select, new task, explicit revalidation and suspension cancel only their execution owner", async () => {
+  for (const action of ["select", "newTask", "revalidate", "suspend"] as const) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const first = f.client.beginExecutionReadPause(f.task.id)!;
+    if (action === "select") await f.client.select(f.task.id);
+    else if (action === "newTask") { await f.client.newTask(); await f.client.select(f.task.id); }
+    else if (action === "revalidate") await f.client.revalidate();
+    else { f.client.suspend(); await f.client.start(f.task.id); }
+    assert.equal(first.signal.aborted, true);
+    const second = f.client.beginExecutionReadPause(f.task.id)!; assert.ok(second);
+    first.release();
+    assert.equal(second.signal.aborted, false);
+    assert.equal(f.client.beginExecutionReadPause(f.task.id), null);
+    second.release();
+    const third = f.client.beginExecutionReadPause(f.task.id)!; assert.ok(third); third.release();
+  }
+});
+
+test("execution defers composer autosave and task mutations while preserving the dirty input", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const pause = f.client.beginExecutionReadPause(f.task.id)!;
+  f.client.setInput("Keep this private input");
+  assert.equal(await f.client.persistInput(), false);
+  assert.equal(f.client.getSnapshot().inputDirty, true);
+  assert.equal(pause.signal.aborted, false);
+  const before = f.calls.length;
+  await f.client.change({action:"notes",key:"notes",text:"Wait"});
+  assert.equal(await f.client.previewInheritance(), null);
+  assert.equal(await f.client.inheritTask({mode:"selected",parentRevision:1,goal:"Wait",draftIds:[],targetRefs:[]}), null);
+  await f.client.continueAfterFailure();
+  assert.equal(f.calls.length, before);
+  assert.equal(f.calls.filter(call => call.method === "PATCH").length, 0);
+  assert.equal(f.calls.filter(call => call.method === "POST").length, 0);
+  pause.release();
+  await tick();
+  assert.equal(f.client.getSnapshot().inputDirty, false);
+  assert.equal(f.calls.filter(call => call.method === "PATCH").length, 1);
+});
+
+test("an in-flight composer save prevents execution admission until it settles", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const response = deferred<Response>();
+  f.setHook(async (_url,method) => method === "PATCH" ? response.promise : undefined);
+  f.client.setInput("Already saving"); const saving = f.client.persistInput(); await tick();
+  assert.equal(f.client.beginExecutionReadPause(f.task.id), null);
+  response.resolve(Response.json(await f.bundle())); await saving;
+  const pause = f.client.beginExecutionReadPause(f.task.id)!; assert.ok(pause); pause.release();
+});
+
+test("a released owner's late reconciliation cannot invalidate a new execution", async () => {
+  for (const status of [200,503]) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const response = deferred<Response>();
+    f.setHook(async url => url.endsWith(f.task.id) ? response.promise : undefined);
+    const first = f.client.beginExecutionReadPause(f.task.id)!;
+    const reading = first.reconcile(); await tick(); first.release();
+    const second = f.client.beginExecutionReadPause(f.task.id)!; assert.ok(second);
+    response.resolve(status === 200 ? Response.json(await f.bundle()) : Response.json({code:"UNAVAILABLE"},{status}));
+    await reading;
+    assert.equal(f.client.getSnapshot().revalidating, false);
+    assert.equal(f.client.getSnapshot().error, null);
+    assert.equal(second.signal.aborted, false);
+    assert.equal(f.client.beginExecutionReadPause(f.task.id), null);
+    second.release();
+  }
+});
 test("pointers isolate owner/workspace; only UUID detail routes bind objects",()=>{
   assert.notEqual(pointerKey("a","alice"),pointerKey("b","alice"));assert.notEqual(pointerKey("a","alice"),pointerKey("a","bob"));
   const id=crypto.randomUUID();assert.deepEqual(pageObject(`/segment/${id}`),{kind:"segment",id});assert.equal(pageObject("/segment/new"),null);assert.equal(pageObject("/admin/alice"),null);assert.equal(workspaceHref(id),`/copilot?task=${id}`);
