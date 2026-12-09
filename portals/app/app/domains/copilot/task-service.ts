@@ -175,10 +175,10 @@ async function taskContinuation(ctx: TaskContext, b: TaskBundle) {
     checkDependencies: async taskId => {
       const dependencies = await collectTaskLineageDependencies(ctx, taskId);
       await checkKnowledgeDependencies(ctx, dependencies.knowledgeSources);
-      for (const dependency of dependencies.parents) {
+      await readSourceBatches(dependencies.parents, async dependency => {
         const memory = await ctx.memory?.get(scopeOf(ctx), dependency.id);
         demand(memory && memory.revision === dependency.revision && await memoryUsable(ctx, memory), "memory_source_changed");
-      }
+      });
     },
   } : undefined }, b);
 }

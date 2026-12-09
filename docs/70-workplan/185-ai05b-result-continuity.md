@@ -7,7 +7,85 @@
 指定build48333833351／attempt2、主机两次health及独立公网版本一致。原回执续接a699正常UI
 仍读取失败；不能把v174／v175发布或本地性能实验记为B01通过。B03同一干净恢复任务c958
 已显式关联当前项目并完成一轮有用只读答复，私有参考／笔记及刷新持久化核实；B02预览
-初查和一次重试均失败，尚未创建继承子任务。只增加读取阶段观测的PR882首个head已通过六门、647真PG及实际Sonar门OK；8条可读性提示正在最小修整，新head待重验，尚未合并／发布。
+初查和一次重试均失败，尚未创建继承子任务。读取阶段观测PR882已正常合并529bc6ed，
+v176完整构建、镜像扫描、实际加载／隔离启动及清理通过；deploy48373024219已由owner本人
+批准并成功上线，主机及公网版本一致。真实阶段诊断定位派生记忆复验的完整身份刷新放大，
+最小两处独立依赖循环的有限并行候选进行中；B业务验收未通过。
+
+## v176真实读取诊断与下一最小候选
+
+实际owner stonesmoker批准production，deploy48373024219／attempt1成功；审批后再次核验
+选定build48365753367／1及发布记录，host18:40:11 UTC两次health200，独立公网18:40:42.9629
+health200均为176／529bc6ed／production／build17:46:46。独审报告SHA为
+afbc204c20486983e0fb5e99f71ecf37c64031c34f763f36e8beae7a3bae61a4。
+
+正常已登录浏览器对两条GET各请求一次readDiagnostics=1；导航20秒及一次AX控制超时后，
+读取同一已完成文档的DOM正文成功，没有重发请求、模型、保存或创建任务。实际结果如下：
+
+| 样本 | wallMs | identity次数／sumMs | memory_get次数 | source_project次数／sumMs |
+| --- | ---: | --- | ---: | --- |
+| 原回执child a699详情 | 59512 | 114／54646 | 112 | 6／983 |
+| c958继承预览 | 23759 | 44／21521 | 42 | 8／841 |
+
+phase为inclusive，sum可重叠，不能相加当wall或声称精确占比。a699仍revision1、request4739、
+messages／turns0、当前0799及两条原系统定位；预览仍parent7、selected、changed／unavailable0、
+project目标、result6及notes7，没有B02child。固定数值证据转录及独立解释见私有
+v176-production-read-phase-evidence.json与read-phase-independent-review/。
+
+源码中memoryUsable对派生记忆前后分别verifyPrivateTaskSources，每次触发完整current／fresh。
+114／44分别为外层2次加嵌套112／42次，与store_load／system／knowledge额外调用数精确一致；
+56／21为成功记忆节点遍历次数，不能由此断言唯一记忆数量或依赖拓扑。当前主要样本成本来自
+嵌套完整身份刷新，不是memory_get数据库查询或项目source本身。
+
+下一候选仅将checkTaskMemory顶层依赖及continuation.checkDependencies的parents两个独立循环
+复用既有readSourceBatches（最多4、allSettled、输入顺序首错误）。保持所有原fresh、前后来源、
+版本／父revision、selected指纹、知识及回执复查，memoryUsable内部parents仍串行；不共享身份、
+缓存、扩大超时或省略校验。skipMemory在fresh后置空memory并沿校验链传播，防止记忆并发递归
+放大；每请求记忆校验／身份刷新峰值最多4，每条既有source批次仍最多4，业务source理论峰值可达16，
+不能宣称全部I/O最多4。实际7节点图、受控500ms身份延迟、真实30秒客户端、原调用计数、分项峰值、
+中途拒权／来源／父记忆／所选正文变更及真实PG验证继续，尚未提交或发布下一候选。
+
+本地首轮验证：旧v176真实服务图复现114／44次fresh，三项并发断言在旧代码上失败，安全反例
+仍通过；原RED保留。候选首轮零延迟调度只观察到峰3，改用明确首波barrier后仍严格断言峰4，
+未降低上限或删除断言。最终134定向及类型通过，零跳过。真实PG两个服务角色用例通过，覆盖
+同事务ALS／回滚、回执父任务已绑定传递记忆停止且父revision不变仍拒绝；已有新增binding后撤权
+回归继续复验。异步闭包类型收窄TS18048记录保留，最终非空类型断言经Node22转换与实际性能／PG
+执行源码的JS逐字节相同，无运行语义修正。
+
+在同一合成7独立根图、每次fresh额外500ms的单轮对照中，旧detail服务端57168ms，实际客户端
+30003ms按原30秒期限超时；候选17104ms成功。preview旧22072ms、候选7041ms。双方仍分别
+identity114／44、memory_get112／42，候选identity与记忆读取峰4、该图source峰4、返回inFlight0。
+深链样本仍114次但峰1，共享父diamond162次复查保持且峰最多4；没有把共同父结果缓存。
+此为受控本地样本，不是稳定分布、真实生产拓扑或线上提速承诺；业务source理论峰16边界仍保留。
+完整生产构建及独立冻结审阅继续，尚未提交／PR／发布。
+
+## v176发布就绪与当前审批门
+
+PR882最终head d9348bbf正常squash为529bc6ed72cff493e11f5b3890ae839f4f32530e，代码树一致。
+两者六门、4351普通／642数据库条件跳过、647真实PG零跳过、HTTP14及88页构建通过。
+PR实际Sonar542aa616门OK、新覆盖率83.5118%、重复0、新问题0；原首轮8条可读性问题已修正，
+原结果保留。Main实际02bc1055仍历史ERROR，4271项身份／状态／位置精确不变，5BUG／10漏洞
+未新增或改变；CodeQL9旧medium不变。无门限、规则、排除、DS、依赖、DDL或平台修改。
+
+| 项目 | 本轮实际值 |
+| --- | --- |
+| 版本／完整提交 | v0.1.176／529bc6ed72cff493e11f5b3890ae839f4f32530e |
+| 独立构建 | 48365753367／attempt1，success，build2026-12-09T17:46:46Z |
+| Manifest | sha256:f6bbc7ec0acd006bf730eadfe9fef44eb5391744cf496b50818e1b8175e72b41 |
+| Config | sha256:5b4c6dcc310dbc68fd0fa2c61146ffdd0c20ee0215bbf6ec8f5cdbe904bd0fb7 |
+| 实际扫描 | Trivy2357443693，SARIF complete，HIGH／CRITICAL0 |
+| 实际归档 | 86,947,840bytes，SHA4ff40cef949f386aba2f3c9ffbd4f20769235d46226a755ae0a6b233243f7bd7，12blob／10层全校验 |
+| 部署 | Yucer仓库vxture/vx-agent-yucer，deploy48373024219，选上述build／attempt，预检成功、本人审批待完成 |
+
+首次官方load在只读inventory超时，尚未加载，FAIL及四项只读超时保留。用户明确授权全部推进后，
+官方正常restart60秒仍失败；官方force stop／start恢复，引擎version／image／container查询均在0.1秒
+内响应。没有修改设置、prune或清理未知资源。新一次原脚本官方load4d812f53成功，原字节runtime
+0d817204通过，实际原pull执行、nonroot／internal网络／无端口挂载保持，两次health200精确176／529／
+build17:46:46。容器／网络及新增镜像清理CLEAN，最终inventory空集与baseline相同。
+最终独审v176-independent-deploy-readiness.json SHA97717e0ca7dfc7709f70b627b3cb5136ba924fafa271c5ddf205861bfb7bd68b
+为READY；不是生产已成功或B业务通过。本人审批问题已给出精确仓库／版本／run链接，代理不代批。
+上线核实后先正常CUA读取a699详情和c958继承预览的readDiagnostics=1，得到实际阶段数值，再决定
+最窄修正。没有重复A保存、回执续接、成果留存、B02创建或模型请求。
 
 ## PR882首轮检查及可读性修整
 

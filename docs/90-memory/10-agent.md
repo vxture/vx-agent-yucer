@@ -5,7 +5,108 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v175 deployed; B03 useful result, B01/B02 reads blocked (2026-12-09)
+## Current checkpoint: v176 deployed; real dependency bottleneck located (2026-12-09)
+
+Use /private/tmp/yucer-task-restoration explicitly. Branch now
+codex/ai05b-memory-read-concurrency basedfreshmain529bc6ed; five root trackingdocs
+dirty/preserve. User approvedv176 onGitHub and authorizes further fixes/release
+and QA. Actualdeploy48373024219/1 SUCCESS, ownerstonesmoker approved, selected
+build48365753367/1 unchanged; host18:40:11Ztwohealth + rootpublic18:40:42.9629Z
+health200 exact176/529/build17:46:46. Productionreport
+production-promotion-v176/v176-production-promotion-independent-review.json
+SHAafbc204c20486983e0fb5e99f71ecf37c64031c34f763f36e8beae7a3bae61a4.
+
+ActualnormalCUAGET onceeach: originala699detail?readDiagnostics=1 wall59512ms,
+identity114/sum54646/max718; store_load119/system126/deps_memory14/deps_knowledge126/
+memory_get112/record24/receipt2/source_project6sum983. c958inheritance?readDiagnostics=1
+wall23759ms, identity44/sum21521/max580; load49/system45/deps_memory3/deps_knowledge45/
+memory_get42/source_project8sum841. Bothsuccess; Page.navigate20s/focus20s timedout,
+then read-onlyDOMinnerText samecompletedrequest worked. CDPtimeout notrequestfail.
+Sameoriginala699revision1/request4739/messages0/turns0/system2/refs4/current0799;
+c958previewparent7/selected/changed0/unavailable0/projecttarget/result6/notes7.
+Nochild/model/businesswrites. Evidence v176-production-read-phase-evidence.json
+is literaltooltranscription; inclusivephases cannot be addedaswall/precisecriticalpath.
+
+Bothindependentreviewers locate memoryUsable before/after verifyPrivateTaskSources
+forcing fullcurrent/fresh on each derivedmemory. Identityextra112/42 exactly
+matchesextra load/system/knowledge; successfulnodevisits56/21, NOTdistinctmemorycount.
+Nextnarrowcandidate native owns ONLY memory-service.ts checkTaskMemory dependency
+loop and task-service.ts continuation.checkDependencies parents loop: existing
+readSourceBatches max4/allSettled/firstinputerror. Keepall114/44fresh calls,
+sources/versions/lineage/parentrevision/selectedhash andserialmemoryparents;
+skipMemory onfreshctx preventsrecursive memoryfanout. No sharingfresh/cache/
+timeout change. Eachmemorybranch's oldsourcebudget4 stays: aggregate business
+sourceIO can reach16; onlymemoryvalidation/identitypeak≤4, don't claimallI/O4.
+Need actual7nodegraph oldRED/candidate controlled500ms freshness+30sclient,
+distinctpeaks/sourceprepost/equivalentcounts/settle/withdrawals/realPG checks.
+Candidate now frozen memory-read-concurrency-candidate/manifest.json
+SHAd5a65e325d12ea03f8a0c1225e533e3fd8694ea5f17f00fff66c2e016200d3fb,
+difff7734cf9. Final2product+2newtestfiles; helperinlined into*.test.ts without
+config/exclusionchanges.134focused/4realPG0skip/postfold13/standaloneTS/root
+productionbuild88 PASS; rootpostbuildTS93655exit0 too. OldRED3fails andinitial
+nondeterministicpeak3/TS18048 preserved.500ms synthetic7independentroots actual
+oldbackend57167ms/client30003timeout ->new17104success; preview22071->7041.
+Allsuccessphasecounts retained114/44identity112/42memory; candidatefreshpeak4/
+observedsourcepeak4/allinFlight0; singlechainpeak1 andsharedparentdiamond162
+rechecks retained withoutcache. This islocalcontrolledsample, NOTproduction
+speed guarantee or actualdistinctmemorycount. Failurebatchmaystart3extra
+siblings vsserial, drains andreturnsoriginalinputfirsterror, no nextbatch.
+Finalindependentauditreview freezing; normalcommit/PR/newheadgates next.
+No nexttag/buildyet. v177unboundtoolchain48offline+rootindependentreview
+ca9dc9df preparedonly; do notcreatefuturebindingorinheritoldmirrorPASS.
+
+CurrentCUAbrowser2IAB/browser1MCPapps; original86/recovery99 rebound+markHandoff
+thisturn, diagnostic105/106 are completednormalGETdocuments/JSparseddata currently
+live (mayresetafterinactivity). No needrefreshdiagnostics/modelturn untilcandidate.
+B03samecaseindependentreviewed buttruncatedtrue/queryreceiptnondurable; B01a699
+no usefulturn/B02NOchild. Preservec958parent7/result6/canary7, no repeatA save,
+receiptcontinue orresultretain. A6/54implementation complete, C5/D5/E05pending,
+AI06sixdeferred. CurrentJSON authoritative, oldpendingparagraphbelow historical.
+
+## Previous checkpoint: v176 verified, owner production approval pending (2026-12-09)
+
+Use /private/tmp/yucer-task-restoration explicitly; branch codex/ai05b-v176-release
+at529bc6ed72cff493e11f5b3890ae839f4f32530e. User authorizes all progression,
+release and continued QA, including named Docker recovery. Never agent-approve
+the GitHub owner gate. PR882 finald934 merged normal squash529, same treed77a0652.
+ExactPR/main sixchecks4351ordinary/642conditionalDBskip/647realPG0skip/HTTP14/
+build88 PASS. PRactualSonar542aa616 gateOK/newcoverage83.5118/dup0/newissues0;
+originalffbf8smells fixed with evidence retained. Mainactual02bc1055 historical
+ERROR, all4271keys/states/lines identical tobase64, BUG5/VULN10 unchanged;
+CodeQL9oldmedium unchanged. No gate/exclusion/DS/dependency/DDL/platform changes.
+
+v176build48365753367/1 SUCCESS/build17:46:46Z. Manifestf6bbc7ec0acd006bf730eadfe9fef44eb5391744cf496b50818e1b8175e72b41,
+config5b4c6dcc310dbc68fd0fa2c61146ffdd0c20ee0215bbf6ec8f5cdbe904bd0fb7.
+Actualreceipt/artifact16313123879/553bytes/ZIP1f4b0504, rawGHCR/tag/fullSHA,
+Trivy2357443693/SARIFcomplete/HIGHCRIT0, all10compressedSHA/size/DiffID and
+86,947,840byte archive4ff40cef verified. Officialload firstFAIL beforeload in
+inventory retained. Docker all4readprobes timeout; authorized normalrestart
+60sfailed, officialforce-stop/start restored; no settings/prune. Postrestart
+readiness emptyimage/container lists under0.1s. Originalsource newofficialload
+4d812f53 LOADED, originalruntime0d817204 PASS/twohealth exact176/529/build;
+ownedcleanup4db0da2e CLEAN/finalinventory[]==baseline[]. Originalfailure not
+reclassified. Independentreadiness v176-independent-deploy-readiness.json
+SHA97717e0ca7dfc7709f70b627b3cb5136ba924fafa271c5ddf205861bfb7bd68b READY.
+
+Yucerrepo vxture/vx-agent-yucer deploy48373024219/1 selectedbuild48365753367/1,
+controller529, prepareSUCCESS/deployWAITING. Owner-personal GitHub approval
+question ALREADY asked withrepo/version/exactrunlink; no answer yet. Production
+still175/64 until actualdeploy+publichealth verify. Never repeatdispatch or
+approve viaagent. Afterowneractualapproval verify host+publicidentity then
+normalCUAGET originala699?readDiagnostics=1 andc958/inheritance?readDiagnostics=1
+once each for actualphaseevidence; don't perfpatch from staticprofile.
+Default UIURLs unchanged. CUAcurrentinventory browser2IAB/browser1MCPapps;
+original86/recovery99 rebound+markHandoff thisturn, exactsameURLs. No newtask/
+model/businesswrite. B03独审8a4c5c99 supports usefulcase buttruncatedtrue, no
+durablequeryreceipt/onlineinheritancehashchain, notwholeBpass. B01a699no useful
+turn/B02NOchild; originalparentc958rev7/resultrev6/canaryrev7 preserve. Do not
+repeatA save/receiptcontinue orretainresultagain. Sourceproject0799 unchanged.
+PrivatecurrentJSON authoritative; B04-B05-final-ui-checklist andtask-read-phase-
+decision-memo guide only actualnextreads. A6/54implementation complete, C5/D5/
+E05pending, AI06sixdeferred. Five trackingdocs may be dirty for currentcheckpoint;
+preserve, don't create apprelease justfordocs.
+
+## Previous checkpoint: v175 deployed; B03 useful result, B01/B02 reads blocked (2026-12-09)
 
 Continue /private/tmp/yucer-task-restoration explicitly. Branch codex/ai05b-read-observability
 PR882 firstheadffbff3d4 basedmain64 passed allsixrequired checks647PG/4351ordinary,

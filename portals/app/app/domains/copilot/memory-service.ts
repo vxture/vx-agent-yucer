@@ -7,6 +7,7 @@ import { featureKeysFor } from "../../entitlement/capability";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
+import { readSourceBatches } from "./lib/source-read-batches";
 import type { TaskBundle } from "./task-store";
 import type { TurnDeps } from "./turn-service";
 import {
@@ -150,13 +151,13 @@ export async function checkTaskMemory(
   taskId: string,
 ): Promise<void> {
   if (!ctx.memory) return;
-  for (const d of await ctx.memory.dependencies(scope(ctx), taskId)) {
-    const r = await ctx.memory.get(scope(ctx), d.id);
+  await readSourceBatches(await ctx.memory.dependencies(scope(ctx), taskId), async d => {
+    const r = await ctx.memory!.get(scope(ctx), d.id);
     demand(
       r && r.revision === d.revision && (await memoryUsable(ctx, r)),
       "memory_source_changed",
     );
-  }
+  });
 }
 async function legalTask(ctx: TaskContext, id: string, content = false) {
   demand(UUID.test(id), "not_found");
