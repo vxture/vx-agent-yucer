@@ -1,5 +1,44 @@
 # Agent entry point
 
+## Current checkpoint: AI05-B in progress (2026-12-09)
+
+Owner approved AI05-B per workplan183. Continue explicitly in
+/private/tmp/yucer-task-restoration, branchcodex/ai05b-result-continuity from
+origin/main95b1ba87. Production staysv173/5a4fa56d; A six scoped items complete,
+docsPR879 merged95b1, no new production release for its documentation.
+Evidence /private/tmp/yucer-ai05-B-20261209/, workplan185. B is NOT complete.
+
+Originaltask007d/receipt4739 is stillsucceeded/currentproject0799. One normal
+receipt-continue click createdchilda699e206-7ba8-4e31-bb48-4a837a68a894,
+requestId4739cbd8-4af7-46d1-b6f9-6c64ac015f35, revision1 at11:18:50.979Z.
+UIreportedtaskserviceunavailable, so readonlyreconciledratherthanrepeatcontinue.
+ChildGET currentaccess/account/project/opportunityclosure,2systemlocators,
+messages0/turns0/businessforms0; executionsteps/receipts/grants all0. Goal is
+userstated parentgoal only; no parenttranscript/material/oldgrant copied.
+Allrefscontext, so fresh_sources preview mayhave0targets; do not silently
+promote oldparentroles. Link legitimate current object on a valid new child
+through normal controls if needed. No new business write or modelturn yet.
+
+NormalchildUIread repeatedly unavailable. ActualPG profile: ordinary4sources
+8sourcecalls; continuationchild24sources/31load/14systemDrafts/14eachdeps/
+2fresh/2receipt. Controlled1400ms/source yields backend35.1s but actualclient
+30.0s deadlinefails; not a uniqueproductionrootcause claim. Minimalcandidate
+only3independent source loops usebounded4/allSettled, inputorder refusal,
+drainallstartedreads, no cache or timeout/authorization/provenance relaxation.
+Same24calls andallgates preserved, finalactualwiredcontrolled11.1s clientPASS
+(35.1sserial; initialoverlay9.4s retained, eachsingleobservation); midflightfresh
+revocation/unreadablesource/realPGparentrevision/projectchange refusewith
+inFlight0. Actualrepo sixsource/testfiles frozen: helper+3source loops and
+5newtests;172offline/5realPG/types/build88PASS,2wiringtests oldsourceRED.
+Independent review/remotechecks pending, notcommitted/released.
+
+Baseline120offline/5realPGpass, servicesyucer_svc/nonadmin fixturelocalonly.
+LocalPG lacksDDLledger, first42P01retained/noDDLadded/notfullCIwrapper.
+Productionusefulcontinuation, selectedresultinheritance/freshsource recovery,
+navigation/refresh andindependentreview remain. Use normalCUA only forauthUI,
+no authenticatedterminal API or hiddenstate. No repeatA save, newplatformdiag,
+blindcancel, DS/dependency/DDLchanges. B/C/D/E05parentremainopen, AI06deferred.
+
 ## Current checkpoint: AI05-A accepted and v173 deployed (2026-12-09)
 
 AI00 audit and AI01-04 implementation54 shipped sincev162. AI05-A original

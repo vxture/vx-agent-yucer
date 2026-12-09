@@ -80,6 +80,25 @@ test("the new reserved locator and legacy locator yield the same verified contex
   assert.equal(isReservedTaskDraftKey("notes"), false);
 });
 
+test("continuation bounds each independent source pass and rereads all current versions", async () => {
+  const f = await fixture(4), active = [0, 0], maximum = [0, 0];
+  let reads = 0;
+  f.ctx.source = async object => {
+    const pass = Math.floor(reads++ / f.bundle.references.length);
+    active[pass]++;
+    maximum[pass] = Math.max(maximum[pass]!, active[pass]!);
+    try {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      return f.sources.get(`${object.kind}:${object.id}`) ?? null;
+    } finally { active[pass]--; }
+  };
+  const result = await buildTaskContinuationContext(f.ctx, f.bundle);
+  assert.equal(result?.completedResults.length, 4);
+  assert.equal(reads, 2 * f.bundle.references.length);
+  assert.deepEqual(maximum, [4, 4]);
+  assert.deepEqual(active, [0, 0]);
+});
+
 test("continuation identity is stable across receipt order and case but does not accept duplicates", () => {
   const parent = randomUUID(), ids = [randomUUID(), randomUUID()];
   assert.equal(continuationRequestId(parent, ids), continuationRequestId(parent.toUpperCase(), [...ids].reverse().map(id => id.toUpperCase())));
