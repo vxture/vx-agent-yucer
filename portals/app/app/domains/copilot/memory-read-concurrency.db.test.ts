@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { Client } from "pg";
+import { PERM_CODES } from "../../authz/catalog";
+import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
+import { getPrismaClient, withDomainTransaction } from "../../lib/db";
+import { taskReadObservation } from "../../api/copilot/tasks/read-observability";
+import { EXECUTION_RULE_VERSION } from "./execution-policy";
+import { TASK_RULE_VERSION, type TaskScope, type TaskSource } from "./lib/task-contract";
+import { TASK_INHERITANCE_VERSION, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
+import { PrismaMemoryStore } from "./memory-prisma-store";
+import { checkTaskMemory } from "./memory-service";
+import type { PrivateMemory } from "./memory-store";
+import { PrismaCopilotStore } from "./prisma-store";
+import { TASK_CONTINUITY_KEY, TASK_CONTINUITY_VERSION } from "./task-continuity";
+import { PrismaTaskStore } from "./task-prisma-store";
+import { readPrivateTask, type TaskContext } from "./task-service";
+
+const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
+const tables = ["agent_task_memory", "agent_task_knowledge", "agent_private_memory_revision", "agent_private_memory", "agent_task_turn", "agent_task_checkpoint", "agent_task_draft", "agent_task_session", "agent_task_reference", "agent_task", "agent_message", "agent_session"];
+async function fixture(work: (store: PrismaTaskStore, memory: PrismaMemoryStore, scope: TaskScope) => Promise<void>) {
+  const admin = new Client({ connectionString: process.env.TEST_ADMIN_DATABASE_URL ?? process.env.DATABASE_URL });
+  await admin.connect();
+  const scope = { workspaceId: randomUUID(), actorSub: "memory-concurrency-owner" };
+  try { await work(new PrismaTaskStore(), new PrismaMemoryStore(), scope); }
+  finally {
+    try {
+      await admin.query("DELETE FROM local_audit.event WHERE workspace_id=$1", [scope.workspaceId]);
+      for (const table of tables) await admin.query(`DELETE FROM yucer_agent.${table} WHERE workspace_id=$1`, [scope.workspaceId]);
+    } finally { await admin.end(); }
+  }
+}
+function context(store: PrismaTaskStore, memory: PrismaMemoryStore, scope: TaskScope, sources: TaskSource[] = []): TaskContext {
+  const ctx: TaskContext = { workspaceId: scope.workspaceId, sub: scope.actorSub, store, memory, sessions: new PrismaCopilotStore(),
+    holder: { permissions: new Set(PERM_CODES) }, entitlement: { ...EMPTY_ENTITLEMENT, workspace_id: scope.workspaceId, product: "yucer", tier: "enterprise" },
+    source: async object => sources.find(source => source.kind === object.kind && source.id === object.id) ?? null, refresh: async () => ctx };
+  return ctx;
+}
+const memoryInput = (scope: TaskScope, taskId: string | null, sources: TaskSource[] = [], parents: PrivateMemory["parents"] = []) => ({
+  ...scope, requestId: randomUUID(), text: "Private derived reference", kind: "decision" as const, origin: "user" as const,
+  taskId, messageIds: [], sources, parents,
+});
+async function selectedOrigin(store: PrismaTaskStore, scope: TaskScope) {
+  const parent = await store.create(scope, "Selected source task", TASK_RULE_VERSION, [], randomUUID());
+  assert.equal(await store.mutate(scope, parent.id, parent.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Selected original note", contractVersion: "private-notes/1" } }), true);
+  const current = (await store.load(scope, parent.id, true))!;
+  const note = current.drafts.find(draft => draft.key === "notes")!;
+  return store.createSeeded(scope, "Derived reference origin", TASK_RULE_VERSION, [], randomUUID(), {
+    drafts: [{ key: note.key, text: note.text, contractVersion: "private-notes/1" }],
+    inheritance: { version: TASK_INHERITANCE_VERSION, mode: "selected", parentTaskId: parent.id, parentRevision: current.task.revision,
+      selection: [taskDraftInheritanceIdentity(note)], sources: [], selectedTargets: [] },
+  });
+}
+function firstFourBarrier() {
+  let entered = 0, release!: () => void, reject!: (error: Error) => void;
+  const barrier = new Promise<void>((resolve, fail) => { release = resolve; reject = fail; });
+  const timer = setTimeout(() => reject(Error("four dependency branches did not overlap")), 5000);
+  return { entered: () => entered, clear: () => clearTimeout(timer), wait: async () => { if (++entered === 4) release(); await barrier; } };
+}
+
+test("parallel observed derived-memory reads retain one actual transaction and roll back their temporary closure", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
+  const origin = await selectedOrigin(store, scope), target = await store.create(scope, "Dependent task", TASK_RULE_VERSION, [], randomUUID());
+  const ids: string[] = [], barrier = firstFourBarrier();
+  let peak = 0, active = 0, checked = 0;
+  try {
+    await assert.rejects(withDomainTransaction(async () => {
+      const transaction = await getPrismaClient();
+      const roles = await transaction.$queryRaw<Array<{ role: string }>>`SELECT current_user::text AS role`;
+      assert.equal(roles[0]?.role, "yucer_svc");
+      for (let index = 0; index < 4; index++) ids.push((await memory.create(memoryInput(scope, origin.id))).id);
+      assert.equal(await memory.bind(scope, target.id, ids.map(id => ({ id, revision: 1 }))), true);
+      const entered = new Set<string>();
+      const observedMemory = new Proxy(memory, { get(original, key) {
+        if (key === "get") return async (...args: Parameters<PrismaMemoryStore["get"]>) => {
+          active++; peak = Math.max(peak, active);
+          try {
+            assert.equal(await getPrismaClient(), transaction, "all concurrent branches retain the transaction-local client"); checked++;
+            if (!entered.has(args[1])) { entered.add(args[1]); await barrier.wait(); }
+            return await original.get(...args);
+          } finally { active--; }
+        };
+        const value = Reflect.get(original, key, original);
+        return typeof value === "function" ? value.bind(original) : value;
+      } });
+      const observer = taskReadObservation("detail", { log: () => {} });
+      await checkTaskMemory(observer.context(context(store, observedMemory, scope)), target.id);
+      assert.equal(barrier.entered(), 4); assert.equal(peak, 4); assert.equal(active, 0); assert.equal(checked, 8);
+      const response = await observer.finish(Response.json({ ok: true }), "success", true);
+      const counts = new Map<string, number>((await response.json()).readDiagnostics.phases.map((phase: { phase: string; count: number }) => [phase.phase, phase.count]));
+      assert.equal(counts.get("memory_get"), 8); assert.equal(counts.get("identity"), 8);
+      throw Error("rollback temporary parallel closure");
+    }), /rollback temporary parallel closure/);
+    assert.equal(active, 0);
+    assert.deepEqual(await memory.dependencies(scope, target.id), []);
+    for (const id of ids) assert.equal(await memory.get(scope, id), null, "uncommitted memory must not escape the rollback");
+  } finally { barrier.clear(); }
+}));
+
+test("concurrent receipt-parent memory verification rejects a stopped transitive dependency without a task revision change", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
+  const source = { kind: "segment" as const, id: randomUUID(), version: "current" }, receiptId = randomUUID();
+  const refs = [{ ...source, role: "context" as const }];
+  const parent = await store.create(scope, "Private receipt parent must be withheld", TASK_RULE_VERSION, refs, randomUUID());
+  const child = await store.createSeeded(scope, "Continue current result", TASK_RULE_VERSION, refs, receiptId, { drafts: [
+    { key: TASK_CONTINUITY_KEY, text: JSON.stringify({ version: TASK_CONTINUITY_VERSION, sourceTaskId: parent.id, receiptIds: [receiptId] }) },
+  ] });
+  const origin = await selectedOrigin(store, scope), ancestor = await memory.create(memoryInput(scope, null));
+  const markers = Array.from({ length: 4 }, () => ({ kind: "access" as const, id: randomUUID(), version: "current" }));
+  const rows: PrivateMemory[] = [];
+  for (let index = 0; index < 4; index++) rows.push(await memory.create(memoryInput(scope, origin.id, [markers[index]!], index === 0 ? [{ id: ancestor.id, revision: ancestor.revision }] : [])));
+  assert.equal(await memory.bind(scope, parent.id, rows.map(row => ({ id: row.id, revision: row.revision }))), true);
+  const before = (await store.record(scope, parent.id))!.revision, barrier = firstFourBarrier();
+  const ctx = context(store, memory, scope, [source, ...markers]);
+  const originalSource = ctx.source;
+  let active = 0, peak = 0;
+  let revocation: Promise<void> | null = null;
+  const seen = new Set<string>();
+  ctx.source = async object => {
+    if (object.kind !== "access" || seen.has(object.id)) return originalSource(object);
+    seen.add(object.id); active++; peak = Math.max(peak, active);
+    try {
+      await barrier.wait();
+      revocation ??= memory.change(scope, ancestor.id, ancestor.revision, { state: "stopped" }).then(row => {
+        assert.equal(row?.state, "stopped");
+      });
+      await revocation;
+      return originalSource(object);
+    } finally { active--; }
+  };
+  ctx.continuity = { readReceipts: async () => [{ id: receiptId, workspaceId: scope.workspaceId, actorSub: scope.actorSub,
+    taskId: parent.id, stepId: randomUUID(), ruleVersion: EXECUTION_RULE_VERSION, createdAt: new Date(), confirmedByUser: true,
+    result: { object: { kind: source.kind, id: source.id }, version: source.version, operation: "save", href: "/strategy" } }] };
+  try {
+    const result = await readPrivateTask(ctx, child.id);
+    assert.equal(result.ok, false);
+    if (result.ok) throw Error("revoked transitive dependency must refuse all private history");
+    assert.equal(result.violations[0]?.code, "memory_source_changed");
+    assert.equal(JSON.stringify(result).includes("Private receipt parent must be withheld"), false);
+    assert.equal(barrier.entered(), 4); assert.equal(peak, 4); assert.equal(active, 0); assert.notEqual(revocation, null);
+    assert.equal((await store.record(scope, parent.id))!.revision, before);
+    assert.deepEqual((await memory.dependencies(scope, parent.id)).sort((a, b) => a.id.localeCompare(b.id)),
+      rows.map(row => ({ id: row.id, revision: row.revision })).sort((a, b) => a.id.localeCompare(b.id)));
+    assert.equal((await memory.get(scope, ancestor.id))?.revision, ancestor.revision + 1);
+  } finally { barrier.clear(); }
+}));
