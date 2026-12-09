@@ -1,47 +1,62 @@
 # Agent entry point
 
-## Current checkpoint: AI05-A execution (2026-12-09)
+## Current checkpoint: AI05-A accepted and v173 deployed (2026-12-09)
 
-AI00 audit and AI01-04 implementation54 tasks shipped sincev162. Production is
-v0.1.171/671a964c (deploy48231861455/publichealth verified); AI05 is NOT closed.
-NativeACC0036, ordinary module isolation/carry-return/single-note inheritance,
-dual-goal review/A-only publication/action results and fixed5calls32428tokens /
-525757microCredit are verified. Originalproject007d/draft97fc/step19fb actualsave
-and persistentreceipt, remaining continuation/idempotency, trueprovider in-flight
-cancel/recovery and exceptionmetering remain. Do not repeat unknown writes or
-blind cancel probes; exactprovider-start observation is prerequisite. Previous
-one-shot platformdiagnostic allowance is exhausted. Multi-member/workspace/tenant
-andbeta realacceptance remains user-deferred.
+AI00 audit and AI01-04 implementation54 shipped sincev162. AI05-A original
+project save/readback six scoped tasks PASS; AI05 parent is NOT closed.
+PR878 final751455c8 squash5a4fa56d (treead054c71 identical) passed exactPR/main
+sixgates, realPG643/643, ordinary4329pass/638conditionalDBskip, HTTP14,
+release106 andbuild88. FinalPRSonarOK92.0354/dup0/issues0. Main historical
+SonarERROR all4273issue identities unchanged; CodeQL9oldmedium unchanged.
 
-Workplan182 split is merged: platform786/ede4a0c7 andYucer877/b0145f63. ExactPR/main
-gates complete, initial7Sonar findings fixed; no newmain issues, historicalERROR
-remains. v172 build48249409428/attempt1 succeeded; actualartifactZIP/digest/fullSHA
-andTrivyverified. Dockeractualstartup+twoidentityhealth200 succeeded, resources
-cleaned. Supplemental sysfsnetworkassertion left originalsmokeFAIL; no uncollected
-namespacechecks claimed. v172 is BUILT ONLY, no productiondeploy. Newworkflow
-promotion is explicit dispatchbuild_run_id with owner approval; planning does not
-authorize dispatch or waive the personalapproval gate.
+v0.1.173 build48273081340/attempt1 and realreceipt ZIP/rawGHCRtag+shatag/config
+identity/actualTrivy2353230971 selected0 verified. Final reviewedruntime
+7eae/probe0dc3 actual3531e23e PASS,twohealth200, strictinternalnamespace,
+nonroot/minimumcaps/noports/nomounts/cleanup verified. Initialpulltimeout
+INCOMPLETE andsecondprobeFAIL retained, not relabelled. No DS/dependency/DDL,
+platform orAtlas changes. DS17.1.0/UI14.1.0/tokens6.0.0 exactpins unchanged.
 
-Workplan183 now splits remainingAI05 intoA(projectsave6),B(continuation5),
-C(cancel/recovery5),D(exceptionmetering5),E(release/closeout5):26 follow-up work
-items, NOT26 new implemented capabilities. A->B mainsequence, C/Dread-onlyplanning
-can parallelize, Eengineeringgates apply throughout. AI06sixbetaisolation tasks
-remain deferred. Owner approved AI05-A and normal batch process. Original v171
-case preflight passed; one grant/execute click returned503 at08:18:36.850Z, task
-context retained. Independent read still pending/no receipts/project unchanged;
-session-filtered empty grants do NOT prove no grant commit or complete rollback.
-No repeat/reprepare/newdraft/modelcall. Workplan184 records active execution.
-Local ordinary-grant defect: five remote identity refreshes inside25s transaction.
-Candidate refreshes once before tx and once after task lock; request-local nested
-identity only, original source/permission/memory/knowledge/expiry rechecks retained.
-RealPG negative/concurrency/rollback tests pass; production root cause unproven.
-Safe phase diagnostics added without error text or automatic retry. Candidate
-PR/main/build/deploy and originalcase readback remain pending. Production approval
-must be owner personally; prior planning-only no-deploy limit is historical for182,
-not a reason to re-ask already approved AI05-A necessary remediation scope.
-Each batch must report completed/current/remaining with actual evidence. Older
-checkpoints below retain their historical failure details and are superseded by
-this section for present state.
+Ownerstonesmoker actually approved production. Independentdeploy48276158785
+completedSUCCESS10:15:26Z (02:15PST), selected originalbuild48273081340 without
+rebuilding. ActualhostACRpull/runtime+twohealth and independentpublichealth200
+matchv173/5a4fa56d/build09:40:11Z. Manifestb3bdb71c...270c99,config4bd7c457...8d1289.
+Do not invoke anotherdeploy/build/tag for docs-onlycloseout. Agent never approves.
+
+Originaltask007d12cd/rev3/draft97fc6116/step19fb8b6e/source2f9b21ed were freshly
+current and unexpired at10:20Z (proposal13:44:42.901Z). After readonlycheck
+completed, root selected originalstep/reviewedcheckbox and clickedgrant-execute
+ONCE. No reprepare/newdraft/newtask/model or nativeformsave. Receipt
+4739cbd8-4af7-46d1-b6f9-6c64ac015f35 committed10:21:35.168Z, grant
+eedc1b95-1e1a-4265-afa6-1afde7f0fce1 ask_always/confirmedoriginalstep/max1/
+remaining0; exactprojectfaef58af resultversion0799b804. Step succeeded,
+lastErrornull. IndependentexecutionGET refresh same1receipt. Normaldelivery
+shows1milestone done/progress100/amount0/change1/exactreason. Independentsrv
+nativeformproject+seq1 reads unchangedname, due2026-12-10,completed2026-12-08,
+statusdone,acceptanceempty; refreshmatches. Nativeform was not submitted.
+Workboardrefresh retainscompleted/recordlink; ownbusinesssave changes source,
+so oldtaskcontext correctlypauses. Do not reuseoldcontext/oldgrant for new work
+or new writes. Legitimate exact-step/original-grant receipt recovery remains
+subject to its existing current-access and source rules. Realresult
+continuation belongsAI05-B; no continuation/modelsend performed thisbatch.
+Productionuniquereadback plusisolatedPGnegatives satisfyA05; no production
+concurrency/faultinjection/replays claimed. A06independentcode/release/business
+reviewcomplete, docs-onlycloseout underway. Evidence workplan184 and
+/private/tmp/yucer-ai05-A-20261209/v173-original-project-save-and-readback.json,
+v173-original-project-independent-review/v173-original-case-final-ui-independent-review.json.
+
+Prior nativeACC0036/moduleisolation/carry-return/singlenote/dual-goalA-only
+publication/actionresults andfixed5calls32428tokens/525757microCredit remain
+verified. AI05-B/C/D fiveeach pending. E01ledger andthisbatchE02engineering,
+E03firstindependentpromotion/E04scopedregression passed; laterfixes still need
+thosegates; E05parentcloseoutawaitsB-D. AI06sixbeta/realmember/workspace/tenant
+acceptance remains userdeferred. Do not useone-shotplatformdiagnostic again;
+allowance exhausted. Exactprovider-start observation prerequisite forC,
+no blindcancel/modelprobes. Do not callAI05or54productionscenarios allaccepted.
+
+Workplan182 independentbuild/deploy merged via platform786/ede4a0c7 andYucer877/
+b0145f63. v172 build48249409428 was built-only, never promoted; first newdeploy
+promotion isv173 above. Platformstandards were docs-only, no platformapprelease.
+Older checkpoints below are historical; keep their failures and boundaries.
 
 PR876firstf311CI48224920633sixgates/4321ordinary/635realDB/build88passed,
 BUTactualSonarb7f24db5gateERRORdup6.19469%>3(twofinally16lines),2CRITICAL
