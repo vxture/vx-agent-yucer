@@ -2,10 +2,118 @@
 
 Owner preference (2026-12-09): every GitHub approval request must explicitly
 name the repository, release/version and exact run link. This deployment is
-Yucer application repository vxture/vx-agent-yucer, v0.1.174. Owner has now
-personally approved deploy48311205357; verify the outcome, never approve by proxy.
+Yucer application repository vxture/vx-agent-yucer. Owner personally approved
+v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-B platform restored, lean-read candidate (2026-12-09)
+## Current checkpoint: v175 deployed; B03 useful result, B01/B02 reads blocked (2026-12-09)
+
+Continue /private/tmp/yucer-task-restoration explicitly. Branch codex/ai05b-read-observability
+PR882 firstheadffbff3d4 basedmain64 passed allsixrequired checks647PG/4351ordinary,
+642conditionalDBskip/HTTP14/build88. ActualSonar45297f58 gateOK/newcoverage83.2967%,
+BUG/VULN/hotspots0 but8newCODE_SMELL. Root chose minimalreadability cleanup onlytwo
+productfiles (6nestedternary/2optionalchain), nativefinal2file ready/auditindependentreview;
+95focus+actualNextHTTP1+realPG1+tscPASS, finalsameoptionalchain15affected+tscPASS;
+intermediateTS18048retained. Candidateprivate read-observability-sonar-fix
+manifest93671638/diff62fa5071. Newhead must passoriginalCI/Sonar.
+Firstremote8issues retained, no rule suppression.
+Candidate is numeric GET observation only; no latency fix or productioncause proven.
+Default returns sameResponse; strictsingle readDiagnostics=1 opt-in successfixednumeric
+phases/errorgenericwall; no permissions/read/cache/timeout/loop/mutation/modelchange.
+No v176tag/build/actualbinding yet. Private v176 toolchain48offline andindependentreview
+PASS preparationonly; actualreleaseidentity/scan/archive/runtime/ownerapproval stillrequired.
+
+Actualownerstonesmoker approval+deploy48340883464/1 SUCCESS, selectedbuild48333833351/2
+unchanged. Host15:58:32/33Zhealthguard and independentpublic16:00:38Z200 exact175/
+64b031fa/build15:15:02Z. Production report production-promotion-v175/
+v175-production-promotion-independent-review.json SHA79cd9e25abc052b0e1675f3580099f3c052503258c6380d90bf8aaa6a8144134.
+No proxyapproval/rebuild. prior ready gate belowhistorical.
+
+ActualB03 c9580208-9671-4237-bb25-1578b6cfb71f normalcarry→delivery Moreedit nowSPA
+preservesgoal/carry; focus AddcurrentobjectONCE ->rev2/updated16:04:27.875Z target
+projectfaef/current0799/ref4a4c582c-8b0a-40ac-b01a-8250e7c106f7. Originalfreshmanifest
+emptyselected/sources unchanged, explicitrebind notautomaticoldtarget restoration.
+One normalreadonlysend turn3b74f84e-4ddf-4265-b71d-8c964d43aa04/requestfdf88ce5-b203-441a-b4b0-5bec5ca0fafb,
+created16:08:02.316/finished16:10:45.396Z SUCCEEDED, assistant1cefbd97-085e-46bf-94a4-52b7c7c86c26.
+Answer done/due12-10/completed12-08/acceptanceempty/baselineempty/planning andhuman
+checklist, internaldone notcustomeracceptance. Actual23,387tokens/elapsed137265ms/
+toolRounds3/TRUNCATEDtrue, calls/research[]; elapsednotwall, no directdurablequeryreceipt
+proof. Smallwordingslipprojectvs milestone internalname retained, nofalsebusinesswrite.
+Independentnormaldelivery?project=faef showsdone/pendingacceptance/completed12-08/
+originalreason/amount0. No repeatedA save/receiptcontinue/businesssave/grant/modelretry.
+
+Result retainedONCE normalUI: bf9883db-f262-45a7-a23a-7b69af70a664,
+keyresult_1cefbd97085e46bf94a452b7c7c86c26, rev6,created16:15:23.285Z, JSON1936chars,
+titleQA milestoneinternaldone/acceptancegap, statususer_selected_analysis_reference,
+excerptfalse (onlysavedanswer uncut, NOTno-budgettruncation). Then notescanary savedONCE:
+21ac8d8b-4cde-4299-8591-7003181662ae rev7 created16:17:31.655Z,
+PRIVATE_B02_UNSELECTED_NOTE_20261209; parentactualrev7,resultremainsrev6. NormalGET
+confirmedcanarynonempty. B02normalinheritancepreviewinitial+ONEretry both~30sfail,
+cancelled; NOnewchildcreated, NOselection/fork. Do not retainresultagain/changesource
+fingerprint; preserveexactdraft.textUTF8 notparse+reserialize forhash.
+Fullrefreshc958 normalUI restoredsamegoal/currenttarget/succeededanswer/retainedref;
+carrymarker correctlycleared. B03 furtherexecutionemptysnapshot+independentmatrixpending.
+B01 originala699 normalUI2reloadstillunavailable; directGETsometimescompletes thenCDP
+getFrameTreefails, not proofrequestfail/taskloss. NoB01turn, cannotreplacewithB03.
+
+CUA browser2kernel current handles bOriginalBoard86, bRecoveryBoard99c958copilot,
+bRecoveryRead101API, bOriginalRead98API, bMilestoneFacts103delivery?project.86/99marked
+handoff. JS bParentBeforeSelection fullrev7DOMJSON (drafttext1936exact), bRetainedSnapshot
+rev6, bRecoverySnapshotrev5turnfull; inactivitymayreset, keyevidencein tooloutputs/currentJSON.
+Need persistactualrawsnapshot/hashesbefore anyinheritnewtask. Task96executionreload
+once30stimeoutresetkernel, donotrepeatbusinessrequests. API101duringturnonce409conflict,
+laternormalreadrev5 succeeded/onecompletedturn, noresend. CurrentJSON authoritative.
+B1/B2blocked; B3partialrealpass; B4/5partialSPA/refresh+isolatednegativecoverage.
+54impl+A6complete; C5/D5/E05pending; AI06sixdeferred. Usermistakennamingrequestcancelled.
+
+## Previous checkpoint: v175 ready, owner deployment approval pending (2026-12-09)
+
+Continue /private/tmp/yucer-task-restoration explicitly, localbranch
+codex/ai05b-v175-release at64b031fa74eabbbf56ce20ce748cd70c941ee9f2. PR881 merged,
+reviewedheadc85f same tree196e1477. Five docs updated locally now for current gate;
+preserve them for eventual docs-only closeout. Main/PR sixgates646PG/4336ordinary/
+641conditionalDBskip/HTTP14/build88 PASS. PRSonar8877 gateOK/80.95238%/dup0/issues0;
+mainSonar49c2 historicalERROR, all4271keys same, BUG5/VULN10same, CodeQL9oldmediumsame.
+
+v175 build48333833351 attempt1 built/pushed then OAuth-fetch connectionreset,
+rawlog43946d94 hash preserved. Not proven digest mismatch or whichregistry. Once
+normal failedjobrerun attempt2 SUCCESS, immutableimage reused/allverify+scan+record
+retained, sameoriginalbuildTime15:15:02Z. GitHTTPS transport also75stimeout, normal
+GitHub gitrefs API created exactnewtag64 (no force/mainbypass). ActualreceiptZIP
+artifact16302341803/554bytes/ba150f38...cb09a0, manifestc75faf3055477bd2a98df51cfe70af96f6cf825fb211bd14574dd80f449d6bd9,
+config7ff77e74c00d7f0a80dcb5f8dddee4989cbfad90d0d35d244d2610da3c0ac79b.
+RawGHCR/tag/SHA/config andTrivy2356079331/SARIFcomplete/HIGHCRIT0 independentlychecked.
+No independentACRrawbytes claim. v175attempt2 proofroot:
+/private/tmp/yucer-ai05-B-20261209/release-verification-v175-attempt2/.
+
+Oneexplicit cache-first acquisition27.7s,4completecachehits,all10layers fullcompressed
+SHA/size/DiffID,600s/30s boundsunchanged. OCI86,958,080bytes/SHAa785fa...85606/12blobs
+wholearchive verified. Actualofficialload state official-load-bound-64b031fa-48333833351-2/
+ai05-official-load-64b031fa-7b188958/load-state.json LOADED then cleanup-006198f1/
+cleanup-result.json CLEAN. Unchangedruntime result ai05-runtime-64b031fa-2683c6cc/
+isolated-runtime-verification.json PASS; originalpull actualoncepassed/nonroot/
+internal/noports/mounts/scheduleroff/twohealth175+64+build15:15:02. Allscript/helper
+pre/post/currenthash stable; finalimageinventory[]==baseline[]. NoDockerresources
+remainowned. Finalindependentreport v175-attempt2-independent-deploy-readiness.json
+SHA2cab6d846144220db8b901c41085aa5947f64d1a334b86e67cd048432eebb785 READY.
+
+Actual Yucer repository vxture/vx-agent-yucer deploy48340883464 onmain64 selects
+build48333833351/attempt2, prepareSUCCESS/deployWAITING. Owner-personal approval
+question ALREADY ASKED asynchronously withrepo/version/runlink; no answer yet.
+https://github.com/vxture/vx-agent-yucer/actions/runs/48340883464
+Neverapprove asagent. After realowner approval read deploy outcome/ownerrecord,
+hosthealth2+independentpublichealth exact175/64/build15:15:02/digest; then resume
+sameoriginala699 andfreshrecoveryc958 realusefulreadonlyturns/explicitprojecttarget
+bind/selectedresultinheritance/refresh/carry/history. Do not repeatA save orreceipt
+continue. Bmodelturns/businesswrites still0, Bnotpassed. A6 and54implementation
+completed, C5/D5/E05pending, AI06sixdeferred. No platformwork/blindcancelprobe/DS/
+dependency/DDL changes. Usermistakennamingrequest explicitlyCANCELLED, no naming
+changes authorizedorperformed. CUA kernelreset/reinitialized selectedbrowser2;
+101readbody valid,86a699 and99c958delivery retained/markedhandoff earlier thisturn.
+Need freshhandles for86/99.102normalhistoryGET hadCDPtimeouts/resultUNKNOWN; do
+not equate timeout/emptyhistory withtaskloss. CurrentJSON isauthoritativeat
+/private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json.
+
+## Previous checkpoint: platform restored, lean-read candidate (2026-12-09)
 
 
 Latest owner confirms platform deployed. Same QA session now authenticatedtrue,

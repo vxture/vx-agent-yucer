@@ -3,19 +3,39 @@
 日期：2026-12-09，America/Los_Angeles。用户已批准按[183批次计划](183-xiaoyu-acceptance-followup-batches.md)执行。
 状态：进行中，未通过本批退出标准；AI05-A六项已完成，不重复其业务写入。
 
-最新工程检查点：PR880已合并为56a90d8f；v0.1.174独立构建、精确镜像、实际扫描、
-隔离启动及清理通过。仓库vxture/vx-agent-yucer的deploy48311205357经stonesmoker本人批准，
-实际部署及主机／公网版本核验通过；不得将工程发布记为原child页面恢复／B真实验收通过。
-用户确认平台已恢复；同账号身份和业务页面已恢复，原续接child正常UI仍有读取超时。
-B03已建立唯一fresh_sources子任务，尚待当前项目显式关联及有用续跑；无B模型轮次或业务保存。
+最新工程检查点：v0.1.175／64b031fa已由owner本人批准deploy48340883464并部署成功，
+指定build48333833351／attempt2、主机两次health及独立公网版本一致。原回执续接a699正常UI
+仍读取失败；不能把v174／v175发布或本地性能实验记为B01通过。B03同一干净恢复任务c958
+已显式关联当前项目并完成一轮有用只读答复，私有参考／笔记及刷新持久化核实；B02预览
+初查和一次重试均失败，尚未创建继承子任务。只增加读取阶段观测的PR882首个head已通过六门、647真PG及实际Sonar门OK；8条可读性提示正在最小修整，新head待重验，尚未合并／发布。
+
+## PR882首轮检查及可读性修整
+
+读取观测PR882首个head ffbff3d4的六项必需检查已通过，普通4351通过／642数据库条件跳过，
+真实PG647通过（admin531／service116、零跳过）、HTTP14及88页构建。实际Sonar analysis45297f58
+质量门OK、新覆盖率83.2967%，新增Bug／漏洞／热点0，但有8条CODE_SMELL（6条嵌套条件、
+2条可选链提示）；原结果保留，未称为零问题。精确head的CodeQL及全历史785提交gitleaks完成，
+未改安全配置或排除项。
+
+本次仅在read-handler和read-observability展开嵌套分支、统一可选链，保持响应、异常、receiver、
+阶段以及权限、来源、缓存和期限语义。95条现有定向、实际Next GET HTTP及真实PG ALS／回滚、
+类型检查通过；同构可选链补充引出一次TS18048，失败源码和日志保留，局部修正后15条受影响测试
+及类型复验通过，零跳过。无新增测试或规则抑制；最终独审及新head全部远端门仍须完成。
+
+B02下一次预览应保留已保存输入，避免persistInput改变parent revision7；仅选择result bf9883db／
+revision6，不选notes21ac8d8b／revision7。完整draft.text紧凑JSON为4204个UTF-8字节、1936字符，
+SHA256 f42dce08f4cbc99ec2f5ac5d87383ae9bc0550d063f570a14e4c78d8ae970570；只排除转录文件
+最后一个LF，不重排JSON或只算回答正文。当前仅CUA转录哈希已核实，线上manifest.selection.hash
+尚待真实子任务闭合。合法来源闭包包含当前project及access，selectedTargets仅project。
+尚无B02child，不重留结果或创建替代任务。
 
 ## 范围与执行顺序
 
 | 编号 | 本批动作 | 完成标准 | 当前结果 |
 | --- | --- | --- | --- |
 | B01 | 读取原客户／拜访通过样本及A原项目回执，从真实持久成果建立续接包 | 当前对象版本、回执和非空completedResults精确一致；旧授权不继承 | 原项目续接子任务已落库，当前来源／两条系统定位记录／空授权核实；有用续跑待验 |
-| B02 | 保留有用成果，仅选择所需资料继承到新任务 | 所选正文精确、未选正文／历史／业务表单／旧grant缺失，当前业务来源非空，实际完成一轮有用工作 | 待执行；不能用回执继续替代此路径 |
-| B03 | 验证来源变化拒绝旧正文及从当前资料恢复 | 旧派生内容暂停；合法非空业务来源可恢复并实际续跑，撤权仍阻断 | A自有写入造成真实来源变化，可复用；恢复与续跑待完成，撤权负例先隔离 |
+| B02 | 保留有用成果，仅选择所需资料继承到新任务 | 所选正文精确、未选正文／历史／业务表单／旧grant缺失，当前业务来源非空，实际完成一轮有用工作 | 已保留c958有用成果及未选笔记；预览初查／一次重试失败，无新child，未通过 |
+| B03 | 验证来源变化拒绝旧正文及从当前资料恢复 | 旧派生内容暂停；合法非空业务来源可恢复并实际续跑，撤权仍阻断 | A真实来源变化→干净c958→显式当前目标→有用答复及刷新已核；执行空态及独立矩阵待补，撤权仍仅隔离反例 |
 | B04 | 刷新、板块切换、迟到／丢响应与同key恢复 | 当前任务／焦点及私有内容边界保持，原key不创建重复任务或业务变化 | 原续接UI异常后只读找到唯一子任务，未重复点击；正常页面恢复阻塞，未记整体通过 |
 | B05 | 对照carry／return、单note继承与模块隔离 | 影响项按范围回归并独立审查，证据说明真实／隔离／未覆盖边界 | 候选172项离线及5项真实PG回归通过；真实成果验收仍待完成 |
 
@@ -179,6 +199,106 @@ memory／knowledge依赖、14次systemDrafts、2次身份刷新及2次receipt均
 额外43条既有会话／路由测试、Node22生产构建88页、DS精确锁定／错误信封／文档编号及diff检查通过。
 读取及两行导航分别完成独立审查无阻断；候选尚未发布，最终远端门与上线后原案例验收继续，
 不得把本地实验或空child记为B通过。
+
+## v175精确发布候选：等待本人生产审批
+
+PR881精确head c85f3217合并为64b031fa74eabbbf56ce20ce748cd70c941ee9f2，代码树相同。
+包含上述任务行读取及两处交付菜单站内导航修正。PR和精确main六项必需检查、真实PG646项
+（admin530／service116、零跳过）、普通4336通过／641数据库条件跳过、HTTP14及88页构建通过。
+PR实际Sonar analysis8877f7fa门OK，新覆盖率80.95238%、重复0、新问题及热点0；main实际
+analysis49c2b1e4仍为历史ERROR，全4271项无新增或清除，原5BUG／10漏洞身份状态不变；
+CodeQL9个旧medium保持，full-history gitleaks784提交无泄漏。未改任何门限或排除项。
+
+独立构建48333833351的attempt1在镜像已构建推送后，读取仓库OAuth时连接重置而失败，
+未到扫描或发布记录；日志固定错误分类及原始日志hash保留，不推断摘要不等或具体registry。
+一次正常failed-job重试的attempt2完成全部原核验、扫描及attempt绑定回执。沿用同一不可变镜像，
+buildTime仍为15:15:02，不改写旧失败或移动tag。普通Git HTTPS连接也曾超时，之后用正常
+GitHub gitrefs API创建同一精确tag；没有force、主干直推或跳过检查。
+
+| 发布身份 | 实际核验值 |
+| --- | --- |
+| 版本／完整提交 | v0.1.175／64b031fa74eabbbf56ce20ce748cd70c941ee9f2 |
+| 独立构建 | 48333833351／attempt2，success，buildTime2026-12-09T15:15:02Z |
+| Manifest | sha256:c75faf3055477bd2a98df51cfe70af96f6cf825fb211bd14574dd80f449d6bd9 |
+| Config | sha256:7ff77e74c00d7f0a80dcb5f8dddee4989cbfad90d0d35d244d2610da3c0ac79b |
+| 发布ZIP | artifact16302341803，554bytes，SHA256 ba150f38a198c13677844d0612e4cf57b9409d82f9af6cccb6264e390dcb09a0 |
+| 实际Trivy | analysis2356079331／SARIF complete，选定HIGH／CRITICAL0，digest与回执一致 |
+| 生产晋升 | Yucer仓库vxture/vx-agent-yucer，deploy48340883464，prepare成功，等待owner本人审批 |
+
+原attempt1绑定及失败证据保留；attempt2使用字节一致的已审工具副本和新绑定，不复制旧PASS。
+原始GHCR manifest／config及两个tag与本次回执一致，不冒称独立读取ACR原始bytes。
+一次明确cache-first获取27.7秒完成10层compressedSHA／size／DiffID，4层完整缓存重新校验，
+旧缓存仅只读候选；600秒总预算和30秒单次读取不变，无自动重试。
+86,958,080bytes OCI归档SHA为a785fa38386f3d88e96b4d229224ffdd9a555f429596ab084e9819a646f85606，
+12blob及精确索引闭包通过独立全归档校验。官方Docker加载保留原RepoDigest／Config／RootFS。
+原字节不变runtime仍实际执行一次180秒原pull，本次成功；nonroot、内部网络、无端口／挂载、
+cap-drop和scheduler off保持，两次health均175／64b031fa／build15:15:02。容器／网络及本次
+导入镜像均已清理，最终inventory空集与原基线一致；无prune、force或全局Docker配置变更。
+最终独审v175-attempt2-independent-deploy-readiness.json为READY，SHA2cab6d846144220d。
+
+当前生产仍174，本次B真实模型轮次／业务保存仍0；原a699与c958待新版本上线后继续验收，
+不重复A保存或receipt继续。已向用户明确仓库、版本和具体run链接，请本人在GitHub审批；
+不因既有发布授权而代理点击production。用户临时“规范资源命名”请求随后明确发错并取消，
+没有执行任何命名体系修改。上述工程发布准备不计为B01至B05通过。
+
+## v175已上线：B03真实答复与仍未解除的读取阻塞
+
+owner本人stonesmoker已批准production；deploy48340883464／attempt1实际成功，审批后回执
+仍为build48333833351／attempt2／artifact16302341803，目标manifest c75faf及buildTime15:15:02一致。
+主机15:58:32／33 UTC两次identity／health守卫通过，独立公网16:00:38 UTC health200为
+v175／64b031fa／production／15:15:02。独审production-promotion-v175/报告SHA79cd9e25abc052b0。
+没有代理审批、重建或业务回放；完整主机pull digest可见，未独立SSH inspect，masked日志
+边界保留，不能把Docker image id混称config digest。
+
+B03在同一c958正常carry到交付清单后，经More→编辑项目站内导航，任务目标和carry标记保留。
+正常focus菜单只点击一次“将当前对象加入任务”，独立GET确认revision2／updated16:04:27.875Z，
+原项目faef58af成为target、version0799，fresh_sources manifest仍原空selection／sources。
+此为单独显式目标关联，不是旧目标自动恢复；原生项目表单未修改或提交。
+
+仅发送一次只读业务核对请求，turn3b74f84e／requestfdf88ce5于16:08:02.316至16:10:45.396 UTC
+持久终态succeeded，assistant1cefbd97。答复列明done、due12-10、completed12-08、acceptance未登记、
+baseline未登记及项目planning，正确区分内部完成登记和客户验收，并给出人工核对清单。
+独立正常交付页仍为原项目金额0、里程碑已完成／待客户验收／完成12-08及原reason。
+来源项目仍0799，未写业务表单、授权或执行。答复一处把“内部合成”归为项目名称，应为里程碑，
+属于措辞偏差，未据此推断其他客户事实。
+
+artifacts记录elapsedMs137265、totalTokens23387、toolRounds3、truncated=true，calls及research为空。
+elapsedMs不是created至finished墙钟；succeeded与预算截断须并列保留。工具轮次／模型自述／
+当前source refs不能当作具体query_business参数及回执实证；现有工具结果仅在轮次内使用，
+没有持久原生业务查询回执，这个证据缺口保持，不临时混入额外能力。
+
+只通过正常“保留分析成果”保存一次：result草稿bf9883db、key result_1cefbd97085e46bf94a452b7c7c86c26、
+revision6／created16:15:23.285Z，title“QA里程碑内部完成与验收缺项核对”，完整JSON1936字符、
+status=user_selected_analysis_reference、excerpt=false。excerpt=false只说明所保存回答没有再次
+裁剪，不否定轮次本身truncated=true，也不是业务事实已核验或保存回执。
+为非真空排除验证，另正常保存一次notes canary PRIVATE_B02_UNSELECTED_NOTE_20261209，
+id21ac8d8b、revision7／created16:17:31.655Z；父任务实际revision7，成果仍revision6。
+原聊天2条／turn1条、未发输入draft和原fresh manifest仍存在于父。继承预览初查与一次正常
+“重新核对资料”均显示暂时无法核对；没有勾选、没有创建新task，没有绕过正常UI提交。
+后续必须保留父result原始JSON字符串SHA、原draft身份及未选canary，不能重retain改变来源指纹。
+
+同一c958完整刷新后，原goal／当前project target／原成功答复及已保留参考仍可见；carry标记按
+既有设计清除，可显式重新carry。原a699普通UI两次正常reload仍任务服务暂不可用；正常GET
+有时完成后浏览器CDP取frame失败，不将工具超时当服务端失败或任务丢失。读取期间一次c958
+GET返回task_conflict，之后原turn终态及内容可读，没有重发请求或新建替代任务。
+
+目前普通GET／列表／继承预览缺少可读阶段时序；客户端30秒取消也没有传播为服务器终止。
+代码剩余开销包括HTTP路由加服务首末共3次fresh身份、a699每类完整来源快照6次以及列表
+逐任务前后校验，但没有生产phase证据，不能归因具体慢点。B03正常execution GET已独立返回canPrepare=true、steps／receipts／grants全部空，补齐本案例无任务执行或旧授权证据。
+
+下一最小候选仅在现有GET增加
+有界request内计时与固定分类，默认JSON／状态／权限／no-store不变；严格可选readDiagnostics=1
+才以data和数字诊断包装同一响应，授权未通过时不返回phase。无新查询、缓存、期限扩张、
+来源算法或业务写入。候选仅接现有detail／list／inheritance GET；固定33类phase，每类count／sumMs／maxMs
+和wallMs为有界整数，明确inclusive。原receiver及Prisma事务上下文不变；默认原Response同对象
+返回，不增加header或改变body／status。strict唯一readDiagnostics=1只用于GET，才返回
+{data:原JSON,readDiagnostics:数字信息}并private,no-store；失败只generic outcome及wall。
+成功list诊断是同一授权请求的聚合，可能含被原过滤省略的旧own task依赖类型／次数，无ID／
+标题或正文；不等于所有任务单项授权通过，不为观测改变原过滤或新增校验。
+95相关离线、1项实际Next GET导出loopback HTTP及1项真实PG事务／回滚验证通过，零跳过。
+首轮test类型推断TS7022失败保留；仅补Response注解后受影响8HTTP测试重跑通过，产品源未改。
+最终Node22生产构建88页及构建结束后的独立tsc --noEmit均通过，DS精确锁定／错误信封／文档编号及diff检查通过。
+候选最终9文件冻结及独立审查通过，无阻断；准备PR及精确主干检查，尚未发布，不宣称是性能修复。
 
 ## 剩余与证据
 

@@ -2,7 +2,7 @@
 
 ## 当前执行：AI05-B成果续接
 
-用户批准B按[183](183-xiaoyu-acceptance-followup-batches.md)执行。生产现v174／56a90d8f，A原项目已于v173保存。
+用户批准B按[183](183-xiaoyu-acceptance-followup-batches.md)执行。生产现v175／64b031fa，A原项目已于v173保存。以下保留本批各次修复与失败的历史，最新候选见段末。
 原receipt4739的一次正常“基于回执继续”已创建child a699e206／request4739，当前项目0799来源、
 execution-receipt及task-continuity定位和空执行授权已独立核实；未复制业务表单或父聊天。
 后续正常页面读取受阻，有用模型续跑及选择性成果继承未完成，不能以空子任务创建成功关闭B。
@@ -21,6 +21,14 @@ DB／Redis正常；未新增B模型或业务保存，不将工程发布冒称B�
 B03已一次创建干净fresh_sources子任务c958、carry到交付列表；进入编辑页的整页刷新会丢失
 本次浏览carry。当前候选减少lineage重复完整历史读取并修正两处站内导航，82离线／4真实PG
 及类型通过，尚待远端检查及发布。原业务和唯一回执未重做，B有用模型轮次仍0，不记B通过。
+第二最小候选PR881已合并64b031fa，六门及646真PG／4336普通／HTTP14通过，PR实际
+Sonar OK且无新问题；main历史问题集合保持。v175独立build48333833351／attempt2完成，
+原attempt1仓库OAuth连接重置失败保留。实际回执／原始OCI／Trivy2356079331 HIGHCRIT0、
+完整10层归档、官方加载及原隔离运行／CLEAN清理独审通过。Yucer仓库vxture/vx-agent-yucer
+的deploy48340883464已由owner本人批准并成功上线，主机及独立公网175身份一致。
+B03同一c958已显式关联当前项目、有用只读答复succeeded（同时truncated=true）、保存私有参考
+及刷新持久化；B02两次预览失败未创建child，原a699页面仍不可用。下一仅观测读取阶段候选
+PR882首个head通过六门、647真PG及实际Sonar门OK，保留8条新增CODE_SMELL；正做两文件可读性整理后重新全门，未合并／发布。不把工程上线或B03进展替代B整体通过。
 详细真实动作、影响回归、候选与未决见[185](185-ai05b-result-continuity.md)；C／D及E05继续待验，AI-06递延。
 
 ## 当前结果：v173上线，AI05-A原项目保存闭环通过
