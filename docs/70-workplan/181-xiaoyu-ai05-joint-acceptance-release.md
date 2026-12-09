@@ -1,5 +1,21 @@
 # 181 小聿 AI-05 联合验收与发布
 
+## 当前检查点：v169已上线，原生客户保存通过，项目读取修正中
+
+owner本人批准run48098806105，Yucer `v0.1.169`／`cab7f1d7d6437f298bf29b148da07dce9c970bbc`于2026-12-09 01:34:12 UTC完成部署。主机实际ACR拉取、两次部署health200及独立公网health均与审核镜像一致；manifest为`sha256:84f939f8a0eba1840b898d9eb5c015009a67a8c9918b5005cfc7ce7eb760265a`。PR874及独立main六门、4308常规测试、635真实数据库零跳过／失败、88页构建通过。实际镜像Trivy0项，相对v167移除49项、相对已取消v168移除51项，新增0；10层OCI内容审计和实际Docker RUN断言确认runner无npm／npx。主干历史Sonar ERROR及CodeQL9项medium仍保留真实状态。平台v0.33.29、Atlasv0.10.4不变。
+
+用户恢复原Ruyin Studio／default workspace会话后，原客户task`5094ddd6-14fa-4e0f-a224-6d6544549cc0`／draft`07667a2f-1465-4e03-a772-14124a6c9937`完整14字段及无plan逐项核对，保存前完整名称检索0／35、execution为空。新v169原生表单仅确认一次，持久step`e2246006-1712-4608-ba7e-92e3bc4c8ee0` succeeded、receipt`27afb26c-b69c-442c-b84c-f7ba7177f755`、ask_always grant`3a00fc16-0490-42d2-8934-43f15cb12013`（max1／remaining0）与实际客户`4e6d8ddc-6811-4bb6-af1d-1ecff4ecc6f6`／ACC-0036一致。详情及刷新清单精确名称1／36，未见重复客户。本原生保存案例通过；不倒推历史失败为成功。
+
+项目仍使用原task`007d12cd-471f-46c2-af47-c3c1b6a58a6a`、revision3、draft`97fc6116-4f48-4001-a2f0-3685759ed6b2`和pending step`19fb8b6e-c97b-4630-add2-9fe278fea250`。独立只读task／execution及实际交付清单确认来源当前、canPrepare=true、grant／receipt0、里程碑未开始／无日期、项目0%；v169未提交项目授权或保存。页面恢复草稿后仍无执行清单、操作持续“核对中”，一次显式只读检查未解决；不创建替代任务或重复未知写入。
+
+真实完整ReactDOM Provider＋Client＋ExecutionProvider的隔离合成时序再次复现独立读取缺陷：任务每30秒成功刷新、同revision新bundle对象会取消尚未完成的40秒execution GET；无focus的160秒内旧实现5次发起／4次取消／0次完成。反复focus／visibility也会打断读取。该证据定位确定代码缺陷，不充当生产请求时序或唯一生产根因。
+
+最小候选让同client／task／revision的被动bundle、focus、visibility及定时刷新共享进行中的GET；真实revision变化立即取消并重读，快照绑定revision，成功和异常均核验当前作用域；手动检查、业务变化和写后核实仍强制fresh，写优先、loading／revalidating及拒权清空保留。候选尚未发布，最终回归及独立审评继续进行，不能记项目保存通过。
+
+累计AI-00审计完成、AI-01至04共54项能力任务已上线；AI-05已通过双目标复盘、A单独沉淀、内部行动结果、固定五调用32428tokens／525757microCredit对账和本原生客户保存。剩余项目回执／实际读回、部分续接／幂等矩阵、真实provider在途取消／恢复及扩展异常计量。精确provider开始观察入口尚缺，不追加盲目取消探针；一次性平台只读诊断授权已耗尽。多成员／多工作空间／多租户／beta依用户决定递延。
+
+证据均在`/private/tmp/yucer-ai05-20261206/`：`v169-production-independent-review.json`、`v169-independent-trivy-comparison.json`、`production-v169-business-acceptance.json`、`project-v169-source-check/readonly-source-check.json`及`execution-revalidation-dom/`。以下历史检查点以上述最新状态为准。
+
 ## 当前检查点：v168镜像新增安全项，部署已取消
 
 PR873最终head7e25757b的六项必需检查、实际PR Sonar／CodeQL、4308项常规测试、635项真实数据库及88页构建通过，正常squash为0e7bc213，完整tree与受审候选一致。独立主干CI48083963897再次通过全部六门、4308常规／630条件数据库跳过、635真库零跳过／失败及88页构建。实际主干Sonar仍为历史ERROR：16项缺陷、8项指定维护问题及本次修改源文件55项代码异味均逐标识不变，6项门条件也与v167相同；CodeQL9项历史medium不变。未把历史门说成清零。

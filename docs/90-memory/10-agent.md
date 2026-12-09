@@ -1,5 +1,33 @@
 # Agent entry point
 
+Latest checkpoint (2026-12-08 America/Los_Angeles): ownerapprovedYucerv169/cab7f1d7
+deploy48098806105 succeeded01:34:12Z; actualhostpull/twohealth/publicidentity
+andmanifest84f939f8 matched. PR874+independentmain sixgates/4308ordinary/
+635realDB/build88pass. ActualTrivy0, removed49vs167/51vs168/new0;
+actualDockerRUN+10layerOCI npm/npxabsenceverified. HistoricalmainSonarERROR
+andCodeQL9medium remain. Atlasv0.10.4/platformv0.33.29 unchanged.
+UserrestoredoriginalQAlogin. Originalnative task5094/draft0766 exact14fields/
+noplan/presearch0of35, onev169confirm PASSED: step e2246006/receipt27afb26c/
+grant3a00fc16 askalways1remaining0; actualcustomer4e6d8ddc ACC0036 andexactname
+1of36 afterreload. OldnativeRAMtabs48/63 closedonlyafterthispassed.
+Project007d/rev3/draft97fc/step19fb/base2f9 stillcurrent andpending,no grants/
+receipts; v169nosave. UIkeepschecking despite restoredfields; actualdelivery
+milestonepending/nodates/project0percent. Keeporiginaltask,no replacement.
+LocalactualfullProviderDOM proves furtherstarvation: unchanged30sbundlepoll
+cancels40sexecutionGET,160s5starts4aborts0completion,withoutfocus; focus/
+visibilityalsorepro. Minimalcandidate branchcodex/xiaoyu-execution-read-coalescing
+fromorigincab7 makes sameclient/task/revision passiveGETssharePromise, true
+revision/explicit/business/writeinvalidationsstillcancelandfresh. Snapshot
+bindsrevision; success/catchscopegates; loading/revalidating/denied clearing
+preserved. Node22targets99/types/build88passed; expandedDOMboundarychecks
+ongoing. NormalPR/mainfullgatesandnewrelease stillrequired; notdeployed.
+AI00audit+AI01-04total54tasks shipped; AI05incomplete. Remainingprojectsave,
+continuation/idempotency and actualprovider-inflightcancel/recovery+anomaly
+metering. Fixed5calls32428tokens/525757microCreditpassed; diagnosticallowance
+exhausted. No moreblindcancelprobe withoutpreciseproviderstartobservation.
+Multi-member/workspace/tenant/beta deferred. Evidence AI05tempdir/workplan181;
+thischeckpoint supersedes older releasewaiting/nativefailure statements below.
+
 Latest checkpoint: PR873 final7e and independentmain0e7 passed six gates,
 4308ordinary/635realDB/build88, actualsecurity identities unchanged. Tagv168
 exact0e7 image identity passed, BUT actualTrivy added2HIGH tar CVEs in globalnpm
