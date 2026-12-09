@@ -58,6 +58,11 @@ async function checkpoint(
 }
 
 export class PrismaTaskStore implements TaskStore {
+  async record(scope: TaskScope, id: string): Promise<TaskRecord | null> {
+    const p = await getPrismaClient();
+    const task = await p.agentTask.findFirst({ where: { ...scope, id } });
+    return task ? taskRow(task) : null;
+  }
   async findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null> {
     const p = await getPrismaClient();
     const task = await p.agentTask.findFirst({ where: { ...scope, requestId } });

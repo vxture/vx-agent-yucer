@@ -1,43 +1,116 @@
 # Agent entry point
 
-## Current checkpoint: AI05-B in progress (2026-12-09)
+Owner preference (2026-12-09): every GitHub approval request must explicitly
+name the repository, release/version and exact run link. This deployment is
+Yucer application repository vxture/vx-agent-yucer, v0.1.174. Owner has now
+personally approved deploy48311205357; verify the outcome, never approve by proxy.
 
-Owner approved AI05-B per workplan183. Continue explicitly in
-/private/tmp/yucer-task-restoration, branchcodex/ai05b-result-continuity from
-origin/main95b1ba87. Production staysv173/5a4fa56d; A six scoped items complete,
-docsPR879 merged95b1, no new production release for its documentation.
-Evidence /private/tmp/yucer-ai05-B-20261209/, workplan185. B is NOT complete.
+## Current checkpoint: AI05-B platform restored, lean-read candidate (2026-12-09)
 
-Originaltask007d/receipt4739 is stillsucceeded/currentproject0799. One normal
-receipt-continue click createdchilda699e206-7ba8-4e31-bb48-4a837a68a894,
-requestId4739cbd8-4af7-46d1-b6f9-6c64ac015f35, revision1 at11:18:50.979Z.
-UIreportedtaskserviceunavailable, so readonlyreconciledratherthanrepeatcontinue.
-ChildGET currentaccess/account/project/opportunityclosure,2systemlocators,
-messages0/turns0/businessforms0; executionsteps/receipts/grants all0. Goal is
-userstated parentgoal only; no parenttranscript/material/oldgrant copied.
-Allrefscontext, so fresh_sources preview mayhave0targets; do not silently
-promote oldparentroles. Link legitimate current object on a valid new child
-through normal controls if needed. No new business write or modelturn yet.
 
-NormalchildUIread repeatedly unavailable. ActualPG profile: ordinary4sources
-8sourcecalls; continuationchild24sources/31load/14systemDrafts/14eachdeps/
-2fresh/2receipt. Controlled1400ms/source yields backend35.1s but actualclient
-30.0s deadlinefails; not a uniqueproductionrootcause claim. Minimalcandidate
-only3independent source loops usebounded4/allSettled, inputorder refusal,
-drainallstartedreads, no cache or timeout/authorization/provenance relaxation.
-Same24calls andallgates preserved, finalactualwiredcontrolled11.1s clientPASS
-(35.1sserial; initialoverlay9.4s retained, eachsingleobservation); midflightfresh
-revocation/unreadablesource/realPGparentrevision/projectchange refusewith
-inFlight0. Actualrepo sixsource/testfiles frozen: helper+3source loops and
-5newtests;172offline/5realPG/types/build88PASS,2wiringtests oldsourceRED.
-Independent review/remotechecks pending, notcommitted/released.
+Latest owner confirms platform deployed. Same QA session now authenticatedtrue,
+productAccessready; no platform work here. Original receipt4739/project0799 and
+unique succeeded step retained. Existing childa699 normalGET valid but normalUI
+30s still unavailable. Do not repeat A save or receiptcontinue.
+B03 normal stale007d -> fresh_sources explicit readonlygoal -> createONCE yields
+c9580208-9671-4237-bb25-1578b6cfb71f, revision1/requestd7ff3895/session4098193b,
+created14:19:12.505Z, initialrefs/messages/turns0 and only inheritance marker
+parent007d/rev3/emptyselection/sources/targets. EMPTY CHILD IS NOT B03 PASS.
+Normalcarry to delivery retainsc958. Expanded originalmilestone independently
+showsdone/pendingcustomeracceptance/completed12-08/originalreason. No native save.
+More editproject useswindow.location.href, losingRAMcarry viafullreload. Root
+changesonlytwo delivery-roster edit/newmilestone navigations toexistingrouter.push;
+keeprefresh->modulepointer design and no fabricatedxyTask/form URL.
+Native froze7files: scopedTaskStore.record pluslineage initial/endrow checks
+instead24fullbundleload; 31load->7load+24record, five metadataSELECT169->73.
+ALL24source/14eachdeps/14sys/2fresh/2receipt retained; nocache/mergedcheck/timeout
+expansion. Dependencybind doesNOTincrementtaskrevision, alwaysfreshdeps preserved.
+82offline/4PG/type PASS0skip, cleanup-only2PG/typepass; 4midflight negativespass.
+Controlled250ms/metadataSELECT old44.203s/client30stimeout ->candidate19.620s/pass;
+no-delay1.413->1.618s notstableperformance/productionrootcause. NewPGcanary first
+readable thennewboundrevoked memory/knowledge withsameparentrevisionrefusesbody.
+Candidate evidence lineage-record-candidate/manifest.json, summary.json. Independent
+review underway; rootbuild+session-route regressions+guards running. NoBmodelturns,
+businesssave0. NextproperPR/main/build/ownerdeploy, thenSAMEa699/c958 realacceptance.
+Older identity-blocked paragraph below is historical and superseded by this update.
 
-Baseline120offline/5realPGpass, servicesyucer_svc/nonadmin fixturelocalonly.
-LocalPG lacksDDLledger, first42P01retained/noDDLadded/notfullCIwrapper.
-Productionusefulcontinuation, selectedresultinheritance/freshsource recovery,
-navigation/refresh andindependentreview remain. Use normalCUA only forauthUI,
-no authenticatedterminal API or hiddenstate. No repeatA save, newplatformdiag,
-blindcancel, DS/dependency/DDLchanges. B/C/D/E05parentremainopen, AI06deferred.
+Continue explicitly in /private/tmp/yucer-task-restoration. PR880/815e3bd5 merged
+as56a90d8f1cfb22d08d64a9cbfd8ca5746f99cdc9, tree8bd5f811 matches reviewedPR.
+Current branch codex/ai05b-lineage-record-read contains candidate and progress;
+preserve and finish docs after actual B acceptance. Do not publish another app
+for docs alone. Evidence /private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json
+and workplan185. Production isnowv174/56a90d8f, owner-approved and independently verified.
+
+v174 independent build48300621901/attempt1 PASS, buildTime12:21:00Z. Manifest
+2372b1e0...75e92e8/config2ab0b136...33297b9; exactreceipt/rawGHCR/actualTrivy
+HIGHCRIT0 verified. deploy48311205357/attempt1 onmain56 SUCCESS afteractual
+ownerstonesmoker approval. Samebuild, postapprovalrevalidation, actualACRpull/
+runtimeguards and13:30:15/16Zhosthealth passed; independentpublichealth200 exact
+v174/56/build12:21. No agentapproval/rebuild. Independentreportf2599dfa in
+production-promotion/independent-review. GitHubmasks partialdigestlogs; do not
+claim independentSSH fullrawDigest read. AlwaysnameREPOSITORY+version+run in
+futureapprovalrequests, perownerlatestclarification.
+
+All6 required PR/main checks, realPG643/643, ordinary4334pass/638DBconditional
+skip, HTTP14/build88 PASS. PRSonarOK96.2264/dup0, one deliberateMINORS9382
+batchawait. Main actualSonar9e636990 historicalERROR; old4273->4271: add1helper
+S9382/remove3serialloops/change1oldcomplexity22->19. 5BUG/10VULN identities
+unchanged; CodeQL9oldmedium unchanged. Do not claim mainSonarallgreen/zeroissues.
+
+Originalchilda699e206-7ba8-4e31-bb48-4a837a68a894 was created once from
+receipt4739cbd8-4af7-46d1-b6f9-6c64ac015f35, currentprojectfaef58af version0799.
+UIread unavailable; childGET verified4contextrefs/2systemlocators/nohistory/form/
+grant. No B modelturn/businesswrite yet. Do NOT repeat A save or receiptcontinue.
+Only3source loops changed to fixed4/allSettled; all24reads and original fresh/
+version/dependency/receipt/parentrevision checks remain, no cache/deadline change.
+ActualPG controlled1400ms/source backend35.1s/clienttimeout30s -> wired11.1s
+clientsuccess, not uniqueproductionrootcause.172local/5realPG/new2oldsourceRED.
+
+Local Docker two originalpull180s INCOMPLETE; firsthostarchive472.77s FAIL,
+all preserved. Reviewed once explicitRange recovery234e rechecks fullcompressed
+SHA/size/DiffID for every concatenatedlayer, oldcacheallhash unchanged, new10layer
+archive87MB PASS87.045s. Officialload9f5/pyf598 proves originalRepoDigest; original
+unchanged7eae/probe0dc runtime actualPASS5f8bf5d7/twohealth200/internalnonroot/
+noports/mounts/credentials/scheduleroff. Originalpull still executed and succeeded
+with completecache. Runtime removescontainer/network; explicitoutercleanupCLEAN
+removesonlynewimage, finalinventory==before==[]. No globalDockerchange/prune.
+Fullactual independentdeployreadiness cbdc8ffe report in release-verification.
+
+Currentblocker aftersuccessfuldeploy: samechildnormalreload shows productaccess
+unavailable, retry same; originalexecutionGET execution_unavailable; normal
+/auth/session authenticatednull SESSION_STATUS_UNAVAILABLE retryabletrue. Existing
+/api/status DBRedisreachabletrue butprovision/dailyjudgements Platformtokenexchange
+failed502, authcentralrequestunavailable. Accountsnormalroot/login sameunavailable
+afteroneRetry. B0newmodel/0businesswrites, no repeatedcontinue/A save. Preserve
+originalchild, do not interpretunknownstatus as signedout or requirelogin yet.
+Evidence v174-identity-entry-current-blocker.json. Existingotherrepo platform
+v0.33.32/9a616 deploy48302694246 failed13:29 Composepreview/no containeractions;
+DO NOT attributeAccountsoutage tothatfailure withoutmoreproof. No newplatform
+diagnostic/SSH/restart/configchange. UserCONFIRMED another task is handling
+platform; STOPplatforminvestigation/proposalpromotion here. NativePRIVATE twofile
+diagnosticproposal is preparedonly, notwrittenplatformrepo/published/dispatched;
+do not execute or askanotherplatformapproval whilethatother task handles it.
+Laterauth/session authenticatedtrue sameactor/workspace210; normalconsole proves
+YucerBusinessvaliduntil12-11/3of5seats. AppentryintermittentlyBIZvsnosubscription,
+notprooflicensegone. OriginalexecutionreadonlyfinalGET succeededsame1receipt.
+Child87normalreloadcompleted10080ms, actualcurrentbody a699/rev1/request4739/
+project0799/messages0/turns0. SeparateAXgetFrameTree timedout is not requestfail.
+NormalUI86lateststillnosubscriptiongate; no Busefulturn/write. Preserveoriginal
+URL forcontinuationafterstableauthority; do notbuildreplacement/replaywrites.
+
+Afteridentityrecovers: samechildUI,
+useful readonly receipt+currentproject summary, retain result, onlyselectedresult
+inheritance and usefulturn, current-source recovery, carry/return/refresh/history.
+Use production-useful-continuation-plan.md. B03 old007d realstale ->fresh_sources
+initialemptychild (notpass) ->normalcarry /delivery/project?id=faef58af ->explicit
+addcurrentprojecttarget ->independentGET nonemptycurrent0799 ->usefulreadonlyturn
+andrefresh. This is explicitrebindnewphase, not stalecontext resurrection.
+Customer5094 currentrev6 showsresult_unavailable: rawreceipt exists but safe
+currentvalidation refuses, draftchange alone notcause. No retry; project4739 is
+currentprimary. B01-05realexit notcomplete, C5/D5/E05remain; A6 and54implcomplete,
+AI06sixbeta/member/workspace/tenant tests deferred. No newplatformdiagnostic,
+blindcancel/modelprobe/DS/dependency/DDL. Use CUA for authUI only, no terminal
+credential/authbusinessAPI or hiddenstate. Ordinary publichealthGET is allowed.
 
 ## Current checkpoint: AI05-A accepted and v173 deployed (2026-12-09)
 

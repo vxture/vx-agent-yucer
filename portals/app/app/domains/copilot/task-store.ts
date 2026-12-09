@@ -91,6 +91,8 @@ export interface TaskSeed {
 }
 export const TASK_SYSTEM_DRAFT_KEYS = ["task-inheritance", "task-continuity", "execution-receipt"] as const;
 export interface TaskStore {
+  /** Fresh scoped task row only, without related content or projections. */
+  record(scope: TaskScope, taskId: string): Promise<TaskRecord | null>;
   findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null>;
   /** Latest server metadata only; never loads conversation or ordinary notes. */
   systemDrafts(scope: TaskScope, taskId: string): Promise<TaskDraft[]>;
@@ -264,6 +266,9 @@ export class InMemoryTaskStore implements TaskStore {
   ): Promise<TaskBundle | null> {
     const b = copy(this.owned(scope, id));
     return b && !content ? { ...b, drafts: [], messages: [] } : b;
+  }
+  async record(scope: TaskScope, id: string): Promise<TaskRecord | null> {
+    return copy(this.owned(scope, id)?.task ?? null);
   }
   async systemDrafts(scope: TaskScope, id: string): Promise<TaskDraft[]> {
     const b = this.owned(scope, id);

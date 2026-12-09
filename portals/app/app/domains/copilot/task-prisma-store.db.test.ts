@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { Client } from "pg";
 import { PrismaTaskStore } from "./task-prisma-store";
+import { getPrismaClient, withDomainTransaction } from "../../lib/db";
 import type { TaskSeed } from "./task-store";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaPipelineStore } from "../pipeline/prisma-store";
@@ -60,6 +61,23 @@ async function fixture(
     } finally { await c.end(); }
   }
 }
+
+test("task record projection preserves scope and transaction-local revision visibility without loading related task data", { skip }, async () => fixture(async (store, scope) => {
+  const task = await store.create(scope, "Record projection", TASK_RULE_VERSION, [], randomUUID());
+  await store.mutate(scope, task.id, task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Private draft stays out of projection" } });
+  const initial = (await store.record(scope, task.id))!;
+  assert.deepEqual(initial, (await store.load(scope, task.id, true))!.task);
+  assert.equal(await store.record({ ...scope, actorSub: "other" }, task.id), null);
+  assert.equal(await store.record({ ...scope, workspaceId: randomUUID() }, task.id), null);
+  assert.equal(await store.record(scope, randomUUID()), null);
+  await assert.rejects(withDomainTransaction(async () => {
+    const db = await getPrismaClient();
+    assert.equal((await db.agentTask.updateMany({ where: { ...scope, id: task.id, revision: initial.revision }, data: { revision: { increment: 1 } } })).count, 1);
+    assert.equal((await new PrismaTaskStore().record(scope, task.id))?.revision, initial.revision + 1);
+    throw Error("roll back record projection check");
+  }), /roll back record projection check/);
+  assert.equal((await store.record(scope, task.id))?.revision, initial.revision);
+}));
 
 test("seeded task creation commits initial inheritance, notes, references and checkpoint exactly once", { skip }, async () => fixture(async (store, scope, db) => {
   const parent = await store.create(scope, "Parent phase", TASK_RULE_VERSION, [], randomUUID());

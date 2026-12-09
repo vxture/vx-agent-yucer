@@ -36,9 +36,9 @@ export async function collectTaskLineageDependencies(ctx: LineageContext, taskId
   async function visit(id: string, ancestry: Set<string>): Promise<void> {
     if (ancestry.has(id) || ancestry.size >= 8) throw new TaskLineageDependencyError("invalid_task_inheritance");
     if (visited.has(id)) return;
-    const bundle = await ctx.store.load(scope, id);
-    if (!bundle || bundle.task.workspaceId !== ctx.workspaceId || bundle.task.actorSub !== ctx.sub) throw new TaskLineageDependencyError("inheritance_unavailable");
-    if (bundle.task.ruleVersion !== TASK_RULE_VERSION) throw new TaskLineageDependencyError("rule_changed");
+    const task = await ctx.store.record(scope, id);
+    if (!task || task.workspaceId !== ctx.workspaceId || task.actorSub !== ctx.sub) throw new TaskLineageDependencyError("inheritance_unavailable");
+    if (task.ruleVersion !== TASK_RULE_VERSION) throw new TaskLineageDependencyError("rule_changed");
     merge(memories, ctx.memory ? await ctx.memory.dependencies(scope, id) : [], "memory_source_changed");
     merge(knowledge, ctx.knowledge ? await ctx.knowledge.dependencies(scope, id) : [], "knowledge_source_changed");
     const drafts = await ctx.store.systemDrafts(scope, id), next = new Set(ancestry).add(id);
@@ -48,10 +48,10 @@ export async function collectTaskLineageDependencies(ctx: LineageContext, taskId
       if (!manifest) throw new TaskLineageDependencyError("invalid_task_inheritance");
       if (manifest.mode === "selected") await visit(manifest.parentTaskId, next);
     }
-    const continuation = readTaskContinuationLocator({ ...bundle, drafts });
+    const continuation = readTaskContinuationLocator({ drafts });
     if (continuation) await visit(continuation.sourceTaskId, next);
-    const live = await ctx.store.load(scope, id);
-    if (!live || live.task.revision !== bundle.task.revision) throw new TaskLineageDependencyError("task_conflict");
+    const live = await ctx.store.record(scope, id);
+    if (!live || live.revision !== task.revision) throw new TaskLineageDependencyError("task_conflict");
     visited.add(id);
   }
   await visit(taskId, new Set());
