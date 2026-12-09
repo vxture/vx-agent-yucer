@@ -8,8 +8,9 @@ const IMAGE_REPOSITORY = /^[a-z0-9][a-z0-9.:-]*\/[a-z0-9][a-z0-9_/-]*$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
 const positive = value => Number.isSafeInteger(value) && value > 0;
 export function releaseIdentity(tag, commit) {
-  const environment = /^v\d+\.\d+\.\d+$/.test(tag) ? 'production'
-    : /^beta-\d{8}\.\d+$/.test(tag) ? 'beta' : null;
+  let environment;
+  if (/^v\d+\.\d+\.\d+$/.test(tag)) environment = 'production';
+  else if (/^beta-\d{8}\.\d+$/.test(tag)) environment = 'beta';
   if (!environment || !SHA.test(commit)) throw new Error('invalid_release_identity');
   return { tag, commit, environment, imageTag: `sha-${commit.slice(0, 7)}` };
 }
@@ -33,7 +34,7 @@ export function selectReleaseArtifact(artifacts, run) {
 }
 export function validateReleaseImage(value, run, repository) {
   const identity = validateBuildRun(run, repository);
-  if (!value || value.schema !== 'release-image/1' || value.repository !== repository || value.buildRunId !== run.id ||
+  if (value?.schema !== 'release-image/1' || value.repository !== repository || value.buildRunId !== run.id ||
     value.buildAttempt !== run.run_attempt || value.tag !== identity.tag || value.commit !== identity.commit ||
     value.environment !== identity.environment || value.imageTag !== identity.imageTag ||
     !IMAGE_REPOSITORY.test(value.registries?.ghcr ?? '') || !IMAGE_REPOSITORY.test(value.registries?.acr ?? '') ||
@@ -78,6 +79,12 @@ export function parseReleaseArchive(bytes, expectedDigest) {
   if (json.length !== size) reject();
   return JSON.parse(json.toString('utf8'));
 }
+async function dereferenceTag(github, repo, object, remaining = 5) {
+  if (object.type !== 'tag') return object;
+  if (remaining === 0) throw new Error('release_tag_changed');
+  const { data } = await github.rest.git.getTag({ ...repo, tag_sha: object.sha });
+  return dereferenceTag(github, repo, data.object, remaining - 1);
+}
 export async function readReleaseBuild(github, repo, runId) {
   if (!/^[1-9]\d{0,15}$/.test(String(runId)) || !positive(Number(runId))) throw new Error('invalid_build_run_id');
   const { data: run } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: Number(runId) });
@@ -85,11 +92,7 @@ export async function readReleaseBuild(github, repo, runId) {
   const repository = `${repo.owner}/${repo.repo}`;
   const identity = validateBuildRun(run, repository);
   const { data: tag } = await github.rest.git.getRef({ ...repo, ref: `tags/${identity.tag}` });
-  let object = tag.object;
-  for (let depth = 0; object.type === 'tag' && depth < 5; depth++) {
-    const { data } = await github.rest.git.getTag({ ...repo, tag_sha: object.sha });
-    object = data.object;
-  }
+  const object = await dereferenceTag(github, repo, tag.object);
   if (object.type !== 'commit' || object.sha !== identity.commit) throw new Error('release_tag_changed');
   const { data: comparison } = await github.rest.repos.compareCommits({ ...repo, base: identity.commit, head: 'main' });
   if (!['ahead', 'identical'].includes(comparison.status)) throw new Error('release_not_on_main');

@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+function assertRuntimeEnvironment(image, registry, expected) {
+  for (const key of ['APP_VERSION', 'DEPLOY_STAGE', 'GIT_SHA']) {
+    const entries = image.Config.Env.filter((entry) => entry.startsWith(`${key}=`));
+    if (!expected[key] || entries.length !== 1 || entries[0] !== `${key}=${expected[key]}`) {
+      throw new Error(`${registry}: ${key} does not match requested build; use a new release commit, never overwrite an immutable sha image`);
+    }
+  }
+}
+
 // Validate Docker's actual runtime config, not a mutable tag or an OCI label.
 export function assertImageProvenance(images, expected) {
   let imageId;
@@ -12,12 +21,7 @@ export function assertImageProvenance(images, expected) {
     if (!image?.Id || !Array.isArray(image.Config?.Env)) {
       throw new Error(`${registry}: missing image identity or runtime environment`);
     }
-    for (const key of ['APP_VERSION', 'DEPLOY_STAGE', 'GIT_SHA']) {
-      const entries = image.Config.Env.filter((entry) => entry.startsWith(`${key}=`));
-      if (!expected[key] || entries.length !== 1 || entries[0] !== `${key}=${expected[key]}`) {
-        throw new Error(`${registry}: ${key} does not match requested build; use a new release commit, never overwrite an immutable sha image`);
-      }
-    }
+    assertRuntimeEnvironment(image, registry, expected);
     if (expected.RELEASE_SHA && (!/^[a-f0-9]{40}$/.test(expected.RELEASE_SHA) ||
       image.Config.Labels?.['org.opencontainers.image.revision'] !== expected.RELEASE_SHA)) {
       throw new Error(`${registry}: full revision label does not match requested build`);

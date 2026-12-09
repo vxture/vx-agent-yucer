@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,4 +116,16 @@ test('CLI uses the actual Git repository and preserves rejection status', () => 
     assert.match(result.stderr, /Release progression refused:/);
     assert.equal(result.stdout, '');
   }
+});
+
+
+test('release guard ignores a malicious git executable injected into PATH', () => {
+  const binaries = join(fixture, 'untrusted-bin'), marker = join(fixture, 'untrusted-git-ran');
+  mkdirSync(binaries);
+  writeFileSync(join(binaries, 'git'), '#!/bin/sh\nprintf attacked > "$MALICIOUS_GIT_MARKER"\nexit 1\n', { mode: 0o755 });
+  const result = spawnSync(process.execPath, [script, base, latest], {
+    cwd: fixture, env: { ...env, PATH: binaries, MALICIOUS_GIT_MARKER: marker }, encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(existsSync(marker), false);
 });

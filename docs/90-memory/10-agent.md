@@ -2247,3 +2247,12 @@ Owner subsequently approved this exact split candidate's two-repo commit/push/PR
 original CI, merge after checks, and first standalone Yucer build verification.
 This supersedes the publication-confirmation pending note above for this scope.
 Do not ask again for those steps; production deploy is explicitly excluded.
+
+PR877 initial1266588c passed all six required checks but actualSonar blocked on
+2 PATH vulnerabilities and5 new smells. Keep initialfailure evidence. Candidate
+fixes pin /usr/bin/git with a malicious PATH regression, preserve bounded5 tag
+dereferencing via recursion, and minimally restructure env/schema checks and shell
+default. Final local Node22 106/106 passes. Re-run exact new head's original gates
+and actualSonar before merge. Platform standard PR786 already merged asede4a0c7;
+no platform application tag/deploy. First Yucer independent build still pending;
+production deploy remains excluded from this authorization.

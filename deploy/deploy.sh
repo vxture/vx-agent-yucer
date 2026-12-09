@@ -122,6 +122,7 @@ verify_image_provenance() {
       GIT_SHA) expected="${EXPECTED_RELEASE_SHA:0:8}" ;;
       DEPLOY_STAGE) expected="$EXPECTED_DEPLOY_STAGE" ;;
       BUILD_TIME) expected="$EXPECTED_BUILD_TIME" ;;
+      *) log "unexpected image provenance field" >&2; return 1 ;;
     esac
     count=0
     while IFS= read -r entry; do

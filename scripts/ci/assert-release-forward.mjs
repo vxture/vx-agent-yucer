@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
+// GitHub Ubuntu runners and supported macOS validation hosts provide this path.
+// Do not resolve a release-control executable through a caller-controlled PATH.
+const GIT_BINARY = '/usr/bin/git';
+
 function isRevision(value, lengths) {
   return typeof value === 'string' && lengths.includes(value.length) && /^[a-f0-9]+$/.test(value);
 }
@@ -23,7 +27,7 @@ export function assertReleaseForward(currentRevision, candidateFullSHA, { cwd = 
     stdio: ['ignore', 'pipe', 'pipe'] };
   let history;
   try {
-    const output = execFileSync('git', ['rev-list', 'origin/main'], gitOptions).trim();
+    const output = execFileSync(GIT_BINARY, ['rev-list', 'origin/main'], gitOptions).trim();
     history = output ? output.split('\n') : [];
   } catch {
     throw new Error('release_forward_main_unavailable');
@@ -35,7 +39,7 @@ export function assertReleaseForward(currentRevision, candidateFullSHA, { cwd = 
   if (currentRevision === 'absent') return { currentCommit: null, candidateCommit };
   const currentCommit = resolveMainRevision(currentRevision, history);
   try {
-    execFileSync('git', ['merge-base', '--is-ancestor', currentCommit, candidateCommit], gitOptions);
+    execFileSync(GIT_BINARY, ['merge-base', '--is-ancestor', currentCommit, candidateCommit], gitOptions);
   } catch (error) {
     if (error.status === 1) throw new Error('release_forward_not_forward');
     throw new Error('release_forward_ancestry_unavailable');

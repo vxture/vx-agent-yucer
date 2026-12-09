@@ -10,7 +10,7 @@ Actions 的精确提交及构建回执为准。
 
 权威标准先在平台既有 governance §4、git workflow §4.1、repo-template 及自整顿
 runbook 四份文档形成最小修订，再在 Yucer 实现；保留其他仓的既有形态，不自动迁移。
-平台四份文档的提交／PR／CI／合并已获本次当前范围确认，按该仓 G6 执行。
+平台四份文档已按本次授权经 PR786 合并，main 为 ede4a0c7；原有五项必需检查与格式检查通过，docs-only 的 Sonar 跳过如实保留。
 
 ## 实现
 
@@ -26,7 +26,7 @@ runbook 四份文档形成最小修订，再在 Yucer 实现；保留其他仓�
    审批，审批后在 SSH 前重复核验，精确 checkout release SHA。重试部署不再构建。
 4. 主机按 `repo@digest` 拉取和启动；缓存、fallback 仍绑定同一 digest，
    `compose up --no-build --pull never` 禁止隐式构建。正常晋升依据实际运行镜像的
-   full revision 或 main 历史唯一解析的旧八位身份拒绝降级／分叉；有意降级使用 rollback。
+   full revision 或 main 历史唯一解析的旧八位身份拒绝降级／分叉；固定可信 Git 绝对路径，避免 PATH 污染。有意降级使用 rollback。
 5. 成功的 runtime provenance、容器镜像身份和 health 校验后，才原子更新 VERSION
    及已核验清单。主机临时脚本按产品／环境／run／attempt 加随机名隔离。既有
    env-update/rollback tag 接口兼容；不改变 DB、业务数据、依赖或 DS 版本。
@@ -35,7 +35,7 @@ runbook 四份文档形成最小修订，再在 Yucer 实现；保留其他仓�
 
 ## 验证与上线边界
 
-- 本地 Node22 全部 105 项回归通过（0 失败／跳过／取消），独立同版 105 项也通过；覆盖生产／beta 身份、构建来源、失败／取消／重跑、tag 移动、
+- 本地 Node22 全部 106 项回归通过（0 失败／跳过／取消），含新增恶意 PATH 真正执行反例；初版独立 105 项及修正后针对性复核通过；覆盖生产／beta 身份、构建来源、失败／取消／重跑、tag 移动、
   artifact 完整性、JSON 边界、仓库配置和实际 Git 祖先关系；主机命令回归覆盖
   digest primary/cache/fallback、错误身份及健康失败，旧 tag 兼容另外验证。
 - 独立审评另用 Python 生成真实 stored/deflated/streaming ZIP 格式，以及主机
@@ -51,6 +51,12 @@ runbook 四份文档形成最小修订，再在 Yucer 实现；保留其他仓�
   启动本地容器，清理完成。不得把本地 Linux runtime smoke 标为通过。
 - 尚待当前候选的 PR 六项必需检查、独立 main 检查、首次独立 build 真实 artifact／
   镜像检查及显式 promotion 验收。不能用本地结果代替远端或生产验收。
+
+首轮 PR877／1266588c 六项硬门通过，真实数据库 admin528＋service107 均零失败／跳过，
+但实际 Sonar 检出两处命令 PATH 安全问题与五处新增规范问题，不能合并。已固定
+`/usr/bin/git`、补 PATH 污染反例，并最小整理环境校验、tag 解引用和 shell default；
+递归仍最多解引用五层，异常拒绝策略不变。新提交须重新通过原有全部检查及实际
+Sonar，不复用首轮绿灯或撤销首轮阻断证据。
 
 ## 累计批次与剩余
 
