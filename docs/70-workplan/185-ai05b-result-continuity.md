@@ -7,7 +7,27 @@
 指定build48333833351／attempt2、主机两次health及独立公网版本一致。原回执续接a699正常UI
 仍读取失败；不能把v174／v175发布或本地性能实验记为B01通过。B03同一干净恢复任务c958
 已显式关联当前项目并完成一轮有用只读答复，私有参考／笔记及刷新持久化核实；B02预览
-初查和一次重试均失败，尚未创建继承子任务。只增加读取阶段观测的下一候选本地实施中。
+初查和一次重试均失败，尚未创建继承子任务。只增加读取阶段观测的PR882首个head已通过六门、647真PG及实际Sonar门OK；8条可读性提示正在最小修整，新head待重验，尚未合并／发布。
+
+## PR882首轮检查及可读性修整
+
+读取观测PR882首个head ffbff3d4的六项必需检查已通过，普通4351通过／642数据库条件跳过，
+真实PG647通过（admin531／service116、零跳过）、HTTP14及88页构建。实际Sonar analysis45297f58
+质量门OK、新覆盖率83.2967%，新增Bug／漏洞／热点0，但有8条CODE_SMELL（6条嵌套条件、
+2条可选链提示）；原结果保留，未称为零问题。精确head的CodeQL及全历史785提交gitleaks完成，
+未改安全配置或排除项。
+
+本次仅在read-handler和read-observability展开嵌套分支、统一可选链，保持响应、异常、receiver、
+阶段以及权限、来源、缓存和期限语义。95条现有定向、实际Next GET HTTP及真实PG ALS／回滚、
+类型检查通过；同构可选链补充引出一次TS18048，失败源码和日志保留，局部修正后15条受影响测试
+及类型复验通过，零跳过。无新增测试或规则抑制；最终独审及新head全部远端门仍须完成。
+
+B02下一次预览应保留已保存输入，避免persistInput改变parent revision7；仅选择result bf9883db／
+revision6，不选notes21ac8d8b／revision7。完整draft.text紧凑JSON为4204个UTF-8字节、1936字符，
+SHA256 f42dce08f4cbc99ec2f5ac5d87383ae9bc0550d063f570a14e4c78d8ae970570；只排除转录文件
+最后一个LF，不重排JSON或只算回答正文。当前仅CUA转录哈希已核实，线上manifest.selection.hash
+尚待真实子任务闭合。合法来源闭包包含当前project及access，selectedTargets仅project。
+尚无B02child，不重留结果或创建替代任务。
 
 ## 范围与执行顺序
 

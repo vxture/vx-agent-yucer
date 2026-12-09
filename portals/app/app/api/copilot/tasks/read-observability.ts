@@ -48,7 +48,7 @@ function sourcePhase(args: unknown[]): TaskReadPhase {
 }
 export function readDiagnosticsRequested(request?: Request): boolean {
   try {
-    if (!request || request.method !== "GET") return false;
+    if (request?.method !== "GET") return false;
     const values = new URL(request.url).searchParams.getAll("readDiagnostics");
     return values.length === 1 && values[0] === "1";
   } catch { return false; }
@@ -82,15 +82,17 @@ export function taskReadObservation(operation: TaskReadOperation, options: TaskR
     if (!roles) { roles = new Map(); ports.set(target, roles); }
     const existing = roles.get(role);
     if (existing) return existing as T;
-    const names: Record<string, TaskReadPhase> = role === "store" ? { list: "store_list", load: "store_load", record: "store_record", systemDrafts: "store_system" }
-      : role === "memory" ? { dependencies: "deps_memory", get: "memory_get" }
-      : role === "knowledge" ? { dependencies: "deps_knowledge", get: "knowledge_get" } : { readReceipts: "receipt" };
+    let names: Record<string, TaskReadPhase>;
+    if (role === "store") names = { list: "store_list", load: "store_load", record: "store_record", systemDrafts: "store_system" };
+    else if (role === "memory") names = { dependencies: "deps_memory", get: "memory_get" };
+    else if (role === "knowledge") names = { dependencies: "deps_knowledge", get: "knowledge_get" };
+    else names = { readReceipts: "receipt" };
     const methods = new Map<PropertyKey, { value: unknown; wrapped: unknown }>();
     const wrapped = new Proxy(target, { get(original, key) {
       const value = Reflect.get(original, key, original);
       if (typeof value !== "function") return value;
       const previous = methods.get(key);
-      if (previous && previous.value === value) return previous.wrapped;
+      if (previous?.value === value) return previous.wrapped;
       const phase = typeof key === "string" && Object.hasOwn(names, key) ? names[key] : undefined;
       const fn = phase ? (...args: unknown[]) => measure(phase, () => Reflect.apply(value, original, args))
         : (...args: unknown[]) => Reflect.apply(value, original, args);
@@ -109,13 +111,16 @@ export function taskReadObservation(operation: TaskReadOperation, options: TaskR
       if ((key === "store" || key === "memory" || key === "knowledge" || key === "continuity") && value && typeof value === "object") return port(value, key);
       if (typeof value !== "function") return value;
       const previous = methods.get(key);
-      if (previous && previous.value === value) return previous.wrapped;
-      const fn = key === "refresh" ? (...args: unknown[]) => measure("identity", async () => {
-        const fresh = await Reflect.apply(value, original, args) as TaskContext | null;
-        return fresh ? context(fresh) : null;
-      }) : key === "source" ? (...args: unknown[]) => measure(sourcePhase(args), () => Reflect.apply(value, original, args))
-        : key === "describe" ? (...args: unknown[]) => measure("describe", () => Reflect.apply(value, original, args))
-          : (...args: unknown[]) => Reflect.apply(value, original, args);
+      if (previous?.value === value) return previous?.wrapped;
+      let fn: (...args: unknown[]) => unknown;
+      if (key === "refresh") {
+        fn = (...args: unknown[]) => measure("identity", async () => {
+          const fresh = await Reflect.apply(value, original, args) as TaskContext | null;
+          return fresh ? context(fresh) : null;
+        });
+      } else if (key === "source") fn = (...args: unknown[]) => measure(sourcePhase(args), () => Reflect.apply(value, original, args));
+      else if (key === "describe") fn = (...args: unknown[]) => measure("describe", () => Reflect.apply(value, original, args));
+      else fn = (...args: unknown[]) => Reflect.apply(value, original, args);
       methods.set(key, { value, wrapped: fn });
       return fn;
     } });

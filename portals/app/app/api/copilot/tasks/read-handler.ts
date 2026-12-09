@@ -29,7 +29,10 @@ export async function taskReadGet<T>(
     } else {
       const result = await read(observation.context(context));
       response = taskResponse(result);
-      outcome = result.ok ? "success" : response.status === 403 ? "denied" : response.status >= 500 ? "unavailable" : "refused";
+      if (result.ok) outcome = "success";
+      else if (response.status === 403) outcome = "denied";
+      else if (response.status >= 500) outcome = "unavailable";
+      else outcome = "refused";
     }
   } catch (error) {
     observation.failed(error);
