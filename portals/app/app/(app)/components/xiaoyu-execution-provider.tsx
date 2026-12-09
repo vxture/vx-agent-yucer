@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { XiaoyuClient, XiaoyuState } from "../lib/xiaoyu-client";
 import { XiaoyuHandoffClient, type HandoffSelection, type HandoffOutcome } from "../lib/xiaoyu-handoff-client";
+import { XiaoyuExecutionRead } from "../lib/xiaoyu-execution-read";
 import { taskFormHandoff, taskFormHandoffRecovery, type FormHandoffIdentity, type FormHandoffStep, type FormHandoffReceipt, type FormHandoffReadError } from "../lib/xiaoyu-form-handoff";
 import type { AutonomyMode, OperationRisk } from "../../domains/copilot/lib/autonomy";
 
@@ -44,14 +45,16 @@ export function XiaoyuExecutionProvider({ client, children }: { readonly client:
 function TaskExecution({ client, state, taskId, children }: {
   readonly client: XiaoyuClient | null; readonly state: XiaoyuState | null; readonly taskId: string | null; readonly children: ReactNode;
 }) {
-  const [snapshot, setSnapshot] = useState<{client: XiaoyuClient; taskId: string; data: ExecutionState | null; readError: FormHandoffReadError | null} | null>(null);
-  const data = snapshot?.taskId === taskId && snapshot.client === client ? snapshot.data : null;
-  const readError = snapshot?.taskId === taskId && snapshot.client === client ? snapshot.readError : null;
+  const revision = state?.bundle?.task.revision ?? null;
+  const [snapshot, setSnapshot] = useState<{client: XiaoyuClient; taskId: string; revision: number | null; data: ExecutionState | null; readError: FormHandoffReadError | null} | null>(null);
+  const currentSnapshot = snapshot?.taskId === taskId && snapshot.client === client && snapshot.revision === revision ? snapshot : null;
+  const data = currentSnapshot?.data ?? null;
+  const readError = currentSnapshot?.readError ?? null;
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Value["outcome"]>(null);
   const [handoffOutcome, setHandoffOutcome] = useState<Value["handoffOutcome"]>(null);
   const [selectedStep, setSelectedStep] = useState<string | null>(null);
-  const reading = useRef<AbortController | null>(null);
+  const [reading] = useState(() => new XiaoyuExecutionRead());
   const writing = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const known = useRef<{client: XiaoyuClient | null; taskId: string; identities: FormHandoffIdentity[]} | null>(null);
@@ -62,56 +65,61 @@ function TaskExecution({ client, state, taskId, children }: {
   const path = `/api/copilot/tasks/${taskId}/execution`;
   const [handoff] = useState(() => new XiaoyuHandoffClient({ fetch: (url, init) => fetch(url, init), sync: syncForms }));
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (replace = true) => {
     if (!taskId || !client) return;
-    reading.current?.abort();
-    const request = new AbortController();
-    reading.current = request;
-    try {
-      const response = await fetch(path, { cache: "no-store", signal: request.signal });
-      const next = await response.json().catch(() => null);
-      const now = client.getSnapshot();
-      if (request.signal.aborted || !mounted.current || (now.bundle?.task.id ?? now.recoveryTaskId) !== taskId) return;
-      if (!response.ok) {
-        setSnapshot({client, taskId, data: null, readError: [401, 403, 404].includes(response.status) || /_SOURCE_(?:CHANGED|UNAVAILABLE)$/.test(next?.code ?? "") ? "denied" : "unavailable"});
-        return;
+    const current = client.getSnapshot();
+    if (current.loading || current.revalidating || (current.bundle?.task.id ?? current.recoveryTaskId) !== taskId) return;
+    const revision = current.bundle?.task.revision ?? null;
+    return reading.run(`${taskId}:${revision}`, async signal => {
+      const isCurrent = () => {
+        const now = client.getSnapshot();
+        return !signal.aborted && mounted.current && !now.loading && !now.revalidating &&
+          (now.bundle?.task.id ?? now.recoveryTaskId) === taskId && (now.bundle?.task.revision ?? null) === revision;
+      };
+      try {
+        const response = await fetch(path, { cache: "no-store", signal });
+        const next = await response.json().catch(() => null);
+        if (!isCurrent()) return;
+        if (!response.ok) {
+          setSnapshot({client, taskId, revision, data: null, readError: [401, 403, 404].includes(response.status) || /_SOURCE_(?:CHANGED|UNAVAILABLE)$/.test(next?.code ?? "") ? "denied" : "unavailable"});
+          return;
+        }
+        setSnapshot({client, taskId, revision, data: next as ExecutionState, readError: null});
+      } catch {
+        if (isCurrent()) setSnapshot({client, taskId, revision, data: null, readError: "unavailable"});
       }
-      setSnapshot({client, taskId, data: next as ExecutionState, readError: null});
-    } catch {
-      if (!request.signal.aborted && mounted.current) setSnapshot({client, taskId, data: null, readError: "unavailable"});
-    } finally {
-      if (reading.current === request) reading.current = null;
-    }
-  }, [client, path, taskId]);
+    }, replace);
+  }, [client, path, reading, taskId]);
 
   useEffect(() => {
     mounted.current = true;
     handoff.selectTask(taskId);
     writing.current = null;
+    setSnapshot(null);
     setPending(false); setOutcome(null); setHandoffOutcome(null); setSelectedStep(null);
-    return () => { mounted.current = false; reading.current?.abort(); writing.current?.abort(); handoff.selectTask(null); };
-  }, [client, handoff, taskId]);
+    return () => { mounted.current = false; reading.abort(); writing.current?.abort(); handoff.selectTask(null); };
+  }, [client, handoff, reading, taskId]);
   const hasContent = !!state?.recoveryTaskId || !!state?.bundle?.drafts.some(d => d.contractVersion === "business-form/1");
   const refreshOnBundle = useEffectEvent(() => {
-    if (hasContent && !writing.current && !state?.busy) void refresh();
+    if (hasContent && !writing.current && !state?.busy) void refresh(false);
   });
   useEffect(() => { refreshOnBundle(); }, [state?.bundle, state?.recoveryTaskId]);
   useEffect(() => {
     if (!hasContent || !client) return;
-    const check = () => { if (document.visibilityState === "visible" && !writing.current && !client.getSnapshot().busy) void refresh(); };
+    const check = () => { if (document.visibilityState === "visible" && !writing.current && !client.getSnapshot().busy) void refresh(false); };
+    const businessUpdated = () => { if (document.visibilityState === "visible" && !writing.current && !client.getSnapshot().busy) void refresh(); };
     window.addEventListener("focus", check);
-    window.addEventListener("yucer:business-updated", check);
+    window.addEventListener("yucer:business-updated", businessUpdated);
     document.addEventListener("visibilitychange", check);
-    // A slow read may outlast one tick. Active refresh events still replace it.
-    const timer = window.setInterval(() => { if (!reading.current) check(); }, 15000);
-    return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", check); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
+    const timer = window.setInterval(check, 15000);
+    return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", businessUpdated); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
   }, [client, hasContent, refresh]);
 
   async function work(action: (post: Post) => Promise<WorkResult>) {
     if (!client || !taskId || writing.current || !data || client.getSnapshot().busy) return;
     const request = new AbortController();
     writing.current = request;
-    reading.current?.abort();
+    reading.abort();
     setPending(true); setOutcome(null);
     try {
       let businessWrite = false;
@@ -145,7 +153,7 @@ function TaskExecution({ client, state, taskId, children }: {
     if (!client || !taskId || writing.current || !data?.canPrepare || client.getSnapshot().busy || selection.taskId !== taskId) return;
     const request = new AbortController();
     writing.current = request;
-    reading.current?.abort();
+    reading.abort();
     setPending(true); setHandoffOutcome(null);
     try {
       const result = await handoff.acceptAndSave(selection);
