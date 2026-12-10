@@ -104,6 +104,16 @@ function failureSourceClass(error: unknown): NonNullable<TaskFailureDiagnostic["
   if (error instanceof RangeError) return "range_error";
   return "other";
 }
+function failureObservations(error: unknown, signal: AbortSignal | undefined, deadlineAt: number):
+  Pick<TaskFailureDiagnostic, "sourceErrorClass" | "requestAborted" | "deadlineExceeded"> {
+  // Observed state only: neither flag identifies who cancelled a request
+  // or proves that the deadline caused the original failure.
+  const sourceErrorClass = failureSourceClass(error);
+  const requestAborted = signal?.aborted ?? false;
+  const deadlineExceeded = Date.now() >= deadlineAt || error instanceof ExecutionDeadlineError ||
+    (error instanceof TurnBudgetError && error.usage.reason === "deadline");
+  return { sourceErrorClass, requestAborted, deadlineExceeded };
+}
 const scopeOf = (c: TaskContext): TaskScope => ({
   workspaceId: c.workspaceId,
   actorSub: c.sub,
@@ -1059,12 +1069,7 @@ export async function runPrivateTaskTurn(
           ruleVersion: TASK_RULE_VERSION,
         };
       } catch (e) {
-        // Observed state only: neither flag identifies who cancelled a request
-        // or proves that the deadline caused the original failure.
-        const sourceErrorClass = failureSourceClass(e);
-        const requestAborted = deps.signal?.aborted ?? false;
-        const deadlineExceeded = Date.now() >= deadlineAt || e instanceof ExecutionDeadlineError ||
-          (e instanceof TurnBudgetError && e.usage.reason === "deadline");
+        const observations = failureObservations(e, deps.signal, deadlineAt);
         if (e instanceof ExecutionDeadlineError) e = new TurnBudgetError({ reason: "deadline", elapsedMs: Date.now() - startedAt,
           totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 });
         const refusal =
@@ -1077,7 +1082,7 @@ export async function runPrivateTaskTurn(
         const classified = classifyTaskFailure(stage, e, deps.signal?.aborted ? "task_model_failed" : refusal);
         const { errorCode: code, ...kind } = classified;
         const counts = e instanceof TurnBudgetError ? e.usage : progress ?? { totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 };
-        const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, sourceErrorClass, requestAborted, deadlineExceeded, modelFinished, sourceCount, formCount,
+        const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, ...observations, modelFinished, sourceCount, formCount,
           modelRequests: counts.modelRequests, toolCalls: counts.toolCalls });
         if (e instanceof TurnBudgetError) artifacts.failure = budgetFailureArtifacts(e.usage).failure;
         // The original exception is deliberately excluded: it can contain a
