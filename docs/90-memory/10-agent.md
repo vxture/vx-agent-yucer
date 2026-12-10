@@ -5,7 +5,34 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v179 actual B01 failure; bounded parent reads candidate (2026-12-10)
+## Current checkpoint: v180 B01 deadline failure; initial-origin reuse candidate (2026-12-10)
+
+Productionv180/333610a6 build48517990962/1 deploy48523062716/1 ownerapproved and independent
+postgate/digest/host2health/publicidentity verified (5e15793d). PR888main2bc92a93 workflowtagref
+implementation/ownchecks complete (8780ff97); noextraapprelease. Nextnormaldeploy uses matchingtagref.
+B01 originala699/sessionf79e SendONCE11:00:04.696UTC producededc8215e/request05175ebd rev10,
+FAILEDtask_budget_exhausted with explicitdeadline11:08:12.585UTC/noassistant. usage251367ms/13167tokens/
+2rounds; abortedfalse/deadlineExceededtrue/class turn_budget. click-to-begin236439ms/finish487889ms.
+OriginalA4739receipt unique/19fbsucceeded/0799same/grants[]; childexecutionempty. Alloldfailures preserved.
+B02 fullv178selectedinheritance/navigation/return/refresh PASS remains; donotrepeatA/save orB02/model.
+
+Currentcandidate /private/tmp/yucer-workflow-release-display branchcodex/memory-origin-initial-pass base2bc.
+Onlyfirst nonrecursive origin-task check shared withinonecheckMemoryDependencies invocation. Everymemory
+occurrence retains itsfinalfreshcheck; memorygets/topology/pathdepth/currentpermissions/sourcechecks and
+existingmodel/tool/receipt/outputfences remain. Standaloneeditor/recall unchanged, nocrossboundarycache.
+task-verification/1 persists boundednumbers only: inclusive fixedphase timings plus perpass-origin counts
+summed acrosspasses, notglobaluniqueIDs. NoIDs/arguments/privatecontent/errorstrings. query/receipttoolwork
+measured; othernativeoperations notseparatelytimed. model_tools includeschildren; donotsumoverlappingphases.
+Oldsource meaningfulRED preserved;148focused/6actualPG0skip/types/88buildPASS. Localfull4417PASS,
+646DB+5RedisconditionalSKIP; exactCI mustrunitsoriginalenvironment. Firstbuild intentionallyinterrupted
+forpurebrowsercontract/serverobservation split(exit130preserved), finalbuildexit0. Controlleddeepwide
+ticks1377to1017/identity682to358,memorygetcountsame; chain/slowsourcenonregress, productionratio unknown.
+ExactPR/main/image/ownergate stillrequired beforeoneoriginalB01retry. NoDS/deps/DDL/platformchanges.
+Privateevidence /private/tmp/yucer-ai05-B-20261210/memory-origin-initial-pass/; authoritativecurrentstate
+/private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json.54implementation+A6complete;B5inprogress;
+C5D5E05pending;AI06sixdeferred.
+
+## Previous checkpoint: v179 actual B01 failure; bounded parent reads candidate (2026-12-10)
 
 Production179/1a260d2d build48487760983/1 deploy48491279202/1 verifiedownerapproval/postgate/
 host2health/publicidentity; independentpromotion91570d7f. ActualB01 originala699/sessionf79e readonly

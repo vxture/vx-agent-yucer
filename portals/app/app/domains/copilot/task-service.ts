@@ -16,6 +16,7 @@ import { isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } 
 import { BUSINESS_FORM_CONTRACT, isFormModule, mergeForm, readBusinessForm, formHref, type BusinessForm } from "./lib/business-form";
 import { createHash } from "node:crypto";
 import { budgetFailureArtifacts, taskArtifacts, turnFailureArtifacts } from "./lib/task-artifacts";
+import { taskVerificationObservation } from "./lib/task-verification-observation";
 import { classifyTaskFailure } from "./lib/task-failure-classify";
 import { taskAnswer } from "./lib/task-answer";
 import type { TaskFailureDiagnostic } from "./lib/task-failure";
@@ -134,9 +135,10 @@ async function guarded<T>(
   ctx: TaskContext,
   operation: string,
   fn: () => Promise<T>,
+  run?: (work: () => Promise<T>) => Promise<T>,
 ): Promise<RuleResult<T>> {
   try {
-    return ok(await fn());
+    return ok(await (run ? run(fn) : fn()));
   } catch (e) {
     if (!(e instanceof TaskRefusal) && !(e instanceof MemoryRefusal) && !(e instanceof KnowledgeRefusal) && !(e instanceof TaskContinuityError) && !(e instanceof TaskLineageDependencyError)) throw e;
     await recordAuditEvent({
@@ -753,6 +755,7 @@ export async function runPrivateTaskTurn(
   input: unknown,
   deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal },
 ) {
+  const observation = taskVerificationObservation();
   return guarded(ctx, "turn", async () => {
     demand(!deps.signal?.aborted, "task_model_failed");
     const v = body(input, ["requestId", "revision", "question", "pageContext", "focus"]);
@@ -769,8 +772,9 @@ export async function runPrivateTaskTurn(
     );
     const question = v.question.trim(),
       questionHash = hash(pageContext || focus ? { question, pageContext, focus } : question);
-    let now = await current(ctx),
-      b = await owned(now, id, true);
+    let { now, b } = await observation.measure("pre_begin", async () => {
+      const now = await current(ctx); return { now, b: await owned(now, id, true) };
+    });
     const contextSources: TaskSource[] = [];
     for (const object of [pageContext?.object, focus?.mode === "manual" ? focus.object : null]) {
       if (!object) continue;
@@ -816,8 +820,9 @@ export async function runPrivateTaskTurn(
     );
     demand(release, "turn_in_progress");
     try {
-      now = await current(ctx);
-      b = await owned(now, id, true);
+      ({ now, b } = await observation.measure("pre_begin", async () => {
+        const now = await current(ctx); return { now, b: await owned(now, id, true) };
+      }));
       const repeated = replay();
       if (repeated) return repeated;
       const meter = deps.meter ?? defaultTurnMeter();
@@ -851,10 +856,10 @@ export async function runPrivateTaskTurn(
       try {
         checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
-        const knowledge = await recallBusinessKnowledge(now, b, question);
-        const memories = await recallPrivateMemories(now, b, question);
+        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question));
+        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question));
         const judgements = now.judgementEvidence ? await now.judgementEvidence(b.references) : [];
-        const continuation = await taskContinuation(now, b);
+        const continuation = await observation.measure("continuation", () => taskContinuation(now, b));
         const inheritance = readTaskInheritance(b.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
         const taskProgress = readTaskBrief(b.drafts.find(draft => draft.key === TASK_BRIEF_KEY)?.text ?? "");
         const turnSources=new Map<string,TaskSource>();
@@ -867,8 +872,9 @@ export async function runPrivateTaskTurn(
         bind(contextSources);
         for(const object of pageContext?.selection??[]){const selected=await now.source(object);demand(selected,"source_unavailable");bind([selected]);}
         const recheck=async()=>{checkExecution(control);const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}checkExecution(control);return live;};
+        const measuredRecheck = (phase: "tool_before" | "tool_after" | "before_model" | "final_check" = "tool_after") => observation.measure(phase, recheck);
         const localTools=now.business ? {definitions:[...BUSINESS_TOOLS,...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
-          const live=await recheck();demand(live.business,"task_tool_denied");
+          const live=await measuredRecheck("tool_before");demand(live.business,"task_tool_denied");
           bind([live.business.access]);
           try {
             if(name==="request_business_execution"){
@@ -879,15 +885,15 @@ export async function runPrivateTaskTurn(
             }
             if(name==="read_execution_receipts"){
               demand(live.execution&&Object.keys(args).length===0,"task_tool_denied");
-              const receipts=await live.execution.receipts(id);await recheck();verifiedReceipt=Array.isArray(receipts)&&receipts.length>0;return {receipts};
+              const receipts=await observation.measure("tool_work",()=>live.execution!.receipts(id));await measuredRecheck();verifiedReceipt=Array.isArray(receipts)&&receipts.length>0;return {receipts};
             }
-            if(name==="query_business"){const result=await live.business.query(args);bind(result.sources);await recheck();return result;}
+            if(name==="query_business"){const result=await observation.measure("tool_work",()=>live.business!.query(args));bind(result.sources);await measuredRecheck();return result;}
             if(name==="request_visit_analysis"){
               demand(live.business.analyzeVisit&&Object.keys(args).every(key=>["visitId","type","feedbackRevisionId"].includes(key))&&
                 typeof args.visitId==="string"&&UUID.test(args.visitId)&&(args.type==="prepare"||args.type==="review")&&
                 (args.feedbackRevisionId===undefined||typeof args.feedbackRevisionId==="string"&&UUID.test(args.feedbackRevisionId)),"task_tool_denied");
-              const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await recheck();
-              const report=await live.business.analyzeVisit(args,control,modelDeps);bind(report.sources);await recheck();return report;
+              const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await measuredRecheck();
+              const report=await live.business.analyzeVisit(args,control,modelDeps);bind(report.sources);await measuredRecheck();return report;
             }
             if(name==="business_form_contract"){
               demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
@@ -899,7 +905,7 @@ export async function runPrivateTaskTurn(
                 const target=await live.source({kind:"project",id:selection.targetId});demand(target,"source_unavailable");bind([target]);
               }
               const contract=live.business.contract?await live.business.contract(args.module,selection):formContract(args.module);
-              await recheck();return contract;
+              await measuredRecheck();return contract;
             }
             if(name==="prepare_business_form") {
               demand(typeof args.key === "string" && !isReservedTaskDraftKey(args.key) && !args.key.startsWith("result_"), "invalid_form_fields");
@@ -912,7 +918,7 @@ export async function runPrivateTaskTurn(
               if(extraction?.evidence.length)merged.fieldEvidence=extraction.evidence.filter(e=>merged.fields[e.field]===e.value);
               const prepared=await live.business.prepare(merged);
               prepared.sources=[...prepared.sources,...turnSources.values(),...b.references].filter((s,i,rows)=>rows.findIndex(r=>r.kind===s.kind&&r.id===s.id)===i);
-              bind(prepared.sources);await recheck();
+              bind(prepared.sources);await measuredRecheck();
               demand(b.drafts.length+forms.size<20||!!stored,"task_draft_limit");
               forms.set(args.key,{key:args.key,text:JSON.stringify(prepared)});
               formCount = forms.size;
@@ -937,10 +943,10 @@ export async function runPrivateTaskTurn(
         }} : undefined;
         const selectedSkill=b.drafts.find(d=>d.key==="selected-skill" && d.contractVersion==="private-notes/1")?.text;
         const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];
-        await recheck();
+        await measuredRecheck("before_model");
         const researchStartedAt = Date.now();
         stage = "model";
-        const result = await runTurn(
+        const result = await observation.measure("model_tools", () => runTurn(
           {
             signal: deps.signal,
             onProgress: value => { progress = value; stage = value.stage; },
@@ -1008,13 +1014,13 @@ export async function runPrivateTaskTurn(
             localTools: localTools ? { ...localTools, finishPrivateForms: true } : undefined,
             // Registered native tools perform this same full fresh check as
             // their first operation. Other dispatch paths retain the hook.
-            beforeTool: async name=>{if(!localTools?.definitions.some(tool=>tool.name===name))await recheck();},
+            beforeTool: async name=>{if(!localTools?.definitions.some(tool=>tool.name===name))await measuredRecheck("tool_before");},
             profile: /(?:\u586b\u5199|\u65b0\u5efa|\u521b\u5efa|draft|fill|create)/i.test(question)?"drafting":/(?:\u5206\u6790|\u89c4\u5212|\u6218\u7565|analy|plan|strategy)/i.test(question)?"judgement":"dialogue",
             maxToolRounds: 16,
             totalBudget:{deadlineMs:240000,maxTokens:40000,maxCalls:64},
           },
           deps,
-        );
+        ));
         modelFinished = true;
         stage = "validate";
         demand(result.answer.trim().length > 0 || result.privateFormsFinalized, "task_model_failed");
@@ -1023,14 +1029,14 @@ export async function runPrivateTaskTurn(
         // No model output is persisted or delivered after revocation or source
         // changes. Sources are re-read, not trusted from the old checkpoint.
         stage = "verify";
-        now = await recheck();
+        now = await measuredRecheck("final_check");
         stage = "persist";
         checkExecution(control);
         demand(
           await ctx.store.finishTurn(scopeOf(ctx), id, turn.id, {
             answer: result.answer,
             tokens: result.totalTokens,
-            artifacts: taskArtifacts(result, researchStartedAt),
+            artifacts: { ...taskArtifacts(result, researchStartedAt), verification: observation.snapshot() },
             references:[...turnSources.values()].map(r=>({...r,role:"context"})),
             forms:[...forms.values()],
           }),
@@ -1081,6 +1087,7 @@ export async function runPrivateTaskTurn(
         const counts = e instanceof TurnBudgetError ? e.usage : progress ?? { totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 };
         const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, ...observations, modelFinished, sourceCount, formCount,
           modelRequests: counts.modelRequests, toolCalls: counts.toolCalls });
+        artifacts.verification = observation.snapshot();
         if (e instanceof TurnBudgetError) artifacts.failure = budgetFailureArtifacts(e.usage).failure;
         // The original exception is deliberately excluded: it can contain a
         // private model answer, SQL parameters, tool data or credentials.
@@ -1105,5 +1112,5 @@ export async function runPrivateTaskTurn(
     } finally {
       await release();
     }
-  });
+  }, observation.run);
 }
