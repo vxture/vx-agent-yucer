@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, Card, Icon, type IconProps } from "@vxture/design-ui";
 import { useMessages, useLocale } from "../lib/i18n/provider";
-import { useOptionalXiaoyu } from "./xiaoyu-provider";
+import { useOptionalXiaoyu, useOptionalXiaoyuClient } from "./xiaoyu-provider";
+import { historyDisplayStatus, XiaoyuHistoryState } from "./xiaoyu-history-state";
 import { workspaceHref } from "../lib/xiaoyu-client";
 import type { HomeOverview } from "../lib/home-overview";
 import { XiaoyuRobot } from "./xiaoyu-robot";
@@ -16,6 +17,8 @@ export function HomeOverviewView({ data }: { readonly data: HomeOverview }) {
   const { HOME_OVERVIEW_TEXT: T, XIAOYU_TEXT: X } = useMessages();
   const locale = useLocale();
   const state = useOptionalXiaoyu();
+  const client = useOptionalXiaoyuClient();
+  const historyStatus = historyDisplayStatus(state);
   const [headline, setHeadline] = useState(() => homeHeadlineIndex(Date.parse(data.observedAt)));
   useEffect(() => {
     let timer: number;
@@ -105,9 +108,9 @@ export function HomeOverviewView({ data }: { readonly data: HomeOverview }) {
     </div>
     <Card surface="soft" className={styles.section}>
       <h2 className={styles.sectionTitle}><Icon name="chat-circle" size="sm" />{T.recentTitle}</h2>
-      {tasks.length ? <div className="grid gap-sm md:grid-cols-3">{tasks.slice(0, 3).map(task => <Link key={task.id} href={workspaceHref(task.id)} className={styles.recent} data-home-recent>
+      {historyStatus === "ready" && tasks.length ? <div className="grid gap-sm md:grid-cols-3">{tasks.slice(0, 3).map(task => <Link key={task.id} href={workspaceHref(task.id)} className={styles.recent} data-home-recent>
         <span className="line-clamp-2 text-body">{task.goal}</span><span className="text-body-small text-muted-foreground">{task.status === "active" ? X.statusActive : task.status === "paused" ? X.statusPaused : task.status === "completed" ? X.statusCompleted : X.statusCancelled}<Icon name="arrow-right" size="xs" /></span>
-      </Link>)}</div> : <p className="text-body text-muted-foreground">{state?.loading ? T.recentLoading : state?.error ? T.unavailable : T.recentEmpty}</p>}
+      </Link>)}</div> : <XiaoyuHistoryState status={historyStatus} disabled={state?.busy} onRetry={client ? () => void client.refreshList() : undefined} />}
     </Card>
     <p className="text-body-small text-muted-foreground">{T.summaryAt} <time dateTime={data.observedAt}>{new Date(data.observedAt).toLocaleString(locale)}</time></p>
   </section>;

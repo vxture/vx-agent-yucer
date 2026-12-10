@@ -33,6 +33,7 @@ import { WorkspaceContent } from "./workspace-layout";
 import { AssistantMode } from "./assistant-mode";
 import styles from "./xiaoyu-workspace.module.css";
 import { taskWorkspaceView, type WorkspaceView } from "../../domains/copilot/lib/workspace-view";
+import { historyDisplayStatus, XiaoyuHistoryState } from "./xiaoyu-history-state";
 
 type Copy = Dictionary["XIAOYU_TEXT"];
 const taskStatus = (t: Copy, status: TaskRecord["status"]) =>
@@ -162,7 +163,9 @@ function TaskActivity() {
 
 function ConversationHistory() {
   const { XIAOYU_TEXT: T } = useMessages();
-  const { client, bundle, tasks, busy, loading, notesDirty, forkPending } = useXiaoyu();
+  const state = useXiaoyu();
+  const { client, bundle, tasks, busy, loading, notesDirty, forkPending } = state;
+  const historyStatus = historyDisplayStatus(state);
   const continuity = useXiaoyuContinuity();
   const executionPending = useXiaoyuExecution()?.pending;
   const [open, setOpen] = useState(false);
@@ -174,7 +177,7 @@ function ConversationHistory() {
     </PopoverTrigger>
     <PopoverContent align="end" width="md" className={styles.history} aria-label={T.history}>
       <h3 className="mb-xs text-label">{T.history}</h3>
-      {tasks.length ? <nav className="flex flex-col gap-2xs" aria-label={T.history}>
+      {historyStatus === "ready" && tasks.length ? <nav className="flex flex-col gap-2xs" aria-label={T.history}>
         {tasks.map(row => <Button key={row.id} variant={bundle?.task.id === row.id ? "secondary" : "ghost"} size="md"
           data-control-size="preserve" className={styles.taskButton} disabled={busy || loading || notesDirty || executionPending || !!forkPending}
           aria-current={bundle?.task.id === row.id ? "true" : undefined}
@@ -184,7 +187,7 @@ function ConversationHistory() {
             <span className="block text-body-small text-muted-foreground">{taskStatus(T, row.status)}</span>
           </span>
         </Button>)}
-      </nav> : <p className="text-body-small text-muted-foreground">{T.emptyTasks}</p>}
+      </nav> : <XiaoyuHistoryState status={historyStatus} disabled={busy || notesDirty || executionPending || !!forkPending} onRetry={() => void client.refreshList()} />}
     </PopoverContent>
   </Popover>;
 }

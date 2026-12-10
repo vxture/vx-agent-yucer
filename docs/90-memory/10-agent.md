@@ -5,7 +5,42 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v177 deployed; B02 unique child created (2026-12-09)
+## Current checkpoint: task and history restoration candidate ready (2026-12-09)
+
+Root /private/tmp/yucer-task-restoration stillc76, five dirtytrackingdocs preserve. Candidateworktree
+/private/tmp/yucer-ai05b-detail-recovery-wait branchcodex/ai05b-detail-recovery-wait.
+PR884oldhead81db45e4 exactdetail60s, local73/tsc andactualremote4368ordinary/649realPG0skip/HTTP14/
+build88/SonarPRgateOK/0new passed; preservedoldbaseline50048404, neverusefornewhead. One normalhistory
+diagGETtab111 actualsuccess115186ms/identity322/returned24/requestmatch1each; no detailonlyrelease.
+Newcandidate8productfiles: listGET180s/detail60s/otherGET30s, mutationslifetimeunchanged;
+pending-onlySAME lifetime/generation/background/mutationPromise, ownerbeforeupdate/transport, no settledcache.
+Originalaccess/source/version/late-denialguardsunchanged; noidentityconcurrency/backendchanges.
+Historyidle/loading/error/ready separate, nofalseempty/staletitles; manualGETretryonly. No-pointerstartup,
+accepted-detailrefresh/save andno-pointerrevalidate schedulehistorybackground, detailrestorelockpreserved.
+Ordinaryhistoryfailure onlyhistoryerrorUI; successfulhistory neverclears unrelatedwriteerrors. Initial137
+freeze preserved; auditorfoundglobalinitialhistoryerrorresidue, minimalfix+newregression final138pass0skip.
+tsc/diff/DSlockPASS; initial1fail36cancel testsetup fixedwithstartup/newhistoryawait, originalfailuresretained.
+Newhead fullgatesneededbeforemerge, productionstill177/Bnotpassed; finite180s notp99/backendacceleration/
+proxyguarantee. Do not repeatB02turn/Asave. Candidateprivate task-history-recovery-candidate/.
+
+B02 unique0d9f, turn3afd902c/requestcd999707 succeeded01:48:02UTC, truncatedfalse/22456tokens/
+2toolRounds. Exactchildexecutionsteps/receipts/grants[], initialsource/resultclonehash stillf42d.
+Answer3231UTF8bytes SHA8f52be936e4514f32ab4b4339af0ed0d27b4f09dea1590ceb9791562458239ff,
+assistant72cf1bcf; threeusageentries retained. TerminalfileB02-useful-turn-terminal-and-empty-execution.json,
+independentreportd6835664. Completedchilddetailonceactual35523ms (identity90), sameparent7/selection6,
+rev4/noCanary. UI99 endedserviceunavailable; singleexplicitreloadafterterminal alsofailed. Noresend,
+retain/create/repeatAsave. Afterrealfix reuseexistinganswer forcarry→projectSPA→return→history→fullrefresh.
+B01a699still no model; B03c958parent7 unchanged. CUA browser2; original86, selectedboard99, selectedGET107
+nowcompleteddiagnostic, preflight108/deliveryoriginalexpanded, originalexecution109, childexecution110,
+historydiag111completed. No manualtakeover pending (userrestoredlogin).
+
+UNBOUND178prepared/reviewed: release-verification-v178/MANIFESTcf721103/60files, rootindependent
+unboundtoolchainreview no blocker. 8generic/runtime/probe unchanged, 8minimalversionguard/baseline/cachepath
+changes and48affectedoffline pass; NOactualbinding/main/build selected. Childagentb02_initial_chain_review
+now helpsreleaseauditexactPRsecurity. No duplicatedtoolprep. Alluserauthorizationstillcoversfix/release/QA;
+ownerpersonalproductionapprovalonly laternamesrepository/version/exactrun, neveragentapprove.
+
+## Previous checkpoint: v177 deployed; B02 unique child created (2026-12-09)
 
 Use /private/tmp/yucer-task-restoration explicitly; branch codex/ai05b-v177-release atc76bc10a.
 Five root tracking docs dirty, preserve. All fixes/release/QA authorized; personal GitHub owner
@@ -20,12 +55,6 @@ UI task service unavailable. Do not mark B01 passed or repeat receiptcontinue/A 
 Independent diagnosis v177-remaining-critical-path-independent-analysis.json; narrow exact
 UUID detailGET finitewait candidate prepared separately by v175_release_tool_review at
 /private/tmp/yucer-ai05b-detail-recovery-wait; no backend speed claim, no sharedfresh/cache.
-Candidate nowonlyexact /UUID detailGET30→60sec; otherGET30sec, PATCH/POST lifetime-only,
-originalbody/authority/source/version/late-response gates unchanged. Wholeclient73pass0skip,
-tsc --noEmit --incremental false PASS, oldsource targeted5cases3fail/2pass. Privatecandidate
-reportdetail-recovery-wait-candidate/candidate-review.json SHA109009f5; independentreview
-911d0c82 no codeblocker. Finitewaitpolicy only, notbackendacceleration/p99/proxyguarantee.
-NormalPR/CI pending; no merge/tag/deploy yet. Preserveoriginala699 anduniqueB02child.
 
 B02 unique normalcreate succeeded, child0d9f4e08-f580-441b-8fbc-17ee22e77753,
 sessiond06c5d65-5845-46cd-a047-ef92049b1792, requestbbf36ad0-134b-4eec-b0ab-038ae220a1d8.
