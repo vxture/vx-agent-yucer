@@ -154,7 +154,10 @@ export class XiaoyuClient {
   }
   private async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
     const lifetime = this.lifetime;
-    const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(30_000)]) : this.abort.signal;
+    // Full task restoration can outlast the standard read window. Keep this
+    // longer bound exclusive to the exact detail endpoint, including its body.
+    const readTimeoutMs = path.startsWith("/") && UUID.test(path.slice(1)) ? 60_000 : 30_000;
+    const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(readTimeoutMs)]) : this.abort.signal;
     try {
       const response = await this.transport(`/api/copilot/tasks${path}`, {
         method, cache: "no-store", credentials: "same-origin", signal,

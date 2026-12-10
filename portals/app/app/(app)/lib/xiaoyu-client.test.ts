@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspaceHref, type TaskView } from "./xiaoyu-client";
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
@@ -28,6 +28,24 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+function readClock(t: TestContext) {
+  let now = 0;
+  const deadlines: { milliseconds: number; at: number; controller: AbortController }[] = [];
+  t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+    const controller = new AbortController();
+    deadlines.push({ milliseconds, at: now + milliseconds, controller });
+    return controller.signal;
+  });
+  return {
+    deadlines,
+    advance(milliseconds: number) {
+      now += milliseconds;
+      for (const deadline of deadlines) {
+        if (deadline.at <= now) deadline.controller.abort(new DOMException("Read deadline", "TimeoutError"));
+      }
+    },
+  };
+}
 
 test("execution owns its fresh reconciliation while passive reads and model sends wait", async () => {
   const f = await fixture(); await f.client.start(f.task.id); await tick();
@@ -823,7 +841,69 @@ test("history access rejection still clears a successfully restored private task
   }
 });
 
-test("task reads have a bounded abort outcome and never leave the restoring state indefinitely", async t => {
+test("exact task detail can finish after the standard read window without retrying", async t => {
+  const clock = readClock(t), f = await fixture(), response = deferred<Response>();
+  const bundle = await f.bundle();
+  let detailSignal: AbortSignal | undefined;
+  f.setHook(async (url, method, _body, signal) => {
+    if (method === "GET" && url === `/api/copilot/tasks/${f.task.id}`) {
+      detailSignal = signal;
+      return response.promise;
+    }
+  });
+  const restoring = f.client.start(f.task.id); await tick();
+  assert.equal(clock.deadlines[0]!.milliseconds, 60_000);
+  clock.advance(30_000); await tick();
+  assert.equal(detailSignal?.aborted, false);
+  assert.equal(f.client.getSnapshot().loading, true);
+  clock.advance(9_708); response.resolve(Response.json(bundle)); await restoring; await tick();
+  const state = f.client.getSnapshot();
+  assert.equal(state.bundle?.task.id, f.task.id); assert.equal(state.error, null);
+  assert.equal(state.loading, false); assert.equal(state.revalidating, false);
+  assert.equal(f.calls.filter(call => call.url === `/api/copilot/tasks/${f.task.id}`).length, 1);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  f.client.suspend();
+});
+
+test("history and inheritance reads retain their shorter deadline and never retry", async t => {
+  for (const kind of ["history", "inheritance"] as const) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    const before = f.calls.length;
+    f.setHook(async (_url, _method, _body, signal) => new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }));
+    const reading = kind === "history" ? f.client.refreshList() : f.client.previewInheritance(); await tick();
+    assert.equal(clock.deadlines.at(-1)!.milliseconds, 30_000);
+    clock.advance(30_000); await reading; await tick();
+    assert.equal(f.calls.length, before + 1);
+    assert.equal(f.client.getSnapshot().loading, false); assert.equal(f.client.getSnapshot().busy, false);
+    assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+    assert.equal(f.client.getSnapshot().error, kind === "history" ? null : "COPILOT_TASK_UNAVAILABLE");
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("delayed detail access and source refusals still clear private content", async t => {
+  for (const [status, code, recovery] of [[401, "UNAUTHENTICATED", false], [403, "POLICY_DENIED", false],
+    [404, "COPILOT_TASK_NOT_FOUND", false], [409, "COPILOT_TASK_SOURCE_CHANGED", true]] as const) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    f.client.setInput("Private unsent question"); f.client.setNotes("Private unsaved decision");
+    const response = deferred<Response>(); let detailSignal: AbortSignal | undefined;
+    f.setHook(async (url, method, _body, signal) => {
+      if (method === "GET" && url.endsWith(f.task.id)) { detailSignal = signal; return response.promise; }
+    });
+    const reading = f.client.refresh(false); await tick(); clock.advance(39_708);
+    assert.equal(detailSignal?.aborted, false);
+    response.resolve(Response.json({ code }, { status })); await reading;
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, "");
+    assert.deepEqual(state.tasks, []); assert.equal(state.recoveryTaskId, recovery ? f.task.id : null);
+    assert.equal(state.error, code); assert.equal(state.loading, false); assert.equal(state.revalidating, false);
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("task reads keep endpoint-specific bounded aborts and release restoring state", async t => {
   let deadline=new AbortController();const timeouts:number[]=[];
   t.mock.method(AbortSignal,"timeout",(ms:number)=>{timeouts.push(ms);return deadline.signal;});
   for(const selected of [true,false]) {
@@ -835,8 +915,10 @@ test("task reads have a bounded abort outcome and never leave the restoring stat
     const restoring=f.client.start(selected?f.task.id:null);await tick();
     assert.equal(f.client.getSnapshot().loading,true);deadline.abort(new DOMException("Read deadline","TimeoutError"));await restoring;
     assert.equal(f.client.getSnapshot().loading,false);assert.equal(f.client.getSnapshot().bundle,null);assert.equal(f.client.getSnapshot().error,"COPILOT_TASK_UNAVAILABLE");
+    assert.equal(f.calls.length, 1, "a timed-out restore is not automatically retried");
+    f.client.suspend();
   }
-  assert.ok(timeouts.length>=2);assert.ok(timeouts.every(ms=>ms===30000));
+  assert.deepEqual(timeouts, [60_000, 30_000]);
 });
 
 test("read deadlines cover a stalled response body and keep lifetime cancellation effective", async t => {
@@ -860,6 +942,26 @@ test("read deadlines are never attached to notes writes or model turns", async t
   f.client.setInput("Ask once");await f.client.send();await tick();
   assert.ok(f.calls.some(call=>call.method==="PATCH"));assert.ok(f.calls.some(call=>call.method==="POST"));
   assert.equal(timeouts.mock.calls.length,f.calls.filter(call=>call.method==="GET").length);
+});
+
+test("the detail wait change preserves mutation signals, failures and one attempt", async t => {
+  for (const status of [429, 503]) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    const response = deferred<Response>(); let mutationSignal: AbortSignal | undefined;
+    f.setHook(async (_url, method, _body, signal) => {
+      if (method === "PATCH") { mutationSignal = signal; return response.promise; }
+    });
+    f.client.setNotes("Private decision awaiting save");
+    const deadlines = clock.deadlines.length, saving = f.client.saveNotes(); await tick();
+    clock.advance(60_000); await tick();
+    assert.equal(clock.deadlines.length, deadlines); assert.equal(mutationSignal?.aborted, false);
+    response.resolve(Response.json({ code: "PRIVATE_DRAFT_UNAVAILABLE" }, { status })); await saving;
+    const state = f.client.getSnapshot();
+    assert.equal(state.error, "PRIVATE_DRAFT_UNAVAILABLE"); assert.equal(state.busy, false);
+    assert.equal(state.notes, "Private decision awaiting save"); assert.equal(state.notesDirty, true);
+    assert.equal(f.calls.filter(call => call.method === "PATCH").length, 1);
+    f.client.suspend(); t.mock.restoreAll();
+  }
 });
 
 

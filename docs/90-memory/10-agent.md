@@ -5,7 +5,138 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v176 deployed; real dependency bottleneck located (2026-12-09)
+## Current checkpoint: v177 deployed; B02 unique child created (2026-12-09)
+
+Use /private/tmp/yucer-task-restoration explicitly; branch codex/ai05b-v177-release atc76bc10a.
+Five root tracking docs dirty, preserve. All fixes/release/QA authorized; personal GitHub owner
+approval remains required, never agent approve. No platform changes or new platform diagnostics.
+Actual v177 deploy48398869331/1 SUCCESS, ownerstonesmoker, build48395325729/1 unchanged;
+host twohealth and public177/c76/build20:14:35 verified. Promotion independentreport
+production-promotion-v177/v177-production-promotion-independent-review.json SHA f4ed23aa….
+
+Actual v177 normaldiagnostics onceeach: a699detail39708ms/identity114 (still > client30sec);
+c958preview14499ms/identity44. Phasecounts unchanged vs176, sums inclusive/overlap. Original
+UI task service unavailable. Do not mark B01 passed or repeat receiptcontinue/A save.
+Independent diagnosis v177-remaining-critical-path-independent-analysis.json; narrow exact
+UUID detailGET finitewait candidate prepared separately by v175_release_tool_review at
+/private/tmp/yucer-ai05b-detail-recovery-wait; no backend speed claim, no sharedfresh/cache.
+Candidate nowonlyexact /UUID detailGET30→60sec; otherGET30sec, PATCH/POST lifetime-only,
+originalbody/authority/source/version/late-response gates unchanged. Wholeclient73pass0skip,
+tsc --noEmit --incremental false PASS, oldsource targeted5cases3fail/2pass. Privatecandidate
+reportdetail-recovery-wait-candidate/candidate-review.json SHA109009f5; independentreview
+911d0c82 no codeblocker. Finitewaitpolicy only, notbackendacceleration/p99/proxyguarantee.
+NormalPR/CI pending; no merge/tag/deploy yet. Preserveoriginala699 anduniqueB02child.
+
+B02 unique normalcreate succeeded, child0d9f4e08-f580-441b-8fbc-17ee22e77753,
+sessiond06c5d65-5845-46cd-a047-ef92049b1792, requestbbf36ad0-134b-4eec-b0ab-038ae220a1d8.
+Initialrev1/messages0/turns0/legacy0; clone086ddcf1 newID/rev1, exact4204UTF8bytes/1936chars,
+SHAf42dce08f4cbc99ec2f5ac5d87383ae9bc0550d063f570a14e4c78d8ae970570 equalsoriginal
+andmanifestparentc958rev7/selectionbf988rev6/hash. Onlyresult+inheritancemarker; project0799+
+accessc8b72sources,targetonlyproject; canary absent. Neverrecreate/retainagain. Actualevidence
+B02-selected-result-unique-child-readback.json. No usefulmodelturn yet. Need one planned
+readonlyturn then one carry→projectSPA→return→history→exactURLrefresh loop, independently review.
+
+Login expired, user restored original StoneSmoker/RuyinStudio/defaultworkspace. Manualtakeover
+completed. CUA browser2; original86, selectedboard99, selectedGET107, projectpreflight108 now
+/delivery expandedoriginalQA, originalexecution109. OriginalreceiptGET stilluniquesucceeded
+step19fb/receipt4739/grants[]; nativeproject amount0/QA milestone done/pendingcustomeracceptance/
+completed12-08. Do not save nativeforms. Selectedboard99 reloaded onceafterauth, currently recovering;
+inspect terminal withoutanotherreload. B01 originala699still no model. B03parentc958rev7/result6/
+notes7 unchanged. B01/B02 minimalinput and B04-B05checklist privatefiles stillapply; currentJSON
+latest authoritative; old pending approval paragraphs below are historical.
+54 implementation+A6 complete; B5inprogress/C5D5E05pending; AI06sixdeferred. No releasefordocsalone.
+
+## Previous checkpoint: v177 ready, owner production approval pending (2026-12-09)
+
+Use /private/tmp/yucer-task-restoration explicitly; localbranch codex/ai05b-v177-release
+atc76bc10af0111eaefe5c9f04f787183486e3b0c9, trackingdocsrootdirty/preserve.
+User authorizes allfixes/release/continuousQA; stillneveragentapproveGitHubowner.
+v176production verified529/build17:46:46; B01a699stillno usefulturn/B02NOchild.
+
+v177build48395325729/attempt1 SUCCESS, tag177/fullc76/build20:14:35Z. Receipt
+artifact16330394427/551bytes/ZIPc5ede86b, manifest
+f88309929d6c0a09f57c6256895a1f4585c80defd30b0c11efc9f0311efc7147,
+config053eb1662ddd81afdb3e5e3a7f3ac5f4a0af15ebbd655fed7a2347bd277e4dee.
+Allactualreceipt/rawGHCR/Trivy2358811433/SARIFcomplete/HIGHCRIT0 matches.
+Oneexplicitcacheacquisition28.57s/1completecachecandidate/all10compressedSHA-size-
+DiffID/12blobs verified; archive87,091,200bytes SHA495b2f12a7866121fdf6892edaaa906c40073d58d459ac147cc90d342536141a.
+Exactgeneratedreview+fullarchiveverified. Officialloadf1bc3b32LOADED, unchanged
+runtimec5950b62 PASS/originalpull/twohealth exact177/c76/build20:14:35/nonroot/
+internal/noportsormounts/scheduleroff; ownedcleanup784332b9 CLEAN/final[]==baseline[].
+Finalindependentdeployreadiness v177-independent-deploy-readiness.json
+SHA8e07448dedd842414e9e9859de8890845a8b80e232f52f98dd791614fbe31461 READY;
+mainf203+59toolhashes stable, nofalseproduction/Bpassclaim.
+
+Yucerrepo vxture/vx-agent-yucer deploy48398869331/1 controllerc76 selectedbuild
+48395325729/1, prepareSUCCESS/deployWAITING. Ownerpersonalapprovalquestion
+ALREADY asked withrepo/version/exactrunlink, noansweryet; neverredispatch or
+approve asagent. Afteractualownerapproval independentdeployguard/hosthealth
+androotpublichealth177/c76/build20:14:35 verify, thenactualCUAoriginala699
+detail?readDiagnostics=1 andc958inheritance?readDiagnostics=1 onceeach. Oldactual
+v17659512ms/114refresh and23759ms/44refresh servebaseline, notnew177performance.
+NormalUIB01oneusefulreadonlyturn + exacttaskrefresh; B02onlyexistingresultbf988
+rev6/parentc958rev7/notes21acrev7unselected/projecttarget, cleangoal, createONCE
+actualchild+4204bytef42dce08manifest/clonebytechain thenusefulturn+onecarry/return/
+history/refresh. Do notrepeatA save/receiptcontinue/resultretain oraddnotes.
+NoBmodel sincec958originalturn/noB02child/0businesswrites. Queryreceipt isnot
+durable; actualpromptcompletedResults notexposedGET; avoidmodelselfreportproof.
+CUA lastknownbrowser2IAB/browser1MCPapps; original86/recovery99markedhandoffthis
+turn; diagnostic105/106JSmayexpire. Inventorymaychangeonreset, inspectfirst.
+PrivatecurrentJSON authoritative.54impl+A6complete; B5inprogress/C5D5E05pending,
+AI06sixdeferred. No platform/DS/dependency/DDL changes. No appreleasefordocsalone.
+
+## Previous checkpoint: v177 independent build running (2026-12-09)
+
+Use /private/tmp/yucer-task-restoration explicitly; branch codex/ai05b-v177-release
+atc76bc10af0111eaefe5c9f04f787183486e3b0c9, cleanbeforethistrackingupdate.
+User authorizes fixes/release/continuousQA; production ownerpersonalGitHubgate
+stillmustnotagentapprove. Production176/529/build17:46:46 verified asbelow.
+
+MemorycandidatePR883 final9736635d passedall6required649realPG(531admin/118service,
+0skip)/4364ordinary/644conditionalDBskip/HTTP14/build88. ActualPRSonar dd6474df
+gateOK/newcoverage93.75/newissues0. NormalPRsquashmainc76 samecdea5744tree.
+First75f0remoteFAILsingleimport1 (newtestvalue/typeimportsduplicate), fixedin6ee5
+testonly14pass+tsc; oldrunthenoriginalconcurrencyCANCELLED PG/Sonar. Second6ee5
+adminFAILnewPGexpectedyucer_svc gotpostgres: missingexplicitservice-suiteinventory;
+admin532/1fail/service116pass/SonarSKIPPED. Fixednormalallowlist1path/count12+
+includeassert via2scripts/8existingtests, strictPGassert/workflow/roles unchanged.
+Final9736newstrictPG2 actualservicePASS. Originalfailuresretained, notweakened.
+
+Mainc76ownCI48391529155/1+CodeQL48391529389+secret48391529146 SUCCESS,
+649PG/4364ordinary/HTTP14/build88. ActualSonar066c939d-2f1e-4837-a9fd-e0ab8fba027a
+4267unique vs5294271: added0/removed4oldMINORS9382/changed0/34pure+1lineMoves;
+BUG5/VULN10identities/statesunchanged/hotspot0. HistoricalgateERROR retained,
+notallgreen. CodeQL9oldmediumsame/mainfullhistory786noleaks. Independentmain
+readiness release-preflight/mainc76bc10a/mainc76bc10a-independent-release-readiness.json
+SHAf203b94eb4b1f0624b7af56f9921c1b3e2d6cb9bc46285621abf23c40b0ef9b9.
+
+GitHTTPS push/fetch repeatedtransporttimeouts retained. OfficialGitdata blobs/
+trees/author/message preserveexactlocal75f0/6ee5/9736commitSHA, originalbranch
+normalfastforwardforcefalse/no mainwrite/gatebypass. Mainc76 signedcommit fetched
+officialGET signedpayload andlocalSHA1validated beforeobject/localtrackingrefwrite;
+firststripLF reconstructionmismatch refusedbeforewrite, correctedexactsignatureLF
+hashmatches. Branchnowexactmainc76/treecdea5744. Evidence candidate/git-api-transfer/.
+
+Tagv0.1.177 creatednormalAPI exactcurrentmainc76. Actualindependentbuild
+48395325729/attempt1 RUNNING, no newbinding/receipt/imageaccepted yet. Native
+monitorssuccessfulrun thenfrozenv177receipt/publicOCI/selection+boundcache/Trivy
+PREPAREDONLY. Reviewer localexactgeneratedreview; rootuniqueactualscan/download/
+officialload/originalruntime/CLEAN thenfinalready/deploy/ownerapproval. Unbound177
+59filesMANIFESTa6693aa6/48offline/rootindependentreviewca9dc9df onlypreparation;
+no oldPASSsubstitution. Mainreadinessauditorcomplete, notmonitoringimage.
+
+Afterrealfixdeploy firstactualoriginala699/readDiagnostics andc958preview to
+verifyactualbenefit withoutnewtask; normalUIB01usefulreadonlyturn+refresh then
+B02onlyexistingbf988result6/parentc958rev7/notes21acrev7 unselected/projecttarget,
+uniquechildhashchain4204bytesf42dce08+usefulturn+onecarry/return/history/refresh.
+No repeatedAsave/receiptcontinue/resultretain or privatecanarynewsaves.
+Input/preflight private B01-B02-final-minimal-inputs/inputs-and-preflight.md
+SHA736d5851. No durablequeryreceipt, actualpromptcompletedResults notdirectGET
+output; distinguishserverpath+immutableoriginalreceipt frommodelselfreport.
+No newBmodel sincec958turn, noB02child/businesswrites; Bstillnotpassed.
+A6/54implementation complete; C5/D5/E05pending; AI06sixdeferred.
+
+## Previous checkpoint: v176 deployed; real dependency bottleneck located (2026-12-09)
 
 Use /private/tmp/yucer-task-restoration explicitly. Branch now
 codex/ai05b-memory-read-concurrency basedfreshmain529bc6ed; five root trackingdocs
