@@ -5,7 +5,7 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v181 deployed, original B01 useful success (2026-12-10)
+## Current checkpoint: v181 deployed, B01-B05 scoped evidence reviewed (2026-12-10)
 
 Production v0.1.181 / 7ba0c2e62577f44c1af3536bba5b63d04b97e352. PR889 merged normally.
 Build48554878407/1 and owner-approved deploy48560334975/1 passed. Actual Actions ref badge is
@@ -40,10 +40,14 @@ Only existing fixed Range reader injected; entire layer SHA/size/DiffID rechecke
 
 Current evidence /private/tmp/yucer-ai05-B-20261210/B01-v181-terminal-evidence.json and
 B01-B05-v181-final-scoped-comparison.json; authoritative state remains
-/private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json. B01-04 current case evidence passed;
-B05 final independent review NOT added this turn, so overall B formal closeout still pending.
-This turn self-review only under current no-proactive-subagent instruction; never call it independent.
-Next: finish B05 independent review when available and tracking closeout; C5/D5/E05 pending,
+/private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json. B01-B05 current single-owner scoped evidence
+passed the USER-EXPLICITLY-AUTHORIZED final independent readonly subagent review. Receipt
+independent-final-b05/B05-v181-final-independent-review.json SHA0ae559f5b00e03d6564967a78d05252d
+1178bf45bfe91fabd7e94b9e9601562f;60inputhashes match. No live replay/test/scanner/new network/model/
+businesscall performed by reviewer. Old current/history labels corrected as P3 docs finding. Formal
+tracking closeout follows this docs PR and its own exact-main checks. PerformanceP2 remains open;
+117707ms lies outside current observer, not all attributable to repeatedchecks/browser/network.
+Next: finish samePR890 exacthead/originalCI and ownmain, then C5/D5/E05 pending,
 AI06six deferred. AI00 audit, AI01-04 54 implementation items and A6 complete. No new app release
 for docs. No platform/Atlas changes; owner production approvals remain personal-only.
 
