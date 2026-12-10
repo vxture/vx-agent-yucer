@@ -31,6 +31,11 @@ type HistoryRead = {
   lifetime: number; generation: number; background: number; mutation: number; request: number;
   promise: Promise<void>;
 };
+type CurrentRead = {
+  id: string; lifetime: number; generation: number; mutation: number; accepted: number;
+  background: number; pause: AbortController | null; includeList: boolean; accepting: boolean;
+  promise: Promise<boolean>;
+};
 export interface XiaoyuState {
   tasks: TaskRecord[];
   historyStatus: HistoryReadStatus;
@@ -112,6 +117,7 @@ export class XiaoyuClient {
   private acceptedEpoch = 0;
   private listRequest = 0;
   private historyRead: HistoryRead | null = null;
+  private currentRead: CurrentRead | null = null;
   private backgroundReadEpoch = 0;
   private executionReadPause: AbortController | null = null;
   private deferredInputSave = false;
@@ -131,6 +137,7 @@ export class XiaoyuClient {
   private invalidateExecutionReadPause() {
     this.backgroundReadEpoch++;
     this.historyRead = null;
+    this.currentRead = null;
     this.executionReadPause?.abort();
     this.executionReadPause = null;
     this.deferredInputSave = false;
@@ -144,6 +151,7 @@ export class XiaoyuClient {
     this.executionReadPause = owner;
     this.backgroundReadEpoch++;
     this.historyRead = null;
+    this.currentRead = null;
     if (this.state.historyStatus === "loading") this.update({ historyStatus: "idle" });
     const current = () => this.executionReadPause === owner && !owner.signal.aborted && this.active &&
       this.lifetime === lifetime && this.generation === generation && (this.state.bundle?.task.id ?? this.state.recoveryTaskId) === taskId;
@@ -152,7 +160,7 @@ export class XiaoyuClient {
       reconcile: async () => { if (current()) await this.readCurrent(false, this.backgroundReadEpoch); },
       release: () => {
         if (this.executionReadPause !== owner) return;
-        this.executionReadPause = null; this.backgroundReadEpoch++;
+        this.executionReadPause = null; this.backgroundReadEpoch++; this.currentRead = null;
         if (this.deferredInputSave) { this.deferredInputSave = false; void this.persistInput(); }
       },
     };
@@ -168,7 +176,7 @@ export class XiaoyuClient {
     // bound. Neither deadline applies to mutations or other read endpoints.
     let readTimeoutMs = 30_000;
     if (path === "") readTimeoutMs = 180_000;
-    else if (path.startsWith("/") && UUID.test(path.slice(1))) readTimeoutMs = 60_000;
+    else if (path.startsWith("/") && UUID.test(path.slice(1))) readTimeoutMs = 120_000;
     const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(readTimeoutMs)]) : this.abort.signal;
     try {
       const response = await this.transport(`/api/copilot/tasks${path}`, {
@@ -370,15 +378,49 @@ export class XiaoyuClient {
       await this.revalidate();
       return !this.state.loading && !this.state.revalidating && !this.state.error;
     }
-    const id = this.selectedId, generation = this.generation, mutation = this.mutationEpoch, accepted = this.acceptedEpoch;
-    try {
-      const bundle = id ? await this.request<TaskView>(`/${id}`) : null;
-      if (generation !== this.generation || mutation !== this.mutationEpoch || background !== undefined && background !== this.backgroundReadEpoch) return false;
-      if (bundle) this.accept(bundle, true);
+    const id = this.selectedId;
+    if (!id) {
       if (includeList) void this.refreshList();
       return !this.state.revalidating && !this.state.error;
+    }
+    const held = this.currentRead;
+    if (held && this.currentReadScope(held) && (held.accepted === this.acceptedEpoch || held.accepting && held.accepted + 1 === this.acceptedEpoch)) {
+      held.includeList ||= includeList;
+      return held.promise;
+    }
+    const read: CurrentRead = {
+      id, lifetime: this.lifetime, generation: this.generation, mutation: this.mutationEpoch, accepted: this.acceptedEpoch,
+      background: background ?? this.backgroundReadEpoch, pause: this.executionReadPause, includeList, accepting: false,
+      // Install the real pending owner before transport or subscriber reentrancy.
+      // Only passive reads/reconciliation share it; write and return preflights
+      // keep their independent requests and completed data is never cached.
+      promise: Promise.resolve().then(() => this.readCurrentOwner(read)).finally(() => {
+        if (this.currentRead === read) this.currentRead = null;
+      }),
+    };
+    this.currentRead = read;
+    return read.promise;
+  }
+  private currentReadScope(read: CurrentRead): boolean {
+    return this.active && read.lifetime === this.lifetime && read.generation === this.generation && read.id === this.selectedId &&
+      read.mutation === this.mutationEpoch && read.background === this.backgroundReadEpoch && read.pause === this.executionReadPause;
+  }
+  private async readCurrentOwner(read: CurrentRead): Promise<boolean> {
+    if (!this.currentReadScope(read)) return false;
+    try {
+      const bundle = await this.request<TaskView>(`/${read.id}`);
+      if (!this.currentReadScope(read)) return false;
+      // accept notifies listeners after advancing acceptedEpoch. Reentrant
+      // passive readers still join this owner during its own notification;
+      // independently accepted snapshots retain a different epoch/fresh read.
+      read.accepting = true;
+      try { this.accept(bundle, true); }
+      finally { read.accepting = false; }
+      if (!this.currentReadScope(read)) return false;
+      if (read.includeList) void this.refreshList();
+      return !this.state.revalidating && !this.state.error;
     } catch (error) {
-      this.failCurrentRead(error, {id, generation, mutation, accepted, background});
+      this.failCurrentRead(error, read);
       return false;
     }
   }
@@ -567,6 +609,7 @@ export class XiaoyuClient {
     this.generation++;
     this.abort.abort();
     this.historyRead = null;
+    this.currentRead = null;
     this.inputs.clear(); this.inputWrite = null; this.formContext = null; this.pageListing = null; this.routeContext = null;
     this.state = { tasks: [], historyStatus: "idle", bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null };
   }

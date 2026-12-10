@@ -5,7 +5,42 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: task and history restoration candidate ready (2026-12-09)
+## Current checkpoint: v178 B02 passed, B01 lifecycle fix candidate (2026-12-09)
+
+Use /private/tmp/yucer-ai05b-task-lifecycle-recovery explicitly, branchcodex/ai05b-task-lifecycle-recovery
+from productionmainb7af85c0. All fixes/release/QA remain authorized; owner personally approves production
+on GitHub, never agent approve. No platform changes, dependency/DS upgrades or DDL. Preserve the five
+dirtytrackingdocs/fixedverifierimports in /private/tmp/yucer-task-restoration and two dirtydocs in
+/private/tmp/yucer-ai05b-detail-recovery-wait; do not reset/archive/copy unrelated edits.
+
+v178 build48464899006/1 and deploy48468405107/1 SUCCESS, ownerapproved; postgate binding,
+host2health and independentpublicidentity178/b7af/build03:30:44Z verified. B02 child0d9f actual
+carry/SPA/return/history/exactrefresh PASS; same answer/hashchain, executionsteps/receipts/grants[].
+Independent report072a8646. Do not recreate/resend/retain or repeat B02 navigation loop.
+
+B01 originala699 firstpreflight failed after inputPATCH only; exactGETturnsempty then one auditednormal
+retry producedturn0589a1d2/requestee751c44, nowFAILEDtask_model_failed/noassistant. Completeartifacts
+274922ms/5987tokens/truncatedtrue/toolRounds1/stagetool/categoryrule/toolCalls2; nofailure property or
+diagnostic.code, no proof of exactabortcause or2completedqueries. Terminaldetail73234ms/identity238
+exceeds17860s. Preserve originalfailure; no further model beforeactualfixrelease, no A save/receiptcontinue.
+
+Candidate client2files frozen138focusedPASS: exactdetail120s, pendingreadCurrentowner scoped by
+task/lifetime/generation/mutation/background/pause/accepted epochs; ownacceptnotification joins,
+includeListOR, no settledcache. Fresh select/revalidate/composer/sendpreflights remain independent.
+Backend8files frozen151distinctfocusedPASS (original147 then updated56suite, other95unchanged): only generic duplicateprecheck for actuallyregisterednative names
+skipped; firstnativefresh/owned andallpost/model/finalchecks retained;240000msbudget unchanged.
+OptionaldiagnosticrequestAborted/deadlineExceeded/sourceErrorClass uses fixed enums/knowninstanceof,
+no rawmessage/cause/reason. Synthetic189s fixture is not production guarantee. Combinedtype/88pagebuild
+and finalboundarytest typecheck PASS; exactPR/main originalCI/realPG and actualimage/runtime/cleanup
+stillrequired before release.
+
+Private authoritativecheckpoint /private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json and
+B01-after-lifecycle-fix-controlled-recovery-plan.md. Afteractualfix only existingnormal failedquestion
+restore plus oneexplicitreadonlysend(newrequestUUID) atoriginaltask/session; oldfailedkeynever replayed.
+FinalU6 parentc958rev7/resultbf988rev6/note21acrev7 andoriginalreceiptuniqueness stillpending.
+54 implementation+A6complete;B5inprogress/C5D5E05pending;AI06sixdeferred. No docs-only app release.
+
+## Previous checkpoint: task and history restoration candidate ready (2026-12-09)
 
 Root /private/tmp/yucer-task-restoration stillc76, five dirtytrackingdocs preserve. Candidateworktree
 /private/tmp/yucer-ai05b-detail-recovery-wait branchcodex/ai05b-detail-recovery-wait.

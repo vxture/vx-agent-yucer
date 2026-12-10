@@ -1,6 +1,8 @@
 import { applyAccountEvidence } from "./lib/form-evidence";
 import { businessPageHref } from "./lib/business-route";
 import { checkExecution, ExecutionDeadlineError } from "../../agent/deadline";
+import { AtlasError } from "../../agent/atlas/errors";
+import { LoginStateUnavailableError } from "../../auth/lib/login-state";
 import { readTaskMaterial } from "./lib/task-material";
 import { TASK_BRIEF_KEY, TASK_BRIEF_VERSION, readTaskBrief, serializeTaskBrief, taskBriefInput } from "./lib/task-brief";
 import { createTaskResult, readTaskResult } from "./lib/task-result";
@@ -86,6 +88,21 @@ class TaskRefusal extends Error {
   constructor(readonly code: string) {
     super(code);
   }
+}
+function failureSourceClass(error: unknown): NonNullable<TaskFailureDiagnostic["sourceErrorClass"]> {
+  if (error instanceof ExecutionDeadlineError) return "execution_deadline";
+  if (error instanceof TurnBudgetError) return "turn_budget";
+  if (error instanceof TaskRefusal) return "task_refusal";
+  if (error instanceof MemoryRefusal) return "memory_refusal";
+  if (error instanceof KnowledgeRefusal) return "knowledge_refusal";
+  if (error instanceof TaskContinuityError) return "continuity_refusal";
+  if (error instanceof TaskLineageDependencyError) return "lineage_refusal";
+  if (error instanceof AtlasError) return "atlas";
+  if (error instanceof LoginStateUnavailableError) return "login_state_unavailable";
+  if (error instanceof TypeError) return "type_error";
+  if (error instanceof SyntaxError) return "syntax_error";
+  if (error instanceof RangeError) return "range_error";
+  return "other";
 }
 const scopeOf = (c: TaskContext): TaskScope => ({
   workspaceId: c.workspaceId,
@@ -982,7 +999,9 @@ export async function runPrivateTaskTurn(
             readOnlyTools: !!now.business,
             rejectUnexpectedTools: !now.business,
             localTools: localTools ? { ...localTools, finishPrivateForms: true } : undefined,
-            beforeTool: async()=>{await recheck();},
+            // Registered native tools perform this same full fresh check as
+            // their first operation. Other dispatch paths retain the hook.
+            beforeTool: async name=>{if(!localTools?.definitions.some(tool=>tool.name===name))await recheck();},
             profile: /(?:\u586b\u5199|\u65b0\u5efa|\u521b\u5efa|draft|fill|create)/i.test(question)?"drafting":/(?:\u5206\u6790|\u89c4\u5212|\u6218\u7565|analy|plan|strategy)/i.test(question)?"judgement":"dialogue",
             maxToolRounds: 16,
             totalBudget:{deadlineMs:240000,maxTokens:40000,maxCalls:64},
@@ -1040,6 +1059,12 @@ export async function runPrivateTaskTurn(
           ruleVersion: TASK_RULE_VERSION,
         };
       } catch (e) {
+        // Observed state only: neither flag identifies who cancelled a request
+        // or proves that the deadline caused the original failure.
+        const sourceErrorClass = failureSourceClass(e);
+        const requestAborted = deps.signal?.aborted ?? false;
+        const deadlineExceeded = Date.now() >= deadlineAt || e instanceof ExecutionDeadlineError ||
+          (e instanceof TurnBudgetError && e.usage.reason === "deadline");
         if (e instanceof ExecutionDeadlineError) e = new TurnBudgetError({ reason: "deadline", elapsedMs: Date.now() - startedAt,
           totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 });
         const refusal =
@@ -1052,7 +1077,7 @@ export async function runPrivateTaskTurn(
         const classified = classifyTaskFailure(stage, e, deps.signal?.aborted ? "task_model_failed" : refusal);
         const { errorCode: code, ...kind } = classified;
         const counts = e instanceof TurnBudgetError ? e.usage : progress ?? { totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 };
-        const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, modelFinished, sourceCount, formCount,
+        const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, sourceErrorClass, requestAborted, deadlineExceeded, modelFinished, sourceCount, formCount,
           modelRequests: counts.modelRequests, toolCalls: counts.toolCalls });
         if (e instanceof TurnBudgetError) artifacts.failure = budgetFailureArtifacts(e.usage).failure;
         // The original exception is deliberately excluded: it can contain a

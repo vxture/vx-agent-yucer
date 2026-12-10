@@ -27,6 +27,7 @@ import {
   listPrivateTasks,
   readPrivateTask,
   runPrivateTaskTurn,
+  inheritPrivateTask,
   type TaskContext,
 } from "./task-service";
 import { unwrap, type RuleResult } from "../shared/result";
@@ -714,6 +715,152 @@ test("a later model failure retains earlier real usage and tool counts but no pa
   assert.equal(a.diagnostic!.code, "LOCAL_DEADLINE");
   assert.equal(saved.references.length, 0);
   assert.equal(saved.messages.length, 1);
+});
+
+test("native pre/post checks and unknown dispatch still reject mid-turn source or identity revocation", async t => {
+  t.mock.method(console, "warn", () => {});
+  for (const boundary of ["native-before", "native-after", "identity-before", "unknown", "near-match", "unregistered-execution"] as const) {
+    const f = fixture(), task = await f.create([SEGMENT]), source = f.sources.get(SEGMENT.id)!;
+    let reads = 0;
+    f.c.business = { access: source, query: async () => {
+      reads++;
+      if (boundary === "native-after") f.sources.delete(SEGMENT.id);
+      return { records: [], sources: [source], limited: false, recordState: "current" };
+    }, prepare: async () => { assert.fail("read-only"); } };
+    f.setChat(async () => {
+      if (boundary === "identity-before") f.c.refresh = async () => ({ ...f.c, holder: { permissions: new Set() } });
+      else if (boundary !== "native-after") f.sources.delete(SEGMENT.id);
+      const name = boundary === "unknown" ? "unknown_tool" : boundary === "near-match" ? "query_business_near_match"
+        : boundary === "unregistered-execution" ? "read_execution_receipts" : "query_business";
+      return { content: "", toolCalls: [{ id: "read", name, arguments: { kind: "segment" } }] };
+    });
+    const result = await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: "Read current sources" }, f.deps);
+    assert.equal(result.ok, false, boundary);
+    assert.equal(reads, boundary === "native-after" ? 1 : 0, boundary);
+    assert.equal(f.calls(), 1, `${boundary}: no second model request after refusal`);
+    const saved = (await f.store.load(f.scope, task.id, true))!;
+    assert.equal(saved.turns[0]!.artifacts!.diagnostic!.stage, "tool");
+    assert.equal(saved.messages.length, 1); assert.deepEqual(saved.drafts, []);
+  }
+});
+
+test("request cancellation observes safe flags and preserves earlier usage without copying the abort reason", async t => {
+  const logs: unknown[][] = [];
+  t.mock.method(console, "warn", (...args: unknown[]) => logs.push(args));
+  for (const afterDeadline of [false, true]) {
+    const f = fixture(), task = await f.create(), source = f.sources.get(SEGMENT.id)!, controller = new AbortController();
+    let clock = Date.now(); const originalNow = Date.now;
+    const now = t.mock.method(Date, "now", () => clock);
+    try {
+      f.c.business = { access: source, query: async () => ({ records: [], sources: [source], limited: false, recordState: "current" }),
+        prepare: async () => { assert.fail("read-only"); } };
+      f.setChat(async () => {
+        if (f.calls() === 1) return { content: "", toolCalls: [0, 1].map(i => ({ id: String(i), name: "query_business", arguments: { kind: "segment" } })) };
+        if (afterDeadline) clock += 240001;
+        controller.abort(Object.assign(new Error("PRIVATE CANCELLATION REASON"), { cause: "PRIVATE CAUSE" }));
+        throw Object.assign(new Error("PRIVATE PROVIDER TEXT"), { name: "PRIVATE NAME", code: "PRIVATE CODE" });
+      });
+      code(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: "Read current records" },
+        { ...f.deps, signal: controller.signal }), "task_model_failed");
+      const saved = (await f.store.load(f.scope, task.id, true))!, artifacts = saved.turns[0]!.artifacts!;
+      assert.equal(artifacts.diagnostic!.requestAborted, true);
+      assert.equal(artifacts.diagnostic!.deadlineExceeded, afterDeadline);
+      assert.equal(artifacts.diagnostic!.sourceErrorClass, "other", "raw error name and code are never used as class observations");
+      assert.equal(artifacts.usage.totalTokens, 4); assert.equal(artifacts.usage.modelUsage!.length, 1);
+      assert.equal(artifacts.diagnostic!.modelRequests, 2); assert.equal(artifacts.diagnostic!.toolCalls, 2);
+      assert.equal(saved.messages.length, 1); assert.deepEqual(artifacts.calls, []); assert.deepEqual(artifacts.research, []);
+      assert.doesNotMatch(JSON.stringify([artifacts, logs]), /PRIVATE/);
+    } finally { now.mock.restore(); assert.equal(Date.now, originalNow); }
+  }
+});
+
+test("an expired task deadline before native dispatch runs no business operation and keeps the budget reason", async t => {
+  t.mock.method(console, "warn", () => {});
+  const f = fixture(), task = await f.create(), source = f.sources.get(SEGMENT.id)!;
+  let clock = Date.now(), reads = 0;
+  t.mock.method(Date, "now", () => clock);
+  f.c.business = { access: source, query: async () => { reads++; return { records: [], sources: [], limited: false, recordState: "current" }; },
+    prepare: async () => { assert.fail("read-only"); } };
+  f.setChat(async () => { clock += 240001; return { content: "", toolCalls: [{ id: "read", name: "query_business", arguments: { kind: "segment" } }] }; });
+  code(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: "Read records" }, f.deps), "task_budget_exhausted");
+  assert.equal(reads, 0); assert.equal(f.calls(), 1);
+  const artifacts = (await f.store.load(f.scope, task.id, true))!.turns[0]!.artifacts!;
+  assert.equal(artifacts.failure!.reason, "deadline");
+  assert.equal(artifacts.diagnostic!.sourceErrorClass, "turn_budget");
+  assert.equal(artifacts.diagnostic!.requestAborted, false); assert.equal(artifacts.diagnostic!.deadlineExceeded, true);
+});
+
+test("awaited fresh checks crossing the task deadline retain actual typed origin and prior usage without dispatch", async t => {
+  for (const boundary of ["pre-model", "native", "native-abort"] as const) await t.test(boundary, async st => {
+    const logs: unknown[][] = [];
+    st.mock.method(console, "warn", (...args: unknown[]) => logs.push(args));
+    const f = fixture(), task = await f.create(), source = f.sources.get(SEGMENT.id)!, controller = new AbortController();
+    let clock = Date.now(), armed = false, held = false, reads = 0;
+    st.mock.method(Date, "now", () => clock);
+    let entered!: () => void, release!: () => void;
+    const waiting = new Promise<void>(resolve => { entered = resolve; });
+    const resumed = new Promise<void>(resolve => { release = resolve; });
+    f.c.refresh = async () => {
+      if (armed && !held) { held = true; entered(); await resumed; }
+      return f.c;
+    };
+    const record = f.deps.meter.record;
+    f.deps.meter.record = async () => { if (boundary === "pre-model") armed = true; return record(); };
+    f.c.business = { access: source, query: async () => {
+      reads++; return { records: [], sources: [source], limited: false, recordState: "current" };
+    }, prepare: async () => { assert.fail("no business writes"); } };
+    f.setChat(async () => {
+      armed = true;
+      return { content: "", toolCalls: [{ id: "read", name: "query_business", arguments: { kind: "segment" } }] };
+    });
+    const operation = runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: "Read current sources" },
+      { ...f.deps, signal: controller.signal });
+    await waiting;
+    // Time elapses while the real current()/owned() boundary is awaiting IO,
+    // rather than inside a provider stub or by throwing a synthetic deadline.
+    clock += 240001;
+    if (boundary === "native-abort") controller.abort(Object.assign(new Error("PRIVATE ABORT REASON"), {
+      name: "PRIVATE ERROR NAME", cause: "PRIVATE CAUSE", code: "PRIVATE ERROR CODE",
+    }));
+    release();
+    code(await operation, boundary === "native-abort" ? "task_model_failed" : "task_budget_exhausted");
+    const saved = (await f.store.load(f.scope, task.id, true))!, artifacts = saved.turns[0]!.artifacts!, diagnostic = artifacts.diagnostic!;
+    assert.equal(reads, 0, "the business adapter cannot run after the awaited fresh check expires");
+    assert.equal(f.calls(), boundary === "pre-model" ? 0 : 1);
+    assert.equal(diagnostic.stage, boundary === "pre-model" ? "prepare" : "tool");
+    assert.equal(diagnostic.sourceErrorClass, { "pre-model": "execution_deadline", native: "turn_budget", "native-abort": "other" }[boundary]);
+    assert.equal(diagnostic.requestAborted, boundary === "native-abort"); assert.equal(diagnostic.deadlineExceeded, true);
+    assert.equal(diagnostic.modelFinished, false);
+    assert.equal(diagnostic.modelRequests, boundary === "pre-model" ? 0 : 1);
+    assert.equal(diagnostic.toolCalls, boundary === "pre-model" ? 0 : 1);
+    assert.equal(artifacts.usage.totalTokens, boundary === "pre-model" ? 0 : 4);
+    assert.equal(artifacts.usage.modelUsage?.length ?? 0, boundary === "pre-model" ? 0 : 1);
+    if (boundary === "native-abort") assert.equal(artifacts.failure, undefined);
+    else assert.equal(artifacts.failure!.reason, "deadline");
+    assert.equal(saved.messages.filter(message => message.role === "assistant").length, 0);
+    assert.deepEqual(saved.drafts, []); assert.deepEqual(artifacts.research, []); assert.deepEqual(artifacts.calls, []);
+    assert.doesNotMatch(JSON.stringify([artifacts, logs]), /PRIVATE/);
+  });
+});
+
+test("native precheck revalidates selected parent material before the business adapter runs", async t => {
+  t.mock.method(console, "warn", () => {});
+  const f = fixture(), parent = await f.create([SEGMENT]), source = f.sources.get(SEGMENT.id)!;
+  const withNote = unwrap(await changePrivateTask(f.c, parent.id, { action: "notes", revision: parent.revision, key: "notes", text: "Selected parent material", contractVersion: "private-notes/1" }));
+  const note = withNote.drafts.find(draft => draft.key === "notes")!;
+  const child = unwrap(await inheritPrivateTask(f.c, parent.id, { requestId: randomUUID(), parentRevision: withNote.task.revision,
+    goal: "Analyze selected parent", mode: "selected", draftIds: [note.id], targetRefs: [] }));
+  let reads = 0;
+  f.c.business = { access: source, query: async () => { reads++; return { records: [], sources: [source], limited: false, recordState: "current" }; },
+    prepare: async () => { assert.fail("read-only"); } };
+  f.setChat(async () => {
+    await f.store.mutate(f.scope, parent.id, withNote.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Corrected mid-flight" } });
+    return { content: "", toolCalls: [{ id: "read", name: "query_business", arguments: { kind: "segment" } }] };
+  });
+  code(await runPrivateTaskTurn(f.c, child.id, { revision: child.revision, requestId: randomUUID(), question: "Analyze current selected material" }, f.deps), "inheritance_source_changed");
+  assert.equal(reads, 0); assert.equal(f.calls(), 1);
+  const saved = (await f.store.load(f.scope, child.id, true))!;
+  assert.equal(saved.messages.filter(message => message.role === "assistant").length, 0);
 });
 
 test("pre-model runtime failures are service failures with sanitized codes and zero model spend", async (t) => {
