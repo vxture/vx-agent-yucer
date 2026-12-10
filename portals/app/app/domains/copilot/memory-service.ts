@@ -151,7 +151,7 @@ export async function checkMemoryDependencies(ctx: TaskContext, dependencies: re
   refuse: () => never = () => { throw new MemoryRefusal("memory_source_changed"); }): Promise<void> {
   await readScope.roots(dependencies, async d => {
     const r = await ctx.memory?.get(scope(ctx), d.id);
-    if (!r || r.revision !== d.revision || !await memoryUsable(ctx, r, new Set(), false, readScope)) refuse();
+    if (r?.revision !== d.revision || !await memoryUsable(ctx, r, new Set(), false, readScope)) refuse();
   });
 }
 export async function checkTaskMemory(

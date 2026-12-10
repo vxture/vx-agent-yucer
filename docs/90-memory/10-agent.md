@@ -25,10 +25,16 @@ lineage/knowledge/execution/client/versionhash algorithms untouched. Boundidenti
 sourceports16, notSQLconnections. Successfulcounts equal across6controlledgraphs; wide81to33ticks,
 diamond145to49/deep5457to1377, chain/full4/slowsource nonregress. Actualproductiongraph/benefitunknown.
 
-103focused/5realPG0skip/allworkspacetypes/88buildPASS. NewPG singleboundroot4parents actualtx+svcrole/
+Historicalfirstcandidate103focused/5realPG0skip/allworkspacetypes/88buildPASS. NewPG singleboundroot4parents actualtx+svcrole/
 barrier+rollback passed; onlyownrandomlocalDB cleaned. Privatefreeze6f600dd2 androotlocalproofe3ebadb8,
 currentmainoverlayc8c7f2eb under /private/tmp/yucer-ai05-B-20261209/memory-parent-parallel-prototype/.
 ExactPR/mainCI/realPG/Sonar, image/runtime/CLEAN, ownerpersonalapproval andrealB01 stillrequired.
+
+PR887 initialfaee sixchecks/650realPG/security passed; actualSonar found3newsmells S9382/S2681/S6582,
+so HOLD no merge. Minimal3file sourcefix independentlyreviewede5ae51ed; rootbatch/errororder/drain
+equivalent, added meaningfulmultibatch success/error test. Latest104focused/5actualPG/88buildPASS;
+type log bothworkspacesDone, originalcompletionreceipt lostacrosscontext so noexitcodeinferred.
+OwnedrandomDB cleaned. Newexacthead originalCI+actualSonar stillrequired; keepold3issueevidence.
 
 PR886 workflowdisplay separatelymerged4f: build/deploytitles showtag/env/build; release_tag strictly
 matchesverifiedartifact before/afterownergate, maincontrollerrefbadge unchanged. Noapprelease fordisplay.

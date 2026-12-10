@@ -19,15 +19,19 @@ export class MemoryReadScope {
 
   async roots<T>(items: readonly T[], read: (item: T) => Promise<void>): Promise<void> {
     if (this.branches) throw new Error("memory_read_scope_in_use");
-    for (let offset = 0; offset < items.length; offset += 4) {
-      const batch = items.slice(offset, offset + 4);
-      // Reserve all root slots before any root can recurse and borrow them.
-      const releases = batch.map(() => this.reserve()!);
-      const results = await Promise.allSettled(batch.map(async (item, index) => {
-        try { await read(item); } finally { releases[index]!(); }
-      }));
-      for (const result of results) if (result.status === "rejected") throw result.reason;
-    }
+    await this.rootBatch(items, 0, read);
+  }
+
+  private async rootBatch<T>(items: readonly T[], offset: number, read: (item: T) => Promise<void>): Promise<void> {
+    const batch = items.slice(offset, offset + 4);
+    if (!batch.length) return;
+    // Reserve all root slots before any root can recurse and borrow them.
+    const releases = batch.map(() => this.reserve()!);
+    const results = await Promise.allSettled(batch.map(async (item, index) => {
+      try { await read(item); } finally { releases[index]!(); }
+    }));
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+    await this.rootBatch(items, offset + 4, read);
   }
 
   async parents<T>(items: readonly T[], read: (item: T) => Promise<boolean>): Promise<boolean> {
@@ -37,7 +41,9 @@ export class MemoryReadScope {
       // Reserve forks before starting the first child. With saturated roots
       // there is no fork and this follows the original serial parent order.
       while (releases.length < 3 && offset + releases.length + 1 < items.length) {
-        const release = this.reserve(); if (!release) break; releases.push(release);
+        const release = this.reserve();
+        if (!release) break;
+        releases.push(release);
       }
       const batch = items.slice(offset, offset + releases.length + 1);
       const results = await Promise.allSettled(batch.map(async (item, index) => {

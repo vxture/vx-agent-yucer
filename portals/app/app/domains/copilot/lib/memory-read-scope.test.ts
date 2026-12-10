@@ -15,6 +15,28 @@ test("four saturated roots recurse without waiting for a branch permit or starti
   assert.equal(scope.snapshot().branches, 0); assert.equal(scope.snapshot().queuedBranches, 0);
 });
 
+test("later root batches wait for all earlier roots and never run after the first ordered failure", async () => {
+  const scope = new MemoryReadScope(), held = deferred(), entered = deferred(), reads: number[] = [];
+  const original = Error("earliest root failure"); let running = 0, finished = false;
+  const operation = scope.roots([0, 1, 2, 3, 4, 5], async index => {
+    reads.push(index); running++;
+    try {
+      if (index === 0) { entered.resolve(); await held.promise; throw original; }
+      if (index === 2) throw Error("later root failure");
+      await tick();
+    } finally { running--; }
+  }).finally(() => { finished = true; });
+  const refusal = assert.rejects(operation, error => error === original);
+  await entered.promise; await tick(); const beforeRelease = finished;
+  assert.deepEqual(reads, [0, 1, 2, 3]);
+  held.resolve(); await refusal;
+  assert.equal(beforeRelease, false); assert.equal(running, 0); assert.equal(scope.snapshot().branches, 0);
+  assert.deepEqual(reads, [0, 1, 2, 3]);
+  const successfulReads: number[] = [];
+  await scope.roots([0, 1, 2, 3, 4, 5], async index => { successfulReads.push(index); await tick(); });
+  assert.deepEqual(successfulReads, [0, 1, 2, 3, 4, 5]); assert.equal(scope.snapshot().branches, 0);
+});
+
 test("earlier parent false drains later failures, preserves order and never starts the next batch", async () => {
   const scope = new MemoryReadScope(), release = deferred(), entered = deferred(), reads: number[] = [];
   let laterSettled = false, finished = false;
