@@ -301,7 +301,7 @@ export class XiaoyuClient {
     const lifetime = this.lifetime, generation = this.generation;
     const background = this.backgroundReadEpoch, mutation = this.mutationEpoch;
     const held = this.historyRead;
-    if (held && held.lifetime === lifetime && held.generation === generation &&
+    if (held?.lifetime === lifetime && held.generation === generation &&
       held.background === background && held.mutation === mutation) return held.promise;
     const read: HistoryRead = { lifetime, generation, background, mutation, request: ++this.listRequest, promise: Promise.resolve() };
     // Install the owner before transport or subscriber reentrancy. Only the

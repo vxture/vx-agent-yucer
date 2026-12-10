@@ -21,12 +21,13 @@ export function XiaoyuHistoryState({ status, onRetry, disabled = false }: {
   readonly disabled?: boolean;
 }) {
   const { XIAOYU_TEXT: T } = useMessages();
-  if (status === "ready") return <p role="status" className="text-body-small text-muted-foreground" data-xiaoyu-history-state={status}>{T.emptyTasks}</p>;
-  if (status === "loading") return <p role="status" aria-live="polite" className="flex items-center gap-xs text-body-small text-muted-foreground" data-xiaoyu-history-state={status}>
+  if (status === "ready") return <output className="block text-body-small text-muted-foreground" data-xiaoyu-history-state={status}>{T.emptyTasks}</output>;
+  if (status === "loading") return <output aria-live="polite" className="flex items-center gap-xs text-body-small text-muted-foreground" data-xiaoyu-history-state={status}>
     <Icon name="spinner" size="sm" className="animate-spin" />{T.historyLoading}
-  </p>;
-  return <div role={status === "error" ? "alert" : "status"} className="space-y-sm" data-xiaoyu-history-state={status}>
-    <p className="text-body-small text-muted-foreground">{status === "error" ? T.historyUnavailable : T.historyNotLoaded}</p>
+  </output>;
+  const Container = status === "error" ? "div" : "output";
+  return <Container role={status === "error" ? "alert" : undefined} className="block space-y-sm" data-xiaoyu-history-state={status}>
+    <span className="block text-body-small text-muted-foreground">{status === "error" ? T.historyUnavailable : T.historyNotLoaded}</span>
     {onRetry ? <Button type="button" size="default" variant="outline" disabled={disabled} onClick={onRetry}>{T.retryHistory}</Button> : null}
-  </div>;
+  </Container>;
 }

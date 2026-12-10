@@ -17,7 +17,7 @@ test("history shows an accessible pending state and no empty result or retry whi
     const T = getDictionary(locale).XIAOYU_TEXT;
     let retries = 0;
     const html = render(locale, "loading", () => { retries++; });
-    assert.match(html, /role="status"/);
+    assert.match(html, /<output\b/);
     assert.match(html, /aria-live="polite"/);
     assert.ok(ssrText(html).includes(T.historyLoading));
     assert.ok(!ssrText(html).includes(T.emptyTasks));
@@ -31,7 +31,7 @@ test("unread and failed history offer explicit DS read controls without claiming
     const T = getDictionary(locale).XIAOYU_TEXT;
     let retries = 0;
     const html = render(locale, status, () => { retries++; }), visible = ssrText(html);
-    assert.match(html, status === "error" ? /role="alert"/ : /role="status"/);
+    assert.match(html, status === "error" ? /role="alert"/ : /<output\b/);
     assert.ok(visible.includes(status === "error" ? T.historyUnavailable : T.historyNotLoaded));
     assert.ok(visible.includes(T.retryHistory));
     assert.ok(!visible.includes(T.emptyTasks));

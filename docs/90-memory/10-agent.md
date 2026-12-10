@@ -22,6 +22,10 @@ freeze preserved; auditorfoundglobalinitialhistoryerrorresidue, minimalfix+newre
 tsc/diff/DSlockPASS; initial1fail36cancel testsetup fixedwithstartup/newhistoryawait, originalfailuresretained.
 Newhead fullgatesneededbeforemerge, productionstill177/Bnotpassed; finite180s notp99/backendacceleration/
 proxyguarantee. Do not repeatB02turn/Asave. Candidateprivate task-history-recovery-candidate/.
+79bactualall6/649PG/4382ordinary/HTTP14/build88 passed butSonar f49a9858 gateOK had3newsmells:
+S6819nativeoutput2/S6582optionalchain1, retainednotignored. Minimalfix nativeoutput preservesflex/block
+anderroralert, optionalchainunchangedguard; affectedclient/UI87pass0skip+exacttscPASS. Newheadallgates
+stillrequired, no merge/tag/deploy. Evidence task-history-recovery-sonar-fix/.
 
 B02 unique0d9f, turn3afd902c/requestcd999707 succeeded01:48:02UTC, truncatedfalse/22456tokens/
 2toolRounds. Exactchildexecutionsteps/receipts/grants[], initialsource/resultclonehash stillf42d.
