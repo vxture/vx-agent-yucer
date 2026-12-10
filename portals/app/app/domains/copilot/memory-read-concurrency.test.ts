@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { taskReadObservation, type TaskReadObservation } from "../../api/copilot/tasks/read-observability";
 import { checkTaskMemory } from "./memory-service";
-import { readPrivateTask, previewTaskInheritance, inheritPrivateTask, type TaskContext } from "./task-service";
+import { readPrivateTask, previewTaskInheritance, inheritPrivateTask, runPrivateTaskTurn, type TaskContext } from "./task-service";
+import type { AtlasClient } from "../../agent/atlas/client";
+import type { RunosClient } from "../../agent/runos/client";
 import { TASK_RULE_VERSION, type TaskObject, type TaskSource } from "./lib/task-contract";
 import { unwrap } from "../shared/result";
 import { setTimeout as delay } from "node:timers/promises";
@@ -99,6 +101,39 @@ async function memoryReadFixture(refreshDelayMs = 0, topology: "roots" | "chain"
     onRefresh: (hook: typeof refreshHook) => { refreshHook = hook; }, onSource: (hook: typeof sourceHook) => { sourceHook = hook; },
     onMemory: (hook: typeof memoryHook) => { memoryHook = hook; } };
 }
+
+test("two native queries retain one fresh precheck each and finish a seeded memory graph within the unchanged synthetic deadline", async t => {
+  t.mock.method(console, "warn", () => {});
+  const f = await memoryReadFixture();
+  const baseline = Date.now(); let clock = baseline, modelRequests = 0, queries = 0, turnRefreshes = 0;
+  t.mock.method(Date, "now", () => clock);
+  // Charge only refreshes after the first model reply. This is a deterministic
+  // validation-cost fixture, not a claim about provider or production latency.
+  f.onRefresh(async () => { if (modelRequests) { turnRefreshes++; clock += 2100; } return undefined; });
+  const queryPrechecks: number[] = [];
+  f.ctx.business = { access: f.access, query: async () => {
+    queryPrechecks.push(turnRefreshes); queries++;
+    return { records: [], sources: [f.access], limited: false, recordState: "current" };
+  }, prepare: async () => { assert.fail("read-only fixture"); } };
+  const result = await runPrivateTaskTurn(f.ctx, f.recovery.id, { revision: (await f.store.record(f.scope, f.recovery.id))!.revision,
+    requestId: randomUUID(), question: "Analyze current source recovery" }, {
+    tenantId: "fixture", atlasClient: { chat: async () => {
+      modelRequests++;
+      return { id: "fixture", message: { role: "assistant", ...(modelRequests === 1 ? {
+        content: "", toolCalls: [0, 1].map(i => ({ id: String(i), name: "query_business", arguments: { kind: "segment" } })),
+      } : { content: "Both authorized current queries were reviewed." }) },
+      usage: { promptTokens: 2, completionTokens: 2, totalTokens: 4 }, latencyMs: 1 };
+    } } as unknown as AtlasClient, runosClient: { discover: async () => { assert.fail("no remote catalog"); } } as unknown as RunosClient,
+    meter: { admit: () => ({ ok: true }), record: async () => "charged" },
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(queries, 2); assert.equal(modelRequests, 2);
+  assert.deepEqual(queryPrechecks, [15, 45], "each native query begins with one complete current/owned graph check");
+  assert.equal(turnRefreshes, 90, "four native pre/post checks plus final verify and complete checks remain");
+  assert.equal(clock - baseline, 189000);
+  assert.ok(clock - baseline < 240000);
+  assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
+});
 
 
 test("derived memory dependency reads overlap with every detail and preview freshness check retained", async () => {

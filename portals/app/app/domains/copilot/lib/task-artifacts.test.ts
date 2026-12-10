@@ -92,4 +92,13 @@ test("failed-turn diagnostics keep only bounded enums and counts, never partial 
   assert.equal(readTaskArtifacts({ ...a, diagnostic: { ...a.diagnostic, code: "credential=secret" } }), undefined);
   assert.equal(readTaskArtifacts({ ...a, diagnostic: { ...a.diagnostic, sourceCount: -1 } }), undefined);
   assert.equal(readTaskArtifacts({ ...a, research: [{ id: "x", capabilityId: null, operation: null, callId: null, version: null, excerpt: "private partial", links: [] }] }), undefined);
+  const observed = turnFailureArtifacts({ totalTokens: 4, toolRounds: 1 }, Date.now(), {
+    ...a.diagnostic!, requestAborted: true, deadlineExceeded: false, sourceErrorClass: "other",
+  });
+  assert.equal(readTaskArtifacts(observed), observed);
+  assert.equal(readTaskArtifacts(a), a, "old diagnostics remain valid without optional observations");
+  for (const field of ["requestAborted", "deadlineExceeded"]) {
+    assert.equal(readTaskArtifacts({ ...observed, diagnostic: { ...observed.diagnostic, [field]: "PRIVATE REASON" } }), undefined);
+  }
+  assert.equal(readTaskArtifacts({ ...observed, diagnostic: { ...observed.diagnostic, sourceErrorClass: "PRIVATE CLASS" } }), undefined);
 });

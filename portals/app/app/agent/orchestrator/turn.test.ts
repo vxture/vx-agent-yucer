@@ -94,6 +94,31 @@ const proposeCall = (args: Record<string, unknown>) => ({
   toolCalls: [{ id: "tc1", name: PROPOSE_ACTION_TOOL_NAME, arguments: args }],
 });
 
+test("beforeTool receives exact dispatch names for native, catalog, external and unknown calls without changing dispatch", async () => {
+  const external = toolNameFor("acme.crm", "lookup"), seen: string[] = [], local: string[] = [];
+  const h = harness({ capabilities: [cap()], replies: [{ toolCalls: [
+    { id: "native", name: "query_business", arguments: {} },
+    { id: "collision", name: external, arguments: {} },
+    { id: "unknown", name: "query_business_near_match", arguments: {} },
+  ] }, { content: "done" }] });
+  await runTurn({ ...BASE, question: "read", beforeTool: async name => { seen.push(name); },
+    localTools: { definitions: ["query_business", external].map(name => ({ name, description: "Native fixture", parameters: { type: "object", properties: {} } })),
+      invoke: async name => { local.push(name); return { ok: true }; } },
+  }, h);
+  assert.deepEqual(seen, ["query_business", external, "query_business_near_match"]);
+  assert.deepEqual(local, ["query_business", external]);
+  assert.equal(h.invoked.length, 0, "registered local definition wins an exact external name collision");
+  let legacy = 0;
+  const legacyHarness = harness({ capabilities: [cap()], replies: [{ toolCalls: [{ id: "read", name: external, arguments: {} }] }, { content: "done" }] });
+  await runTurn({ ...BASE, question: "read", beforeTool: async () => { legacy++; } }, legacyHarness);
+  assert.equal(legacy, 1); assert.equal(legacyHarness.invoked.length, 1);
+  const snapshot = harness({ replies: [{ toolCalls: [{ id: "native", name: "query_business", arguments: {} }] }, { content: "done" }] });
+  await runTurn({ ...BASE, question: "snapshot", snapshotOnly: true,
+    localTools: { definitions: [{ name: "query_business", description: "native", parameters: { type: "object", properties: {} } }],
+      invoke: async () => { assert.fail("snapshot must not dispatch native tools"); } },
+  }, snapshot);
+});
+
 // --- The proposal rule ------------------------------------------------------
 
 test("a turn returns proposals and never writes anything itself", async () => {

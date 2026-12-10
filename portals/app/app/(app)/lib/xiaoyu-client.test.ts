@@ -557,7 +557,7 @@ test("a later read of an older server revision cannot roll back accepted drafts"
   assert.equal(f.client.getSnapshot().bundle?.task.revision, revision); assert.equal(f.client.getSnapshot().notes, "Latest saved decision");
 });
 
-test("overlapping refreshes preserve the highest revision and do not let an old failure hide a fresh read", async () => {
+test("independent revalidation preserves the highest revision and an old passive failure cannot hide it", async () => {
   for (const result of ["older", "unavailable"] as const) {
     const f = await fixture(); await f.client.start(f.task.id);
     const old = await f.bundle(), response = deferred<Response>(), entered = deferred<void>(); let held = false;
@@ -566,7 +566,7 @@ test("overlapping refreshes preserve the highest revision and do not let an old 
     });
     const first = f.client.refresh(false); await entered.promise;
     await f.store.mutate(f.scope, f.task.id, old.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "New server decision", contractVersion: "private-notes/1" } });
-    await f.client.refresh(false);
+    await f.client.revalidate();
     response.resolve(result === "older" ? Response.json(old) : Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await first;
     const state = f.client.getSnapshot();
     assert.equal(state.bundle?.task.revision, old.task.revision + 1); assert.equal(state.notes, "New server decision");
@@ -1051,11 +1051,11 @@ test("exact task detail can finish after the standard read window without retryi
     }
   });
   const restoring = f.client.start(f.task.id); await tick();
-  assert.equal(clock.deadlines[0]!.milliseconds, 60_000);
-  clock.advance(30_000); await tick();
+  assert.equal(clock.deadlines[0]!.milliseconds, 120_000);
+  clock.advance(60_000); await tick();
   assert.equal(detailSignal?.aborted, false);
   assert.equal(f.client.getSnapshot().loading, true);
-  clock.advance(9_708); response.resolve(Response.json(bundle)); await restoring; await tick();
+  clock.advance(13_234); response.resolve(Response.json(bundle)); await restoring; await tick();
   const state = f.client.getSnapshot();
   assert.equal(state.bundle?.task.id, f.task.id); assert.equal(state.error, null);
   assert.equal(state.loading, false); assert.equal(state.revalidating, false);
@@ -1122,7 +1122,7 @@ test("task reads keep endpoint-specific bounded aborts and release restoring sta
     assert.equal(f.calls.length, 1, "a timed-out restore is not automatically retried");
     f.client.suspend();
   }
-  assert.deepEqual(timeouts, [60_000, 180_000]);
+  assert.deepEqual(timeouts, [120_000, 180_000]);
 });
 
 test("read deadlines cover a stalled response body and keep lifetime cancellation effective", async t => {
@@ -1209,4 +1209,150 @@ test("late history cannot revive source-denied titles or clear a newer local con
       const state=f.client.getSnapshot();assert.equal(state.bundle,null);assert.deepEqual(state.tasks,[]);assert.equal(state.recoveryTaskId,f.task.id);assert.equal(state.loading,false);
     }
   }
+});
+
+test("30-second passive polls and focus share one pending detail and request history once", async t => {
+  const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+  const before = f.calls.length, deadlines = clock.deadlines.length, response = deferred<Response>();
+  const bundle = await f.bundle(); let signal: AbortSignal | undefined;
+  f.setHook(async (url, _method, _body, currentSignal) => {
+    if (url.endsWith(f.task.id)) { signal = currentSignal; return response.promise; }
+  });
+  const readers = [f.client.refresh(false)]; await tick();
+  for (let index = 0; index < 3; index++) {
+    clock.advance(30_000); readers.push(f.client.refresh(false)); await tick();
+  }
+  readers.push(f.client.refresh(true), f.client.refresh(true)); await tick();
+  assert.equal(f.calls.length, before + 1); assert.equal(clock.deadlines.length, deadlines + 1);
+  assert.equal(signal?.aborted, false);
+  response.resolve(Response.json(bundle)); await Promise.all(readers); await tick();
+  assert.equal(f.calls.filter(call => call.url.endsWith(f.task.id)).length, 2);
+  assert.equal(f.calls.slice(before).filter(call => call.url.endsWith("/tasks")).length, 1);
+  assert.equal(f.client.getSnapshot().error, null);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  f.setHook(undefined);
+  await f.client.refresh(false);
+  assert.equal(f.calls.slice(before).filter(call => call.url.endsWith(f.task.id)).length, 2, "settled results are never reused");
+  f.client.suspend();
+});
+
+test("a joined passive header or body read expires at its original 120-second deadline without retry", async t => {
+  for (const body of [false, true]) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    const before = f.calls.length;
+    f.setHook(async (url, _method, _body, signal) => {
+      if (!url.endsWith(f.task.id)) return;
+      if (body) return new Response(new ReadableStream({ start(controller) {
+        signal?.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+      } }));
+      return new Promise<Response>((_resolve, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    });
+    const reading = f.client.refresh(false); await tick();
+    clock.advance(90_000); const joined = f.client.refresh(false); await tick();
+    clock.advance(29_999); await tick(); assert.equal(f.client.getSnapshot().error, null);
+    clock.advance(1); await Promise.all([reading, joined]);
+    assert.equal(f.calls.length, before + 1); assert.equal(f.client.getSnapshot().error, "COPILOT_TASK_UNAVAILABLE");
+    assert.equal(f.client.getSnapshot().revalidating, true);
+    assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("passive owner exists before transport and subscriber reentrancy and settles all joined readers", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const response = deferred<Response>(), bundle = await f.bundle(), joined: Promise<void>[] = [];
+  let reads = 0;
+  f.setHook(async url => {
+    if (url.endsWith(f.task.id)) { reads++; joined.push(f.client.refresh(false)); return response.promise; }
+  });
+  const unsubscribe = f.client.subscribe(() => { joined.push(f.client.refresh(false)); });
+  const first = f.client.refresh(false); await tick();
+  f.client.setInput("A newer unsent question while the same read is pending");
+  unsubscribe(); assert.equal(reads, 1);
+  response.resolve(Response.json(bundle)); await first; await Promise.all(joined);
+  assert.equal(reads, 1); assert.equal(f.client.getSnapshot().input, "A newer unsent question while the same read is pending");
+  assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
+});
+
+test("a mutation starts a distinct passive owner and an old finally cannot release its replacement", async () => {
+  for (const status of [200, 503]) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const oldBundle = await f.bundle(), old = deferred<Response>(), newer = deferred<Response>(); let reads = 0;
+    f.setHook(async (url, method) => {
+      if (method === "GET" && url.endsWith(f.task.id)) return ++reads === 1 ? old.promise : newer.promise;
+    });
+    const first = f.client.refresh(false); await tick();
+    f.client.setNotes("The mutation has its own freshness fence"); await f.client.saveNotes(); await tick();
+    const saved = await f.bundle(), second = f.client.refresh(false); await tick();
+    assert.equal(reads, 2);
+    old.resolve(status === 200 ? Response.json(oldBundle) : Response.json({code:"UNAVAILABLE"}, {status})); await first;
+    const joined = f.client.refresh(false); await tick(); assert.equal(reads, 2);
+    newer.resolve(Response.json(saved)); await Promise.all([second, joined]);
+    assert.equal(f.client.getSnapshot().bundle?.task.revision, saved.task.revision);
+    assert.equal(f.client.getSnapshot().notes, "The mutation has its own freshness fence");
+    assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
+  }
+});
+
+test("passive and execution reconciliation owners never join across pause or release epochs", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const old = deferred<Response>(), execution = deferred<Response>(), next = deferred<Response>(), bundle = await f.bundle(); let reads = 0;
+  f.setHook(async url => url.endsWith(f.task.id) ? [old, execution, next][reads++]!.promise : undefined);
+  const passive = f.client.refresh(false); await tick();
+  const pause = f.client.beginExecutionReadPause(f.task.id)!;
+  const first = pause.reconcile(), joined = pause.reconcile(); await tick(); assert.equal(reads, 2);
+  old.resolve(Response.json(bundle)); await passive;
+  const alsoJoined = pause.reconcile(); await tick(); assert.equal(reads, 2);
+  pause.release();
+  const after = f.client.refresh(false); await tick(); assert.equal(reads, 3);
+  execution.resolve(Response.json(bundle)); await Promise.all([first, joined, alsoJoined]);
+  const lastJoined = f.client.refresh(false); await tick(); assert.equal(reads, 3);
+  next.resolve(Response.json(bundle)); await Promise.all([after, lastJoined]);
+  assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
+});
+
+test("send freshness and its one model POST never join or replay a pending passive read", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const old = deferred<Response>(), post = deferred<Response>(), bundle = await f.bundle(); let reads = 0;
+  f.setHook(async (url, method) => {
+    if (method === "GET" && url.endsWith(f.task.id) && ++reads === 1) return old.promise;
+    if (method === "POST" && url.endsWith("/turn")) return post.promise;
+  });
+  const passive = f.client.refresh(false); await tick();
+  f.client.setInput("One bounded read-only question"); const sending = f.client.send(); await tick();
+  assert.equal(reads, 3, "composer persistence and send preflights each read independently of the passive owner");
+  await f.client.refresh(); await f.client.send();
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
+  old.resolve(Response.json(bundle)); await passive;
+  post.resolve(Response.json({})); await sending;
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
+  assert.equal(reads, 4, "send completion makes its fresh receipt read"); f.client.suspend();
+});
+
+test("a queued passive owner invalidated before transport cannot revive a restarted lifetime", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const before = f.calls.length, reading = f.client.refresh(false);
+  f.client.suspend(); await reading;
+  assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().bundle, null);
+  await f.client.start(f.task.id); await tick();
+  await f.client.refresh(false);
+  assert.equal(f.calls.slice(before).filter(call => call.url.endsWith(f.task.id)).length, 2);
+  f.client.suspend();
+});
+
+test("a subscriber refreshed during this owner's acceptance joins it without another detail or early result", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const response = deferred<Response>(), bundle = await f.bundle(), joined: Promise<void>[] = []; let reads = 0;
+  f.setHook(async url => { if (url.endsWith(f.task.id)) { reads++; return response.promise; } });
+  let observed = false, joinedSettled = false;
+  const unsubscribe = f.client.subscribe(() => {
+    if (observed) return;
+    observed = true;
+    joined.push(f.client.refresh(false).then(() => { joinedSettled = true; }));
+    assert.equal(joinedSettled, false, "the joining reader receives the real pending operation");
+  });
+  const first = f.client.refresh(false); await tick(); response.resolve(Response.json(bundle));
+  await first; await Promise.all(joined); unsubscribe();
+  assert.equal(observed, true); assert.equal(joinedSettled, true); assert.equal(reads, 1);
+  assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
 });

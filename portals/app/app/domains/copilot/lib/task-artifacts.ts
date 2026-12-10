@@ -1,6 +1,6 @@
 import type { BudgetReason, BudgetUsage, TurnResult } from "../../../agent/orchestrator/turn";
 import type { ModelUsage } from "../../../agent/orchestrator/turn-budget";
-import { validFailureCode, validFailureDiagnostic, type TaskFailureDiagnostic } from "./task-failure";
+import { validFailureCode, validFailureDiagnostic, validFailureSourceClass, type TaskFailureDiagnostic } from "./task-failure";
 
 const MAX_MODEL_USAGE_ROWS = 20;
 const MODEL_USAGE_FIELDS = ["promptTokens", "completionTokens", "totalTokens", "messageTokens", "schemaTokens", "toolResultTokens"] as const;
@@ -51,8 +51,12 @@ export function budgetFailureArtifacts(usage: BudgetUsage): TaskArtifacts {
   };
 }
 export function turnFailureArtifacts(usage: { totalTokens: number; toolRounds: number; modelUsage?: ModelUsage[] }, startedAt: number, diagnostic: TaskFailureDiagnostic): TaskArtifacts {
+  const sourceErrorClass = validFailureSourceClass(diagnostic.sourceErrorClass) ? diagnostic.sourceErrorClass : "other";
   const safe: TaskFailureDiagnostic = { stage: diagnostic.stage, category: diagnostic.category,
     ...(diagnostic.code !== undefined ? { code: validFailureCode(diagnostic.code) ? diagnostic.code : "OTHER" } : {}),
+    ...(typeof diagnostic.requestAborted === "boolean" ? { requestAborted: diagnostic.requestAborted } : {}),
+    ...(typeof diagnostic.deadlineExceeded === "boolean" ? { deadlineExceeded: diagnostic.deadlineExceeded } : {}),
+    ...(diagnostic.sourceErrorClass !== undefined ? { sourceErrorClass } : {}),
     modelFinished: diagnostic.modelFinished, sourceCount: diagnostic.sourceCount, formCount: diagnostic.formCount,
     modelRequests: diagnostic.modelRequests, toolCalls: diagnostic.toolCalls };
   return { version: "task-artifacts/1", capturedAt: new Date().toISOString(), research: [], calls: [], diagnostic: safe,

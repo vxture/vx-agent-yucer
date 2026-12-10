@@ -46,7 +46,7 @@ export interface TurnInput {
   localTools?: {definitions: import("../atlas/types").ToolDefinition[]; invoke:(name:string,args:Record<string,unknown>,evidence:readonly ReadEvidence[],nestedDeps?:TurnDeps)=>Promise<unknown>;
     /** Server opt-in only; permits one private form batch, never execution. */
     finishPrivateForms?: boolean};
-  beforeTool?:()=>Promise<void>;
+  beforeTool?:(name:string)=>Promise<void>;
   totalBudget?: {deadlineMs:number;maxTokens:number;maxCalls:number};
   question: string;
   history?: readonly ChatMessage[];
@@ -450,7 +450,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       checkBudget();
       if(input.totalBudget&&toolCalls>=input.totalBudget.maxCalls)throw exhausted("tool_calls");
       progress("tool");
-      await input.beforeTool?.();
+      await input.beforeTool?.(call.name);
       checkBudget();
       toolCalls++;
       progress("tool");
