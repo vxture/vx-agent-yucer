@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspaceHref, type TaskView } from "./xiaoyu-client";
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
@@ -28,6 +28,24 @@ function deferred<T>() {
   return { promise, resolve };
 }
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+function readClock(t: TestContext) {
+  let now = 0;
+  const deadlines: { milliseconds: number; at: number; controller: AbortController }[] = [];
+  t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+    const controller = new AbortController();
+    deadlines.push({ milliseconds, at: now + milliseconds, controller });
+    return controller.signal;
+  });
+  return {
+    deadlines,
+    advance(milliseconds: number) {
+      now += milliseconds;
+      for (const deadline of deadlines) {
+        if (deadline.at <= now) deadline.controller.abort(new DOMException("Read deadline", "TimeoutError"));
+      }
+    },
+  };
+}
 
 test("execution owns its fresh reconciliation while passive reads and model sends wait", async () => {
   const f = await fixture(); await f.client.start(f.task.id); await tick();
@@ -204,7 +222,7 @@ test("permission/source rejection clears private content and keeps only supporte
   }
 });
 test("list access rejection also clears the already open task",async()=>{
-  const f=await fixture();await f.client.start(f.task.id);f.setHook(async()=>Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status:403}));await f.client.refreshList();assert.equal(f.client.getSnapshot().bundle,null);
+  const f=await fixture();await f.client.start(f.task.id);await tick();f.setHook(async()=>Response.json({code:"COPILOT_TASK_ACCESS_DENIED"},{status:403}));await f.client.refreshList();assert.equal(f.client.getSnapshot().bundle,null);
 });
 test("failed model calls never auto retry; explicit recovery restores the question",async()=>{
   const f=await fixture();await f.client.start(f.task.id);f.setHook(async(url,method,body)=>{
@@ -557,13 +575,13 @@ test("overlapping refreshes preserve the highest revision and do not let an old 
 });
 
 test("an obsolete history read cannot replace the list refreshed after a mutation", async () => {
-  const f = await fixture(); await f.client.start(f.task.id);
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
   const old = await f.store.list(f.scope), response = deferred<Response>(), entered = deferred<void>(); let held = false;
   f.setHook(async (url, method) => {
     if (!held && method === "GET" && url.endsWith("/tasks")) { held = true; entered.resolve(); return response.promise; }
   });
   const refreshing = f.client.refreshList(); await entered.promise;
-  f.client.setNotes("Newer private context"); await f.client.saveNotes();
+  f.client.setNotes("Newer private context"); await f.client.saveNotes(); await f.client.refreshList();
   const revision = f.client.getSnapshot().tasks[0]!.revision; assert.ok(revision > old[0]!.revision);
   response.resolve(Response.json(old)); await refreshing;
   assert.equal(f.client.getSnapshot().tasks[0]!.revision, revision);
@@ -789,6 +807,205 @@ test("explicit restoration reveals its verified task while history remains pendi
   assert.ok(f.calls.every(call=>call.method==="GET"));
 });
 
+test("startup history completes after 115 seconds while the restored or empty conversation stays usable", async t => {
+  for (const explicit of [true, false]) {
+    const clock = readClock(t), f = await fixture(), list = deferred<Response>();
+    f.setHook(async url => url.endsWith("/tasks") ? list.promise : undefined);
+    await f.client.start(explicit ? f.task.id : null); await tick();
+    f.client.setInput("Keep this unsent question while history is loading");
+    const first = f.client.refreshList(), second = f.client.refreshList();
+    assert.equal(f.client.getSnapshot().loading, false);
+    assert.equal(f.client.getSnapshot().busy, false);
+    assert.equal(f.client.getSnapshot().historyStatus, "loading");
+    assert.equal(f.client.getSnapshot().bundle?.task.id ?? null, explicit ? f.task.id : null);
+    clock.advance(115_186); await tick();
+    assert.equal(f.client.getSnapshot().historyStatus, "loading");
+    assert.equal(f.calls.filter(call => call.url.endsWith("/tasks")).length, 1);
+    list.resolve(Response.json([f.task])); await Promise.all([first, second]);
+    assert.equal(f.client.getSnapshot().historyStatus, "ready");
+    assert.deepEqual(f.client.getSnapshot().tasks.map(task => task.id), [f.task.id]);
+    assert.equal(f.client.getSnapshot().input, "Keep this unsent question while history is loading");
+    assert.ok(f.calls.every(call => call.method === "GET"));
+    f.setHook(undefined); await f.client.refreshList();
+    assert.equal(f.calls.filter(call => call.url.endsWith("/tasks")).length, 2, "settled results are not cached");
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("history owner is installed before listener and transport reentrancy", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const list = deferred<Response>(), joined: Promise<void>[] = [];
+  const unsubscribe = f.client.subscribe(() => {
+    if (f.client.getSnapshot().historyStatus === "loading") joined.push(f.client.refreshList());
+  });
+  f.setHook(async url => {
+    if (!url.endsWith("/tasks")) return;
+    joined.push(f.client.refreshList()); return list.promise;
+  });
+  const before = f.calls.length, reading = f.client.refreshList(); await tick();
+  assert.equal(f.calls.length, before + 1); assert.equal(joined.length, 2);
+  list.resolve(Response.json([f.task])); await Promise.all([reading, ...joined]);
+  assert.equal(f.client.getSnapshot().historyStatus, "ready");
+  unsubscribe(); f.client.suspend();
+});
+
+test("a history header or response body timeout is finite, visible and retried only explicitly", async t => {
+  for (const body of [false, true]) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    f.setHook(async (url, _method, _body, signal) => {
+      if (!url.endsWith("/tasks")) return;
+      if (body) return new Response(new ReadableStream({ start(controller) {
+        signal?.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+      } }));
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    });
+    const before = f.calls.length, reading = f.client.refreshList(); await tick();
+    clock.advance(179_999); await tick(); assert.equal(f.client.getSnapshot().historyStatus, "loading");
+    clock.advance(1); await reading; await tick();
+    assert.equal(f.client.getSnapshot().historyStatus, "error"); assert.deepEqual(f.client.getSnapshot().tasks, []);
+    assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id); assert.equal(f.client.getSnapshot().error, null);
+    assert.equal(f.calls.length, before + 1);
+    f.setHook(undefined); await f.client.refreshList();
+    assert.equal(f.client.getSnapshot().historyStatus, "ready"); assert.equal(f.calls.length, before + 2);
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("mutation and detail refresh finish independently of a pending replacement history", async () => {
+  for (const oldFailure of [false, true]) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const old = deferred<Response>(), current = deferred<Response>(); let reads = 0;
+    f.setHook(async url => url.endsWith("/tasks") ? ++reads === 1 ? old.promise : current.promise : undefined);
+    const previous = f.client.refreshList(); await tick();
+    f.client.setNotes("A saved decision must not wait for history"); await f.client.saveNotes(); await tick();
+    assert.equal(f.client.getSnapshot().busy, false); assert.equal(f.client.getSnapshot().notesDirty, false);
+    assert.equal(reads, 2); assert.equal(f.client.getSnapshot().historyStatus, "loading");
+    old.resolve(oldFailure ? Response.json({ code: "UNAVAILABLE" }, { status: 503 }) : Response.json([])); await previous;
+    assert.equal(f.client.getSnapshot().historyStatus, "loading", "old finally cannot release the replacement owner");
+    await f.client.refresh(); assert.equal(reads, 2, "detail refresh joins same pending history instead of waiting for it");
+    current.resolve(Response.json(await f.store.list(f.scope))); await f.client.refreshList();
+    assert.equal(f.client.getSnapshot().historyStatus, "ready");
+    assert.equal(f.client.getSnapshot().tasks[0]!.revision, f.client.getSnapshot().bundle!.task.revision);
+    f.client.suspend();
+  }
+});
+
+test("same-generation late history access refusal clears content after a newer mutation and history succeeded", async () => {
+  for (const [status, code] of [[401, "UNAUTHENTICATED"], [403, "POLICY_DENIED"], [404, "COPILOT_TASK_NOT_FOUND"], [409, "COPILOT_TASK_SOURCE_CHANGED"]] as const) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const old = deferred<Response>(); let held = false;
+    f.setHook(async url => {
+      if (url.endsWith("/tasks") && !held) { held = true; return old.promise; }
+    });
+    const previous = f.client.refreshList(); await tick();
+    f.client.setNotes("Saved before access was revoked"); await f.client.saveNotes(); await f.client.refreshList();
+    assert.equal(f.client.getSnapshot().historyStatus, "ready");
+    old.resolve(Response.json({ code }, { status })); await previous;
+    const state = f.client.getSnapshot();
+    assert.equal(state.historyStatus, "error"); assert.deepEqual(state.tasks, []); assert.equal(state.bundle, null);
+    assert.equal(state.input, ""); assert.equal(state.notes, ""); assert.equal(state.error, code);
+    f.client.suspend();
+  }
+});
+
+test("generation, execution background and lifetime changes cannot join or be cleared by an older history owner", async () => {
+  for (const boundary of ["generation", "background", "lifetime"] as const) {
+    const f = await fixture(); await f.client.start(f.task.id); await tick();
+    const old = deferred<Response>(), current = deferred<Response>(); let reads = 0;
+    f.setHook(async url => url.endsWith("/tasks") ? ++reads === 1 ? old.promise : current.promise : undefined);
+    const previous = f.client.refreshList(); await tick();
+    if (boundary === "generation") await f.client.newTask();
+    else if (boundary === "background") {
+      const pause = f.client.beginExecutionReadPause(f.task.id)!; assert.ok(pause);
+      await f.client.refreshList(); assert.equal(reads, 1, "no history starts during execution ownership");
+      pause.release();
+    } else { f.client.suspend(); await f.client.start(null); }
+    const replacement = f.client.refreshList(); await tick(); assert.equal(reads, 2);
+    old.resolve(Response.json({ code: "UNAVAILABLE" }, { status: 503 })); await previous;
+    assert.equal(f.client.getSnapshot().historyStatus, "loading");
+    current.resolve(Response.json([f.task])); await replacement;
+    assert.equal(f.client.getSnapshot().historyStatus, "ready");
+    assert.deepEqual(f.client.getSnapshot().tasks.map(task => task.id), [f.task.id]);
+    f.client.suspend();
+  }
+});
+
+test("initial history never locks an empty composer or overwrites a new task and turn", async () => {
+  const f = await fixture(), old = deferred<Response>(); let held = false;
+  f.setHook(async url => {
+    if (url.endsWith("/tasks") && !held) { held = true; return old.promise; }
+  });
+  await f.client.start(null); await tick();
+  assert.equal(f.client.getSnapshot().loading, false); assert.equal(f.client.getSnapshot().historyStatus, "loading");
+  f.client.setInput("Create and ask once while history is still being verified"); await f.client.send(); await tick();
+  assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id); assert.equal(f.client.getSnapshot().busy, false);
+  assert.equal(f.calls.filter(call => call.method === "POST" && call.url.endsWith("/tasks")).length, 1);
+  assert.equal(f.calls.filter(call => call.method === "POST" && call.url.endsWith("/turn")).length, 1);
+  old.resolve(Response.json([])); await tick();
+  assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+  assert.equal(f.client.getSnapshot().tasks[0]?.id, f.task.id);
+  f.client.suspend();
+});
+
+test("history-only revalidation releases its interaction lock while its read continues", async () => {
+  const f = await fixture(); await f.client.start(null); await tick();
+  const list = deferred<Response>(); f.setHook(async url => url.endsWith("/tasks") ? list.promise : undefined);
+  await f.client.revalidate(); await tick();
+  assert.equal(f.client.getSnapshot().loading, false); assert.equal(f.client.getSnapshot().revalidating, false);
+  assert.equal(f.client.getSnapshot().historyStatus, "loading");
+  list.resolve(Response.json([])); await f.client.refreshList();
+  assert.equal(f.client.getSnapshot().historyStatus, "ready");
+  f.client.suspend();
+});
+
+test("abandoning an unverified history returns to unread state and suspension aborts the next read", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  const old = deferred<Response>(); let held = false;
+  f.setHook(async url => {
+    if (url.endsWith("/tasks") && !held) { held = true; return old.promise; }
+  });
+  const reading = f.client.refreshList(); await tick();
+  f.client.setInput("Newer composer draft changes the mutation epoch"); await f.client.persistInput();
+  old.resolve(Response.json([])); await reading;
+  assert.equal(f.client.getSnapshot().historyStatus, "idle");
+  assert.equal(f.client.getSnapshot().input, "Newer composer draft changes the mutation epoch");
+  let aborted = false;
+  f.setHook(async (url, _method, _body, signal) => url.endsWith("/tasks") ? new Promise<Response>((_resolve, reject) => {
+    signal?.addEventListener("abort", () => { aborted = true; reject(signal.reason); }, { once: true });
+  }) : undefined);
+  const pending = f.client.refreshList(); await tick(); f.client.suspend(); await pending;
+  assert.equal(aborted, true); assert.equal(f.client.getSnapshot().historyStatus, "idle");
+  assert.deepEqual(f.client.getSnapshot().tasks, []); assert.equal(f.client.getSnapshot().bundle, null);
+});
+
+test("history failure after empty startup is an explicit error and never a verified empty result", async () => {
+  const f = await fixture(), list = deferred<Response>(); f.setHook(async url => url.endsWith("/tasks") ? list.promise : undefined);
+  await f.client.start(null); await tick();
+  assert.equal(f.client.getSnapshot().loading, false); assert.equal(f.client.getSnapshot().historyStatus, "loading");
+  list.resolve(Response.json({ code: "COPILOT_TASK_UNAVAILABLE" }, { status: 503 })); await f.client.refreshList();
+  assert.equal(f.client.getSnapshot().historyStatus, "error"); assert.equal(f.client.getSnapshot().error, null);
+  assert.deepEqual(f.client.getSnapshot().tasks, []); assert.equal(f.client.getSnapshot().loading, false);
+  f.setHook(undefined); await f.client.refreshList();
+  assert.equal(f.client.getSnapshot().historyStatus, "ready"); assert.equal(f.client.getSnapshot().error, null);
+  f.client.suspend();
+});
+
+test("a successful explicit history retry cannot erase an unrelated private-save failure", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  f.client.setNotes("Keep this unsaved private decision");
+  f.setHook(async (_url, method) => method === "PATCH" ? Response.json({ code: "PRIVATE_DRAFT_UNAVAILABLE" }, { status: 503 }) : undefined);
+  await f.client.saveNotes(); assert.equal(f.client.getSnapshot().error, "PRIVATE_DRAFT_UNAVAILABLE");
+  f.setHook(async url => url.endsWith("/tasks") ? Response.json({ code: "COPILOT_TASK_UNAVAILABLE" }, { status: 503 }) : undefined);
+  await f.client.refreshList(); assert.equal(f.client.getSnapshot().historyStatus, "error");
+  f.setHook(undefined); await f.client.refreshList();
+  const state = f.client.getSnapshot();
+  assert.equal(state.historyStatus, "ready"); assert.equal(state.error, "PRIVATE_DRAFT_UNAVAILABLE");
+  assert.equal(state.notes, "Keep this unsaved private decision"); assert.equal(state.notesDirty, true);
+  f.client.suspend();
+});
+
 test("returning to an explicit task finishes revalidation before its slow history read", async () => {
   const f=await fixture();await f.client.start(f.task.id);await tick();
   f.client.setInput("Keep the unsent question");f.client.setNotes("Keep the private note");
@@ -823,7 +1040,70 @@ test("history access rejection still clears a successfully restored private task
   }
 });
 
-test("task reads have a bounded abort outcome and never leave the restoring state indefinitely", async t => {
+test("exact task detail can finish after the standard read window without retrying", async t => {
+  const clock = readClock(t), f = await fixture(), response = deferred<Response>();
+  const bundle = await f.bundle();
+  let detailSignal: AbortSignal | undefined;
+  f.setHook(async (url, method, _body, signal) => {
+    if (method === "GET" && url === `/api/copilot/tasks/${f.task.id}`) {
+      detailSignal = signal;
+      return response.promise;
+    }
+  });
+  const restoring = f.client.start(f.task.id); await tick();
+  assert.equal(clock.deadlines[0]!.milliseconds, 60_000);
+  clock.advance(30_000); await tick();
+  assert.equal(detailSignal?.aborted, false);
+  assert.equal(f.client.getSnapshot().loading, true);
+  clock.advance(9_708); response.resolve(Response.json(bundle)); await restoring; await tick();
+  const state = f.client.getSnapshot();
+  assert.equal(state.bundle?.task.id, f.task.id); assert.equal(state.error, null);
+  assert.equal(state.loading, false); assert.equal(state.revalidating, false);
+  assert.equal(f.calls.filter(call => call.url === `/api/copilot/tasks/${f.task.id}`).length, 1);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  f.client.suspend();
+});
+
+test("history and inheritance reads retain endpoint-specific deadlines and never retry", async t => {
+  for (const kind of ["history", "inheritance"] as const) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    const before = f.calls.length;
+    f.setHook(async (_url, _method, _body, signal) => new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }));
+    const reading = kind === "history" ? f.client.refreshList() : f.client.previewInheritance(); await tick();
+    const milliseconds = kind === "history" ? 180_000 : 30_000;
+    assert.equal(clock.deadlines.at(-1)!.milliseconds, milliseconds);
+    clock.advance(milliseconds); await reading; await tick();
+    assert.equal(f.calls.length, before + 1);
+    assert.equal(f.client.getSnapshot().loading, false); assert.equal(f.client.getSnapshot().busy, false);
+    assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+    assert.equal(f.client.getSnapshot().error, kind === "history" ? null : "COPILOT_TASK_UNAVAILABLE");
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("delayed detail access and source refusals still clear private content", async t => {
+  for (const [status, code, recovery] of [[401, "UNAUTHENTICATED", false], [403, "POLICY_DENIED", false],
+    [404, "COPILOT_TASK_NOT_FOUND", false], [409, "COPILOT_TASK_SOURCE_CHANGED", true]] as const) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    f.client.setInput("Private unsent question"); f.client.setNotes("Private unsaved decision");
+    const response = deferred<Response>(); let detailSignal: AbortSignal | undefined;
+    f.setHook(async (url, method, _body, signal) => {
+      if (method === "GET" && url.endsWith(f.task.id)) { detailSignal = signal; return response.promise; }
+    });
+    const reading = f.client.refresh(false); await tick(); clock.advance(39_708);
+    assert.equal(detailSignal?.aborted, false);
+    response.resolve(Response.json({ code }, { status })); await reading;
+    const state = f.client.getSnapshot();
+    assert.equal(state.bundle, null); assert.equal(state.input, ""); assert.equal(state.notes, "");
+    assert.deepEqual(state.tasks, []); assert.equal(state.recoveryTaskId, recovery ? f.task.id : null);
+    assert.equal(state.error, code); assert.equal(state.loading, false); assert.equal(state.revalidating, false);
+    f.client.suspend(); t.mock.restoreAll();
+  }
+});
+
+test("task reads keep endpoint-specific bounded aborts and release restoring state", async t => {
   let deadline=new AbortController();const timeouts:number[]=[];
   t.mock.method(AbortSignal,"timeout",(ms:number)=>{timeouts.push(ms);return deadline.signal;});
   for(const selected of [true,false]) {
@@ -833,10 +1113,16 @@ test("task reads have a bounded abort outcome and never leave the restoring stat
       if(signal?.aborted)reject(signal.reason);else signal?.addEventListener("abort",()=>reject(signal.reason),{once:true});
     }));
     const restoring=f.client.start(selected?f.task.id:null);await tick();
-    assert.equal(f.client.getSnapshot().loading,true);deadline.abort(new DOMException("Read deadline","TimeoutError"));await restoring;
-    assert.equal(f.client.getSnapshot().loading,false);assert.equal(f.client.getSnapshot().bundle,null);assert.equal(f.client.getSnapshot().error,"COPILOT_TASK_UNAVAILABLE");
+    assert.equal(f.client.getSnapshot().loading,selected);
+    const history = selected ? null : f.client.refreshList();
+    deadline.abort(new DOMException("Read deadline","TimeoutError"));await restoring;await history;
+    assert.equal(f.client.getSnapshot().loading,false);assert.equal(f.client.getSnapshot().bundle,null);
+    assert.equal(f.client.getSnapshot().error,selected ? "COPILOT_TASK_UNAVAILABLE" : null);
+    if (!selected) assert.equal(f.client.getSnapshot().historyStatus, "error");
+    assert.equal(f.calls.length, 1, "a timed-out restore is not automatically retried");
+    f.client.suspend();
   }
-  assert.ok(timeouts.length>=2);assert.ok(timeouts.every(ms=>ms===30000));
+  assert.deepEqual(timeouts, [60_000, 180_000]);
 });
 
 test("read deadlines cover a stalled response body and keep lifetime cancellation effective", async t => {
@@ -860,6 +1146,26 @@ test("read deadlines are never attached to notes writes or model turns", async t
   f.client.setInput("Ask once");await f.client.send();await tick();
   assert.ok(f.calls.some(call=>call.method==="PATCH"));assert.ok(f.calls.some(call=>call.method==="POST"));
   assert.equal(timeouts.mock.calls.length,f.calls.filter(call=>call.method==="GET").length);
+});
+
+test("the detail wait change preserves mutation signals, failures and one attempt", async t => {
+  for (const status of [429, 503]) {
+    const clock = readClock(t), f = await fixture(); await f.client.start(f.task.id); await tick();
+    const response = deferred<Response>(); let mutationSignal: AbortSignal | undefined;
+    f.setHook(async (_url, method, _body, signal) => {
+      if (method === "PATCH") { mutationSignal = signal; return response.promise; }
+    });
+    f.client.setNotes("Private decision awaiting save");
+    const deadlines = clock.deadlines.length, saving = f.client.saveNotes(); await tick();
+    clock.advance(60_000); await tick();
+    assert.equal(clock.deadlines.length, deadlines); assert.equal(mutationSignal?.aborted, false);
+    response.resolve(Response.json({ code: "PRIVATE_DRAFT_UNAVAILABLE" }, { status })); await saving;
+    const state = f.client.getSnapshot();
+    assert.equal(state.error, "PRIVATE_DRAFT_UNAVAILABLE"); assert.equal(state.busy, false);
+    assert.equal(state.notes, "Private decision awaiting save"); assert.equal(state.notesDirty, true);
+    assert.equal(f.calls.filter(call => call.method === "PATCH").length, 1);
+    f.client.suspend(); t.mock.restoreAll();
+  }
 });
 
 

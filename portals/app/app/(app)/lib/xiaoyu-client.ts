@@ -26,8 +26,14 @@ export interface TaskInheritanceRequest {
   targetRefs: TaskObject[];
 }
 type TurnContext = { pageContext?: TaskPageContext; focus?: TaskFocus };
+export type HistoryReadStatus = "idle" | "loading" | "ready" | "error";
+type HistoryRead = {
+  lifetime: number; generation: number; background: number; mutation: number; request: number;
+  promise: Promise<void>;
+};
 export interface XiaoyuState {
   tasks: TaskRecord[];
+  historyStatus: HistoryReadStatus;
   bundle: TaskView | null;
   recoveryTaskId: string | null;
   input: string;
@@ -96,7 +102,7 @@ function savedInput(bundle: TaskView): string {
 // Only an opaque task pointer may enter sessionStorage, never private content.
 export class XiaoyuClient {
   private state: XiaoyuState = {
-    tasks: [], bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false,
+    tasks: [], historyStatus: "idle", bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false,
     busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null,
   };
   private readonly listeners = new Set<() => void>();
@@ -105,6 +111,7 @@ export class XiaoyuClient {
   private mutationEpoch = 0;
   private acceptedEpoch = 0;
   private listRequest = 0;
+  private historyRead: HistoryRead | null = null;
   private backgroundReadEpoch = 0;
   private executionReadPause: AbortController | null = null;
   private deferredInputSave = false;
@@ -123,6 +130,7 @@ export class XiaoyuClient {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private invalidateExecutionReadPause() {
     this.backgroundReadEpoch++;
+    this.historyRead = null;
     this.executionReadPause?.abort();
     this.executionReadPause = null;
     this.deferredInputSave = false;
@@ -135,6 +143,8 @@ export class XiaoyuClient {
     const owner = new AbortController(), lifetime = this.lifetime, generation = this.generation;
     this.executionReadPause = owner;
     this.backgroundReadEpoch++;
+    this.historyRead = null;
+    if (this.state.historyStatus === "loading") this.update({ historyStatus: "idle" });
     const current = () => this.executionReadPause === owner && !owner.signal.aborted && this.active &&
       this.lifetime === lifetime && this.generation === generation && (this.state.bundle?.task.id ?? this.state.recoveryTaskId) === taskId;
     return {
@@ -154,7 +164,12 @@ export class XiaoyuClient {
   }
   private async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
     const lifetime = this.lifetime;
-    const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(30_000)]) : this.abort.signal;
+    // History verifies each returned task; full detail restoration has its own
+    // bound. Neither deadline applies to mutations or other read endpoints.
+    let readTimeoutMs = 30_000;
+    if (path === "") readTimeoutMs = 180_000;
+    else if (path.startsWith("/") && UUID.test(path.slice(1))) readTimeoutMs = 60_000;
+    const signal = method === "GET" ? AbortSignal.any([this.abort.signal, AbortSignal.timeout(readTimeoutMs)]) : this.abort.signal;
     try {
       const response = await this.transport(`/api/copilot/tasks${path}`, {
         method, cache: "no-store", credentials: "same-origin", signal,
@@ -181,13 +196,14 @@ export class XiaoyuClient {
       ? this.selectedId ?? this.state.recoveryTaskId : null;
     if (clear) {
       this.invalidateExecutionReadPause();
+      this.historyRead = null;
       this.inputs.clear();
       this.generation++;
       this.selectedId = null;
       this.remember(recoveryTaskId);
       this.update({ forkPending: null });
     }
-    this.update({ error: code, ...(clear ? { tasks: [], bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, loading: false, revalidating: false } : {}) });
+    this.update({ error: code, ...(clear ? { tasks: [], historyStatus: "error", bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, loading: false, revalidating: false } : {}) });
   }
   private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
     // Every response shares this gate, including private draft writes. A late
@@ -270,29 +286,49 @@ export class XiaoyuClient {
     this.active = true;
     this.abort = new AbortController();
     this.setPageContext(this.routeContext);
-    this.update({ loading: true, busy: false, revalidating: false });
-    const generation = this.generation, lifetime = this.lifetime;
+    this.update({ loading: true, busy: false, revalidating: false, historyStatus: "idle" });
+    const lifetime = this.lifetime;
     if (id && UUID.test(id)) {
       await this.select(id);
       if (this.active && lifetime === this.lifetime && this.state.bundle?.task.id === id.toLowerCase()) void this.refreshList();
       return;
     }
-    await this.refreshList();
-    if (this.active && generation === this.generation) this.update({ loading: false });
+    void this.refreshList();
+    this.update({ loading: false });
   }
-  async refreshList() {
-    if (this.executionReadPause) return;
-    const background = this.backgroundReadEpoch;
-    const generation = this.generation, mutation = this.mutationEpoch, request = ++this.listRequest;
+  refreshList(): Promise<void> {
+    if (!this.active || this.executionReadPause) return Promise.resolve();
+    const lifetime = this.lifetime, generation = this.generation;
+    const background = this.backgroundReadEpoch, mutation = this.mutationEpoch;
+    const held = this.historyRead;
+    if (held?.lifetime === lifetime && held.generation === generation &&
+      held.background === background && held.mutation === mutation) return held.promise;
+    const read: HistoryRead = { lifetime, generation, background, mutation, request: ++this.listRequest, promise: Promise.resolve() };
+    // Install the owner before transport or subscriber reentrancy. Only the
+    // pending operation is shared; every later explicit refresh reads afresh.
+    read.promise = Promise.resolve().then(() => this.readHistory(read)).finally(() => {
+      if (this.historyRead !== read) return;
+      this.historyRead = null;
+      if (this.active && lifetime === this.lifetime && this.state.historyStatus === "loading") this.update({ historyStatus: "idle" });
+    });
+    this.historyRead = read;
+    this.update({ historyStatus: "loading" });
+    return read.promise;
+  }
+  private currentHistoryRead(read: HistoryRead): boolean {
+    return this.active && read.lifetime === this.lifetime && read.generation === this.generation &&
+      read.background === this.backgroundReadEpoch && read.mutation === this.mutationEpoch && read.request === this.listRequest;
+  }
+  private async readHistory(read: HistoryRead): Promise<void> {
+    if (!this.currentHistoryRead(read)) return;
     try {
       const tasks = await this.request<TaskRecord[]>("");
-      if (background === this.backgroundReadEpoch && generation === this.generation && mutation === this.mutationEpoch && request === this.listRequest) this.update({ tasks });
+      if (this.currentHistoryRead(read)) this.update({ tasks, historyStatus: "ready" });
     } catch (error) {
-      if (generation !== this.generation) return;
+      if (read.lifetime !== this.lifetime || read.generation !== this.generation) return;
       if (revoked(error)) this.fail(error);
-      else if (background === this.backgroundReadEpoch && mutation === this.mutationEpoch && request === this.listRequest) {
-        this.update({ tasks: [] });
-        if (!this.state.bundle) this.fail(error);
+      else if (this.currentHistoryRead(read)) {
+        this.update({ tasks: [], historyStatus: "error" });
       }
     }
   }
@@ -303,7 +339,7 @@ export class XiaoyuClient {
     const generation = ++this.generation;
     id = id.toLowerCase();
     this.selectedId = id;
-    this.update({ bundle: null, recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, revalidating: false, error: null });
+    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, revalidating: false, error: null });
     try {
       const bundle = await this.request<TaskView>(`/${id}`);
       if (generation === this.generation) {
@@ -321,7 +357,7 @@ export class XiaoyuClient {
     this.selectedId = null;
     this.remember(null);
     const input = this.inputs.get("new") ?? "";
-    this.update({ bundle: null, recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, loading: false, revalidating: false });
+    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, loading: false, revalidating: false });
   };
   // Refresh is read-only: an orphan request is never automatically replayed.
   async refresh(includeList = true) {
@@ -339,7 +375,7 @@ export class XiaoyuClient {
       const bundle = id ? await this.request<TaskView>(`/${id}`) : null;
       if (generation !== this.generation || mutation !== this.mutationEpoch || background !== undefined && background !== this.backgroundReadEpoch) return false;
       if (bundle) this.accept(bundle, true);
-      if (includeList) await this.refreshList();
+      if (includeList) void this.refreshList();
       return !this.state.revalidating && !this.state.error;
     } catch (error) {
       this.failCurrentRead(error, {id, generation, mutation, accepted, background});
@@ -366,7 +402,7 @@ export class XiaoyuClient {
     // replace an actual selection or persist an unverified pointer here.
     if (!this.selectedId && !this.state.recoveryTaskId && fallbackTaskId && UUID.test(fallbackTaskId)) this.selectedId = fallbackTaskId.toLowerCase();
     const id = this.selectedId ?? this.state.recoveryTaskId, generation = this.generation, mutation = this.mutationEpoch, accepted = this.acceptedEpoch;
-    this.update({ loading: true, revalidating: true });
+    this.update({ loading: true, revalidating: true, historyStatus: "idle" });
     try {
       if (id) {
         const bundle = await this.request<TaskView>(`/${id}`);
@@ -374,7 +410,7 @@ export class XiaoyuClient {
       }
       if (generation === this.generation && mutation === this.mutationEpoch) {
         if (id) void this.refreshList();
-        else { await this.refreshList(); this.update({revalidating:false}); }
+        else { void this.refreshList(); this.update({revalidating:false}); }
       }
     } catch (error) {
       if (generation === this.generation && (revoked(error) || (mutation === this.mutationEpoch && accepted === this.acceptedEpoch))) this.fail(error);
@@ -394,7 +430,7 @@ export class XiaoyuClient {
       const next = await this.request<TaskView>(`/${bundle.task.id}`, "PATCH", { ...action, revision: bundle.task.revision });
       if (generation !== this.generation || this.selectedId !== id) return;
       this.accept(next);
-      await this.refreshList();
+      void this.refreshList();
     } catch (error) { if (generation === this.generation && this.selectedId === id) this.fail(error); }
     finally { if (lifetime === this.lifetime) this.update({ busy: false }); }
   }
@@ -530,7 +566,8 @@ export class XiaoyuClient {
     this.lifetime++;
     this.generation++;
     this.abort.abort();
+    this.historyRead = null;
     this.inputs.clear(); this.inputWrite = null; this.formContext = null; this.pageListing = null; this.routeContext = null;
-    this.state = { tasks: [], bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null };
+    this.state = { tasks: [], historyStatus: "idle", bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null };
   }
 }
