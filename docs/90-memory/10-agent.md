@@ -5,7 +5,49 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v180 B01 deadline failure; initial-origin reuse candidate (2026-12-10)
+## Current checkpoint: v181 deployed, original B01 useful success (2026-12-10)
+
+Production v0.1.181 / 7ba0c2e62577f44c1af3536bba5b63d04b97e352. PR889 merged normally.
+Build48554878407/1 and owner-approved deploy48560334975/1 passed. Actual Actions ref badge is
+v0.1.181, tied to that build. Postapproval tag/SHA/receipt guards, host2health and public identity
+verified; GitHub masks digest/buildTime portions in host logs, limit retained. Promotion self-review
+74883598 in /private/tmp/yucer-ai05-B-20261210/production-promotion-v181/.
+
+B01 original a699/sessionf79e: ONE normal readonly Send14:09:27.129UTC produced fc491c2f /
+request14800c5d, rev13, succeeded/untruncated at14:14:51.283UTC; assistant e4b7b29a. Useful answer
+separates internal completion/customer acceptance and old receipt/new authority. Exact task URL
+full refresh restored the same complete answer. DO NOT SEND AGAIN, resave A, receipt-continue,
+retain another result or repeat B02 paid loop. Old3failedturns remain. Original4739 receipt unique,
+19fb succeeded, project0799 unchanged, old grants empty; a699/c958/0d9f execution arrays empty.
+U6 final scope: c958rev7/result6/note7; 0d9frev4, clone4204bytes/f42d and answer3231bytes/8f52,
+selected manifest/target/source closure unchanged and unselected note absent. B02v178 UI loop
+already passed; no new loop/model. B03 succeeded AND truncated=true retained.
+
+Real latency remains slow: click-to-begin151113ms, click-to-terminal324154ms; artifact usage123067ms
+and verificationwall206447ms have different boundaries. Tool-before49049ms/tool-after52507ms are
+inside model_tools106880ms, do not double-sum; tool_work3/92ms only query/receipt operations.
+Origin counts sum55passes: occurrences649/unique198/shared451/final649, not global unique nodes.
+No precise query args/receipt or actual completedResults prompt captured; don't claim full coverage.
+Future optimization must retain every fresh authority/source/model/tool/receipt/output fence.
+
+Own PR/main ordinary4422PASS+646DBconditionalSkip, actualPG651PASS0skip, HTTP14/provenance120/
+lane11/supply19/Python29/types88pages passed. PR first6Sonar smells fixed; final0new/0hotspot,
+coverage94.4. Main4262old issues0added0removed; one complexity56to50, oldBUG5/VULN10 and old2gate
+ERROR retained. CodeQL9oldmedium unchanged. Actual Trivy2365301145 selectedHIGHCRIT0/SARIFcomplete.
+Archive10layers/12blobs87111680bytes fullcheck, officialload, originalruntime2health and CLEAN passed.
+Transport failure/600s bound failure/exactRange recovery/initial runtime metadata failure preserved.
+Only existing fixed Range reader injected; entire layer SHA/size/DiffID rechecked, old files unchanged.
+
+Current evidence /private/tmp/yucer-ai05-B-20261210/B01-v181-terminal-evidence.json and
+B01-B05-v181-final-scoped-comparison.json; authoritative state remains
+/private/tmp/yucer-ai05-B-20261209/AI05-B-CURRENT.json. B01-04 current case evidence passed;
+B05 final independent review NOT added this turn, so overall B formal closeout still pending.
+This turn self-review only under current no-proactive-subagent instruction; never call it independent.
+Next: finish B05 independent review when available and tracking closeout; C5/D5/E05 pending,
+AI06six deferred. AI00 audit, AI01-04 54 implementation items and A6 complete. No new app release
+for docs. No platform/Atlas changes; owner production approvals remain personal-only.
+
+## Previous checkpoint: v180 B01 deadline failure; initial-origin reuse candidate (2026-12-10)
 
 Productionv180/333610a6 build48517990962/1 deploy48523062716/1 ownerapproved and independent
 postgate/digest/host2health/publicidentity verified (5e15793d). PR888main2bc92a93 workflowtagref
