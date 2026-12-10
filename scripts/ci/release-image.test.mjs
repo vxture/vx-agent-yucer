@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { releaseIdentity, validateBuildRun, selectReleaseArtifact, validateReleaseImage,
-  parseReleaseArchive, resolveReleaseImage, assertPromotionUnchanged } from './release-image.mjs';
+  parseReleaseArchive, resolveReleaseImage, assertPromotionUnchanged, assertReleaseTagMatches } from './release-image.mjs';
 
 const repository = 'vxture/vx-agent-yucer', repo = { owner: 'vxture', repo: 'vx-agent-yucer' };
 const registries = { ghcr: 'ghcr.io/vxture/yucer-app', acr: 'acr.example/vxture/yucer-app' };
@@ -127,4 +129,173 @@ test('deployment repository configuration must match the verified artifact', asy
   await assert.rejects(() => resolveReleaseImage(mock(), repo, 123, { ...registries, acr: 'other.example/other/image' }), /registry_mismatch/);
   const payload = archive({ ...receipt, environment: 'beta' });
   await assert.rejects(() => resolveReleaseImage(mock({ payload, changedArtifact: { digest: hash(payload) } }), repo, 123, registries), /identity_mismatch/);
+});
+
+test('displayed release tag must match the verified record exactly for both environments', () => {
+  for (const tag of ['v1.2.3', 'beta-20261210.1']) {
+    const release = releaseIdentity(tag, sha);
+    assert.doesNotThrow(() => assertReleaseTagMatches(release, tag));
+    for (const requested of [undefined, null, 123, '', 'main', 'v1.2.4', ` ${tag}`, `${tag}\n`, '${{ github.sha }}', 'v1.2.3;echo']) {
+      assert.throws(() => assertReleaseTagMatches(release, requested), /release_tag_input_mismatch/);
+    }
+  }
+});
+
+const buildWorkflow = readFileSync('.github/workflows/build.yml', 'utf8');
+const deployWorkflow = readFileSync('.github/workflows/deploy.yml', 'utf8');
+const prepareStep = 'Verify selected build and artifact checksum';
+const approvedStep = 'Revalidate promotion after approval before SSH';
+const controllerSHA = 'd'.repeat(40);
+function workflowScript(workflow, name, key, indent) {
+  const step = workflow.split(`      - name: ${name}\n`)[1]?.split('\n      - name: ')[0];
+  const match = step && `${step}\n`.match(new RegExp(`^ {${indent - 2}}${key}: \\|\\n((?: {${indent}}[^\\n]*\\n|\\n)*)`, 'm'));
+  assert.ok(match, `${name} has an executable ${key} block`);
+  return match[1].replace(new RegExp(`^ {${indent}}`, 'gm'), '');
+}
+function summaryRecorder() {
+  return {
+    rows: [], links: [], written: false,
+    addHeading() { return this; },
+    addTable(rows) { this.rows.push(...rows); return this; },
+    addLink(...link) { this.links.push(link); return this; },
+    addRaw() { return this; },
+    async write() { this.written = true; },
+  };
+}
+async function withEnvironment(values, execute) {
+  const previous = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
+  try {
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    return await execute();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+}
+async function executePromotionStep(name, { requestedTag = run.head_branch, changes = {}, prepared } = {}) {
+  const directory = mkdtempSync(join(tmpdir(), 'release-display-'));
+  const outputs = {}, summary = summaryRecorder();
+  const script = workflowScript(deployWorkflow, name, 'script', 12);
+  try {
+    return await withEnvironment({
+      GITHUB_WORKSPACE: process.cwd(), RUNNER_TEMP: directory, BUILD_RUN_ID: '123', REQUESTED_RELEASE_TAG: requestedTag,
+      GHCR_IMAGE_REPOSITORY: registries.ghcr, ACR_IMAGE_REPOSITORY: registries.acr,
+      PREPARED_RELEASE: JSON.stringify(prepared),
+    }, async () => {
+      const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+      let error;
+      try {
+        await new AsyncFunction('github', 'context', 'core', script)(mock(changes),
+          { repo, ref: 'refs/heads/main', sha: controllerSHA, serverUrl: 'https://github.com' },
+          { summary, setOutput(key, value) { outputs[key] = value; } });
+      } catch (caught) { error = caught; }
+      const record = join(directory, 'release-record.json');
+      return { error, outputs, summary, record: existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : null };
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+function releaseFixture(tag) {
+  const payload = archive({ ...receipt, ...releaseIdentity(tag, sha) });
+  return { changedRun: { head_branch: tag }, changedArtifact: { digest: hash(payload) }, payload };
+}
+
+for (const tag of ['v1.2.3', 'beta-20261210.1']) {
+  test(`actual workflow scripts preserve verified ${tag} identity and show its controller separately`, async () => {
+    const changes = releaseFixture(tag);
+    const prepared = await resolveReleaseImage(mock(changes), repo, 123, registries);
+    const preparation = await executePromotionStep(prepareStep, { requestedTag: tag, changes });
+    assert.ifError(preparation.error);
+    assert.deepEqual(JSON.parse(preparation.outputs.release), prepared);
+    assert.equal(preparation.outputs.tag, tag);
+    assert.equal(preparation.outputs.environment, prepared.environment);
+    assert.ok(preparation.summary.written);
+    const rows = Object.fromEntries(preparation.summary.rows);
+    assert.equal(rows.Controller, `refs/heads/main@${controllerSHA}`);
+    assert.equal(rows['Release tag'], tag);
+    assert.equal(rows['Release environment'], prepared.environment);
+    assert.equal(rows['Release commit'], sha);
+    assert.equal(rows['Build run / attempt'], '123 / 2');
+    assert.equal(rows['Manifest digest'], digest);
+    assert.deepEqual(preparation.summary.links, [['Source build', 'https://github.com/vxture/vx-agent-yucer/actions/runs/123/attempts/2']]);
+    const approved = await executePromotionStep(approvedStep, { requestedTag: tag, changes, prepared });
+    assert.ifError(approved.error);
+    assert.deepEqual(approved.record, prepared);
+  });
+}
+
+for (const name of [prepareStep, approvedStep]) {
+  test(`actual ${name} refuses incorrect display values before publishing outputs or a release record`, async () => {
+    const prepared = await resolveReleaseImage(mock(), repo, 123, registries);
+    for (const requestedTag of ['', 'main', 'v1.2.4', ' v1.2.3', 'v1.2.3\n', 'v1.2.3;echo']) {
+      const result = await executePromotionStep(name, { requestedTag, prepared });
+      assert.match(result.error?.message ?? '', /release_tag_input_mismatch/, requestedTag);
+      assert.deepEqual(result.outputs, {});
+      assert.equal(result.summary.written, false);
+      assert.equal(result.record, null);
+    }
+  });
+  test(`actual ${name} still rejects invalid builds and artifacts despite a matching display tag`, async () => {
+    const prepared = await resolveReleaseImage(mock(), repo, 123, registries);
+    for (const changes of [{ changedRun: { conclusion: 'failure' } },
+      { tagObject: { type: 'commit', sha: 'c'.repeat(40) } }, { payload: archive({ ...receipt, imageTag: 'latest' }) }]) {
+      const result = await executePromotionStep(name, { changes, prepared });
+      assert.ok(result.error);
+      assert.deepEqual(result.outputs, {});
+      assert.equal(result.record, null);
+    }
+  });
+}
+
+test('actual post-approval script refuses a new valid attempt or digest before recording a release', async () => {
+  const prepared = await resolveReleaseImage(mock(), repo, 123, registries);
+  for (const update of [{ buildAttempt: 3 }, { imageDigest: `sha256:${'c'.repeat(64)}` }]) {
+    const payload = archive({ ...receipt, ...update });
+    const changes = { payload, changedRun: { run_attempt: update.buildAttempt ?? 2 },
+      changedArtifact: { digest: hash(payload), name: `release-image-123-${update.buildAttempt ?? 2}` } };
+    const result = await executePromotionStep(approvedStep, { changes, prepared });
+    assert.match(result.error?.message ?? '', /release_changed_during_approval/);
+    assert.equal(result.record, null);
+  }
+});
+
+test('workflow titles use early contexts while trusted controller and approval identities remain verified', () => {
+  const buildTitle = buildWorkflow.split('\n').find(line => line.startsWith('run-name:'));
+  const deployTitle = deployWorkflow.split('\n').find(line => line.startsWith('run-name:'));
+  assert.match(buildTitle, /github.ref_name/);
+  assert.match(buildTitle, /refs\/tags\/v.*production.*refs\/tags\/beta-.*beta.*invalid release ref/);
+  assert.match(deployTitle, /inputs.release_tag.*production.*beta.*invalid release tag.*inputs.build_run_id/);
+  assert.doesNotMatch(buildTitle + deployTitle, /needs\.|steps\.|jobs\./);
+  assert.match(deployWorkflow, /release_tag:\n        description: [^\n]*\n        required: true\n        type: string/);
+  assert.match(deployWorkflow, /name: "Deploy \$\{\{ needs.prepare.outputs.tag \}\}.*needs.prepare.outputs.environment/);
+  assert.match(deployWorkflow, /CONTROLLER_REF: \$\{\{ github.ref \}\}\n        run: test "\$CONTROLLER_REF" = refs\/heads\/main/);
+  assert.equal((deployWorkflow.match(/ref: \$\{\{ github.sha \}\}/g) ?? []).length, 2);
+  assert.match(deployWorkflow, /ref: \$\{\{ needs.prepare.outputs.commit \}\}/);
+  for (const name of [prepareStep, approvedStep]) {
+    const script = workflowScript(deployWorkflow, name, 'script', 12);
+    assert.doesNotMatch(script, /\$\{\{\s*inputs\./);
+    assert.ok(script.indexOf('assertReleaseTagMatches(release,') > script.indexOf('await resolveReleaseImage('));
+  }
+});
+
+test('actual build summary carries the exact version, environment, attempt and matching deployment inputs', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'release-build-summary-'));
+  try {
+    const summary = join(directory, 'summary');
+    const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', workflowScript(buildWorkflow, 'Summarize independent build', 'run', 10)], {
+      encoding: 'utf8', env: { ...process.env, RELEASE_TAG: run.head_branch, RELEASE_ENVIRONMENT: 'production', RELEASE_SHA: sha,
+        IMAGE_DIGEST: digest, CONFIG_DIGEST: digest, GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: repository,
+        GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '2', GITHUB_STEP_SUMMARY: summary },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const text = readFileSync(summary, 'utf8');
+    for (const expected of [run.head_branch, 'Environment: production', sha, 'Build run / attempt: 123 / 2', digest,
+      '/actions/runs/123/attempts/2', 'main controller with release_tag=v1.2.3 and build_run_id=123']) assert.ok(text.includes(expected), expected);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

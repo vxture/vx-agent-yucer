@@ -1,4 +1,5 @@
 name: build
+run-name: "Build ${{ github.ref_name }} \u00b7 ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || startsWith(github.ref, 'refs/tags/beta-') && 'beta' || 'invalid release ref' }}"
 
 # Independent release-image build. It never enters a deployment environment.
 # Publishes both an immutable sha-<short> tag (what deploy pulls by,
@@ -337,15 +338,21 @@ jobs:
       - name: Summarize independent build
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.ref_tag }}
+          RELEASE_ENVIRONMENT: ${{ steps.prov.outputs.deploy_stage }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
           IMAGE_DIGEST: ${{ steps.verified.outputs.digest }}
+          CONFIG_DIGEST: ${{ steps.verified.outputs.config_digest }}
         run: |
           {
             echo "## Release image ready"
             echo "Version: $RELEASE_TAG"
+            echo "Environment: $RELEASE_ENVIRONMENT"
             echo "Commit: $RELEASE_SHA"
-            echo "Digest: $IMAGE_DIGEST"
+            echo "Build run / attempt: $GITHUB_RUN_ID / $GITHUB_RUN_ATTEMPT"
+            echo "Manifest digest: $IMAGE_DIGEST"
+            echo "Config digest: $CONFIG_DIGEST"
+            echo "Source build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
             echo "Trivy executed in report-only mode; findings are in the scan report."
-            echo "Deploy separately from main using build_run_id=$GITHUB_RUN_ID. Deployment retries reuse this image."
-            echo "https://github.com/$GITHUB_REPOSITORY/actions/workflows/deploy.yml"
+            echo "Deploy separately from the main controller with release_tag=$RELEASE_TAG and build_run_id=$GITHUB_RUN_ID. Deployment retries reuse this image."
+            echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deploy.yml"
           } >> "$GITHUB_STEP_SUMMARY"

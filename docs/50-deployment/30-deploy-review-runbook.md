@@ -12,7 +12,7 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
 
 | 工作流 | 触发 | 停门的 job |
 |--------|------|-----------|
-| `deploy.yml` | 从 main dispatch，填写成功的 `build_run_id`，版本为 `vX.Y.Z` | `deploy`，在发布记录只读校验之后 |
+| `deploy.yml` | 从 main dispatch，填写成功的 `build_run_id` 和对应的 `release_tag`，版本为 `vX.Y.Z` | `Deploy <已核验版本> · <环境>`，在发布记录只读校验之后 |
 | `db-init.yml` | dispatch `environment=production` | `db-init` |
 | `env-update.yml` | dispatch `environment=production` | `env-update` |
 | `rollback.yml` | dispatch `environment=production` | `rollback` |
@@ -41,6 +41,9 @@ GitHub concurrency 不保证先进先出，且只保留一个 pending，因此�
   分清 `action=apply` 与 `verify`。
 - **deploy（成功构建晋升）**：先完成该提交需要的 db-init；核对 prepare 摘要中的
   build run/attempt、release tag、完整 SHA、目标环境、双仓库和 manifest digest。
+  填写的 `release_tag` 只用于显示与匹配，必须严格等于成功构建清单中的 tag；审批前
+  和审批后都校验，不能通过它覆盖环境、提交或镜像。摘要分别标明 `main@SHA` 控制器
+  和实际发布版本，避免把工作流执行分支当成应用版本。
   生产版本只能来自 production tag，不能 override beta；选中构建必须成功且仍在 main
   历史上，tag 不得移动。artifact ZIP 自身 SHA256 与镜像 digest 分别核验，清单
   缺失、过期、重复或被修改即停止，不能自动选最近一次构建。owner 批准后在 SSH 前
@@ -101,8 +104,12 @@ gh api repos/vxture/vx-agent-yucer/environments/production/deployment-branch-pol
 1. 精确 main 提交的必需检查通过后，推 `vX.Y.Z` 或 `beta-YYYYMMDD.N`。
 2. 在 Actions 的 **build** 等待完成。它只构建、核验双仓镜像并扫描，不连接部署主机。
    Trivy 保持 report-only；执行成功不能解释为没有漏洞，SARIF 上传失败也会单独可见。
-3. 记录 build run ID；在 **deploy → Run workflow → main** 填写 `build_run_id`。
-   或 `gh workflow run deploy.yml --ref main -f build_run_id=<id>`。
+3. 记录 build run ID 和对应 tag；在 **deploy → Run workflow → main** 填写
+   `build_run_id`、`release_tag`。
+   或 `gh workflow run deploy.yml --ref main -f build_run_id=<id> -f release_tag=<tag>`。
+   列表标题显示 `Build <tag> · <环境>` / `Deploy <tag> · <环境> · build <id>`。
+   Deploy 标题来自填写值，prepare 通过后，审批 job 标题与摘要使用已验证清单。
+   GitHub 的 `main` 标记表示受信工作流控制器分支；保持选择 main，不改成发布 tag。
 4. prepare 核验成功后按上述本人审批流程执行；失败时先处理具体校验错误。
 5. 旧版合并工作流不产生新清单，不能直接作为此 deploy 的输入。历史回滚与 env-update
    保留旧 sha-tag 接口；常规新版本使用完整 digest，不回退到浮动 tag。

@@ -88,8 +88,9 @@ Always branch off `origin/main`, never off a stale local branch.
    merge. This does not deploy anything.
 5. Cut a release tag from the verified main commit and push it. `build.yml`
    builds/verifies/scans the exact image and publishes an attempt-bound record.
-6. Dispatch `deploy.yml` on `main` with that successful `build_run_id`. Review its
-   tag/full SHA/environment/digest; the owner approves production on GitHub.
+6. Dispatch `deploy.yml` on `main` with that successful `build_run_id` and its exact
+   `release_tag`. Review its tag/full SHA/environment/digest; the owner approves
+   production on GitHub.
    A deploy retry reuses the image; it never starts another build.
 
 Squash merge only (merge commits and rebase merges are disabled) to keep a linear
