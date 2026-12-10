@@ -112,6 +112,9 @@ export async function resolveReleaseImage(github, repo, runId, expectedRegistrie
 export function assertPromotionUnchanged(prepared, approved) {
   if (JSON.stringify(prepared) !== JSON.stringify(approved)) throw new Error('release_changed_during_approval');
 }
+export function assertReleaseTagMatches(release, requestedTag) {
+  if (typeof requestedTag !== 'string' || requestedTag !== release.tag) throw new Error('release_tag_input_mismatch');
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [tag, commit] = process.argv.slice(2), identity = releaseIdentity(tag, commit);
   const output = { ...identity, schema: 'release-image/1', repository: process.env.GITHUB_REPOSITORY,

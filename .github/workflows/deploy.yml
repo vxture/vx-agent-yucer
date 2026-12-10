@@ -1,11 +1,15 @@
 name: deploy
-run-name: Deploy verified build ${{ inputs.build_run_id }}
+run-name: "Deploy ${{ inputs.release_tag }} \u00b7 ${{ startsWith(inputs.release_tag, 'v') && 'production' || startsWith(inputs.release_tag, 'beta-') && 'beta' || 'invalid release tag' }} \u00b7 build ${{ inputs.build_run_id }}"
 
 # Promotion is independent from image building. Dispatch on main, choose a
 # successful build run, then retain the existing owner-only production gate.
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: "Release tag from the selected build (must match its verified record)"
+        required: true
+        type: string
       build_run_id:
         description: "Successful release build run ID (from build.yml)"
         required: true
@@ -49,23 +53,32 @@ jobs:
         uses: actions/github-script@v7
         env:
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
           GHCR_IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/${{ env.PRODUCT_CODE }}-app
           ACR_IMAGE_REPOSITORY: ${{ vars.ALIYUN_ACR_REGISTRY }}/${{ vars.ALIYUN_ACR_NAMESPACE }}/${{ env.PRODUCT_CODE }}-app
         with:
           script: |
-            const { resolveReleaseImage } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const { resolveReleaseImage, assertReleaseTagMatches } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
             const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
               ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
             });
+            assertReleaseTagMatches(release, process.env.REQUESTED_RELEASE_TAG);
             for (const [key, value] of Object.entries(release)) core.setOutput(key, value);
             core.setOutput('release', JSON.stringify(release));
             await core.summary.addHeading('Verified release for promotion')
-              .addTable(Object.entries(release).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : String(value)]))
-              .addLink('Source build', `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${release.buildRunId}`)
-              .addRaw('Production still requires owner approval. This workflow never builds an image.').write();
+              .addTable([
+                ['Controller', `${context.ref}@${context.sha}`],
+                ['Release tag', release.tag], ['Release environment', release.environment], ['Release commit', release.commit],
+                ['Build run / attempt', `${release.buildRunId} / ${release.buildAttempt}`],
+                ['Manifest digest', release.imageDigest], ['Config digest', release.configDigest], ['Build time', release.buildTime],
+                ['GHCR repository', release.registries.ghcr], ['ACR repository', release.registries.acr],
+                ['Artifact ID', String(release.artifactId)], ['Artifact ZIP SHA256', release.artifactDigest],
+              ])
+              .addLink('Source build', `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${release.buildRunId}/attempts/${release.buildAttempt}`)
+              .addRaw('The main badge identifies the trusted workflow controller; the verified release above identifies the deployed image. Production still requires owner approval. This workflow never builds an image.').write();
 
   deploy:
-    name: deploy
+    name: "Deploy ${{ needs.prepare.outputs.tag }} \u00b7 ${{ needs.prepare.outputs.environment }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: prepare
@@ -91,15 +104,17 @@ jobs:
         uses: actions/github-script@v7
         env:
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
           GHCR_IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/${{ env.PRODUCT_CODE }}-app
           ACR_IMAGE_REPOSITORY: ${{ vars.ALIYUN_ACR_REGISTRY }}/${{ vars.ALIYUN_ACR_NAMESPACE }}/${{ env.PRODUCT_CODE }}-app
           PREPARED_RELEASE: ${{ needs.prepare.outputs.release }}
         with:
           script: |
-            const { resolveReleaseImage, assertPromotionUnchanged } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const { resolveReleaseImage, assertReleaseTagMatches, assertPromotionUnchanged } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
             const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
               ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
             });
+            assertReleaseTagMatches(release, process.env.REQUESTED_RELEASE_TAG);
             assertPromotionUnchanged(JSON.parse(process.env.PREPARED_RELEASE), release);
             const { writeFileSync } = await import('node:fs');
             writeFileSync(`${process.env.RUNNER_TEMP}/release-record.json`, JSON.stringify(release));
