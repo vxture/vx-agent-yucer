@@ -7,7 +7,7 @@ import { featureKeysFor } from "../../entitlement/capability";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
-import { readSourceBatches } from "./lib/source-read-batches";
+import { MemoryReadScope, readMemoryParents } from "./lib/memory-read-scope";
 import type { TaskBundle } from "./task-store";
 import type { TurnDeps } from "./turn-service";
 import {
@@ -105,6 +105,7 @@ export async function memoryUsable(
   r: PrivateMemory,
   seen = new Set<string>(),
   allowStopped = false,
+  readScope?: MemoryReadScope,
 ): Promise<boolean> {
   if (
     !ctx.memory ||
@@ -116,48 +117,50 @@ export async function memoryUsable(
   ) {
     return false;
   }
-  if (!(await validSources(ctx, r.sources))) return false;
-  // A derived memory must retain selected material identity as well as its
-  // business/memory source versions. Skip only the task's memory recursion:
-  // this function validates the immutable parents below, including revisions.
-  if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
+  const memory = ctx.memory;
+  readScope?.enterFrame();
   try {
-    await checkKnowledgeDependencies(ctx, r.knowledgeSources ?? []);
-  } catch (e) {
-    if (e instanceof KnowledgeRefusal) return false;
-    throw e;
-  }
-  const next = new Set(seen).add(r.id);
-  for (const d of r.parents) {
-    const parent = await ctx.memory.get(scope(ctx), d.id);
-    if (
-      !parent ||
-      parent.revision !== d.revision ||
-      !(await memoryUsable(ctx, parent, next))
-    )
-      return false;
-  }
-  const live = await ctx.memory.get(scope(ctx), r.id);
-  // Selected material can be corrected while parent dependencies are read.
-  if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
-  return (
-    !!live &&
-    live.revision === r.revision &&
-    (allowStopped || live.state === "active")
-  );
+    if (!(await validSources(ctx, r.sources))) return false;
+    // A derived memory must retain selected material identity as well as its
+    // business/memory source versions. Skip only the task's memory recursion:
+    // this function validates the immutable parents below, including revisions.
+    if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
+    try {
+      await checkKnowledgeDependencies(ctx, r.knowledgeSources ?? []);
+    } catch (e) {
+      if (e instanceof KnowledgeRefusal) return false;
+      throw e;
+    }
+    const next = new Set(seen).add(r.id);
+    const parentUsable = async (d: MemoryDependency) => {
+      const parent = await memory.get(scope(ctx), d.id);
+      return !!parent && parent.revision === d.revision && await memoryUsable(ctx, parent, next, false, readScope);
+    };
+    if (!await readMemoryParents(r.parents, parentUsable, readScope)) return false;
+    const live = await memory.get(scope(ctx), r.id);
+    // Selected material can be corrected while parent dependencies are read.
+    if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
+    return (
+      !!live &&
+      live.revision === r.revision &&
+      (allowStopped || live.state === "active")
+    );
+  } finally { readScope?.leaveFrame(); }
+}
+export async function checkMemoryDependencies(ctx: TaskContext, dependencies: readonly MemoryDependency[], readScope = new MemoryReadScope(),
+  refuse: () => never = () => { throw new MemoryRefusal("memory_source_changed"); }): Promise<void> {
+  await readScope.roots(dependencies, async d => {
+    const r = await ctx.memory?.get(scope(ctx), d.id);
+    if (!r || r.revision !== d.revision || !await memoryUsable(ctx, r, new Set(), false, readScope)) refuse();
+  });
 }
 export async function checkTaskMemory(
   ctx: TaskContext,
   taskId: string,
+  readScope = new MemoryReadScope(),
 ): Promise<void> {
   if (!ctx.memory) return;
-  await readSourceBatches(await ctx.memory.dependencies(scope(ctx), taskId), async d => {
-    const r = await ctx.memory!.get(scope(ctx), d.id);
-    demand(
-      r && r.revision === d.revision && (await memoryUsable(ctx, r)),
-      "memory_source_changed",
-    );
-  });
+  await checkMemoryDependencies(ctx, await ctx.memory.dependencies(scope(ctx), taskId), readScope);
 }
 async function legalTask(ctx: TaskContext, id: string, content = false) {
   demand(UUID.test(id), "not_found");

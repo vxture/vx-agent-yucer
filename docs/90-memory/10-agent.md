@@ -5,7 +5,37 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v178 B02 passed, B01 lifecycle fix candidate (2026-12-09)
+## Current checkpoint: v179 actual B01 failure; bounded parent reads candidate (2026-12-10)
+
+Production179/1a260d2d build48487760983/1 deploy48491279202/1 verifiedownerapproval/postgate/
+host2health/publicidentity; independentpromotion91570d7f. ActualB01 originala699/sessionf79e readonly
+SendONCE at07:20:47UTC producedturna26141b0/requestd1f9b9f0, FAILEDtask_model_failed/noassistant
+07:31:03. Old0589failure preserved. Newusage260683ms/12800tokens/2rounds/truncatedtrue;
+stage tool/categoryrule/calls3/requests2/abortedtrue/deadlineExceededtrue/sourceClassother, nofailure/code.
+No proof of canceller or3completedqueries; durablecalls/research[]. Click-to-begin355116ms outside
+turnbudget, click-to-finish615836ms; finaldetail71138ms. Actualexecution112steps/receipts/grants[];
+original007d receipt4739unique/grants[]. Do notresend until realnextfix, repeatAsave orB02PASS loop.
+
+Candidate /private/tmp/yucer-memory-parent-parallel-prototype branchcodex/memory-parent-parallel-prototype
+was based1a, now normalFF to main4f8d9ef2. Baseportals treeidentical, sixcandidatehashes preserved.
+Only memory-verification roots/parents use a local nonblocking4branchscope; noctx/portproxy, pendingIO
+merge, settledcache or fewerfreshchecks. Parentfirstbranch reuses slot, siblings onlytryReserve, noqueued
+branchwait/deadlock; orderedfirstresult afterdrain. Directeditor/restore remainsserial. source/permission/
+lineage/knowledge/execution/client/versionhash algorithms untouched. Boundidentity/memoryports4 and
+sourceports16, notSQLconnections. Successfulcounts equal across6controlledgraphs; wide81to33ticks,
+diamond145to49/deep5457to1377, chain/full4/slowsource nonregress. Actualproductiongraph/benefitunknown.
+
+103focused/5realPG0skip/allworkspacetypes/88buildPASS. NewPG singleboundroot4parents actualtx+svcrole/
+barrier+rollback passed; onlyownrandomlocalDB cleaned. Privatefreeze6f600dd2 androotlocalproofe3ebadb8,
+currentmainoverlayc8c7f2eb under /private/tmp/yucer-ai05-B-20261209/memory-parent-parallel-prototype/.
+ExactPR/mainCI/realPG/Sonar, image/runtime/CLEAN, ownerpersonalapproval andrealB01 stillrequired.
+
+PR886 workflowdisplay separatelymerged4f: build/deploytitles showtag/env/build; release_tag strictly
+matchesverifiedartifact before/afterownergate, maincontrollerrefbadge unchanged. Noapprelease fordisplay.
+Do not substitute itsCI for thiscandidate. Authoritativecheckpoint remainsAI05-B-CURRENT.json.
+54implementation+A6complete;B5inprogress/C5D5E05pending;AI06sixdeferred. No platform/DS/deps/DDLchanges.
+
+## Previous checkpoint: v178 B02 passed, B01 lifecycle fix candidate (2026-12-09)
 
 Use /private/tmp/yucer-ai05b-task-lifecycle-recovery explicitly, branchcodex/ai05b-task-lifecycle-recovery
 from productionmainb7af85c0. All fixes/release/QA remain authorized; owner personally approves production
