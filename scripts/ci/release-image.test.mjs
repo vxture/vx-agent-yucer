@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { releaseIdentity, validateBuildRun, selectReleaseArtifact, validateReleaseImage,
-  parseReleaseArchive, resolveReleaseImage, assertPromotionUnchanged, assertReleaseTagMatches } from './release-image.mjs';
+  parseReleaseArchive, resolveReleaseImage, assertPromotionUnchanged, assertReleaseTagMatches, assertReleaseRefMatches } from './release-image.mjs';
 
 const repository = 'vxture/vx-agent-yucer', repo = { owner: 'vxture', repo: 'vx-agent-yucer' };
 const registries = { ghcr: 'ghcr.io/vxture/yucer-app', acr: 'acr.example/vxture/yucer-app' };
@@ -140,12 +140,24 @@ test('displayed release tag must match the verified record exactly for both envi
     }
   }
 });
+test('the actual deployment ref and full commit must identify the verified release', () => {
+  for (const tag of ['v1.2.3', 'beta-20261210.1']) {
+    const release = releaseIdentity(tag, sha);
+    assert.doesNotThrow(() => assertReleaseRefMatches(release, `refs/tags/${tag}`, sha));
+    for (const ref of [undefined, null, '', 'main', 'refs/heads/main', `refs/heads/${tag}`, 'refs/tags/v1.2.4',
+      `refs/tags/${tag}\n`, `refs/tags/${tag}/extra`]) {
+      assert.throws(() => assertReleaseRefMatches(release, ref, sha), /release_ref_mismatch/);
+    }
+    for (const commit of [undefined, null, '', sha.slice(0, 8), 'c'.repeat(40), `${sha}\n`]) {
+      assert.throws(() => assertReleaseRefMatches(release, `refs/tags/${tag}`, commit), /release_ref_mismatch/);
+    }
+  }
+});
 
 const buildWorkflow = readFileSync('.github/workflows/build.yml', 'utf8');
 const deployWorkflow = readFileSync('.github/workflows/deploy.yml', 'utf8');
 const prepareStep = 'Verify selected build and artifact checksum';
 const approvedStep = 'Revalidate promotion after approval before SSH';
-const controllerSHA = 'd'.repeat(40);
 function workflowScript(workflow, name, key, indent) {
   const step = workflow.split(`      - name: ${name}\n`)[1]?.split('\n      - name: ')[0];
   const match = step && `${step}\n`.match(new RegExp(`^ {${indent - 2}}${key}: \\|\\n((?: {${indent}}[^\\n]*\\n|\\n)*)`, 'm'));
@@ -175,7 +187,8 @@ async function withEnvironment(values, execute) {
     }
   }
 }
-async function executePromotionStep(name, { requestedTag = run.head_branch, changes = {}, prepared } = {}) {
+async function executePromotionStep(name, { requestedTag = run.head_branch, changes = {}, prepared,
+  controllerRef = `refs/tags/${requestedTag}`, controllerSHA = sha } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'release-display-'));
   const outputs = {}, summary = summaryRecorder();
   const script = workflowScript(deployWorkflow, name, 'script', 12);
@@ -189,7 +202,7 @@ async function executePromotionStep(name, { requestedTag = run.head_branch, chan
       let error;
       try {
         await new AsyncFunction('github', 'context', 'core', script)(mock(changes),
-          { repo, ref: 'refs/heads/main', sha: controllerSHA, serverUrl: 'https://github.com' },
+          { repo, ref: controllerRef, sha: controllerSHA, serverUrl: 'https://github.com' },
           { summary, setOutput(key, value) { outputs[key] = value; } });
       } catch (caught) { error = caught; }
       const record = join(directory, 'release-record.json');
@@ -205,7 +218,7 @@ function releaseFixture(tag) {
 }
 
 for (const tag of ['v1.2.3', 'beta-20261210.1']) {
-  test(`actual workflow scripts preserve verified ${tag} identity and show its controller separately`, async () => {
+  test(`actual workflow scripts bind the ${tag} run ref to its verified release commit`, async () => {
     const changes = releaseFixture(tag);
     const prepared = await resolveReleaseImage(mock(changes), repo, 123, registries);
     const preparation = await executePromotionStep(prepareStep, { requestedTag: tag, changes });
@@ -215,7 +228,7 @@ for (const tag of ['v1.2.3', 'beta-20261210.1']) {
     assert.equal(preparation.outputs.environment, prepared.environment);
     assert.ok(preparation.summary.written);
     const rows = Object.fromEntries(preparation.summary.rows);
-    assert.equal(rows.Controller, `refs/heads/main@${controllerSHA}`);
+    assert.equal(rows['Release controller'], `refs/tags/${tag}@${sha}`);
     assert.equal(rows['Release tag'], tag);
     assert.equal(rows['Release environment'], prepared.environment);
     assert.equal(rows['Release commit'], sha);
@@ -229,6 +242,21 @@ for (const tag of ['v1.2.3', 'beta-20261210.1']) {
 }
 
 for (const name of [prepareStep, approvedStep]) {
+  test(`actual ${name} refuses a different run ref or SHA before outputs or a release record`, async () => {
+    for (const tag of ['v1.2.3', 'beta-20261210.1']) {
+      const changes = releaseFixture(tag);
+      const prepared = await resolveReleaseImage(mock(changes), repo, 123, registries);
+      for (const controller of [{ controllerRef: 'refs/heads/main' }, { controllerRef: `refs/heads/${tag}` },
+        { controllerRef: 'refs/tags/v1.2.4' }, { controllerRef: 'refs/tags/beta-20261211.1' },
+        { controllerSHA: 'c'.repeat(40) }, { controllerSHA: sha.slice(0, 8) }]) {
+        const result = await executePromotionStep(name, { requestedTag: tag, changes, prepared, ...controller });
+        assert.match(result.error?.message ?? '', /release_ref_mismatch/);
+        assert.deepEqual(result.outputs, {});
+        assert.equal(result.summary.written, false);
+        assert.equal(result.record, null);
+      }
+    }
+  });
   test(`actual ${name} refuses incorrect display values before publishing outputs or a release record`, async () => {
     const prepared = await resolveReleaseImage(mock(), repo, 123, registries);
     for (const requestedTag of ['', 'main', 'v1.2.4', ' v1.2.3', 'v1.2.3\n', 'v1.2.3;echo']) {
@@ -263,7 +291,7 @@ test('actual post-approval script refuses a new valid attempt or digest before r
   }
 });
 
-test('workflow titles use early contexts while trusted controller and approval identities remain verified', () => {
+test('workflow titles use early contexts while the real tag ref and approval identities remain verified', () => {
   const buildTitle = buildWorkflow.split('\n').find(line => line.startsWith('run-name:'));
   const deployTitle = deployWorkflow.split('\n').find(line => line.startsWith('run-name:'));
   assert.match(buildTitle, /github.ref_name/);
@@ -272,13 +300,27 @@ test('workflow titles use early contexts while trusted controller and approval i
   assert.doesNotMatch(buildTitle + deployTitle, /needs\.|steps\.|jobs\./);
   assert.match(deployWorkflow, /release_tag:\n        description: [^\n]*\n        required: true\n        type: string/);
   assert.match(deployWorkflow, /name: "Deploy \$\{\{ needs.prepare.outputs.tag \}\}.*needs.prepare.outputs.environment/);
-  assert.match(deployWorkflow, /CONTROLLER_REF: \$\{\{ github.ref \}\}\n        run: test "\$CONTROLLER_REF" = refs\/heads\/main/);
+  assert.match(deployWorkflow, /DEPLOY_REF: \$\{\{ github.ref \}\}/);
+  assert.doesNotMatch(deployWorkflow, /refs\/heads\/main|ref: main/);
   assert.equal((deployWorkflow.match(/ref: \$\{\{ github.sha \}\}/g) ?? []).length, 2);
   assert.match(deployWorkflow, /ref: \$\{\{ needs.prepare.outputs.commit \}\}/);
   for (const name of [prepareStep, approvedStep]) {
     const script = workflowScript(deployWorkflow, name, 'script', 12);
     assert.doesNotMatch(script, /\$\{\{\s*inputs\./);
     assert.ok(script.indexOf('assertReleaseTagMatches(release,') > script.indexOf('await resolveReleaseImage('));
+    assert.ok(script.indexOf('assertReleaseRefMatches(release, context.ref, context.sha)') > script.indexOf('await resolveReleaseImage('));
+  }
+});
+test('actual early shell gate accepts release tags and rejects branches and malformed tags', () => {
+  const script = workflowScript(deployWorkflow, 'Require release tag', 'run', 10);
+  const accepted = ['refs/tags/v1.2.3', 'refs/tags/beta-20261210.1'];
+  const rejected = ['', 'refs/heads/main', 'refs/heads/v1.2.3', 'v1.2.3', 'refs/tags/v1.2.3-extra',
+    'refs/tags/v1.2.3\n', 'refs/tags/beta-x', 'refs/tags/beta-20261210.1/extra'];
+  for (const ref of [...accepted, ...rejected]) {
+    const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', script], {
+      encoding: 'utf8', env: { ...process.env, DEPLOY_REF: ref },
+    });
+    assert.equal(result.status === 0, accepted.includes(ref), ref);
   }
 });
 
@@ -294,7 +336,7 @@ test('actual build summary carries the exact version, environment, attempt and m
     assert.equal(result.status, 0, result.stderr);
     const text = readFileSync(summary, 'utf8');
     for (const expected of [run.head_branch, 'Environment: production', sha, 'Build run / attempt: 123 / 2', digest,
-      '/actions/runs/123/attempts/2', 'main controller with release_tag=v1.2.3 and build_run_id=123']) assert.ok(text.includes(expected), expected);
+      '/actions/runs/123/attempts/2', 'verified release tag with --ref=v1.2.3, release_tag=v1.2.3 and build_run_id=123']) assert.ok(text.includes(expected), expected);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
