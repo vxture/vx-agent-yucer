@@ -8,7 +8,7 @@ import { getPrismaClient, withDomainTransaction } from "../../lib/db";
 import { taskReadObservation } from "../../api/copilot/tasks/read-observability";
 import { EXECUTION_RULE_VERSION } from "./execution-policy";
 import { TASK_RULE_VERSION, type TaskScope, type TaskSource } from "./lib/task-contract";
-import { TASK_INHERITANCE_VERSION, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
+import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
 import { PrismaMemoryStore } from "./memory-prisma-store";
 import { checkTaskMemory } from "./memory-service";
 import { MemoryReadScope } from "./lib/memory-read-scope";
@@ -132,13 +132,45 @@ test("parallel observed derived-memory reads retain one actual transaction and r
       assert.equal(barrier.entered(), 4); assert.equal(peak, 4); assert.equal(active, 0); assert.equal(checked, 8);
       const response = await observer.finish(Response.json({ ok: true }), "success", true);
       const counts = new Map<string, number>((await response.json()).readDiagnostics.phases.map((phase: { phase: string; count: number }) => [phase.phase, phase.count]));
-      assert.equal(counts.get("memory_get"), 8); assert.equal(counts.get("identity"), 8);
+      assert.equal(counts.get("memory_get"), 8); assert.equal(counts.get("identity"), 5, "one shared initial origin and four fresh final checks");
       throw Error("rollback temporary parallel closure");
     }), /rollback temporary parallel closure/);
     assert.equal(active, 0);
     assert.deepEqual(await memory.dependencies(scope, target.id), []);
     for (const id of ids) assert.equal(await memory.get(scope, id), null, "uncommitted memory must not escape the rollback");
   } finally { barrier.clear(); }
+}));
+
+test("a selected origin corrected after a shared initial check is refused by the final service-role check in the same transaction", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
+  const origin = await selectedOrigin(store, scope), target = await store.create(scope, "Shared origin final fence", TASK_RULE_VERSION, [], randomUUID());
+  let finalReads = 0;
+  await assert.rejects(withDomainTransaction(async () => {
+    const transaction = await getPrismaClient();
+    const original = await store.load(scope, origin.id, true);
+    // Read the actual seeded manifest instead of assuming a task revision certifies selected material.
+    const inheritance = readTaskInheritance(original!.drafts.find(row => row.key === TASK_INHERITANCE_KEY)?.text ?? "");
+    assert.ok(inheritance);
+    const parentId = inheritance.parentTaskId;
+    const rows = await Promise.all(Array.from({ length: 4 }, () => memory.create(memoryInput(scope, origin.id))));
+    assert.equal(await memory.bind(scope, target.id, rows.map(row => ({ id: row.id, revision: row.revision }))), true);
+    const reads = new Map<string, number>();
+    const observed = new Proxy(memory, { get(original, key) {
+      if (key === "get") return async (...args: Parameters<PrismaMemoryStore["get"]>) => {
+        assert.equal(await getPrismaClient(), transaction);
+        const n = (reads.get(args[1]) ?? 0) + 1; reads.set(args[1], n);
+        if (n === 2 && ++finalReads === 1) {
+          const parent = (await store.record(scope, parentId))!;
+          assert.equal(await store.mutate(scope, parentId, parent.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Corrected selected material" } }), true);
+        }
+        return original.get(...args);
+      };
+      const value = Reflect.get(original, key, original); return typeof value === "function" ? value.bind(original) : value;
+    } });
+    await assert.rejects(checkTaskMemory(context(store, observed, scope), target.id), /memory_source_changed/);
+    assert.ok(finalReads > 0);
+    throw Error("rollback final origin fence fixture");
+  }), /rollback final origin fence fixture/);
+  assert.deepEqual(await memory.dependencies(scope, target.id), []);
 }));
 
 test("concurrent receipt-parent memory verification rejects a stopped transitive dependency without a task revision change", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {

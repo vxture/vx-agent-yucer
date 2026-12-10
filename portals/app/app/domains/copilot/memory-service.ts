@@ -8,6 +8,7 @@ import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import { MemoryReadScope, readMemoryParents } from "./lib/memory-read-scope";
+import { recordMemoryOriginChecks } from "./lib/task-verification-observation";
 import type { TaskBundle } from "./task-store";
 import type { TurnDeps } from "./turn-service";
 import {
@@ -107,6 +108,14 @@ export async function memoryUsable(
   allowStopped = false,
   readScope?: MemoryReadScope,
 ): Promise<boolean> {
+  return usableMemory(ctx, r, seen, allowStopped, readScope);
+}
+const verifyOrigin = async (ctx: TaskContext, taskId: string) => (await verifyPrivateTaskSources(ctx, taskId, { skipMemory: true })).ok;
+async function usableMemory(
+  ctx: TaskContext, r: PrivateMemory, seen: Set<string>, allowStopped: boolean,
+  readScope?: MemoryReadScope, initialOrigin = verifyOrigin,
+  finalOrigin = verifyOrigin,
+): Promise<boolean> {
   if (
     !ctx.memory ||
     r.workspaceId !== ctx.workspaceId ||
@@ -124,7 +133,7 @@ export async function memoryUsable(
     // A derived memory must retain selected material identity as well as its
     // business/memory source versions. Skip only the task's memory recursion:
     // this function validates the immutable parents below, including revisions.
-    if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
+    if (r.taskId && !await initialOrigin(ctx, r.taskId)) return false;
     try {
       await checkKnowledgeDependencies(ctx, r.knowledgeSources ?? []);
     } catch (e) {
@@ -134,12 +143,12 @@ export async function memoryUsable(
     const next = new Set(seen).add(r.id);
     const parentUsable = async (d: MemoryDependency) => {
       const parent = await memory.get(scope(ctx), d.id);
-      return !!parent && parent.revision === d.revision && await memoryUsable(ctx, parent, next, false, readScope);
+      return !!parent && parent.revision === d.revision && await usableMemory(ctx, parent, next, false, readScope, initialOrigin, finalOrigin);
     };
     if (!await readMemoryParents(r.parents, parentUsable, readScope)) return false;
     const live = await memory.get(scope(ctx), r.id);
     // Selected material can be corrected while parent dependencies are read.
-    if (r.taskId && !(await verifyPrivateTaskSources(ctx, r.taskId, { skipMemory: true })).ok) return false;
+    if (r.taskId && !await finalOrigin(ctx, r.taskId)) return false;
     return (
       !!live &&
       live.revision === r.revision &&
@@ -149,10 +158,25 @@ export async function memoryUsable(
 }
 export async function checkMemoryDependencies(ctx: TaskContext, dependencies: readonly MemoryDependency[], readScope = new MemoryReadScope(),
   refuse: () => never = () => { throw new MemoryRefusal("memory_source_changed"); }): Promise<void> {
-  await readScope.roots(dependencies, async d => {
-    const r = await ctx.memory?.get(scope(ctx), d.id);
-    if (r?.revision !== d.revision || !await memoryUsable(ctx, r, new Set(), false, readScope)) refuse();
-  });
+  // Only the first non-recursive origin check is shared within this invocation.
+  // Every expanded node retains its own final fresh origin check. No memory
+  // result, final check or authority is reused by another invocation/boundary.
+  const initial = new Map<string, Promise<boolean>>();
+  let occurrences = 0, shared = 0, finalChecks = 0;
+  const initialOrigin = (context: TaskContext, taskId: string) => {
+    occurrences++;
+    let check = initial.get(taskId);
+    if (!check) { check = verifyOrigin(context, taskId); initial.set(taskId, check); }
+    else shared++;
+    return check;
+  };
+  const finalOrigin = (context: TaskContext, taskId: string) => { finalChecks++; return verifyOrigin(context, taskId); };
+  try {
+    await readScope.roots(dependencies, async d => {
+      const r = await ctx.memory?.get(scope(ctx), d.id);
+      if (r?.revision !== d.revision || !await usableMemory(ctx, r, new Set(), false, readScope, initialOrigin, finalOrigin)) refuse();
+    });
+  } finally { recordMemoryOriginChecks({ occurrences, unique: initial.size, shared, finalChecks }); }
 }
 export async function checkTaskMemory(
   ctx: TaskContext,

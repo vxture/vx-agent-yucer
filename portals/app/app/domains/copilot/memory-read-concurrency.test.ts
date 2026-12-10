@@ -132,7 +132,35 @@ test("two native queries retain one fresh precheck each and finish a seeded memo
   assert.equal(turnRefreshes, 90, "four native pre/post checks plus final verify and complete checks remain");
   assert.equal(clock - baseline, 189000);
   assert.ok(clock - baseline < 240000);
+  const persisted = (await f.store.load(f.scope, f.recovery.id, true))!.turns.at(-1)!.artifacts!.verification!;
+  const measured = new Map(persisted.phases.map(row => [row.phase, row.count]));
+  assert.equal(measured.get("pre_begin"), 2); assert.equal(measured.get("tool_before"), 2);
+  assert.equal(measured.get("tool_after"), 2); assert.equal(measured.get("tool_work"), 2);
+  assert.equal(measured.get("final_check"), 1); assert.equal(persisted.inclusive, true);
+  assert.ok(persisted.memoryOrigins.passes > 0); assert.ok(persisted.memoryOrigins.finalChecks > 0);
+  assert.equal(JSON.stringify(persisted).includes(f.recovery.id), false);
   assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
+});
+
+test("failed native work persists only numeric verification phases and keeps private failure text out", async () => {
+  const f = await memoryReadFixture(); let requests = 0;
+  f.ctx.business = { access: f.access, query: async () => { throw Error("PRIVATE_TOOL_PAYLOAD"); }, prepare: async () => { assert.fail("read-only"); } };
+  const result = await runPrivateTaskTurn(f.ctx, f.recovery.id, { revision: (await f.store.record(f.scope, f.recovery.id))!.revision,
+    requestId: randomUUID(), question: "Analyze the current fixture" }, {
+    tenantId: "fixture", atlasClient: { chat: async () => {
+      if (++requests > 1) throw Error("PRIVATE_MODEL_PAYLOAD");
+      return { id: "fixture", message: { role: "assistant", content: "", toolCalls: [{ id: "query", name: "query_business", arguments: { kind: "segment" } }] },
+        usage: { promptTokens: 2, completionTokens: 2, totalTokens: 4 }, latencyMs: 1 };
+    } } as unknown as AtlasClient, runosClient: { discover: async () => { assert.fail("no remote catalog"); } } as unknown as RunosClient,
+    meter: { admit: () => ({ ok: true }), record: async () => "charged" },
+  });
+  assert.equal(result.ok, false);
+  const turn = (await f.store.load(f.scope, f.recovery.id, true))!.turns.at(-1)!;
+  assert.equal(turn.status, "failed"); assert.equal(turn.assistantMessageId, null);
+  assert.deepEqual(turn.artifacts!.calls, []); assert.deepEqual(turn.artifacts!.research, []);
+  assert.ok(turn.artifacts!.verification!.phases.some(row => row.phase === "tool_work" && row.count === 1));
+  assert.ok(turn.artifacts!.verification!.phases.some(row => row.phase === "model_tools"));
+  assert.doesNotMatch(JSON.stringify(turn.artifacts), /PRIVATE_|\bquery_business\b/);
 });
 
 
@@ -210,7 +238,7 @@ test("shared parents remain rechecked while a single deep chain stays serial", a
     const f = await memoryReadFixture(0, topology);
     const result = await readPrivateTask(f.ctx, f.child.id);
     assert.equal(result.ok, true);
-    assert.equal(f.stats.refreshes, topology === "chain" ? 114 : 162);
+    assert.equal(f.stats.refreshes, topology === "chain" ? 114 : 138, "shared initial origins are reused, every occurrence retains a final refresh");
     assert.equal(f.stats.memoryGets, topology === "chain" ? 112 : 160);
     if (topology === "chain") assert.equal(f.stats.refreshPeak, 1, "parallel roots cannot accelerate a single serial parent chain");
     else assert.ok(f.stats.refreshPeak > 1 && f.stats.refreshPeak <= 4);
