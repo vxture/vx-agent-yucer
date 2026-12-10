@@ -1,5 +1,19 @@
 # 182 构建与部署独立工作流
 
+## 当前调整：Deploy 使用真实发布 tag ref
+
+2026-12-10，owner 明确版本号应出现在 Actions 列表的 ref 标签列，而非只写进标题。
+后续 deploy 从与成功 Build 相同的发布 tag 显式 dispatch；其真实 ref／完整 SHA 在
+prepare 输出前及审批后记录／SSH 前，必须与已验证构建清单精确一致。工作流及控制器
+checkout 固定到该 tag 对应、已在 main 历史中的提交。原 Build run／attempt、tag 不动、
+artifact checksum、环境、镜像 digest、本人生产审批、无重建及拒绝降级检查均保留。
+平台独立发布规范不限制 dispatch ref；本次只调整 Yucer 的既有实现，不修改平台规范。
+
+v0.1.180 已按原 main 入口发布并完成实际核验：build48517990962／1、deploy48523062716／1，
+owner stonesmoker 本人审批；主机两次健康检查及公网身份均为 v180／333610a6。
+该历史运行的 main 标签不改变；旧版本重试重跑原 deploy run。新入口随包含本改动的
+后续自然发布生效，不为 ref 显示单独构建或部署应用。下文的 main-only 描述为原实现记录。
+
 ## 后续验证：v173首次独立生产晋升通过
 
 2026-12-09，AI05-A修正PR878已合并，v173／5a4fa56d的build48273081340 attempt1构建成功。

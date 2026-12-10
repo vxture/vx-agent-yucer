@@ -1,7 +1,7 @@
 name: deploy
 run-name: "Deploy ${{ inputs.release_tag }} \u00b7 ${{ startsWith(inputs.release_tag, 'v') && 'production' || startsWith(inputs.release_tag, 'beta-') && 'beta' || 'invalid release tag' }} \u00b7 build ${{ inputs.build_run_id }}"
 
-# Promotion is independent from image building. Dispatch on main, choose a
+# Promotion is independent from image building. Dispatch on the release tag, choose a
 # successful build run, then retain the existing owner-only production gate.
 on:
   workflow_dispatch:
@@ -39,10 +39,12 @@ jobs:
       buildTime: ${{ steps.release.outputs.buildTime }}
       release: ${{ steps.release.outputs.release }}
     steps:
-      - name: Require main controller
+      - name: Require release tag
         env:
-          CONTROLLER_REF: ${{ github.ref }}
-        run: test "$CONTROLLER_REF" = refs/heads/main
+          DEPLOY_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ || "$DEPLOY_REF" =~ ^refs/tags/beta-[0-9]{8}\.[0-9]+$ ]]
       - name: Checkout trusted controller
         uses: actions/checkout@v7
         with:
@@ -58,16 +60,17 @@ jobs:
           ACR_IMAGE_REPOSITORY: ${{ vars.ALIYUN_ACR_REGISTRY }}/${{ vars.ALIYUN_ACR_NAMESPACE }}/${{ env.PRODUCT_CODE }}-app
         with:
           script: |
-            const { resolveReleaseImage, assertReleaseTagMatches } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const { resolveReleaseImage, assertReleaseTagMatches, assertReleaseRefMatches } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
             const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
               ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
             });
             assertReleaseTagMatches(release, process.env.REQUESTED_RELEASE_TAG);
+            assertReleaseRefMatches(release, context.ref, context.sha);
             for (const [key, value] of Object.entries(release)) core.setOutput(key, value);
             core.setOutput('release', JSON.stringify(release));
             await core.summary.addHeading('Verified release for promotion')
               .addTable([
-                ['Controller', `${context.ref}@${context.sha}`],
+                ['Release controller', `${context.ref}@${context.sha}`],
                 ['Release tag', release.tag], ['Release environment', release.environment], ['Release commit', release.commit],
                 ['Build run / attempt', `${release.buildRunId} / ${release.buildAttempt}`],
                 ['Manifest digest', release.imageDigest], ['Config digest', release.configDigest], ['Build time', release.buildTime],
@@ -75,7 +78,7 @@ jobs:
                 ['Artifact ID', String(release.artifactId)], ['Artifact ZIP SHA256', release.artifactDigest],
               ])
               .addLink('Source build', `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${release.buildRunId}/attempts/${release.buildAttempt}`)
-              .addRaw('The main badge identifies the trusted workflow controller; the verified release above identifies the deployed image. Production still requires owner approval. This workflow never builds an image.').write();
+              .addRaw('The run tag identifies the verified release and its reviewed main revision. Production still requires owner approval. This workflow never builds an image.').write();
 
   deploy:
     name: "Deploy ${{ needs.prepare.outputs.tag }} \u00b7 ${{ needs.prepare.outputs.environment }}"
@@ -110,11 +113,12 @@ jobs:
           PREPARED_RELEASE: ${{ needs.prepare.outputs.release }}
         with:
           script: |
-            const { resolveReleaseImage, assertReleaseTagMatches, assertPromotionUnchanged } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
+            const { resolveReleaseImage, assertReleaseTagMatches, assertReleaseRefMatches, assertPromotionUnchanged } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/release-image.mjs`);
             const release = await resolveReleaseImage(github, context.repo, process.env.BUILD_RUN_ID, {
               ghcr: process.env.GHCR_IMAGE_REPOSITORY, acr: process.env.ACR_IMAGE_REPOSITORY,
             });
             assertReleaseTagMatches(release, process.env.REQUESTED_RELEASE_TAG);
+            assertReleaseRefMatches(release, context.ref, context.sha);
             assertPromotionUnchanged(JSON.parse(process.env.PREPARED_RELEASE), release);
             const { writeFileSync } = await import('node:fs');
             writeFileSync(`${process.env.RUNNER_TEMP}/release-record.json`, JSON.stringify(release));

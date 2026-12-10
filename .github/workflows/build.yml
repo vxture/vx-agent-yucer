@@ -353,6 +353,6 @@ jobs:
             echo "Config digest: $CONFIG_DIGEST"
             echo "Source build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
             echo "Trivy executed in report-only mode; findings are in the scan report."
-            echo "Deploy separately from the main controller with release_tag=$RELEASE_TAG and build_run_id=$GITHUB_RUN_ID. Deployment retries reuse this image."
+            echo "Deploy separately from the verified release tag with --ref=$RELEASE_TAG, release_tag=$RELEASE_TAG and build_run_id=$GITHUB_RUN_ID. Deployment retries reuse this image."
             echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deploy.yml"
           } >> "$GITHUB_STEP_SUMMARY"

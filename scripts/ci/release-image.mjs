@@ -115,6 +115,11 @@ export function assertPromotionUnchanged(prepared, approved) {
 export function assertReleaseTagMatches(release, requestedTag) {
   if (typeof requestedTag !== 'string' || requestedTag !== release.tag) throw new Error('release_tag_input_mismatch');
 }
+export function assertReleaseRefMatches(release, ref, commit) {
+  if (ref !== `refs/tags/${release.tag}` || typeof commit !== 'string' || !SHA.test(commit) || commit !== release.commit) {
+    throw new Error('release_ref_mismatch');
+  }
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [tag, commit] = process.argv.slice(2), identity = releaseIdentity(tag, commit);
   const output = { ...identity, schema: 'release-image/1', repository: process.env.GITHUB_REPOSITORY,

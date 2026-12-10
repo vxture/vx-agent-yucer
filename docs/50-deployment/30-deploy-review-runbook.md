@@ -12,7 +12,7 @@ Review deployments 批准。agent（Claude）可以调度、可以推 tag，**�
 
 | 工作流 | 触发 | 停门的 job |
 |--------|------|-----------|
-| `deploy.yml` | 从 main dispatch，填写成功的 `build_run_id` 和对应的 `release_tag`，版本为 `vX.Y.Z` | `Deploy <已核验版本> · <环境>`，在发布记录只读校验之后 |
+| `deploy.yml` | 从精确发布 tag dispatch，填写成功的 `build_run_id` 和对应的 `release_tag`，版本为 `vX.Y.Z` | `Deploy <已核验版本> · <环境>`，在发布记录只读校验之后 |
 | `db-init.yml` | dispatch `environment=production` | `db-init` |
 | `env-update.yml` | dispatch `environment=production` | `env-update` |
 | `rollback.yml` | dispatch `environment=production` | `rollback` |
@@ -42,13 +42,14 @@ GitHub concurrency 不保证先进先出，且只保留一个 pending，因此�
 - **deploy（成功构建晋升）**：先完成该提交需要的 db-init；核对 prepare 摘要中的
   build run/attempt、release tag、完整 SHA、目标环境、双仓库和 manifest digest。
   填写的 `release_tag` 只用于显示与匹配，必须严格等于成功构建清单中的 tag；审批前
-  和审批后都校验，不能通过它覆盖环境、提交或镜像。摘要分别标明 `main@SHA` 控制器
-  和实际发布版本，避免把工作流执行分支当成应用版本。
+  和审批后都校验，不能通过它覆盖环境、提交或镜像。实际运行 ref 及完整 SHA 也必须
+  等于 Build 的 tag 及提交；摘要标明 `refs/tags/<tag>@SHA` 发布控制器和已验证产物。
   生产版本只能来自 production tag，不能 override beta；选中构建必须成功且仍在 main
   历史上，tag 不得移动。artifact ZIP 自身 SHA256 与镜像 digest 分别核验，清单
   缺失、过期、重复或被修改即停止，不能自动选最近一次构建。owner 批准后在 SSH 前
   重验同一清单；Environment 的 `STACK_ROOT` / `PROJECT_NAME` / `APP_PUBLISH_PORT`
-  与目标一致。构建重跑改变 attempt 时，已有 promotion 必须重新 dispatch。
+  与目标一致。构建重跑改变 attempt／artifact 时，必须重新执行 prepare 并由本人
+  重新审批；不能只重跑 deploy job 复用原 prepare 输出。
 - **env-update**：`mode=replace`（默认）要求 `ENV_FILE_BASE64` 是**完整**文件——
   它整体替换 `etc/.env`；`mode=patch` 只把 `ENV_PATCH_BASE64` 里的 `KEY=VALUE`
   行合并进主机上现有的文件，其余键不动（2026-09-14 加，因为没有能 ssh 到主机
@@ -76,7 +77,7 @@ GitHub concurrency 不保证先进先出，且只保留一个 pending，因此�
 | required reviewers | User `stonesmoker`（owner） | 唯一审批人 |
 | prevent_self_review | off | 单人仓：触发者与审批人是同一个人，开了就没人能批 |
 | wait_timer | 0 | 门是人，不是时间 |
-| deployment branch policy | custom：`main`（branch）+ `v*.*.*`（tag） | 所有手动部署工作流只从 main 调度；build 的 v tag 仍标识发布版本；其他分支 dispatch 到 production 会被拒 |
+| deployment branch policy | custom：`main`（branch）+ `v*.*.*`（tag） | deploy 从发布 v tag 调度；db-init／env-update／rollback 仍从 main 调度；其他分支 dispatch 到 production 会被拒 |
 | can_admins_bypass | off | 管理员也不能绕过审批人列表；owner 本人就是审批人，不受影响 |
 
 配置文件：`rebuild/production-environment.json`，应用与核对命令在
@@ -104,12 +105,22 @@ gh api repos/vxture/vx-agent-yucer/environments/production/deployment-branch-pol
 1. 精确 main 提交的必需检查通过后，推 `vX.Y.Z` 或 `beta-YYYYMMDD.N`。
 2. 在 Actions 的 **build** 等待完成。它只构建、核验双仓镜像并扫描，不连接部署主机。
    Trivy 保持 report-only；执行成功不能解释为没有漏洞，SARIF 上传失败也会单独可见。
-3. 记录 build run ID 和对应 tag；在 **deploy → Run workflow → main** 填写
+3. 记录 build run ID 和对应 tag；在 **deploy → Run workflow** 的 ref 选择器中选择
+   **同一个发布 tag**，填写
    `build_run_id`、`release_tag`。
-   或 `gh workflow run deploy.yml --ref main -f build_run_id=<id> -f release_tag=<tag>`。
+   或 `gh workflow run deploy.yml --ref <tag> -f build_run_id=<id> -f release_tag=<tag>`。
    列表标题显示 `Build <tag> · <环境>` / `Deploy <tag> · <环境> · build <id>`。
    Deploy 标题来自填写值，prepare 通过后，审批 job 标题与摘要使用已验证清单。
-   GitHub 的 `main` 标记表示受信工作流控制器分支；保持选择 main，不改成发布 tag。
+   Actions 列表的 ref 标记显示真实发布 tag；标题不用于替代 ref。
+   工作流定义和两次控制器 checkout 都固定到该 tag 的完整提交，而非浮动 main。
+   prepare 输出前和审批后记录／SSH 前，实际 ref 与 SHA 必须分别等于已验证 Build 的
+   `refs/tags/<tag>` 和完整提交。原 tag 当前指向及 main 祖先关系仍逐次核实。
 4. prepare 核验成功后按上述本人审批流程执行；失败时先处理具体校验错误。
 5. 旧版合并工作流不产生新清单，不能直接作为此 deploy 的输入。历史回滚与 env-update
    保留旧 sha-tag 接口；常规新版本使用完整 digest，不回退到浮动 tag。
+
+此入口仅对包含新工作流的后续发布 tag 生效。v0.1.180 及此前 tag 保留当时工作流；
+需要重试旧独立部署时，在原有 deploy run 选择 **Re-run all jobs**，按原工作流重新
+prepare 和本人审批；选定 Build／manifest 必须仍有效，并继续接受反降级校验。
+不移动 tag、不为显示标签重部署，也不把新工作流的 ref guard 放宽成 main。
+历史运行的 ref 标记不可事后修改。

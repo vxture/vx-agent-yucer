@@ -61,7 +61,8 @@ product UI (batch 3) - both are explicit blank slots.
 
 Single long-lived branch: `main` (trunk-based). Merges do not deploy. A release
 tag selects the environment and starts independent `build.yml`; deployment is
-a separate `deploy.yml` dispatch on `main`, selecting that successful build run.
+a separate `deploy.yml` dispatch on the same release tag, selecting that successful
+build run. The Actions ref badge therefore identifies the actual release version.
 Product repos default to two tiers:
 
 - `main` - the only integration branch. All feature work merges here via PR.
@@ -88,8 +89,10 @@ Always branch off `origin/main`, never off a stale local branch.
    merge. This does not deploy anything.
 5. Cut a release tag from the verified main commit and push it. `build.yml`
    builds/verifies/scans the exact image and publishes an attempt-bound record.
-6. Dispatch `deploy.yml` on `main` with that successful `build_run_id` and its exact
-   `release_tag`. Review its tag/full SHA/environment/digest; the owner approves
+6. Dispatch `deploy.yml` on the exact release tag with that successful `build_run_id`
+   and matching `release_tag`. The workflow ref and SHA must match the verified
+   build's tag and full commit before and after approval. Review its
+   tag/full SHA/environment/digest; the owner approves
    production on GitHub.
    A deploy retry reuses the image; it never starts another build.
 
@@ -215,8 +218,10 @@ an unchanged lockfile - see the SCA section. Its job is deliberately not named
 The release workflows are now independent: `build.yml` accepts release tags only,
 never enters a deployment environment, and publishes an exact run/attempt record
 including full commit, both registry repositories, manifest/config digests and
-build time. `deploy.yml` dispatches only on main, validates the successful same-repo
-build and artifact ZIP checksum before approval, repeats verification after the
+build time. `deploy.yml` dispatches on the selected release tag and checks out its
+exact commit, which must belong to protected main history. It validates the
+successful same-repo build, caller ref/SHA and artifact ZIP checksum before
+approval, repeats verification after the
 owner gate, then deploys the exact digest with `--no-build`. Normal promotion
 refuses a release older than the actual running image. Explicit rollback remains
 the deliberate downgrade route. Missing/expired records require a new successful
