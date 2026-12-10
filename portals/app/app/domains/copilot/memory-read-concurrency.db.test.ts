@@ -11,6 +11,7 @@ import { TASK_RULE_VERSION, type TaskScope, type TaskSource } from "./lib/task-c
 import { TASK_INHERITANCE_VERSION, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
 import { PrismaMemoryStore } from "./memory-prisma-store";
 import { checkTaskMemory } from "./memory-service";
+import { MemoryReadScope } from "./lib/memory-read-scope";
 import type { PrivateMemory } from "./memory-store";
 import { PrismaCopilotStore } from "./prisma-store";
 import { TASK_CONTINUITY_KEY, TASK_CONTINUITY_VERSION } from "./task-continuity";
@@ -58,6 +59,49 @@ function firstFourBarrier() {
   const timer = setTimeout(() => reject(Error("four dependency branches did not overlap")), 5000);
   return { entered: () => entered, clear: () => clearTimeout(timer), wait: async () => { if (++entered === 4) release(); await barrier; } };
 }
+
+test("one root borrows four actual parent branches in the same service transaction and rolls back its closure", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
+  const origin = await selectedOrigin(store, scope), target = await store.create(scope, "Dependent parent graph", TASK_RULE_VERSION, [], randomUUID());
+  const ids: string[] = [], parentIds = new Set<string>(), barrier = firstFourBarrier(), readScope = new MemoryReadScope();
+  let active = 0, peak = 0, checked = 0;
+  try {
+    await assert.rejects(withDomainTransaction(async () => {
+      const transaction = await getPrismaClient();
+      const roles = await transaction.$queryRaw<Array<{ role: string }>>`SELECT current_user::text AS role`;
+      assert.equal(roles[0]?.role, "yucer_svc");
+      for (let index = 0; index < 4; index++) {
+        const row = await memory.create(memoryInput(scope, origin.id));
+        ids.push(row.id); parentIds.add(row.id);
+      }
+      const root = await memory.create(memoryInput(scope, origin.id, [], ids.map(id => ({ id, revision: 1 }))));
+      ids.push(root.id);
+      assert.equal(await memory.bind(scope, target.id, [{ id: root.id, revision: 1 }]), true);
+      const entered = new Set<string>();
+      const observedMemory = new Proxy(memory, { get(original, key) {
+        if (key === "get") return async (...args: Parameters<PrismaMemoryStore["get"]>) => {
+          active++; peak = Math.max(peak, active);
+          try {
+            assert.equal(await getPrismaClient(), transaction, "all parent forks retain the transaction-local Prisma client"); checked++;
+            const currentRoles = await transaction.$queryRaw<Array<{ role: string }>>`SELECT current_user::text AS role`;
+            assert.equal(currentRoles[0]?.role, "yucer_svc");
+            if (parentIds.has(args[1]) && !entered.has(args[1])) { entered.add(args[1]); await barrier.wait(); }
+            return await original.get(...args);
+          } finally { active--; }
+        };
+        const value = Reflect.get(original, key, original);
+        return typeof value === "function" ? value.bind(original) : value;
+      } });
+      await checkTaskMemory(context(store, observedMemory, scope), target.id, readScope);
+      assert.equal(barrier.entered(), 4, "only the single root's parent forks can satisfy this barrier");
+      assert.equal(peak, 4); assert.equal(active, 0); assert.equal(checked, 10, "all root/parent initial and final reads remain");
+      assert.equal(readScope.snapshot().branchPeak, 4); assert.equal(readScope.snapshot().branches, 0); assert.equal(readScope.snapshot().frames, 0);
+      throw Error("rollback temporary forked parent closure");
+    }), /rollback temporary forked parent closure/);
+    assert.equal(active, 0);
+    assert.deepEqual(await memory.dependencies(scope, target.id), []);
+    for (const id of ids) assert.equal(await memory.get(scope, id), null, "root and parents must not survive the rollback");
+  } finally { barrier.clear(); }
+}));
 
 test("parallel observed derived-memory reads retain one actual transaction and roll back their temporary closure", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
   const origin = await selectedOrigin(store, scope), target = await store.create(scope, "Dependent task", TASK_RULE_VERSION, [], randomUUID());

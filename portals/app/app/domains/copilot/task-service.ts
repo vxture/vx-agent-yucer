@@ -40,7 +40,7 @@ import type { CopilotStore } from "./store";
 import type { KnowledgeStore } from "./knowledge-store";
 import { checkTaskKnowledge, checkKnowledgeDependencies, recallBusinessKnowledge, KnowledgeRefusal } from "./knowledge-service";
 import type { MemoryStore } from "./memory-store";
-import { checkTaskMemory, memoryUsable, recallPrivateMemories, MemoryRefusal } from "./memory-service";
+import { checkTaskMemory, checkMemoryDependencies, recallPrivateMemories, MemoryRefusal } from "./memory-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import {
   taskCreationFingerprint,
@@ -202,10 +202,7 @@ async function taskContinuation(ctx: TaskContext, b: TaskBundle) {
     checkDependencies: async taskId => {
       const dependencies = await collectTaskLineageDependencies(ctx, taskId);
       await checkKnowledgeDependencies(ctx, dependencies.knowledgeSources);
-      await readSourceBatches(dependencies.parents, async dependency => {
-        const memory = await ctx.memory?.get(scopeOf(ctx), dependency.id);
-        demand(memory && memory.revision === dependency.revision && await memoryUsable(ctx, memory), "memory_source_changed");
-      });
+      await checkMemoryDependencies(ctx, dependencies.parents, undefined, () => { throw new TaskRefusal("memory_source_changed"); });
     },
   } : undefined }, b);
 }
