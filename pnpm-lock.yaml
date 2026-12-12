@@ -25,8 +25,8 @@ importers:
   portals/app:
     dependencies:
       '@fontsource/funnel-display':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/geist-mono':
         specifier: ^5.3.0
         version: 5.3.0
@@ -329,8 +329,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/funnel-display@5.3.0':
-    resolution: {integrity: sha512-3TA/c8FdK+W8Sme1A0Ukg7oEofFk1h+LJYy7A3NFqAJiL2KYDwJHwPTkgPA/GLCridQcaIcYaNJW8OjoQvWFrA==}
+  '@fontsource/funnel-display@5.3.1':
+    resolution: {integrity: sha512-3qIR5Bh78tjlgSBt4NTa7AD0W4h1ZnA2Z/ctIOQmqFoaClXCAFigexpJUgXDQMPPGiRQR0B3/xHfcaXfvGNFEA==}
 
   '@fontsource/geist-mono@5.3.0':
     resolution: {integrity: sha512-UtJ1BBBCVpMYdIcW7nEB45UAoAw5M53ZXs2t0ciPW+IokuAAIc56M8+kW5tXbRJCTpDw4XTtU7proT6NdQAHTg==}
@@ -2803,7 +2803,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/funnel-display@5.3.0': {}
+  '@fontsource/funnel-display@5.3.1': {}
 
   '@fontsource/geist-mono@5.3.0': {}
 
@@ -4026,7 +4026,7 @@ snapshots:
 
   '@vxture/design-system@17.1.0(@phosphor-icons/react@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss-animate@1.0.7(tailwindcss@4.3.5))(tailwindcss@4.3.5)':
     dependencies:
-      '@fontsource/funnel-display': 5.3.0
+      '@fontsource/funnel-display': 5.3.1
       '@fontsource/geist-mono': 5.3.0
       '@fontsource/inter': 5.3.0
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
