@@ -1390,3 +1390,18 @@ test("late run observations cannot repopulate another task selection",async()=>{
  f.setHook(async(url,method)=>{if(method==="POST"&&url.endsWith("/turn")){entered.resolve();return reply.promise;}if(url.includes("/run?"))return observed.promise;});
  f.client.setInput("Read only");const sending=f.client.send();await entered.promise;const requestId=f.client.getSnapshot().pending!.requestId;const reading=f.client.observeRun();f.client.suspend();await f.client.start(null);observed.resolve(Response.json({requestId,status:"running",finishedAt:null,events:[]}));await reading;assert.equal(f.client.getSnapshot().run,null);reply.resolve(Response.json({}));await sending;f.client.suspend();
 });
+
+test("checking an unknown stop is read-only and preserves the original stop key for a later explicit action",async()=>{
+ const f=await fixture();await f.client.start(f.task.id);await tick();const entered=deferred<void>(),reply=deferred<Response>();let key="",requestId="";
+ f.setHook(async(url,method,body)=>{if(url.endsWith("/turn")&&method==="POST"){entered.resolve();return reply.promise;}if(url.endsWith("/run")&&method==="POST"){key=String(body.cancelRequestId);requestId=String(body.requestId);return Response.json({code:"UNAVAILABLE"},{status:503});}if(url.includes("/run?"))return Response.json({requestId,status:"running",turnId:null,finishedAt:null,events:[]});});
+ f.client.setInput("Read only");const sending=f.client.send();await entered.promise;await f.client.stopGeneration();const before=f.calls.filter(c=>c.method==="POST").length;await f.client.observeRun();assert.equal(f.calls.filter(c=>c.method==="POST").length,before);assert.equal(f.client.getSnapshot().stopping,undefined);await f.client.stopGeneration();assert.equal(f.calls.filter(c=>c.url.endsWith("/run")).at(-1)!.body.cancelRequestId,key);reply.resolve(Response.json({}));await sending;f.client.suspend();
+});
+
+test("a late stop receipt cannot replace the next turn's live control",async()=>{
+ const f=await fixture();await f.client.start(f.task.id);await tick();const first=deferred<Response>(),second=deferred<Response>(),stop=deferred<Response>(),entered1=deferred<void>(),entered2=deferred<void>();let calls=0;
+ f.setHook(async(url,method)=>{if(url.endsWith("/turn")&&method==="POST"){calls++;if(calls===1){entered1.resolve();return first.promise;}entered2.resolve();return second.promise;}if(url.endsWith("/run")&&method==="POST")return stop.promise;});
+ f.client.setInput("First");const send1=f.client.send();await entered1.promise;const old=f.client.getSnapshot().pending!.requestId;const stopping=f.client.stopGeneration();first.resolve(Response.json({}));await send1;
+ f.client.setInput("Next");const send2=f.client.send();await entered2.promise;const current=f.client.getSnapshot().pending!.requestId;assert.notEqual(current,old);
+ stop.resolve(Response.json({requestId:old,status:"interrupted",finishedAt:new Date().toISOString(),turnId:null,events:[]}));await stopping;assert.equal(f.client.getSnapshot().pending!.requestId,current);assert.equal(f.client.getSnapshot().run,null);
+ second.resolve(Response.json({}));await send2;f.client.suspend();
+});

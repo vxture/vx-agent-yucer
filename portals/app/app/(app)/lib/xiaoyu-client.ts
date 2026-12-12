@@ -533,7 +533,7 @@ export class XiaoyuClient {
     try {
       const run = await this.request<TaskRun>(`/${id}/run?requestId=${requestId}`);
       if (generation !== this.generation || lifetime !== this.lifetime || epoch !== this.runEpoch || this.selectedId !== id) return;
-      this.update({ run, ...(run.status === "stop_requested" ? { stopping:"requested" as const } : {}) });
+      this.update({ run, stopping:run.status === "stop_requested" ? "requested" : undefined });
       if (run.finishedAt && !this.state.busy) {
         this.update({stopping:undefined});
         if (!run.turnId && this.state.pending?.requestId === requestId) {
@@ -553,16 +553,16 @@ export class XiaoyuClient {
     const requestId = pending?.requestId ?? running?.requestId;
     if (this.state.busy && !requestId) { this.stopBeforeSend = true; this.update({ stopping: "requested" }); return; }
     if (!id || !requestId) return;
-    const generation = this.generation, lifetime = this.lifetime;
+    const generation = this.generation, lifetime = this.lifetime, epoch=this.runEpoch;
     const target = `${id}:${requestId}`;
     if (this.stopTarget !== target) { this.stopTarget = target; this.stopKey = null; }
     this.stopKey ??= crypto.randomUUID();
     try {
       const run = await this.request<TaskRun>(`/${id}/run`, "POST", { requestId, cancelRequestId: this.stopKey });
-      if (generation !== this.generation || lifetime !== this.lifetime) return;
+      if (generation !== this.generation || lifetime !== this.lifetime || epoch!==this.runEpoch) return;
       this.update({ run, stopping: ["running", "stop_requested"].includes(run.status) ? "requested" : undefined });
       if (run.finishedAt) await this.refresh();
-    } catch (error) { if (generation === this.generation && lifetime === this.lifetime) { if (revoked(error)) this.fail(error); else this.update({ stopping: "unknown" }); } }
+    } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else this.update({ stopping: "unknown" }); } }
   }
   async send() {
     if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;

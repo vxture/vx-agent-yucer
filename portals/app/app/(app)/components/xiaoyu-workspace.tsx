@@ -322,7 +322,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
     </div>
     <XiaoyuHandoff />
     <div className={styles.composer}>
-      {(s.generating || running || (s.pending && !s.run?.finishedAt)) ? <div className="flex flex-wrap items-center gap-sm mb-xs"><Button size="md" variant="secondary" onClick={() => void client.stopGeneration()}>{s.stopping === "unknown" ? T.checkStop : T.stopGeneration}</Button>{s.stopping ? <output className="text-body-small text-muted-foreground">{s.stopping === "requested" ? T.stopRequested : T.stopUnknown}</output> : null}</div> : null}
+      {(s.generating || running || (s.pending && !s.run?.finishedAt)) ? <div className="flex flex-wrap items-center gap-sm mb-xs"><Button size="md" variant="secondary" onClick={() => void (s.stopping === "unknown" ? client.observeRun() : client.stopGeneration())}>{s.stopping === "unknown" ? T.checkStop : T.stopGeneration}</Button>{s.stopping ? <output className="text-body-small text-muted-foreground">{s.stopping === "requested" ? T.stopRequested : T.stopUnknown}</output> : null}</div> : null}
       {s.run ? <details className="text-body-small text-muted-foreground mb-xs">
         <summary className="cursor-pointer">{T.runDetails}{s.run.upstream?.value?.state === "running" && s.run.upstream.value.events.some(event => event.phase === "adapter_fetch_started") ? ` · ${T.modelProcessing}` : ""}</summary>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm gap-y-xs mt-xs break-all">
