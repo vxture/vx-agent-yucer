@@ -1,3 +1,4 @@
+import { PrismaTaskRunStore, completeTaskRun } from "./task-run-prisma-store";
 import type { AgentTask, AgentTaskTurn, Prisma } from "@prisma/client";
 import { readTaskArtifacts, type TaskArtifacts } from "./lib/task-artifacts";
 import { getPrismaClient } from "../../lib/db";
@@ -58,6 +59,7 @@ async function checkpoint(
 }
 
 export class PrismaTaskStore implements TaskStore {
+  readonly runs = new PrismaTaskRunStore();
   async record(scope: TaskScope, id: string): Promise<TaskRecord | null> {
     const p = await getPrismaClient();
     const task = await p.agentTask.findFirst({ where: { ...scope, id } });
@@ -378,18 +380,10 @@ export class PrismaTaskStore implements TaskStore {
             content: question,
           },
         });
-        return turnRow(
-          await tx.agentTaskTurn.create({
-            data: {
-              ...scoped(scope, id),
-              sessionId: task.sessionId,
-              requestId,
-              questionHash,
-              ruleVersion,
-              userMessageId: msg.id,
-            },
-          }),
-        );
+        const turn = await tx.agentTaskTurn.create({ data: { ...scoped(scope,id), sessionId:task.sessionId,
+          requestId, questionHash, ruleVersion, userMessageId:msg.id } });
+        await tx.$executeRaw`UPDATE yucer_agent.agent_task_run SET turn_id=${turn.id}::uuid WHERE task_id=${id}::uuid AND request_id=${requestId}::uuid AND workspace_id=${scope.workspaceId}::uuid AND actor_sub=${scope.actorSub} AND status IN ('running','stop_requested')`;
+        return turnRow(turn);
       })
       .catch((e) => {
         if (e instanceof TaskWriteConflict) return null;
@@ -420,6 +414,7 @@ export class PrismaTaskStore implements TaskStore {
           where: { ...scoped(scope, id), id: turnId, status: "running" },
         });
         if (!turn) throw new TaskWriteConflict();
+        const runStatus = await completeTaskRun(tx, scope, id, turn.requestId, "answer" in result ? "succeeded" : result.interrupted ? "interrupted" : "failed");
         let assistantMessageId: string | null = null;
         if ("answer" in result) {
           const existing = await tx.agentTaskReference.findMany({ where: scoped(scope, id) });
@@ -465,12 +460,12 @@ export class PrismaTaskStore implements TaskStore {
             status:
               "answer" in result
                 ? "succeeded"
-                : result.interrupted
+                : result.interrupted || runStatus === "interrupted"
                   ? "interrupted"
                   : "failed",
             assistantMessageId,
             artifacts: result.artifacts ? structuredClone(result.artifacts) as unknown as Prisma.InputJsonValue : {},
-            errorCode: "errorCode" in result ? result.errorCode : null,
+            errorCode: "errorCode" in result ? runStatus === "interrupted" ? "request_interrupted" : result.errorCode : null,
             finishedAt: new Date(),
           },
         });

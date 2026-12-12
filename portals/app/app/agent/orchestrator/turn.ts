@@ -268,11 +268,12 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
     const deadlineAt = Math.min(input.atlas.deadlineAt ?? Infinity, ctx.deadlineAt ?? Infinity,
       input.totalBudget ? startedAt + input.totalBudget.deadlineMs : Infinity);
     const signals = [input.atlas.signal, ctx.signal].filter((signal): signal is AbortSignal => !!signal);
-    return { ...ctx, ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}),
+    return { ...ctx, beforeDispatch:input.atlas.beforeDispatch ?? ctx.beforeDispatch, ...(Number.isFinite(deadlineAt) ? { deadlineAt } : {}),
       ...(signals.length ? { signal: AbortSignal.any(signals) } : {}) };
   };
   const nestedAtlas = new Proxy(deps.atlasClient, { get(target, key) {
     if (key === "chat") return async (...[nestedProfile, original, ctx]: Parameters<AtlasClient["chat"]>) => {
+      await input.atlas.beforeDispatch?.();
       checkBudget();
       const limits = nestedContext(ctx), control = executionScope(limits);
       const context = { ...limits, signal: control.signal };
@@ -317,6 +318,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
   } });
   const nestedDeps: TurnDeps = { atlasClient: nestedAtlas, runosClient: deps.runosClient };
   async function callModel(tools?: ToolDefinition[]): Promise<ChatResponse> {
+    await input.atlas.beforeDispatch?.();
     checkBudget();
     if (input.totalBudget) {
       const prepare = input.localTools?.finishPrivateForms && tools?.find(tool => tool.name === "prepare_business_form");

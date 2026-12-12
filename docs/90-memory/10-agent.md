@@ -5,7 +5,37 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v181 deployed, B01-B05 scoped evidence reviewed (2026-12-10)
+## Current checkpoint: AI05-C two draft PRs and local verification (2026-12-12)
+
+Owner approved AI05-C progression. Active Yucer branch codex/ai05c-cancellation-plan at
+/private/tmp/yucer-workflow-release-display, basee5ecaed4; Atlas branchcodex/ai05c-call-lifecycle at
+/private/tmp/atlas-ai05c-call-lifecycle, basea70b4daa. Production remainsYucerv181/7ba0c2e6 andAtlasv0.10.4.
+DraftYucerPR897 applicationhead7cdb8ae9; AtlasPR156 head0349df01, issue155. Bothpushed, no merge/tag/deploy.
+C02: sharedPG0150stoplatch, currentmember owner read/stop, atomic stop-vs-answer/failure, bounded
+safe events and sequentialwatcher. Atlas14 scoped OBOlifecycle, actual-fetch phase, unknownsupplierACK,
+no fallback/HTTP retry on observation faults including timeout. Nestedvisit owncallTaskId/purpose;
+postcommitmemory separate. Unknownstop UIcheck isreadonly; late stop/observation cannot replace nextturn.
+NoDS/deps/platformchanges. NormalSPAnavigation keepsbackground.
+Evidence /private/tmp/yucer-ai05-C-20261212/: initialYucer4426pass/652DBskip, actual13service-role
+suites121pass/zeroSkip, dynamicHTTP16pass, productionbuild88pages. Lateststop/failure161targetedpass,
+realPGstop-vs-answer/failure+retentionpass, typespass. Atlasfull1782pass/10conditionalSkip, affected20pass,
+signedHTTP/socketcancel/realPG/DDLtwicepass; nativePGsemantic23models/329columns0errors; all10guards,
+required audit12guardmutations/12servicemutations/1553assertions/4platformclaims0findings.
+AtlasPR156exactheadfiveCI/Sonar/buildscan passed; newcoverage90.4/dup0/newissues0 viaGitHubSonarcheck.
+PublicSonarAPI404 (privateproject), not anAPIanalysisread. ExactPRmerge0a79397e imagebuiltmanifest
+a120c783941f23f8dc641567979c4302a963157d3305373e5ffd42d82354d352. ActualDockerbootnotdone:
+officialPG/distroless pulls and exactauthenticatedPRpull timedout; DockerDesktopdaemon29works.
+No daemonrestart/prune/configedit; taskauthdirectoryremoved. Nativeprocess/DBnotDockeracceptance.
+YucerfirstCI singleimportfailure fixed639d; laterDBidentityguard failedonowner-subcompositeFK,
+fixede346 by naming exactFK+existingpatternregistration; truePG5identity+1control passed. Last7cdbfix
+unifies model-failure/stoprace. Latestexacthead CI pending; do not reuse oldfailhead greens.
+Independentreadonlyreview authorizationasked with concrete code-review/manifest.json; no C agentcreated.
+B05specificoldreviewpermission not newdelegation. Need independentreview, Dockerimageboot, finalPR/main
+checks then Atlas capability first/Yucer second, ownerpersonallyapprovesproduction. C01liveattemptpending;
+C03onecancel/C04samecase/C05oneexplicitrecovery notrun. No paid/prodbusinesswrites. Exacttask-owned
+localdatabases removed with receipts. C5/D5/E05remain; AI06sixdeferred. B01response324154msopen.
+
+## Previous checkpoint: v181 deployed, B01-B05 scoped evidence reviewed (2026-12-10)
 
 Production v0.1.181 / 7ba0c2e62577f44c1af3536bba5b63d04b97e352. PR889 merged normally.
 Build48554878407/1 and owner-approved deploy48560334975/1 passed. Actual Actions ref badge is

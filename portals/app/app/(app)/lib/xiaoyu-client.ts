@@ -1,3 +1,4 @@
+import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord } from "../../domains/copilot/task-store";
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
@@ -48,6 +49,9 @@ export interface XiaoyuState {
   focus: TaskFocus;
   notes: string;
   notesDirty: boolean;
+  generating?: boolean;
+  stopping?: "requested" | "unknown";
+  run?: TaskRun | null;
   busy: boolean;
   loading: boolean;
   revalidating: boolean;
@@ -211,7 +215,7 @@ export class XiaoyuClient {
       this.remember(recoveryTaskId);
       this.update({ forkPending: null });
     }
-    this.update({ error: code, ...(clear ? { tasks: [], historyStatus: "error", bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, loading: false, revalidating: false } : {}) });
+    this.update({ error: code, ...(clear ? { tasks: [], historyStatus: "error", bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, stopping:undefined, run:null, loading: false, revalidating: false } : {}) });
   }
   private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
     // Every response shares this gate, including private draft writes. A late
@@ -223,7 +227,7 @@ export class XiaoyuClient {
     this.remember(bundle.task.id);
     const stored = savedInput(bundle);
     const input = restoreInput ? this.inputs.get(bundle.task.id) ?? stored : this.state.input;
-    this.update({ bundle, recoveryTaskId: null, revalidating: false, error: null, input, inputDirty: input !== stored, ...(preserveNotes && this.state.notesDirty ? {} : {
+    this.update({ bundle, recoveryTaskId: null, revalidating: false, error: null, ...(bundle.turns.some(t => t.requestId === this.state.run?.requestId && t.status !== "running") ? { stopping:undefined } : {}), input, inputDirty: input !== stored, ...(preserveNotes && this.state.notesDirty ? {} : {
       notes: bundle.drafts.find(d => d.key === "notes")?.text ?? "", notesDirty: false,
     }) });
     if (this.state.pending && bundle.turns.some(t => t.requestId === this.state.pending?.requestId && t.status === "succeeded")) {
@@ -347,7 +351,7 @@ export class XiaoyuClient {
     const generation = ++this.generation;
     id = id.toLowerCase();
     this.selectedId = id;
-    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, loading: true, revalidating: false, error: null });
+    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, stopping:undefined, run:null, loading: true, revalidating: false, error: null });
     try {
       const bundle = await this.request<TaskView>(`/${id}`);
       if (generation === this.generation) {
@@ -365,7 +369,7 @@ export class XiaoyuClient {
     this.selectedId = null;
     this.remember(null);
     const input = this.inputs.get("new") ?? "";
-    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, loading: false, revalidating: false });
+    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, input, inputDirty: !!input, focus: { mode: "auto" }, notes: "", notesDirty: false, error: null, pending: null, creation: null, stopping:undefined, run:null, loading: false, revalidating: false });
   };
   // Refresh is read-only: an orphan request is never automatically replayed.
   async refresh(includeList = true) {
@@ -516,6 +520,67 @@ export class XiaoyuClient {
       return null;
     } finally { if (lifetime === this.lifetime) this.update({ busy: false }); }
   }
+  private runEpoch = 0;
+  private stopTarget: string | null = null;
+  private stopBeforeSend = false;
+  private stopKey: string | null = null;
+  private acceptRun(run: TaskRun): boolean {
+    const old = this.state.run;
+    if (old?.requestId === run.requestId && (
+      run.sequence < old.sequence ||
+      !!old.finishedAt && !run.finishedAt ||
+      old.status === "stop_requested" && run.status === "running"
+    )) return false;
+    const before = old?.upstream?.value, after = run.upstream?.value;
+    if (old?.requestId === run.requestId && before && after && before.transportAttemptId === after.transportAttemptId &&
+      (before.sequence > after.sequence || before.state !== "running" && after.state === "running")) run = {...run, upstream:old.upstream};
+    this.update({ run, stopping: run.status === "stop_requested" ? "requested" : undefined });
+    return true;
+  }
+  private runObservationFinished(run:TaskRun | null | undefined):boolean {
+    if (!run?.finishedAt) return false;
+    return !run.events.some(event=>event.phase === "transport_started") || !!run.upstream?.value && run.upstream.value.state !== "running";
+  }
+  async observeRun() {
+    if (!this.active) return;
+    const id = this.selectedId;
+    const requestId = this.state.pending?.requestId ?? this.state.bundle?.turns.find(t => t.status === "running")?.requestId ?? this.state.run?.requestId;
+    if (!id || !requestId) return;
+    const generation = this.generation, lifetime = this.lifetime, epoch = this.runEpoch;
+    try {
+      const run = await this.request<TaskRun>(`/${id}/run?requestId=${requestId}`);
+      if (generation !== this.generation || lifetime !== this.lifetime || epoch !== this.runEpoch || this.selectedId !== id) return;
+      if (!this.acceptRun(run)) return this.runObservationFinished(this.state.run);
+      if (run.finishedAt && !this.state.busy) {
+        this.update({stopping:undefined});
+        if (!run.turnId && this.state.pending?.requestId === requestId) {
+          const question = this.state.pending.question;
+          this.update({ pending:null, input:this.state.input || question, inputDirty:true, stopping:undefined });
+        }
+        await this.refresh();
+      }
+      return this.runObservationFinished(this.state.run);
+    } catch (error) { if (generation === this.generation && lifetime === this.lifetime && revoked(error)) this.fail(error); }
+    return false;
+  }
+  async stopGeneration() {
+    if (!this.active) return;
+    const id = this.selectedId, pending = this.state.pending;
+    const running = this.state.bundle?.turns.find(t => t.status === "running");
+    const requestId = pending?.requestId ?? running?.requestId;
+    if (this.state.busy && !requestId) { this.stopBeforeSend = true; this.update({ stopping: "requested" }); return; }
+    if (!id || !requestId) return;
+    const generation = this.generation, lifetime = this.lifetime, epoch=this.runEpoch;
+    const target = `${id}:${requestId}`;
+    if (this.stopTarget !== target) { this.stopTarget = target; this.stopKey = null; }
+    this.stopKey ??= crypto.randomUUID();
+    try {
+      const run = await this.request<TaskRun>(`/${id}/run`, "POST", { requestId, cancelRequestId: this.stopKey });
+      if (generation !== this.generation || lifetime !== this.lifetime || epoch!==this.runEpoch) return;
+      if (!this.acceptRun(run)) return;
+      if (run.finishedAt) await this.refresh();
+    } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
+  }
   async send() {
     if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;
     // A turn belongs to what the person submitted, not to whichever page is
@@ -524,6 +589,7 @@ export class XiaoyuClient {
     const input = this.state.input, question = creation?.question ?? input.trim();
     const context: TurnContext = creation ? { ...(creation.pageContext ? { pageContext: creation.pageContext } : {}), ...(creation.focus ? { focus: creation.focus } : {}) }
       : structuredClone(this.state.pageContext ? { pageContext: this.state.pageContext, focus: this.state.focus } : this.state.focus.mode !== "auto" ? { focus: this.state.focus } : {});
+    this.runEpoch++; this.stopBeforeSend = false; this.stopKey = null; this.update({ stopping: undefined, run: null });
     const lifetime = this.lifetime, generation = this.generation;
     let taskId = this.selectedId;
     const current = () => this.active && lifetime === this.lifetime && generation === this.generation && this.selectedId === taskId;
@@ -531,11 +597,11 @@ export class XiaoyuClient {
     // actions synchronously, including a second send during that first await.
     const persisting = this.persistInput();
     this.mutationEpoch++;
-    this.update({ busy: true, error: null });
+    this.update({ busy: true, generating:true, error: null });
     try {
       if (!await persisting || !current()) return;
       await this.navigation?.sync();
-      if (!current()) return;
+      if (!current() || this.stopBeforeSend) return;
       let task = this.state.bundle?.task;
       if (!task) {
         const draft = creation ?? { requestId: crypto.randomUUID(), question, ...context };
@@ -552,6 +618,7 @@ export class XiaoyuClient {
       const latest = await this.request<TaskView>(`/${task.id}`);
       if (!current()) return;
       this.accept(latest);
+      if (this.stopBeforeSend) return;
       task=this.state.bundle!.task;
       const pending = { requestId: crypto.randomUUID(), question, revision: task.revision, ...context };
       const remaining = this.state.input === input && (!creation || input.trim() === question) ? "" : this.state.input;
@@ -564,7 +631,7 @@ export class XiaoyuClient {
     } catch (error) { if (current()) this.fail(error); }
     finally {
       if (lifetime === this.lifetime && this.active) {
-        this.update({ busy: false, loading: false });
+        this.update({ busy: false, generating:false, loading: false, stopping: undefined });
         await this.refresh();
       }
     }
@@ -592,6 +659,21 @@ export class XiaoyuClient {
         this.update({ pending: null, error: null });
         return;
       }
+      let control: TaskRun | null = null;
+      try { control = await this.request<TaskRun>(`/${id}/run?requestId=${pending.requestId}`); }
+      catch (error) {
+        // Only an explicit missing record can use legacy same-key recovery.
+        // A timeout, revoked membership or unknown observation never replays.
+        if (!(error instanceof RequestFailure && error.status === 400 && error.code === "COPILOT_TASK_REQUEST_UNAVAILABLE")) throw error;
+      }
+      if (!current()) return;
+      if (control?.requestId === pending.requestId && ["running", "stop_requested", "interrupted", "failed", "succeeded"].includes(control.status) && !control.turnId) {
+        if (control.finishedAt) {
+          if (!this.state.input) this.setInput(pending.question);
+          this.update({ pending:null, stopping:undefined, run:control, error:null });
+        }
+        return; // A registered/unknown control never re-sends a metered request.
+      }
       const replay = { ...pending, revision: task.revision };
       this.update({ pending: replay });
       replayed = true;
@@ -603,6 +685,7 @@ export class XiaoyuClient {
     }
   }
   suspend() {
+    this.runEpoch++; this.stopBeforeSend = false; this.stopKey = null;
     this.invalidateExecutionReadPause();
     this.active = false;
     this.lifetime++;
@@ -611,6 +694,6 @@ export class XiaoyuClient {
     this.historyRead = null;
     this.currentRead = null;
     this.inputs.clear(); this.inputWrite = null; this.formContext = null; this.pageListing = null; this.routeContext = null;
-    this.state = { tasks: [], historyStatus: "idle", bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null };
+    this.state = { tasks: [], historyStatus: "idle", bundle: null, recoveryTaskId: null, input: "", inputDirty: false, inputSaving: false, pageContext: null, focus: { mode: "auto" }, notes: "", notesDirty: false, run:null, stopping:undefined, generating:false, busy: false, loading: true, revalidating: false, error: null, pending: null, creation: null, forkPending: null };
   }
 }

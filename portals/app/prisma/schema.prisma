@@ -3010,3 +3010,22 @@ model VisitAdvicePublication {
   @@map("visit_advice_publication")
   @@schema("yucer_field")
 }
+
+// Runtime control does not mutate running/finished turn artifacts.
+model AgentTaskRun {
+  taskId String @map("task_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  actorSub String @map("actor_sub") @db.VarChar(128)
+  questionHash String @map("question_hash") @db.VarChar(64)
+  turnId String? @map("turn_id") @db.Uuid
+  status String @default("running") @db.VarChar(16)
+  cancelRequestId String? @map("cancel_request_id") @db.Uuid
+  sequence Int @default(0)
+  events Json @default("[]") @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz()
+  @@id([taskId,requestId])
+  @@map("agent_task_run")
+  @@schema("yucer_agent")
+}

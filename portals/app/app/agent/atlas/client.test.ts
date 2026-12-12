@@ -468,3 +468,18 @@ for (const phase of ["mint", "headers", "body"] as const) test(`an absolute Atla
   await rejected;
   assert.equal(Date.now(), now); assert.equal(signal?.aborted, true); assert.equal(fetched, phase === "mint" ? 0 : 1);
 });
+
+test("tracked transport retries retain logical metering identity but create distinct safe attempt IDs", async()=>{
+  const h=harness([()=>jsonRes(503,{code:"PROVIDER_UNAVAILABLE"}),()=>jsonRes(200,{message:{role:"assistant",content:"ok"},usage:{promptTokens:1,completionTokens:1,totalTokens:2}})]);
+  const events:import("./transport-observation").AtlasTransportEvent[]=[];
+  const ctx={...CTX,requestId:"a".repeat(64),observeTransport:async(event:import("./transport-observation").AtlasTransportEvent)=>{events.push(event);}};
+  await h.client.chat("dialogue",{messages:[{role:"user",content:"private"}]},ctx);
+  assert.equal(h.calls.length,2);const ids=h.calls.map(c=>new Headers(c.init.headers).get("x-vxture-transport-attempt"));assert.ok(ids.every(id=>id&&/^[a-f0-9-]{36}$/.test(id)));assert.notEqual(ids[0],ids[1]);
+  assert.ok(h.calls.every(c=>c.body.requestId===ctx.requestId));assert.equal(events.filter(e=>e.phase==="transport_started").length,2);assert.equal(events.filter(e=>e.phase==="transport_finished").length,2);assert.ok(!JSON.stringify(events).includes("private"));
+});
+test("the shared dispatch fence runs after token mint and before every metered retry",async()=>{
+ let blocked=false,fetches=0,checks=0;
+ const client=new AtlasClient(CFG,{mintToken:async()=>({accessToken:"fixture",expiresAt:0,audience:"atlas",mode:"obo"}),fetchImpl:async()=>{fetches++;blocked=true;return Response.json({code:"PROVIDER_UNAVAILABLE",retryable:true},{status:503});},sleep:async()=>{}});
+ await assert.rejects(client.chat("dialogue",{messages:[{role:"user",content:"read"}]},{...CTX,requestId:"a".repeat(64),beforeDispatch:async()=>{checks++;if(blocked)throw Error("shared_stop");}}),/shared_stop/);
+ assert.equal(fetches,1);assert.equal(checks,2);
+});

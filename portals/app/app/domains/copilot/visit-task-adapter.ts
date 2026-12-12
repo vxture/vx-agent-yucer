@@ -152,8 +152,9 @@ export async function writeVisitTaskForm(session: AppSession, form: BusinessForm
   return { kind: "visit", id: form.targetId };
 }
 
+export type VisitTaskControl = ExecutionControl & Pick<AtlasContext,"observeTransport">;
 export interface VisitTaskAnalysisInput { visitId: string; type: "prepare" | "review"; feedbackRevisionId?: string }
-export async function runVisitTaskAdvice(session: AppSession, input: VisitTaskAnalysisInput, deps: VisitTaskDependencies = {}, modelDeps: VisitAdviceDeps = { atlasClient: new AtlasClient(), runosClient: new RunosClient() }, control: ExecutionControl = {}) {
+export async function runVisitTaskAdvice(session: AppSession, input: VisitTaskAnalysisInput, deps: VisitTaskDependencies = {}, modelDeps: VisitAdviceDeps = { atlasClient: new AtlasClient(), runosClient: new RunosClient() }, control: VisitTaskControl = {}) {
   demand(input && typeof input === "object" && !Array.isArray(input) && Object.keys(input).every(key => ["visitId", "type", "feedbackRevisionId"].includes(key)) && ["prepare", "review"].includes(input.type), "invalid_visit_analysis");
   checkExecution(control);
   const before = await readVisitTaskSource(session, { kind: "visit", id: input.visitId }, deps); demand(before, "source_unavailable");
