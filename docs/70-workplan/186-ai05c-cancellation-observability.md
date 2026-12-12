@@ -2,7 +2,7 @@
 
 日期：2026-12-10，America/Los_Angeles。承接[183后续批次](183-xiaoyu-acceptance-followup-batches.md)
 与[185成果续接](185-ai05b-result-continuity.md)。用户要求继续划分下一批，既有全流程推进授权仍有效。
-用户于2026-12-12批准推进。当前C02两仓实现候选与隔离回归进行中，尚未推送／上线，也未执行生产取消样本。
+用户于2026-12-12批准推进。当前C02两仓草稿PR与工程检查进行中，尚未合并／上线，也未执行生产取消样本。
 
 ## 本批目标与当前基线
 
@@ -174,7 +174,17 @@ Atlas全量1782通过／10条件集成跳过／0失败；新真实PG18服务角�
 新HTTP签名token负例及本地真实socket取消通过。新增回归移除修正后均实际失败并恢复精确源字节。
 这些结果均不是生产或供应商取消验收。最终变更后仍须重跑相应检查、Docker启动、独审、PR及精确main门。
 
-证据根`/private/tmp/yucer-ai05-C-20261212/`，源码/DDL已形成仅本地提交Yucer5cf59e8d／Atlas939b85be，尚未推送。Yucer生产构建88页、动态HTTP16项、终态事件回收真库验证已通过；服务角色13套影响回归及Atlas必需本地audit仍在运行。
+证据根`/private/tmp/yucer-ai05-C-20261212/`，源码/DDL已形成草稿[YucerPR897](https://github.com/vxture/vx-agent-yucer/pull/897)与
+[AtlasPR156](https://github.com/vxture-foundation/vxture-atlas/pull/156)，跨仓范围登记AtlasIssue155。
+Yucer生产构建88页、动态HTTP16项、真实13套服务角色121项／0跳过、终态事件回收真库验证通过。
+后续stop/failure一致性修正161项影响测试与真实PG／类型通过。CI曾检出重复import及新增复合owner外键
+检查登记缺项，分别修复639d／e346，新外键归属约束完整保留；最新应用提交7cdb8ae9待其原CI。
+Atlas0349df01精确head五项必需CI、真实Sonar质量门、镜像构建／扫描通过；newcoverage90.4%、
+dup0、newissues0来自GitHubSonarcheck，私有项目publicAPI404，未冒充API分析读回。
+必需本地audit四维度无发现；原生PG语义23模型／329列无错误。
+本机Docker29daemon正常，但官方基础镜像及精确PR认证拉取长期未完成，缓存重试180秒超时；
+实际容器启动待完成，原PR154专用隔离job不适用于PR156，未将其SKIPPED视为通过。
+独立只读审查授权已请求且仍待回复，未创建子代理；生产未变。
 C01仍缺新生产在途入口读回；C02未发布，C03至05未执行。没有新增收费请求或生产业务写入。
 
 ## 当前进度与后续批次
