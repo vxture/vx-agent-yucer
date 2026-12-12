@@ -18,6 +18,7 @@ export async function completeTaskRun(tx: SQL, s: TaskScope, taskId: string, req
   if (result === "succeeded" && row.status === "stop_requested") throw new TaskStopRequested();
   const status = row.status === "stop_requested" ? "interrupted" : result;
   await tx.$executeRaw`UPDATE yucer_agent.agent_task_run SET status=${status},finished_at=now() WHERE task_id=${taskId}::uuid AND request_id=${requestId}::uuid AND workspace_id=${s.workspaceId}::uuid AND actor_sub=${s.actorSub} AND status IN ('running','stop_requested')`;
+  return status;
 }
 export class PrismaTaskRunStore implements TaskRunStore {
   async open(s: TaskScope, taskId: string, requestId: string, hash: string) {

@@ -414,9 +414,9 @@ export class InMemoryTaskStore implements TaskStore {
       turn.assistantMessageId = msg.id;
       turn.status = "succeeded";
     } else {
-      this.runs.complete(scope, id, turn.requestId, result.interrupted ? "interrupted" : "failed");
-      turn.status = result.interrupted ? "interrupted" : "failed";
-      turn.errorCode = result.errorCode;
+      const runStatus = this.runs.complete(scope, id, turn.requestId, result.interrupted ? "interrupted" : "failed");
+      turn.status = result.interrupted || runStatus === "interrupted" ? "interrupted" : "failed";
+      turn.errorCode = runStatus === "interrupted" ? "request_interrupted" : result.errorCode;
       turn.artifacts = result.artifacts ? copy(result.artifacts) : undefined;
     }
     b.task.revision++;

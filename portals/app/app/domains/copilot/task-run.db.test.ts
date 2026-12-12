@@ -36,6 +36,10 @@ test("shared PG control serializes stop against answer commit and respects real 
     assert.equal(await store.finishTurn(scope,task.id,nextTurn.id,{errorCode:"request_interrupted",interrupted:true}),false);
     assert.equal((await store.load(scope,task.id,true))!.messages.filter(m=>m.role==="assistant").length,1);
     await assert.rejects(p.$executeRaw`INSERT INTO yucer_agent.agent_task_run(task_id,request_id,workspace_id,actor_sub,question_hash,turn_id) VALUES(${task.id}::uuid,${randomUUID()}::uuid,${scope.workspaceId}::uuid,${scope.actorSub},${hash},${nextTurn.id}::uuid)`);
+    const failureId=randomUUID();await replica.open(scope,task.id,failureId,hash);const failureBase=(await store.load(scope,task.id,true))!;
+    const failedTurn=(await store.beginTurn(scope,task.id,failureBase.task.revision,failureId,"failure race",hash,TASK_RULE_VERSION))!;
+    await replica.stop(scope,task.id,failureId,randomUUID());await store.finishTurn(scope,task.id,failedTurn.id,{errorCode:"task_model_failed"});
+    const failureFinal=(await store.load(scope,task.id,true))!;assert.equal(failureFinal.turns.at(-1)!.status,"interrupted");assert.equal(failureFinal.turns.at(-1)!.errorCode,"request_interrupted");
     const expired=randomUUID();
     await admin.query("INSERT INTO yucer_agent.agent_task_run(task_id,request_id,workspace_id,actor_sub,question_hash,status,events,sequence,finished_at) VALUES($1,$2,$3,$4,$5,'failed','[{\"phase\":\"model\",\"sequence\":1}]',1,now()-interval '31 days')",[task.id,expired,scope.workspaceId,scope.actorSub,hash]);
     await p.$executeRaw`SELECT yucer_agent.expire_agent_task_run_events()`;

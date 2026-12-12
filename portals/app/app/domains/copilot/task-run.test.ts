@@ -67,3 +67,9 @@ test("a real service turn propagates stop to the model and does not publish a la
   const result=await run;assert.equal(result.ok,false);assert.equal(modelCalls,1);
   const b=(await f.store.load(f.scope,f.task.id,true))!;assert.equal(b.turns[0]!.status,"interrupted");assert.equal(b.messages.length,1);assert.equal((await f.store.runs.read(f.scope,f.task.id,requestId))!.status,"interrupted");
 });
+
+test("an accepted stop also wins a coincident ordinary model failure before the watcher ticks",async()=>{
+ const f=await fixture(),requestId=randomUUID();await f.store.runs.open(f.scope,f.task.id,requestId,"a".repeat(64));const turn=(await f.store.beginTurn(f.scope,f.task.id,1,requestId,"question","a".repeat(64),TASK_RULE_VERSION))!;
+ await f.store.runs.stop(f.scope,f.task.id,requestId,randomUUID());await f.store.finishTurn(f.scope,f.task.id,turn.id,{errorCode:"task_model_failed"});const final=(await f.store.load(f.scope,f.task.id,true))!;
+ assert.equal(final.turns[0]!.status,"interrupted");assert.equal(final.turns[0]!.errorCode,"request_interrupted");assert.equal((await f.store.runs.read(f.scope,f.task.id,requestId))!.status,"interrupted");
+});

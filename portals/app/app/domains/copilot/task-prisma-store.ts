@@ -414,7 +414,7 @@ export class PrismaTaskStore implements TaskStore {
           where: { ...scoped(scope, id), id: turnId, status: "running" },
         });
         if (!turn) throw new TaskWriteConflict();
-        await completeTaskRun(tx, scope, id, turn.requestId, "answer" in result ? "succeeded" : result.interrupted ? "interrupted" : "failed");
+        const runStatus = await completeTaskRun(tx, scope, id, turn.requestId, "answer" in result ? "succeeded" : result.interrupted ? "interrupted" : "failed");
         let assistantMessageId: string | null = null;
         if ("answer" in result) {
           const existing = await tx.agentTaskReference.findMany({ where: scoped(scope, id) });
@@ -460,12 +460,12 @@ export class PrismaTaskStore implements TaskStore {
             status:
               "answer" in result
                 ? "succeeded"
-                : result.interrupted
+                : result.interrupted || runStatus === "interrupted"
                   ? "interrupted"
                   : "failed",
             assistantMessageId,
             artifacts: result.artifacts ? structuredClone(result.artifacts) as unknown as Prisma.InputJsonValue : {},
-            errorCode: "errorCode" in result ? result.errorCode : null,
+            errorCode: "errorCode" in result ? runStatus === "interrupted" ? "request_interrupted" : result.errorCode : null,
             finishedAt: new Date(),
           },
         });

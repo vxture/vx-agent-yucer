@@ -30,6 +30,7 @@ export class InMemoryTaskRunStore implements TaskRunStore {
       run.status = run.status === "stop_requested" ? "interrupted" : status;
       run.finishedAt = new Date().toISOString();
     }
+    return run?.status;
   }
   async close(s: TaskScope, taskId: string, requestId: string, status: "failed" | "interrupted" | "succeeded") { this.complete(s, taskId, requestId, status); }
   bind(s: TaskScope, taskId: string, requestId: string, turnId: string) {

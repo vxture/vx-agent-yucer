@@ -1187,7 +1187,8 @@ export async function runPrivateTaskTurn(ctx: TaskContext, id: string, input: un
       return result.value;
     } catch (error) {
       await events;
-      const stopped = watcher.signal.reason instanceof TaskStopRequested || error instanceof TaskStopRequested;
+      const persisted = await ctx.store.runs.read(scopeOf(ctx),id,requestId);
+      const stopped = watcher.signal.reason instanceof TaskStopRequested || error instanceof TaskStopRequested || persisted?.status === "stop_requested" || persisted?.status === "interrupted";
       await ctx.store.runs.close(scopeOf(ctx), id, requestId, stopped ? "interrupted" : "failed");
       if (stopped) throw new TaskRefusal("request_interrupted");
       throw error;
