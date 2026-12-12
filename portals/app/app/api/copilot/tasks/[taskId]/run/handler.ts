@@ -1,8 +1,7 @@
-import { readPrivateTaskRun, stopPrivateTaskRun } from "../../../../../domains/copilot/task-service";
+import { readPrivateTaskRun, stopPrivateTaskRun, type TaskContext } from "../../../../../domains/copilot/task-service";
 import { privateRequest, readTaskBody, taskResponse } from "../../http";
 import { errorResponse } from "../../../../../platform/envelope";
 import type { AppSession } from "../../../../../(app)/lib/session";
-import type { TaskContext } from "../../../../../domains/copilot/task-service";
 import type { RunEvent, UpstreamRun } from "../../../../../domains/copilot/lib/task-run";
 type Access = {context:TaskContext;session:AppSession};
 type Resolve = () => Promise<Access | null>;
