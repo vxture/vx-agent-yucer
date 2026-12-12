@@ -519,3 +519,9 @@ test("resolving a deprecated capability warns; a stable one stays silent", async
     console.warn = orig;
   }
 });
+test("a stop accepted during token mint prevents actual Runos dispatch",async()=>{
+ let blocked=false,fetches=0;
+ const client=new RunosClient(CFG,{mintToken:async()=>{blocked=true;return {accessToken:"fixture",expiresAt:0,audience:"runos",mode:"obo"};},fetchImpl:async()=>{fetches++;throw Error("must not dispatch");}});
+ await assert.rejects(client.invoke({capability_id:"fixture",operation:"read",arguments:{}},{...CTX,beforeDispatch:async()=>{if(blocked)throw Error("shared_stop");}}));
+ assert.equal(fetches,0);
+});

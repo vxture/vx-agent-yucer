@@ -224,16 +224,18 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const ended = task?.status === "completed" || task?.status === "cancelled";
   const paused = task?.status === "paused" || bundle?.ruleChanged;
   const running = bundle?.turns.find(t => t.status === "running");
+  const observingRun = !!s.run && (!s.run.finishedAt || s.run.events.some(event => event.phase === "transport_started") && (!s.run.upstream?.value || s.run.upstream.value.state === "running"));
   useEffect(() => {
-    if (!s.generating && !s.pending && !running) return;
+    if (!s.generating && !s.pending && !running && !observingRun) return;
+    const until=Date.now()+360000;
     let disposed = false, polls = 0, timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       const finished = await client.observeRun();
-      if (!disposed && !finished && ++polls < 180) timer = setTimeout(() => void poll(), 2000);
+      if (!disposed && !finished && ++polls < 180 && Date.now()<until) timer = setTimeout(() => void poll(), 2000);
     };
     timer = setTimeout(() => void poll(), 2000);
     return () => { disposed = true; clearTimeout(timer); };
-  }, [client, s.generating, s.pending?.requestId, running?.requestId]);
+  }, [client, s.generating, s.pending?.requestId, running?.requestId, observingRun]);
   const frozen = busy || loading || !!running || executionPending || !!s.forkPending;
   const hasMessages = !!bundle?.messages.length;
   const latestTurn = bundle?.turns.at(-1);
@@ -324,7 +326,8 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
     <div className={styles.composer}>
       {(s.generating || running || (s.pending && !s.run?.finishedAt)) ? <div className="flex flex-wrap items-center gap-sm mb-xs"><Button size="md" variant="secondary" onClick={() => void (s.stopping === "unknown" ? client.observeRun() : client.stopGeneration())}>{s.stopping === "unknown" ? T.checkStop : T.stopGeneration}</Button>{s.stopping ? <output className="text-body-small text-muted-foreground">{s.stopping === "requested" ? T.stopRequested : T.stopUnknown}</output> : null}</div> : null}
       {s.run ? <details className="text-body-small text-muted-foreground mb-xs">
-        <summary className="cursor-pointer">{T.runDetails}{s.run.upstream?.value?.state === "running" && s.run.upstream.value.events.some(event => event.phase === "adapter_fetch_started") ? ` · ${T.modelProcessing}` : ""}</summary>
+        <summary className="cursor-pointer">{T.runDetails}{s.run.upstream?.value?.state === "running" && s.run.upstream.value.events.some(event => event.phase === "adapter_fetch_started") ? ` · ${s.run.finishedAt ? T.runAwaitingCheck : T.modelProcessing}` : ""}</summary>
+        <Button size="sm" variant="ghost" onClick={() => void client.observeRun()}>{T.checkRun}</Button>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm gap-y-xs mt-xs break-all">
           <dt>{T.runRequest}</dt><dd>{s.run.requestId}</dd>
           <dt>{T.runState}</dt><dd>{s.run.status}</dd>

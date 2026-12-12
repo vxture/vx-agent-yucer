@@ -321,6 +321,9 @@ export class RunosClient {
 
       let res: Response;
       try {
+        await ctx.beforeDispatch?.();
+        checkExecution(ctx);
+        controller.signal.throwIfAborted();
         res = await this.fetchImpl(`${this.cfg.baseUrl}${this.cfg.mcpPath}`, {
           method: "POST",
           headers: {

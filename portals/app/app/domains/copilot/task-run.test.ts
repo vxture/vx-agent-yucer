@@ -73,3 +73,14 @@ test("an accepted stop also wins a coincident ordinary model failure before the 
  await f.store.runs.stop(f.scope,f.task.id,requestId,randomUUID());await f.store.finishTurn(f.scope,f.task.id,turn.id,{errorCode:"task_model_failed"});const final=(await f.store.load(f.scope,f.task.id,true))!;
  assert.equal(final.turns[0]!.status,"interrupted");assert.equal(final.turns[0]!.errorCode,"request_interrupted");assert.equal((await f.store.runs.read(f.scope,f.task.id,requestId))!.status,"interrupted");
 });
+test("a durable stop is fenced before the next tool and metered model even before the watcher ticks",async()=>{
+ const f=await fixture(),requestId=randomUUID();let modelCalls=0,queries=0;
+ const access={kind:"segment" as const,id:randomUUID(),version:"access"};
+ f.ctx.source=async object=>object.id===access.id?access:null;
+ f.ctx.business={access,query:async()=>{queries++;return {records:[],sources:[],limited:false,recordState:"empty"};},prepare:async()=>{throw Error("unused");}} as TaskContext["business"];
+ const result=await runPrivateTaskTurn(f.ctx,f.task.id,{requestId,revision:1,question:"Read only"},{tenantId:"tenant",meter:{admit:()=>({ok:true as const}),record:async()=>"counted"},atlasClient:{chat:async()=>{
+  modelCalls++;const stopped=unwrap(await stopPrivateTaskRun(f.ctx,f.task.id,{requestId,cancelRequestId:randomUUID()}));assert.equal(stopped.status,"stop_requested");
+  return {id:randomUUID(),message:{role:"assistant",content:"",toolCalls:[{id:"query",name:"query_business",arguments:{module:"account"}}]},usage:{promptTokens:1,completionTokens:1,totalTokens:2}};
+ }}as unknown as AtlasClient,runosClient:{findCapabilities:async()=>[]}as unknown as RunosClient});
+ assert.equal(result.ok,false);assert.equal(queries,0);assert.equal(modelCalls,1);assert.equal((await f.store.load(f.scope,f.task.id,true))!.turns[0]!.status,"interrupted");
+});

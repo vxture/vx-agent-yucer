@@ -10572,6 +10572,8 @@ export const XIAOYU_WORKSPACE = {
 
 export const XIAOYU_TEXT = {stoppedGeneration:"本次生成已停止，不再继续此请求。",
   runDetails: "运行信息",
+  runAwaitingCheck: "上游状态待核对",
+  checkRun: "核对运行状态",
   modelProcessing: "模型处理中",
   runRequest: "本次请求",
   runState: "请求状态",

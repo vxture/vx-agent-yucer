@@ -2,6 +2,8 @@
 export interface ExecutionControl {
   deadlineAt?: number;
   signal?: AbortSignal;
+  /** Local shared control fence, awaited immediately before dispatch; never serialized. */
+  beforeDispatch?: () => Promise<void>;
 }
 
 export class ExecutionDeadlineError extends Error {

@@ -473,6 +473,9 @@ export class AtlasClient {
         await ctx.observeTransport?.({ phase: "transport_started", logicalCallId: ctx.requestId, callTaskId: ctx.taskId, transportAttemptId: ctx.transportAttemptId });
         checkExecution(ctx);
       }
+      await ctx.beforeDispatch?.();
+      checkExecution(ctx);
+      controller.signal.throwIfAborted();
       return await this.fetchImpl(`${this.cfg.baseUrl}${path}`, {
         method,
         headers: {

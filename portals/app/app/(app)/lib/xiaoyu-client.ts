@@ -524,16 +524,33 @@ export class XiaoyuClient {
   private stopTarget: string | null = null;
   private stopBeforeSend = false;
   private stopKey: string | null = null;
+  private acceptRun(run: TaskRun): boolean {
+    const old = this.state.run;
+    if (old?.requestId === run.requestId && (
+      run.sequence < old.sequence ||
+      !!old.finishedAt && !run.finishedAt ||
+      old.status === "stop_requested" && run.status === "running"
+    )) return false;
+    const before = old?.upstream?.value, after = run.upstream?.value;
+    if (old?.requestId === run.requestId && before && after && before.transportAttemptId === after.transportAttemptId &&
+      (before.sequence > after.sequence || before.state !== "running" && after.state === "running")) run = {...run, upstream:old.upstream};
+    this.update({ run, stopping: run.status === "stop_requested" ? "requested" : undefined });
+    return true;
+  }
+  private runObservationFinished(run:TaskRun | null | undefined):boolean {
+    if (!run?.finishedAt) return false;
+    return !run.events.some(event=>event.phase === "transport_started") || !!run.upstream?.value && run.upstream.value.state !== "running";
+  }
   async observeRun() {
     if (!this.active) return;
     const id = this.selectedId;
-    const requestId = this.state.pending?.requestId ?? this.state.bundle?.turns.find(t => t.status === "running")?.requestId;
+    const requestId = this.state.pending?.requestId ?? this.state.bundle?.turns.find(t => t.status === "running")?.requestId ?? this.state.run?.requestId;
     if (!id || !requestId) return;
     const generation = this.generation, lifetime = this.lifetime, epoch = this.runEpoch;
     try {
       const run = await this.request<TaskRun>(`/${id}/run?requestId=${requestId}`);
       if (generation !== this.generation || lifetime !== this.lifetime || epoch !== this.runEpoch || this.selectedId !== id) return;
-      this.update({ run, stopping:run.status === "stop_requested" ? "requested" : undefined });
+      if (!this.acceptRun(run)) return this.runObservationFinished(this.state.run);
       if (run.finishedAt && !this.state.busy) {
         this.update({stopping:undefined});
         if (!run.turnId && this.state.pending?.requestId === requestId) {
@@ -542,7 +559,7 @@ export class XiaoyuClient {
         }
         await this.refresh();
       }
-      return run.finishedAt !== null;
+      return this.runObservationFinished(this.state.run);
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && revoked(error)) this.fail(error); }
     return false;
   }
@@ -560,9 +577,9 @@ export class XiaoyuClient {
     try {
       const run = await this.request<TaskRun>(`/${id}/run`, "POST", { requestId, cancelRequestId: this.stopKey });
       if (generation !== this.generation || lifetime !== this.lifetime || epoch!==this.runEpoch) return;
-      this.update({ run, stopping: ["running", "stop_requested"].includes(run.status) ? "requested" : undefined });
+      if (!this.acceptRun(run)) return;
       if (run.finishedAt) await this.refresh();
-    } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else this.update({ stopping: "unknown" }); } }
+    } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
   async send() {
     if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;

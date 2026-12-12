@@ -754,7 +754,7 @@ async function runPrivateTaskTurnScoped(
   ctx: TaskContext,
   id: string,
   input: unknown,
-  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal; observe?: (event: RunEventInput) => Promise<void>; flushEvents?: () => Promise<void> },
+  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal; observe?: (event: RunEventInput) => Promise<void>; flushEvents?: () => Promise<void>; checkRun?: () => Promise<void> },
 ) {
   const observation = taskVerificationObservation();
   return guarded(ctx, "turn", async () => {
@@ -853,7 +853,7 @@ async function runPrivateTaskTurnScoped(
       await deps.observe?.({ phase: "turn_started" });
       const startedAt = Date.now();
       const deadlineAt = startedAt + 240000;
-      const control = { deadlineAt, signal: deps.signal };
+      const control = { deadlineAt, signal: deps.signal, beforeDispatch:deps.checkRun };
       let stage: TaskFailureDiagnostic["stage"] = "prepare", progress: TurnProgress | undefined;
       let modelFinished = false, sourceCount = 0, formCount = 0;
       try {
@@ -874,7 +874,7 @@ async function runPrivateTaskTurnScoped(
         const bind=(sources:TaskSource[])=>{for(const r of sources)demand(isTaskObject({kind:r.kind,id:r.id}),"source_unavailable");for(const r of sources){const key=`${r.kind}:${r.id}`,old=turnSources.get(key)??b.references.find(x=>x.kind===r.kind&&x.id===r.id);demand(!old||old.version===r.version,"source_changed");turnSources.set(key,r);}sourceCount=turnSources.size;demand(new Set([...b.references,...turnSources.values()].map(r=>`${r.kind}:${r.id}`)).size<=100,"task_source_limit");};
         bind(contextSources);
         for(const object of pageContext?.selection??[]){const selected=await now.source(object);demand(selected,"source_unavailable");bind([selected]);}
-        const recheck=async()=>{checkExecution(control);const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}checkExecution(control);return live;};
+        const recheck=async()=>{await deps.checkRun?.();checkExecution(control);const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}await deps.checkRun?.();checkExecution(control);return live;};
         const measuredRecheck = (phase: "tool_before" | "tool_after" | "before_model" | "final_check" = "tool_after") => observation.measure(phase, recheck);
         const localTools=now.business ? {definitions:[...BUSINESS_TOOLS,...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
           const live=await measuredRecheck("tool_before");demand(live.business,"task_tool_denied");
@@ -991,6 +991,7 @@ async function runPrivateTaskTurnScoped(
             },
             atlas: {
               signal: deps.signal,
+              beforeDispatch:deps.checkRun,
               deadlineAt,
               workspaceId: ctx.workspaceId,
               tenantId: deps.tenantId,
@@ -1004,6 +1005,7 @@ async function runPrivateTaskTurnScoped(
             },
             runos: {
               signal: deps.signal,
+              beforeDispatch:deps.checkRun,
               deadlineAt,
               workspaceId: ctx.workspaceId,
               tenantId: deps.tenantId,
@@ -1175,13 +1177,13 @@ export async function runPrivateTaskTurn(ctx: TaskContext, id: string, input: un
     const observe = (event: RunEventInput): Promise<void> => {
       // Drain a bounded sequence before completion; an observer fault aborts work
       // rather than leaving a metered call running without its control channel.
-      events = events.then(() => ctx.store.runs.event(scopeOf(ctx), id, requestId, event)).catch(() => { watcher.abort(Error("run_control_unavailable")); });
+      events = events.then(async () => { if(event.phase !== "transport_finished") await watcher.check(); await ctx.store.runs.event(scopeOf(ctx), id, requestId, event); }).catch(() => { watcher.abort(Error("run_control_unavailable")); });
       return events;
     };
     try {
       await watcher.check();
       await observe({ phase:"preflight" });
-      const result = await runPrivateTaskTurnScoped(ctx, id, input, { ...deps, signal: watcher.signal, observe, flushEvents: async () => { await events; await watcher.check(); } });
+      const result = await runPrivateTaskTurnScoped(ctx, id, input, { ...deps, signal: watcher.signal, observe, checkRun:()=>watcher.check(), flushEvents: async () => { await events; await watcher.check(); } });
       if (!result.ok) throw new TaskRefusal(result.violations[0]!.code);
       await ctx.store.runs.close(scopeOf(ctx), id, requestId, "succeeded");
       return result.value;
