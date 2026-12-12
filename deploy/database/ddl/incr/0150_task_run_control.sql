@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS yucer_agent.agent_task_run (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at TIMESTAMPTZ,
   PRIMARY KEY(task_id,request_id),
-  FOREIGN KEY(task_id,workspace_id,actor_sub) REFERENCES yucer_agent.agent_task(id,workspace_id,actor_sub) ON DELETE CASCADE,
+  CONSTRAINT agent_task_run_owner_fk FOREIGN KEY(task_id,workspace_id,actor_sub) REFERENCES yucer_agent.agent_task(id,workspace_id,actor_sub) ON DELETE CASCADE,
   FOREIGN KEY(turn_id) REFERENCES yucer_agent.agent_task_turn(id) ON DELETE CASCADE,
   CHECK((status IN ('running','stop_requested') AND finished_at IS NULL) OR (status IN ('succeeded','failed','interrupted') AND finished_at IS NOT NULL)),
   CHECK(status<>'stop_requested' OR cancel_request_id IS NOT NULL)
