@@ -8,8 +8,10 @@ Yucer PR897／main693d8ace／v0.1.182，Atlas PR156／main076f87ac／v0.10.5。
 两仓DDL和应用均由owner本人审批。Yucer审批后同构建清单、主机两次health及公网身份匹配；
 Atlas实际运行容器digest与已核验镜像一致，主机health200／readiness ready。
 Yucer主干Sonar仍为历史ERROR，5个BUG／10个VULNERABILITY逐键不变；未宣称主干全绿。
-C01正常登录下新观测入口仍待核；C03至05尚未运行，当前验收登录已过期。
-本批新增生产模型请求和业务写入均为0；一次取消、同案例用量核对和一次明确恢复的上限不变。
+用户已恢复登录及原空间访问，正常成员的task／run／execution读取和精确调用关联已核实。
+C03唯一一次发送在观测到模型在途前已正常完成，停止请求0次，记取消无结论，不自动补发。
+主调用6671tokens，执行清单空；独立post-commit memory未在此枚举，不将它并入主轮次。
+C04取消行为及C05取消后恢复未验，恢复额度未用；生产业务写入0次。
 详见[186](186-ai05c-cancellation-observability.md)。D五项及E05待执行，AI06六项继续递延。
 
 ## 此前批次状态：B独审收尾（2026-12-10）

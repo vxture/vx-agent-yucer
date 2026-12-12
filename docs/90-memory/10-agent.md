@@ -5,7 +5,7 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-C engineering deployed; real samples await login (2026-12-12)
+## Current checkpoint: AI05-C deployed; first cancel sample inconclusive (2026-12-12)
 
 Use /private/tmp/yucer-workflow-release-display explicitly, branch codex/ai05c-release-checkpoint
 from origin/main693d8ace. Yucer PR897 reviewed5436d549 normally merged693d8ace; Atlas PR156
@@ -40,15 +40,28 @@ production-promotion-v182/ stores owner/postgate/publicproof. Independentreceipt
 code-review/independent-final-review.json and evidence/code-review/{release-preparation-readonly-review,
 v182-official-load-review}.json. Finalruntime receipt release-verification-v182/ai05-runtime-693d8ace-648b0721/.
 
-C01 normal signed OBO readback pending; C03cancel/C04samecaseusage/C05explicitrecovery NOT RUN.
-Zero new production model requests/businesswrites. Ceiling ONEcancel plus ONEexplicitrecovery,
-fixed inputs C03-C05-bounded-production-input-plan.json. Require exactadapter_fetch_started and
-upstreamrunning beforecancel; earlycompletion inconclusive NORETRY. Do notrepeat A saves,
-B01/B02 paidturns or originalfive meteringqueries. No oldplatformdiagnostic authorization remains.
-Fresh/copilot redirected toAccountslogin; cached oldformtab is not currentauth proof. IAB2/tab123
-handed over with requestUserTakeover(authentication); user has approved deploy but not yet said login
-restored. No CUA while takeoverpending. Async loginquestionpending; await explicitreturn then
-verify originalStoneSmoker/RuyinStudio/defaultworkspace, withoutrequestingcredentials.
+C01 normal signed owner task/run/execution readback and exactcallcorrelation now verified. User restored
+originalsubscription access; UI StoneSmoker/RuyinStudio/defaultworkspace. Expiredsubscription was a
+resolved access block; no agent renewal/payment/provisioning. Evidence C01-normal-session-subscription-expired.json.
+ONE normalSend19:05:48.345UTC createdtask32d80b0b-2eba-4892-bfba-49bc938c4de3,
+request78d95e8a-a82c-477c-983f-7b23a32d0add/turnd598e250. Initialrunreadseq2running,
+upstreamunavailable. Actualadapter19:06:53.466563-to19:07:01.538751 only8.072s; nextagent
+stepwisecheck19:08:41.467 sawsuccess. STOPCLICK0/POST0. C03INCONCLUSIVE_EARLY_COMPLETION,
+NOAUTOMATICREPEAT. Originalsuccess retained; sidecar19:07:11.998,turn19:07:12.050.
+Logical9ff7b54055e36f711bc3060886d2f577415872e253d45c217c9151c5b8f39f77,
+attempte9ea7d23-4105-46b3-8367-7d35150badee. Persistedforeground6671tokens(5325+1346),
+untruncated/toolRounds0/calls,drafts,references,steps,receipts,grantsEMPTY. Postcommitmemory
+notenumerated, do not claim alltaskcost6671. C04cancellationNOTdemonstrated/C05recoveryNOTSENT,
+originalrecoveryallowanceunused. No productionbusinesswrites; oneUIforegroundsendconfirmed,
+not zero model calls anymore. Evidence C03-first-sample-inconclusive.json.
+Extraone-sample proposal C03-one-extra-sample-proposal.json NOTAUTHORIZED/NOTEXECUTED;
+continuous-cancel-controller.{mjs,cua.js,test.mjs} prepared,7offlinepolicy/racetestspass;
+independentreadonlyreviewrequested. SameCUAinvocationcontinuousDOMread, onlyexactnewrequest,
+upstreamrunning/latestadapter_fetch_started+UUID/hashthenfreshrecheck/oneclick,50s/call,
+360s/900reads total, unknownclicklatched. No modelsend in helper. Need explicitextra-sample
+scope approval before anotherSend; originalplanmaxone forbidsautomaticretry. SupplierACKunknown.
+TaskUIIAB2/tab123markedhandoff; no pendingmanualtakeover. Normalreadtabs128run/129task/130execution.
+Do notrepeatA/B/fivemeteringqueries; no oldplatformdiagnostic authorization remains.
 Finish C livecases/scopedindependentreview/matrix, then D5/E05; AI06sixdeferred. AI00audit,
 AI01-04 54implementation,A6,B5complete. B latency324154ms/observergap117707ms remains open.
 Docs checkpoint goes through its own PR/main checks, no app retag for docs.

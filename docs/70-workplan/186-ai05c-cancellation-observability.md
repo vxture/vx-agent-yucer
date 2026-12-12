@@ -2,10 +2,11 @@
 
 更新：2026-12-12，America/Los_Angeles。承接[183后续批次](183-xiaoyu-acceptance-followup-batches.md)
 与[185成果续接](185-ai05b-result-continuity.md)。用户要求继续划分下一批，既有全流程推进授权仍有效。
-用户于2026-12-12批准推进。C02两仓工程改造已正常合并并上线，C01正常登录观测入口及
-C03至05真实验收仍未完成。新增生产模型请求和业务写入均为0；当前等待用户恢复正常登录。
+用户于2026-12-12批准推进。C02两仓工程改造已正常合并并上线，C01正常入口与调用身份读回已核；
+C03至05真实取消／恢复验收仍未完成。唯一发送提前正常完成、停止0次，不自动补发。
+主调用6671tokens，独立后台记忆未枚举；原空间访问已恢复，生产业务写入0次。
 
-## 当前检查点：工程发布完成，真实样本待登录
+## 当前检查点：工程发布完成，唯一取消样本提前完成
 
 | 项目 | 已核实结果 | 边界 |
 | --- | --- | --- |
@@ -17,18 +18,46 @@ C03至05真实验收仍未完成。新增生产模型请求和业务写入均为
 | Yucer生产 | v0.1.182／693d8ace，独立build49000713275／1与本人批准deploy49003840027／1成功；审批后同artifact／tag／SHA复核通过、按digest启动、两次health200；独立公网身份及buildTime匹配 | GitHub日志掩码遮盖部分manifest／config字符串，不能称日志完整展示；原始registry字节另行独立核验 |
 | Yucer精确镜像 | manifest97a87f39／configd4f58d5f；10层、12个blob、87142400字节归档完整校验；官方Docker29.10.1导入、原验证器内部网络隔离启动和两次health通过；容器／网络／任务配置删除、owned-image CLEAN | 首次docker pull180秒超时未创建容器／网络，失败保留；未重建镜像、未改daemon或剪除共享缓存 |
 | 镜像扫描 | Yucer配置HIGH／CRITICAL，实际SARIF0条；Atlas实际41条：26 MEDIUM／12 LOW／3 UNKNOWN，较v0.10.4新增4个libc6的CVE／包组合（1 MEDIUM／3 UNKNOWN），HIGH／CRITICAL为0 | 原report-only政策保留；不把7个仅版本变化的组合称作新增漏洞，不宣称全面无漏洞或其他等级已被排除 |
-| 真实验收 | C01仍待正常成员OBO读回；C03一次取消、C04复用同样本、C05一次明确恢复均未执行 | 当前登录已交给用户恢复；不重复A保存、B01／B02模型轮次或原固定五调用 |
+| 真实验收 | 原空间访问已恢复，正常成员task／run／execution及精确标识关联读回；C03唯一发送提前完成，停止0次，取消无结论；主调用6671tokens、执行清单空 | C04取消行为与C05取消后恢复未验；不自动追加样本，不重复A／B或原固定五调用；独立后台记忆不并入主轮次 |
 
 生产模型样本上限仍为一次取消加一次明确恢复，240000ms／40000tokens／64calls预算不变。
 只有精确attempt出现adapter_fetch_started且上游仍running才停止；提前结束记无结论，不自动重发。
 供应商停止确认保持unknown，不把传输中断或无usage记作远端已停止或零费用。
 DS17.1.0／UI14.1.0／tokens6.0.0及依赖锁未变，平台仓不修改或发布。
 
+正常登录后只读核对：Accounts显示Stone Smoker；控制台原Ruyin Studio／default workspace的
+Yucer Business订阅为2026/11/11至2026/12/11、已过期，业务工作台Yucer入口禁用；
+Yucer首页及重新检查均显示尚未开通。不同组织显示名称不足以证明tenant ID变化。
+代理未点击续订、未改变订阅或费用，也未创建替代测试空间；用户随后确认恢复，正常Yucer页面
+已读回Ruyin Studio／default workspace。原阻塞证据为C01-normal-session-subscription-expired.json。
+
 私有证据根/private/tmp/yucer-ai05-C-20261212/，关键回执：
 code-review/independent-final-review.json；evidence/code-review/release-preparation-readonly-review.json；
 evidence/code-review/v182-official-load-review.json；production-promotion-v182/及
 release-verification-v182/ai05-runtime-693d8ace-648b0721/isolated-runtime-verification.json。
 这些路径是私有验收证据位置，不是仓库内公开业务资料。
+
+## 唯一真实样本：提前完成，取消无结论
+
+原空间恢复后，正常UI只点击一次发送，2026-12-12 19:05:48.345 UTC。
+原task32d80b0b／request78d95e8a／turnd598e250，logical9ff7b540与attempt e9ea7d23精确关联。
+首次运行读取为running／sequence2，只有preflight及turn_started、上游尚不可读。
+持久上游事件显示adapter_fetch_started19:06:53.466563至provider_returned19:07:01.538751，
+约8.072秒；代理下一次分步核对已到19:08:41.467，未观察到合资格的在途窗口，没有点击停止。
+Yucer sidecar19:07:11.998成功终结、turn19:07:12.050成功、原完整答复保留，cancelRequestId为空。
+
+本次是观测窗口错过，不能据此判断取消成功或失败。C03记无结论，不自动重发；C04取消行为及
+C05取消后恢复前置未满足，恢复额度未用。持久主调用prompt5325／completion1346／total6671，
+未截断、toolRounds0、calls／drafts／references／steps／receipts／grants均空。
+独立post-commit memory调用尚未枚举，不把6671tokens解释为同task所有调用总量或账单。
+供应商remoteStopAcknowledged仍为unknown；本轮未尝试停止，不作远端取消或零费用断言。
+证据C03-first-sample-inconclusive.json来自正常UI及同owner JSON页面的只读读取。
+
+后续方案仅准备连续DOM观测与精确条件下的一次停止：绑定原task和新request，实时上游running且
+最新阶段adapter_fetch_started时复核相同attempt，再点击一次；终态或未知点击不重试。
+循环每次以50秒为边界，总360秒／900次读取，原模型预算不变；边界在两次UI操作之间检查，
+单个等待中的UI调用可能延长实际耗时，不宣称可中断的硬50秒计时器。
+额外收费样本尚未授权或执行，仍须明确调整原一次样本上限，不能以工具准备替代用户确认。
 
 ## 本批目标与历史调查基线
 
@@ -82,11 +111,11 @@ memory提取根；它由成功提交后的after触发，不属于主轮次21845�
 
 | 编号 | 本项交付 | 验收标准 | 当前进度 |
 | --- | --- | --- | --- |
-| C01 | 精确版本、身份、调用标识和正常观测入口基线 | task→turn→logical call→transport attempt→provider候选→终态能关联；区分已部署证据和当前运行时读回 | 两仓精确生产镜像与Yucer公网身份已核；正常登录下新在途观测入口待读回，未完成 |
+| C01 | 精确版本、身份、调用标识和正常观测入口基线 | task→turn→logical call→transport attempt→provider候选→终态能关联；区分已部署证据和当前运行时读回 | 两仓生产镜像／Yucer公网身份、正常成员task／run／execution入口与精确调用关联已核；未捕捉到模型上游仍在途的实时窗口 |
 | C02 | 最小观测与明确停止能力；按Yucer和Atlas分别形成候选 | 固定安全字段、明确事件位置、跨实例可用、取消幂等，旧终态不改；完整隔离反例及必要真库验证后走各仓PR／CI | 工程、独审、精确必需检查、真库、镜像与配套DDL／应用发布完成；能力上线不代替C03至05验收 |
-| C03 | 一次有界、无业务写入的真实在途取消样本 | 精确attempt有provider派发事件且尚无终态才取消；记录停止请求、工作者观察、上游传播和终态；提前结束记无结论，不自动重发 | 待C01／C02前置满足 |
-| C04 | 取消结果、后续动作和部分用量核对 | Yucer终态恰一次、取消生效后无新模型／工具；已发请求可能有费用；gateway、adapter、供应商及usage分别判定 | 复用C03同一请求，不另造计量样本 |
-| C05 | 一次明确恢复与独立审查、批次矩阵 | 原取消轮次保留；新请求／attempt独立，旧响应不能覆盖，旧授权不继承；真实与隔离证据分别列明 | 待C03／C04后执行，独立审查按当时适用授权安排 |
+| C03 | 一次有界、无业务写入的真实在途取消样本 | 精确attempt有provider派发事件且尚无终态才取消；记录停止请求、工作者观察、上游传播和终态；提前结束记无结论，不自动重发 | 唯一发送提前正常完成，停止请求0次，取消无结论；原结果保留，不自动补发 |
+| C04 | 取消结果、后续动作和部分用量核对 | Yucer终态恰一次、取消生效后无新模型／工具；已发请求可能有费用；gateway、adapter、供应商及usage分别判定 | 本样本主调用6671tokens、无执行动作已核；取消行为和异常费用尚未验证 |
+| C05 | 一次明确恢复与独立审查、批次矩阵 | 原取消轮次保留；新请求／attempt独立，旧响应不能覆盖，旧授权不继承；真实与隔离证据分别列明 | 取消前置尚未满足，恢复发送0次；独立审查范围与额外样本分别处理 |
 
 顺序为C01→C02→C03→C04→C05。C02内部按下列三个可审阅交付推进，不增改原五项任务数：
 
@@ -225,7 +254,7 @@ C01仍缺新生产在途入口读回；C02未发布，C03至05未执行。没有
 | AI-01至04 | 54项能力实施完成并上线 |
 | AI05-A | 6项当前限定范围完成 |
 | AI05-B | 5项当前单账号范围完成；最终独审、PR890及精确主干检查已收尾，历史Sonar ERROR保留 |
-| AI05-C | C02工程与两仓生产发布完成；C01正常登录读回及C03至05真实验收未完成，当前等待登录 |
+| AI05-C | C02工程与两仓生产发布完成；C01正常入口／身份关联已读回；C03唯一发送提前完成，取消无结论，C04取消／C05恢复未验 |
 | AI05-D | 5项待执行；优先复用C样本，保留原五调用通过基线 |
 | AI05-E | 工程门随各修正执行，E05父批结案待C／D |
 | AI-06 | 6项真实多成员／工作空间／租户／beta验收递延 |
