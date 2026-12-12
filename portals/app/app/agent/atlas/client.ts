@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { mintS2SToken, type FetchLike } from "../../platform/s2s";
+import type { AtlasTransportEvent } from "./transport-observation";
 import { AtlasError, parseAtlasError, streamFrameError, type RetryPolicy } from "./errors";
 import { endpointFor, rerankEndpoint } from "./endpoints";
 import { RERANK_QUERY_MAX_CHARS, parseRerankScores, type RerankCandidate } from "./rerank";
@@ -33,6 +35,9 @@ export interface AtlasConfig {
 }
 
 export interface AtlasContext extends ExecutionControl {
+  /** Local callback; never serialized. Only bounded opaque transport metadata. */
+  observeTransport?: (event: AtlasTransportEvent) => Promise<void>;
+  transportAttemptId?: string;
   /** Both are mandatory upstream; s2s.ts refuses to mint a token without them. */
   workspaceId: string;
   tenantId: string;
@@ -142,9 +147,17 @@ export class AtlasClient {
       // when even its minimum request budget no longer fits the task.
       if (remaining < 1000) throw new ExecutionDeadlineError();
       const attemptBody = ctx.deadlineAt === undefined ? body : { ...body, timeoutMs: Math.min(body.timeoutMs ?? this.cfg.timeoutMs, Math.floor(remaining)) };
-      const { res, json } = await this.requestJson("POST", "/v1/chat", attemptBody, ctx, (attemptBody.timeoutMs ?? 0) + this.marginMs);
-      if (!res.ok) throw parseAtlasError(res.status, json);
-      return json as ChatResponse;
+      const transportAttemptId = randomUUID();
+      let outcome: "succeeded" | "failed" | "aborted" = "failed";
+      try {
+        const { res, json } = await this.requestJson("POST", "/v1/chat", attemptBody, { ...ctx, ...(ctx.observeTransport ? { transportAttemptId } : {}) }, (attemptBody.timeoutMs ?? 0) + this.marginMs);
+        if (!res.ok) throw parseAtlasError(res.status, json);
+        outcome = "succeeded";
+        return json as ChatResponse;
+      } finally {
+        if (ctx.signal?.aborted) outcome = "aborted";
+        await ctx.observeTransport?.({ phase: "transport_finished", logicalCallId: ctx.requestId, callTaskId: ctx.taskId, transportAttemptId, outcome });
+      }
     }, ctx);
   }
 
@@ -328,6 +341,14 @@ export class AtlasClient {
     }
   }
 
+  /** Read only one exact attempt under the same OBO actor and workspace. */
+  async callLifecycle(taskId: string, requestId: string, transportAttemptId: string, ctx: AtlasContext): Promise<unknown> {
+    const query = new URLSearchParams({ taskId, requestId, transportAttemptId });
+    const { res, json } = await this.requestJson("GET", `/v1/calls/lifecycle?${query}`, undefined, ctx, 5000);
+    if (!res.ok) throw parseAtlasError(res.status, json);
+    return json;
+  }
+
   /** The tool descriptors (/.well-known/vxture-tools): each capability's input_schema. */
   async tools(ctx: AtlasContext): Promise<unknown> {
     const { res, json } = await this.requestJson("GET", "/.well-known/vxture-tools", undefined, ctx);
@@ -448,12 +469,17 @@ export class AtlasClient {
         const chat = body as ChatRequest;
         requestBody = { ...chat, timeoutMs: Math.min(chat.timeoutMs ?? this.cfg.timeoutMs, remaining) };
       }
+      if (path === "/v1/chat" && ctx.transportAttemptId) {
+        await ctx.observeTransport?.({ phase: "transport_started", logicalCallId: ctx.requestId, callTaskId: ctx.taskId, transportAttemptId: ctx.transportAttemptId });
+        checkExecution(ctx);
+      }
       return await this.fetchImpl(`${this.cfg.baseUrl}${path}`, {
         method,
         headers: {
           authorization: `Bearer ${token.accessToken}`,
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          ...(path === "/v1/chat" && ctx.transportAttemptId ? { "x-vxture-transport-attempt": ctx.transportAttemptId } : {}),
         },
         body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
         signal: controller.signal,

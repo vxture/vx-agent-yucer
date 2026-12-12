@@ -1356,3 +1356,37 @@ test("a subscriber refreshed during this owner's acceptance joins it without ano
   assert.equal(observed, true); assert.equal(joinedSettled, true); assert.equal(reads, 1);
   assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
 });
+
+test("explicit stop keeps its control key across unknown responses and does not replay the turn",async()=>{
+  const f=await fixture();await f.client.start(f.task.id);await tick();const entered=deferred<void>(),reply=deferred<Response>();
+  const stops:Record<string,unknown>[]=[];
+  f.setHook(async(url,method,body)=>{
+    if(url.endsWith("/turn")&&method==="POST"){entered.resolve();return reply.promise;}
+    if(url.endsWith("/run")&&method==="POST"){
+      stops.push(body);
+      if(stops.length===1)return Response.json({code:"UNAVAILABLE"},{status:503});
+      return Response.json({requestId:body.requestId,turnId:null,status:"stop_requested",cancelRequestId:body.cancelRequestId,finishedAt:null,events:[]});
+    }
+    return undefined;
+  });
+  f.client.setInput("Read only");const sending=f.client.send();await entered.promise;
+  const key=f.client.getSnapshot().pending!.requestId;await f.client.stopGeneration();assert.equal(f.client.getSnapshot().stopping,"unknown");await f.client.stopGeneration();assert.equal(f.client.getSnapshot().stopping,"requested");
+  assert.equal(stops.length,2);assert.equal(stops[0]!.requestId,key);assert.equal(stops[0]!.cancelRequestId,stops[1]!.cancelRequestId);assert.equal(f.calls.filter(c=>c.url.endsWith("/turn")).length,1);
+  reply.resolve(Response.json({code:"REQUEST_INTERRUPTED"},{status:409}));await sending;
+});
+test("stop during the local send preflight never dispatches a model turn",async()=>{
+  const entered=deferred<void>(),release=deferred<void>();const f=await fixture({sync:async()=>{entered.resolve();await release.promise;},open:()=>{}});await f.client.start(f.task.id);await tick();
+  f.client.setInput("Read only");const sending=f.client.send();await entered.promise;await f.client.stopGeneration();release.resolve();await sending;
+  assert.equal(f.calls.filter(c=>c.url.endsWith("/turn")).length,0);assert.equal(f.client.getSnapshot().input,"Read only");assert.equal(f.client.getSnapshot().busy,false);
+});
+
+test("an unknown observation cannot trigger an explicit metered replay",async()=>{
+ const f=await fixture();await f.client.start(f.task.id);await tick();
+ f.setHook(async(url,method)=>{if(method==="POST"&&url.endsWith("/turn"))return Response.json({code:"UNAVAILABLE"},{status:503});if(url.includes("/run?"))return Response.json({code:"UNAVAILABLE"},{status:503});});
+ f.client.setInput("Read only");await f.client.send();await f.client.continueAfterFailure();assert.equal(f.calls.filter(c=>c.url.endsWith("/turn")).length,1);assert.ok(f.client.getSnapshot().pending);f.client.suspend();
+});
+test("late run observations cannot repopulate another task selection",async()=>{
+ const f=await fixture();await f.client.start(f.task.id);await tick();const entered=deferred<void>(),reply=deferred<Response>(),observed=deferred<Response>();
+ f.setHook(async(url,method)=>{if(method==="POST"&&url.endsWith("/turn")){entered.resolve();return reply.promise;}if(url.includes("/run?"))return observed.promise;});
+ f.client.setInput("Read only");const sending=f.client.send();await entered.promise;const requestId=f.client.getSnapshot().pending!.requestId;const reading=f.client.observeRun();f.client.suspend();await f.client.start(null);observed.resolve(Response.json({requestId,status:"running",finishedAt:null,events:[]}));await reading;assert.equal(f.client.getSnapshot().run,null);reply.resolve(Response.json({}));await sending;f.client.suspend();
+});

@@ -20,6 +20,7 @@ import { fail, ok, violation, type RuleResult } from "./result";
 
 /** schema.table -> columns the service role may UPDATE. */
 export const WRITABLE_COLUMNS: Record<string, readonly string[]> = {
+  "yucer_agent.agent_task_run": ["turn_id", "status", "cancel_request_id", "sequence", "events", "finished_at"],
   "yucer_field.visit": ["status", "revision", "current_plan_id", "confirmed_plan_id", "latest_feedback_id", "updated_at"],
   "yucer_pipeline.signal_discovery_profile": ["profile", "revision", "updated_at"],
   "yucer_pipeline.official_feed_state": ["state", "checkpoint_at", "cursor", "attempted_at", "succeeded_at", "next_attempt_at", "recorded", "duplicates", "failures", "error", "lease_token", "lease_until", "updated_at"],

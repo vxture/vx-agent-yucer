@@ -468,3 +468,12 @@ for (const phase of ["mint", "headers", "body"] as const) test(`an absolute Atla
   await rejected;
   assert.equal(Date.now(), now); assert.equal(signal?.aborted, true); assert.equal(fetched, phase === "mint" ? 0 : 1);
 });
+
+test("tracked transport retries retain logical metering identity but create distinct safe attempt IDs", async()=>{
+  const h=harness([()=>jsonRes(503,{code:"PROVIDER_UNAVAILABLE"}),()=>jsonRes(200,{message:{role:"assistant",content:"ok"},usage:{promptTokens:1,completionTokens:1,totalTokens:2}})]);
+  const events:import("./transport-observation").AtlasTransportEvent[]=[];
+  const ctx={...CTX,requestId:"a".repeat(64),observeTransport:async(event:import("./transport-observation").AtlasTransportEvent)=>{events.push(event);}};
+  await h.client.chat("dialogue",{messages:[{role:"user",content:"private"}]},ctx);
+  assert.equal(h.calls.length,2);const ids=h.calls.map(c=>new Headers(c.init.headers).get("x-vxture-transport-attempt"));assert.ok(ids.every(id=>id&&/^[a-f0-9-]{36}$/.test(id)));assert.notEqual(ids[0],ids[1]);
+  assert.ok(h.calls.every(c=>c.body.requestId===ctx.requestId));assert.equal(events.filter(e=>e.phase==="transport_started").length,2);assert.equal(events.filter(e=>e.phase==="transport_finished").length,2);assert.ok(!JSON.stringify(events).includes("private"));
+});

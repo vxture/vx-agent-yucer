@@ -1,3 +1,5 @@
+import { InMemoryTaskRunStore } from "./task-run-store";
+import { type TaskRunStore } from "./lib/task-run";
 import { createHash, randomUUID } from "node:crypto";
 import type { TaskArtifacts } from "./lib/task-artifacts";
 import { TASK_INHERITANCE_KEY, serializeTaskInheritance, type TaskInheritance } from "./lib/task-inheritance";
@@ -91,6 +93,7 @@ export interface TaskSeed {
 }
 export const TASK_SYSTEM_DRAFT_KEYS = ["task-inheritance", "task-continuity", "execution-receipt"] as const;
 export interface TaskStore {
+  runs: TaskRunStore;
   /** Fresh scoped task row only, without related content or projections. */
   record(scope: TaskScope, taskId: string): Promise<TaskRecord | null>;
   findByRequest(scope: TaskScope, requestId: string): Promise<TaskRecord | null>;
@@ -179,6 +182,7 @@ export function taskSeededCreationFingerprint(goal: string, refs: readonly Omit<
 }
 const copy = <T>(value: T): T => structuredClone(value);
 export class InMemoryTaskStore implements TaskStore {
+  readonly runs = new InMemoryTaskRunStore();
   private bundles = new Map<string, TaskBundle>();
   private requests = new Map<string, string>();
   private owned(scope: TaskScope, id: string): TaskBundle | null {
@@ -369,6 +373,7 @@ export class InMemoryTaskStore implements TaskStore {
     };
     b.messages.push(msg);
     b.turns.push(turn);
+    this.runs.bind(scope, id, requestId, turn.id);
     b.task.ruleVersion = ruleVersion;
     b.task.revision++;
     b.task.updatedAt = new Date();
@@ -390,6 +395,7 @@ export class InMemoryTaskStore implements TaskStore {
         const old=b.references.find(r=>r.kind===ref.kind&&r.id===ref.id&&r.role===ref.role);
         if(old&&old.version!==ref.version)throw Error("source_changed");
       }
+      this.runs.complete(scope, id, turn.requestId, "succeeded");
       for(const ref of result.references??[]) {
         if(!b.references.some(r=>r.kind===ref.kind&&r.id===ref.id&&r.role===ref.role))b.references.push({...copy(ref),referenceId:randomUUID()});
       }
@@ -408,6 +414,7 @@ export class InMemoryTaskStore implements TaskStore {
       turn.assistantMessageId = msg.id;
       turn.status = "succeeded";
     } else {
+      this.runs.complete(scope, id, turn.requestId, result.interrupted ? "interrupted" : "failed");
       turn.status = result.interrupted ? "interrupted" : "failed";
       turn.errorCode = result.errorCode;
       turn.artifacts = result.artifacts ? copy(result.artifacts) : undefined;

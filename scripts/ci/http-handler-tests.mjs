@@ -7,6 +7,7 @@ export const REQUIRED_DYNAMIC_HTTP_TESTS = Object.freeze([
   "app/api/copilot/tasks/[taskId]/execution/handler.test.ts",
   "app/api/copilot/tasks/[taskId]/forms/handler.test.ts",
   "app/api/copilot/tasks/[taskId]/inheritance/handler.test.ts",
+  "app/api/copilot/tasks/[taskId]/run/handler.test.ts",
 ]);
 /** Node's CLI glob parser treats route brackets as character classes. Import
  * their file URLs from this ordinary filename so the real tests always run. */

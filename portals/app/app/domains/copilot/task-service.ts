@@ -1,3 +1,4 @@
+import { watchTaskRun, TaskStopRequested, type RunEventInput } from "./lib/task-run";
 import { applyAccountEvidence } from "./lib/form-evidence";
 import { businessPageHref } from "./lib/business-route";
 import { checkExecution, ExecutionDeadlineError } from "../../agent/deadline";
@@ -66,7 +67,7 @@ export interface TaskContext {
   business?: {
     access: TaskSource;
     contract?:(module:import("./lib/business-form").FormModule, selection?:BusinessFormContractSelection)=>Promise<unknown>;
-    analyzeVisit?:(input:Record<string,unknown>,control?:import("../../agent/deadline").ExecutionControl,modelDeps?:import("./visit-advice-service").VisitAdviceDeps)=>Promise<{sources:TaskSource[];[key:string]:unknown}>;
+    analyzeVisit?:(input:Record<string,unknown>,control?:import("./visit-task-adapter").VisitTaskControl,modelDeps?:import("./visit-advice-service").VisitAdviceDeps)=>Promise<{sources:TaskSource[];[key:string]:unknown}>;
     query:(input:Record<string,unknown>)=>Promise<{records:unknown[];sources:TaskSource[];limited:boolean;recordState:string}>;
     prepare:(form:BusinessForm)=>Promise<BusinessForm>;
   };
@@ -749,11 +750,11 @@ export async function changePrivateTask(
   });
 }
 
-export async function runPrivateTaskTurn(
+async function runPrivateTaskTurnScoped(
   ctx: TaskContext,
   id: string,
   input: unknown,
-  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal },
+  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal; observe?: (event: RunEventInput) => Promise<void>; flushEvents?: () => Promise<void> },
 ) {
   const observation = taskVerificationObservation();
   return guarded(ctx, "turn", async () => {
@@ -838,6 +839,7 @@ export async function runPrivateTaskTurn(
         ),
         "task_tool_denied",
       );
+      checkExecution({ signal: deps.signal });
       const turn = await ctx.store.beginTurn(
         scopeOf(ctx),
         id,
@@ -848,6 +850,7 @@ export async function runPrivateTaskTurn(
         TASK_RULE_VERSION,
       );
       demand(turn, "task_conflict");
+      await deps.observe?.({ phase: "turn_started" });
       const startedAt = Date.now();
       const deadlineAt = startedAt + 240000;
       const control = { deadlineAt, signal: deps.signal };
@@ -893,7 +896,7 @@ export async function runPrivateTaskTurn(
                 typeof args.visitId==="string"&&UUID.test(args.visitId)&&(args.type==="prepare"||args.type==="review")&&
                 (args.feedbackRevisionId===undefined||typeof args.feedbackRevisionId==="string"&&UUID.test(args.feedbackRevisionId)),"task_tool_denied");
               const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await measuredRecheck();
-              const report=await live.business.analyzeVisit(args,control,modelDeps);bind(report.sources);await measuredRecheck();return report;
+              const report=await live.business.analyzeVisit(args,{...control,observeTransport:deps.observe ? event=>deps.observe!({...event,purpose:"visit_advice"}) : undefined},modelDeps);bind(report.sources);await measuredRecheck();return report;
             }
             if(name==="business_form_contract"){
               demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
@@ -949,7 +952,7 @@ export async function runPrivateTaskTurn(
         const result = await observation.measure("model_tools", () => runTurn(
           {
             signal: deps.signal,
-            onProgress: value => { progress = value; stage = value.stage; },
+            onProgress: value => { progress = value; stage = value.stage; void deps.observe?.({ phase: value.stage }); },
             question,
             history: b.messages.map((m) => ({
               role: m.role,
@@ -994,6 +997,7 @@ export async function runPrivateTaskTurn(
               subjectToken: deps.subjectToken,
               applicationId: b.task.sessionId,
               requestId: turn.id,
+              observeTransport: deps.observe ? event=>deps.observe!({...event,purpose:"foreground"}) : undefined,
               taskId: id,
               featureId: "copilot.chat",
               businessId: turn.userMessageId,
@@ -1029,8 +1033,11 @@ export async function runPrivateTaskTurn(
         // No model output is persisted or delivered after revocation or source
         // changes. Sources are re-read, not trusted from the old checkpoint.
         stage = "verify";
+        await deps.observe?.({ phase:"verify" });
         now = await measuredRecheck("final_check");
         stage = "persist";
+        await deps.observe?.({ phase:"persist" });
+        await deps.flushEvents?.();
         checkExecution(control);
         demand(
           await ctx.store.finishTurn(scopeOf(ctx), id, turn.id, {
@@ -1083,7 +1090,9 @@ export async function runPrivateTaskTurn(
               : e instanceof Error && e.message === "source_changed" ? "source_changed"
               : undefined;
         const classified = classifyTaskFailure(stage, e, deps.signal?.aborted ? "task_model_failed" : refusal);
-        const { errorCode: code, ...kind } = classified;
+        const { errorCode: classifiedCode, ...kind } = classified;
+        const stopped = e instanceof TaskStopRequested || deps.signal?.reason instanceof TaskStopRequested;
+        const code = stopped ? "request_interrupted" : classifiedCode;
         const counts = e instanceof TurnBudgetError ? e.usage : progress ?? { totalTokens: 0, toolRounds: 0, modelRequests: 0, toolCalls: 0 };
         const artifacts = turnFailureArtifacts(counts, startedAt, { ...kind, ...observations, modelFinished, sourceCount, formCount,
           modelRequests: counts.modelRequests, toolCalls: counts.toolCalls });
@@ -1095,6 +1104,7 @@ export async function runPrivateTaskTurn(
           totalTokens: counts.totalTokens, toolRounds: counts.toolRounds });
         await ctx.store.finishTurn(scopeOf(ctx), id, turn.id, {
           errorCode: code,
+          interrupted: stopped,
           artifacts,
         });
         await recordAuditEvent({
@@ -1113,4 +1123,74 @@ export async function runPrivateTaskTurn(
       await release();
     }
   }, observation.run);
+}
+
+// This metadata/control surface verifies current membership and exact task ownership.
+// It deliberately does not reveal private source content or require a held turn lease.
+export async function readPrivateTaskRun(ctx: TaskContext, id: string, requestId: string) {
+  return guarded(ctx, "run.read", async () => {
+    demand(UUID.test(id) && UUID.test(requestId), "invalid_task_request");
+    const now = await current(ctx);
+    demand(await now.store.record(scopeOf(now), id), "task_unavailable");
+    const run = await now.store.runs.read(scopeOf(now), id, requestId);
+    demand(run, "request_unavailable");
+    return run;
+  });
+}
+export async function stopPrivateTaskRun(ctx: TaskContext, id: string, input: unknown) {
+  return guarded(ctx, "run.stop", async () => {
+    const value = body(input, ["requestId", "cancelRequestId"]);
+    demand(UUID.test(id) && typeof value.requestId === "string" && UUID.test(value.requestId) &&
+      typeof value.cancelRequestId === "string" && UUID.test(value.cancelRequestId), "invalid_task_request");
+    const now = await current(ctx);
+    demand(await now.store.record(scopeOf(now), id), "task_unavailable");
+    const run = await now.store.runs.stop(scopeOf(now), id, value.requestId, value.cancelRequestId);
+    demand(run, "request_unavailable");
+    return run;
+  });
+}
+export async function runPrivateTaskTurn(ctx: TaskContext, id: string, input: unknown,
+  deps: TurnDeps & { tenantId: string; subjectToken?: string; signal?: AbortSignal }) {
+  return guarded(ctx, "run", async () => {
+    const value = body(input, ["requestId", "revision", "question", "pageContext", "focus"]);
+    demand(UUID.test(id) && typeof value.requestId === "string" && UUID.test(value.requestId) &&
+      typeof value.question === "string" && value.question.trim() && value.question.length <= 10000, "invalid_task_request");
+    gate(ctx);
+    demand(await ctx.store.record(scopeOf(ctx), id), "task_unavailable");
+    const question = value.question.trim();
+    const fingerprint = hash(value.pageContext || value.focus ? { question, pageContext: value.pageContext, focus: value.focus } : question);
+    const opened = await ctx.store.runs.open(scopeOf(ctx), id, value.requestId, fingerprint).catch((error: unknown) => {
+      if (error instanceof Error && error.message === "request_conflict") throw new TaskRefusal("request_conflict");
+      throw error;
+    });
+    if (!opened.acquired) {
+      demand(opened.run.status === "succeeded", opened.run.status === "running" || opened.run.status === "stop_requested" ? "request_in_progress" : "request_already_attempted");
+      const replay = await runPrivateTaskTurnScoped(ctx, id, input, deps);
+      if (!replay.ok) throw new TaskRefusal(replay.violations[0]!.code);
+      return replay.value;
+    }
+    const requestId = value.requestId;
+    const watcher = watchTaskRun(ctx.store.runs, scopeOf(ctx), id, requestId, deps.signal);
+    let events = Promise.resolve();
+    const observe = (event: RunEventInput): Promise<void> => {
+      // Drain a bounded sequence before completion; an observer fault aborts work
+      // rather than leaving a metered call running without its control channel.
+      events = events.then(() => ctx.store.runs.event(scopeOf(ctx), id, requestId, event)).catch(() => { watcher.abort(Error("run_control_unavailable")); });
+      return events;
+    };
+    try {
+      await watcher.check();
+      await observe({ phase:"preflight" });
+      const result = await runPrivateTaskTurnScoped(ctx, id, input, { ...deps, signal: watcher.signal, observe, flushEvents: async () => { await events; await watcher.check(); } });
+      if (!result.ok) throw new TaskRefusal(result.violations[0]!.code);
+      await ctx.store.runs.close(scopeOf(ctx), id, requestId, "succeeded");
+      return result.value;
+    } catch (error) {
+      await events;
+      const stopped = watcher.signal.reason instanceof TaskStopRequested || error instanceof TaskStopRequested;
+      await ctx.store.runs.close(scopeOf(ctx), id, requestId, stopped ? "interrupted" : "failed");
+      if (stopped) throw new TaskRefusal("request_interrupted");
+      throw error;
+    } finally { await watcher.dispose(); }
+  });
 }

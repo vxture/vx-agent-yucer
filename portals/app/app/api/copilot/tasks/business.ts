@@ -207,7 +207,7 @@ export function businessBindings(
 ) {
   return {
     access: accessSource(session),
-    analyzeVisit:async(input:Record<string,unknown>,control?:import("../../../agent/deadline").ExecutionControl,modelDeps?:Parameters<typeof runVisitTaskAdvice>[3])=>runVisitTaskAdvice(session,input as unknown as Parameters<typeof runVisitTaskAdvice>[1],undefined,modelDeps,control),
+    analyzeVisit:async(input:Record<string,unknown>,control?:import("../../../domains/copilot/visit-task-adapter").VisitTaskControl,modelDeps?:Parameters<typeof runVisitTaskAdvice>[3])=>runVisitTaskAdvice(session,input as unknown as Parameters<typeof runVisitTaskAdvice>[1],undefined,modelDeps,control),
     async contract(module: FormModule, yearOrSelection: number | BusinessFormContractSelection = new Date().getFullYear()) {
       const selection = typeof yearOrSelection === "number" ? undefined : yearOrSelection;
       const year = typeof yearOrSelection === "number" ? yearOrSelection : new Date().getFullYear();

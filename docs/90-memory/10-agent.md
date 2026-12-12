@@ -5,7 +5,26 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: v181 deployed, B01-B05 scoped evidence reviewed (2026-12-10)
+## Current checkpoint: AI05-C implementation candidate (2026-12-12)
+
+Owner approved AI05-C progression. Active Yucer branch codex/ai05c-cancellation-plan at
+/private/tmp/yucer-workflow-release-display (basee5ecaed4); Atlas branchcodex/ai05c-call-lifecycle at
+/private/tmp/atlas-ai05c-call-lifecycle (basea70b4daa). Production remainsYucerv181/7ba0c2e6 and
+Atlasv0.10.4; no new commit/PR/tag/deploy or paid/provider/businesswrite sample yet.
+C02 candidate: shared PG request-control0150, fresh-member owner read/stop, atomic stop-vs-answer
+commit, bounded metadata and sequential watcher; Atlas14 scoped OBO lifecycle, actual-fetch phase,
+unknown supplier ACK, no fallback/HTTP retry on postdispatch observation fault. See186 for contract,
+30-day eligible event cleanup and limits. OrdinarySPAnavigation keeps background work. Nestedvisit
+calls preserve their owncallTaskId/purpose; postcommitmemory is separate. NoDS/deps/platformchanges.
+Evidence /private/tmp/yucer-ai05-C-20261212/. InitialYucerfull4426pass/652DBskip, Atlasfull1782pass/
+10integrationSkip; targetedrealPG/signedHTTP/socketcancel and meaningfulREDproof passed, but final
+build/DBretention/Docker/independentreview/PR/head gates remain. Tests are local, not production.
+C01liveidentity/attempt stillpending; C03onecancel/C04samecase/C05oneexplicitrecovery notrun.
+Donotrepeat A saves/B paidturns/oldfivequeries. C5/D5/E05remain; AI06sixdeferred. B01performance
+324154ms with117707ms outsideobserver staysopen. Ownerpersonally approves eachproductiongate.
+No C subagent currentlyauthorized; B05-specificpriorreviewpermission is not a new C delegation.
+
+## Previous checkpoint: v181 deployed, B01-B05 scoped evidence reviewed (2026-12-10)
 
 Production v0.1.181 / 7ba0c2e62577f44c1af3536bba5b63d04b97e352. PR889 merged normally.
 Build48554878407/1 and owner-approved deploy48560334975/1 passed. Actual Actions ref badge is

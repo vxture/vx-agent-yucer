@@ -10570,7 +10570,17 @@ export const XIAOYU_WORKSPACE = {
   }
 } as const;
 
-export const XIAOYU_TEXT = {
+export const XIAOYU_TEXT = {stoppedGeneration:"本次生成已停止，不再继续此请求。",
+  runDetails: "运行信息",
+  modelProcessing: "模型处理中",
+  runRequest: "本次请求",
+  runState: "请求状态",
+  runAttempt: "传输标识",
+  runModelCall: "模型调用",
+  runProviderState: "上游状态",
+  runProviderPhase: "最新阶段",
+  runUnknown: "未知",
+  stopGeneration:"停止生成", stopRequested:"已请求停止，正在核对结果…", stopUnknown:"暂未确认停止结果，请核对同一请求。", checkStop:"核对停止结果",
   "budgetExceeded": "\u672c\u8f6e\u8bfb\u53d6\u6216\u5206\u6790\u8fbe\u5230\u5904\u7406\u4e0a\u9650\uff0c\u672a\u751f\u6210\u5b8c\u6574\u56de\u7b54\u3002\u95ee\u9898\u5df2\u4fdd\u7559\uff0c\u53ef\u91cd\u65b0\u5206\u6790\uff1b\u6ca1\u6709\u4fdd\u5b58\u6216\u53d1\u5e03\u4e1a\u52a1\u8bb0\u5f55\u3002", "restoreQuestion": "\u91cd\u65b0\u586b\u5165\u539f\u95ee\u9898",
   exportCollaboration:"\u5bfc\u51fa\u672c\u6b21\u534f\u4f5c",
   "focus": "\u8ba8\u8bba\u7126\u70b9",

@@ -12,7 +12,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../.."), appR
 const admin = "postgresql://postgres@127.0.0.1:5432/test", service = "postgresql://yucer_svc@127.0.0.1:5432/test";
 test("the live database inventory has complete disjoint lanes and every registered service suite", () => {
   const files = discoverDbTests(appRoot), groups = partitionDbTests(files, path => readFileSync(resolve(appRoot, path), "utf8"));
-  assert.ok(groups.admin.length > 50); assert.equal(groups.service.length, 12);
+  assert.ok(groups.admin.length > 50); assert.equal(groups.service.length, 13);
   assert.ok(groups.service.includes("app/domains/copilot/memory-read-concurrency.db.test.ts"));
   assert.deepEqual([...groups.admin, ...groups.service].sort((left, right) => left.localeCompare(right, "en")), files);
   assert.ok(groups.admin.every(path => !groups.service.includes(path)));
