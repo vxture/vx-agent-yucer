@@ -5,7 +5,55 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-C two draft PRs and local verification (2026-12-12)
+## Current checkpoint: AI05-C engineering deployed; real samples await login (2026-12-12)
+
+Use /private/tmp/yucer-workflow-release-display explicitly, branch codex/ai05c-release-checkpoint
+from origin/main693d8ace. Yucer PR897 reviewed5436d549 normally merged693d8ace; Atlas PR156
+reviewed47a4631a normally merged076f87ac. Both exact PR/main required checks pass. Yucer realPG652
+zero skip; final88page build; PRSonarOK92.1%,26smells. MainSonarERROR stays, unchanged5BUG10VULN
+keys and failing conditions; coverage91.0to91.1. No DS/dependency upgrades or platform changes.
+
+Owner-approved Atlas DDL14 run48986557681 succeeded115/115grants. Normalrelease49000148477
+cutv0.10.5, deploy49000167126 succeeded, hosthealth200/readinessreadytwice. Owner-approved
+readonlylogs49003545353 verifies actualcontainer manifest3095513749037867b6aaeaaef9268bf3996c6b0c8ce7b2cd520be16f98931215,
+matching registry config46547b26 and exact076f image. Existing healthverify printsprovenancepresent,
+not rawhealthJSON; localtailnetread timedout. Atlas finalPRimage7374 booted in CI internalnetwork
+withPG18/healthz/readyz/cleanupPASS. Local oldimagepull failures preserved, not treated as passed.
+
+Owner-approved Yucer DDL0150 run49000183205:1applied/150alreadyrecorded. v0.1.182 build49000713275/1
+record/artifact/rawregistry exactidentity verified; manifest97a87f39/configd4f58d5f. Initialdockerpull
+180stimeout creatednocontainer/network; hostfallback exact10layers/12blobs/archive87142400bytes
+fully SHA/size/DiffIDchecked; officialDocker29.10.1load and unchangedisolatedruntime2healthPASS,
+internalonly/nocredentials/scheduleroff. Container/network/taskconfigremoved; ownedimageCLEAN.
+Owner-approved deploy49003840027/1 succeeded, postapproval sameartifact/tag/SHA and guardverified,
+host2health/public182/693d8ace/build2026-12-12T16:57:35Z match. Logs maskdigest portions; preserve limit.
+
+User explicitly authorized C independent review, originalP1+3P2closed; final182targeted/196affected
+plus typesPASS. Sharedstop checked synchronously at actualtool/model/Atlas/Runosdispatch boundaries;
+same-turn observations monotonic, upstream terminal reconciliation independent, malformedAtlasheader
+nonretryable. Tiny read-to-send race is alreadyinflight, not zero-cost or remoteACK proof. Atlas
+remoteStopAcknowledged alwaysunknown. TrivyYucerconfigHIGHCRIT/actualSARIF0, noallseverityclaim;
+Atlas41=26MEDIUM12LOW3UNKNOWN, fournewlibc6pairs(1MEDIUM3UNKNOWN),0HIGHCRIT,report-onlyunchanged.
+
+Evidence /private/tmp/yucer-ai05-C-20261212/AI05-C-implementation-checkpoint.json is current.
+production-promotion-v182/ stores owner/postgate/publicproof. Independentreceipts:
+code-review/independent-final-review.json and evidence/code-review/{release-preparation-readonly-review,
+v182-official-load-review}.json. Finalruntime receipt release-verification-v182/ai05-runtime-693d8ace-648b0721/.
+
+C01 normal signed OBO readback pending; C03cancel/C04samecaseusage/C05explicitrecovery NOT RUN.
+Zero new production model requests/businesswrites. Ceiling ONEcancel plus ONEexplicitrecovery,
+fixed inputs C03-C05-bounded-production-input-plan.json. Require exactadapter_fetch_started and
+upstreamrunning beforecancel; earlycompletion inconclusive NORETRY. Do notrepeat A saves,
+B01/B02 paidturns or originalfive meteringqueries. No oldplatformdiagnostic authorization remains.
+Fresh/copilot redirected toAccountslogin; cached oldformtab is not currentauth proof. IAB2/tab123
+handed over with requestUserTakeover(authentication); user has approved deploy but not yet said login
+restored. No CUA while takeoverpending. Async loginquestionpending; await explicitreturn then
+verify originalStoneSmoker/RuyinStudio/defaultworkspace, withoutrequestingcredentials.
+Finish C livecases/scopedindependentreview/matrix, then D5/E05; AI06sixdeferred. AI00audit,
+AI01-04 54implementation,A6,B5complete. B latency324154ms/observergap117707ms remains open.
+Docs checkpoint goes through its own PR/main checks, no app retag for docs.
+
+## Previous checkpoint: AI05-C two draft PRs and local verification (2026-12-12)
 
 Owner approved AI05-C progression. Active Yucer branch codex/ai05c-cancellation-plan at
 /private/tmp/yucer-workflow-release-display, basee5ecaed4; Atlas branchcodex/ai05c-call-lifecycle at
