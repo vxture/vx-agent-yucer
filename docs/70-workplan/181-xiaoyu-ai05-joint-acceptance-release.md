@@ -1,6 +1,18 @@
 # 181 小聿 AI-05 联合验收与发布
 
-最新检查点（2026-12-12）：C02两仓工程改造已发布，Yucer v0.1.182／693d8ace与
+最新检查点（2026-12-13）：AI05-D两仓固定只读诊断经stonesmoker本人production审批，
+平台49089186745／Atlas49089213218各一次attempt1均success并清理，未发布应用／新发模型／重放计量。
+原task五条记录读回：四成功19300tokens、缓存拆分及绑定费率逐条复算656062microCredit；
+首条wholeDue1／商业事件与pool覆盖1，其余wholeDue0／事件0，已读回执一致。
+四成功原始事实／幂等唯一，ID回链匹配而完整时间戳回链失败，关联缺陷未修；不能据此推断财损。
+取消原始usageSource=absent、tokens NULL、平台无raw／幂等／商业事件，费用与供应商ACK保持unknown。
+固定样本最终差异独审已完成，文档收尾中；D关联修正与重试／fallback／部分用量／丢响应回放／完整结转矩阵未通过，
+全D和E05父批尚未结案，AI06六项递延。生产应用仍Yucer v0.1.182／693d8ace与Atlas v0.10.5／076f87ac。
+本次两仓PR158／795及精确main原检查、实际Sonar和工程独审通过，详情见[187](187-ai05d-metering-reconciliation.md)。
+
+## 历史检查点：C限定范围验收完成
+
+此前检查点（2026-12-12）：C02两仓工程改造已发布，Yucer v0.1.182／693d8ace与
 Atlas v0.10.5／076f87ac及配套DDL均owner本人批准上线。Yucer独立build49000713275／1、
 deploy49003840027／1的审批后同清单／tag／SHA核验及主机两次health通过，公网身份匹配；
 Atlas deploy49000167126及只读运行49003545353核对实际容器digest与精确镜像一致。

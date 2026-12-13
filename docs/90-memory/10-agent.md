@@ -5,7 +5,62 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-C scoped cancellation/recovery and final review passed (2026-12-12)
+## Current checkpoint: AI05-D production fixed results; backlink defect, full D open (2026-12-13)
+
+User personally approved both fixed diagnostics. Platform run49089186745 exactmaincecdeee3f663b6d2d7030c10cd3b7081a3714305,
+Atlas run49089213218 exactmain400b3aa529b2122582a3e48bec69e6ae32c6fa5a both completed/success/attempt1.
+Read-only GitHub approvals verify stonesmoker approved production in each; all query and cleanup steps success.
+Each dispatch1, no rerun. Agent approvals0, no models/businesswrites/usage replay/backfill/DDL/role/HBA/apprelease.
+Original exhausted diagnostics allowance remains exhausted, never rerun either old or current workflows.
+
+Use persistent paths explicitly: Atlas /Users/stonesmoker/.codex/worktrees/ai05d-atlas-reconciliation/vxture-atlas,
+platform /Users/stonesmoker/.codex/worktrees/ai05d-platform-reconciliation/vxture-platform,
+Yucer docs /Users/stonesmoker/.codex/worktrees/ai05d-yucer-reconciliation/yucer
+(branch codex/ai05d-metering-docs-final based dca199f2, fetchmain still same). Evidence root
+/Users/stonesmoker/.codex/ai05d-evidence-20261213. Production apps unchanged Yucer182/693d8ace, Atlas0105/076f87ac.
+AtlasPR158 reviewed88112bba/main400b3aa5 and platformPR795 reviewedaee0fe6f/maincecdeee3 have same reviewedtrees;
+both exactPR/main originalrequiredchecks+actualSonar passed. Diagnosticfiles only Atlas3/platform2; no appchange.
+D engineering/mandatorystatusindependentreview aca66d5c37d249f8fd4809e89f7c5ab06b4fbe90c76cb1ebe3cee4d6f981cac0.
+LocalDocker final correctroleSQL/internalnetwork/unchangedAtlas0105health200+ready/cleanupPASS; initialrace/
+unseededreadyblockedboundary kept. LocalquerySQL only, fullproductionwrapper/auth now separately proved by actualruns.
+
+Production rawfiles production-results/{atlas,platform}-fixed-result.json, *-run-evidence.json, *-run-490*.log.
+Fixed output readOnlytrue, platformscopeMatchedtrue, Atlas taskScopedRecordCount5, exactrole guards passed.
+Success inputinclcache17751/output1549/total19300=foreground13286+memory6014. Platformuncachedinput13399,
+output1549/cacheRead4352/cacheWrite0 total19300. Perordinal1/2/4/5 platforminput4941/1746/6030/682,
+cacheRead384/1024/384/2560. AtlascacheWriteNULL retained raw; releasedsplitUsage nullishdefault0 for compare.
+Rateper1k input33333/output133333/read667/write33333; window/scope/all4match; noextraunits.
+Exactintegermicro344420+59015+228054+24573=656062 confirmedSUCCESSportion, not finaltaskcost/suppliercurrency.
+AtlasbilledAmount countsTOKEN6671/2771/6615/3243, notcredits. All4rawCount1/idemCount1/attemptIndex0.
+FirstwholeDue1 -> commercialevent1/receipt/backlinks/pool1, Atlasreceiptpresent; other3whole0/noevents aligns.
+Sharedworkspaceproductcarrypriorstate NOTqueried, cannot prove fullcarryboundary or infer overcharge by
+comparing own0.656062 to whole1. Successfulnumeric checks pass, fullbillingclosure NOTpassed.
+
+All4 rawIDonlyMatchestrue but exacttimestampbacklinkfalse => confirmedLINKAGEDEFECT. Sourceinsertreturns
+created_at as JSDate then writes token_event_created_at; isolatedPG microsecondtruncation reproduces.
+Productionoutputs omit bothtimestamps: rootcause source/repro supported, not directlymeasured productiondelta.
+No fix/backfill/replay performed; platformG6 requires concrete patchapproval for applicationfix, current scope readonly.
+Cancelledbd9c947c AtlasusageSourceabsent/statuserror/client/input-output-total-cache-billedALLNULL,
+lifecycleaborted attempt580c242e; platformnoraw/noidem/noevent, wholeDueNULL, feeUNKNOWN/supplierACKUNKNOWN.
+Originalforegroundattempts e9ea7d23/84a44971 success. Two backgroundlifecycle arrays empty retained, no invented rows.
+GitHubMASKLIMITS Atlasordinal2 requestIDmiddle*** and ordinal5startedAtseconds***. PreserveoriginalJSON;
+use pinnedfixedSQLordinal+previousknownID+platformcompleteID/normalOpera for mapping, never literalfullrawID
+claim or reconstruct timestamp/latency. Do not rerun to avoidmasking.
+
+Offline reconcile-fixed-production.py -> production-results/fixed-production-reconciliation.json assertionspass,
+no externalcalls; finalfixedsampleindependentreview existing authorized /root/ai05d_readonly_review complete:
+D-production-fixed-sample-differences-review.json SHAab5b7c900c105f161483490d5933a80f9da0c753410f890ad984cc5c305f38fa.
+Counts/rates/receiptcorrespondenceverified, exactbacklinkdefectremains, unknowncancel notzero; fullDNOTcomplete.
+D01baseline/matrixready, D02actualreadcomplete, D03onlynormal/memory/cancel, D04numericpass/linkagefail,
+D05fixedresultreviewcomplete/docscloseout underway, FULLDOPEN. Mandatoryretry/fallback/partialreportedusage/
+lostresponse-idempotentreplay/fullcarrycausality still lackevidence. Don't silently markdeferred or shrinkmatrix.
+Yucer187/183/181/index/memory currentdocs uncommitted; 198numbering/diffcheckpass. Afterfinalindependent
+docreview, normaldocsPR/exacthead/mainoriginalgates; noapplicationtag. Prepare furtherplatformfix/isolatedmatrix/
+necessaryboundedsamples as separate concretescope per187, no automaticnewmodel/productionmutation.
+CompletedAI00audit/AI01-04 54capabilities/A6/B5/C5 scopedacceptance; D5executing/E05parentopen/AI06sixdeferred.
+Bperformance/observabilitygapremains. Keep priorfailedrecords and exactrawhashes, never overwriteoldcheckpointfacts.
+
+## Previous checkpoint: AI05-C scoped cancellation/recovery and final review passed (2026-12-12)
 
 Use /private/tmp/yucer-workflow-release-display, codex/ai05c-release-checkpoint, existing docsPR898.
 Production unchanged Yucer182/693d8ace and Atlas0105/076f87ac; exactPR/main/PG652/images/owner gates

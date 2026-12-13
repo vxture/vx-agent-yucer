@@ -1,6 +1,21 @@
 # 70-workplan - 构建计划与批次跟踪
 
-## 当前实施：AI05-C（2026-12-12）
+## 当前实施：AI05-D固定原始对账完成，关联缺陷待修（2026-12-13）
+
+AI05-A六项／B五项／C五项当前范围证据完成，C文档PR898／main dca199f2六门及652真库通过。
+Yucer应用仍v0.1.182／693d8ace、Atlas应用仍v0.10.5／076f87ac；本批没有应用发布或新模型请求。
+Atlas PR158／main400b3aa5与平台PR795／maincecdeee3正常合并，精确PR／main原必需检查、实际Sonar、
+D工程独审通过；本机正确角色SQL及精确旧镜像Docker隔离启动、资源清理通过，生产外壳另经实际运行确认。
+平台诊断49089186745／Atlas诊断49089213218各一次attempt1，经stonesmoker本人production审批后均success并清理。
+四条成功19300tokens：平台非缓存input13399／output1549／cacheRead4352／cacheWrite0，逐条绑定费率复算
+656062microCredit；首条wholeDue1／商业事件与pool覆盖1，其余wholeDue0／事件0，与已读回执相符。
+四成功raw及幂等唯一、仅ID回链匹配，但完整时间戳回链均失败；该关联缺陷未修，不据此推断财损。
+取消原始usageSource=absent、tokens全NULL、平台无raw／幂等／事件，费用及供应商ACK仍unknown。
+Atlas一条ID和一条时间被GitHub自动遮罩，按固定SQL／已有身份关联，不伪造完整ID／时间或重跑。
+原始结果／差异已冻结，固定样本最终独审通过，本次文档检查收尾中。D仍缺关联修正及重试／fallback／部分用量／
+丢响应回放／完整结转边界；全D、E05未结案，AI06六项递延。具体证据与后续工作包见[187](187-ai05d-metering-reconciliation.md)。
+
+## 历史实施：AI05-C（2026-12-12）
 
 AI05-A六项及AI05-B五项当前限定范围已完成。C02两仓工程改造已正常合并并上线：
 Yucer PR897／main693d8ace／v0.1.182，Atlas PR156／main076f87ac／v0.10.5。
