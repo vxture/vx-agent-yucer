@@ -7,9 +7,14 @@ Atlas deploy49000167126及只读运行49003545353核对实际容器digest与精�
 两仓独审、精确PR／main必需检查及实际镜像隔离启动通过，Yucer真库652项零跳过。
 Yucer主干Sonar历史ERROR保留，5个BUG／10个VULNERABILITY不变。
 用户已恢复原空间访问，正常成员task／run／execution入口与调用身份关联已核实。
-C03唯一一次发送在观测到模型在途前已正常完成，停止0次，取消验收记无结论；主调用6671tokens，
-无工具／执行动作。独立post-commit memory尚未枚举，C04取消及C05取消后恢复未验；不自动补发。
-生产业务写入0次。AI05-A六项、B五项完成，C未结案、D五项及E05待完成，
+C03首次提前完成的取消无结论记录保留；另行获批的额外一个样本在精确adapter在途时停止，
+Yucer interrupted／Atlas aborted，旧成功答复保留，无取消后新模型／工具事件，C01至04当前范围通过。
+C05一次明确恢复使用独立request／logical／attempt成功，刷新后三turn／五message、新旧答复保留；
+C01至05当前限定范围证据及最终独审通过，文档按原PR／精确主干检查收尾。
+恢复前台主调用6615tokens；取消usage与供应商ACK均unknown，
+独立post-commit memory未全枚举，不把上述tokens当task账单或宣称零费用。
+额外取消／原恢复额度均已用完，不再追加模型，生产业务写入0次。
+AI05-A六项、B五项及C五项当前范围证据完成，D五项及E05待完成，
 AI06六项递延。详情见[186](186-ai05c-cancellation-observability.md)。
 
 ## 历史检查点：v181与B范围收尾
