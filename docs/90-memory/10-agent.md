@@ -5,7 +5,101 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-C two draft PRs and local verification (2026-12-12)
+## Current checkpoint: AI05-C scoped cancellation/recovery and final review passed (2026-12-12)
+
+Use /private/tmp/yucer-workflow-release-display, codex/ai05c-release-checkpoint, existing docsPR898.
+Production unchanged Yucer182/693d8ace and Atlas0105/076f87ac; exactPR/main/PG652/images/owner gates
+previously verified. Current doc edits require new exacthead checks, not priorc41 greenjobs. No app retag.
+First request78d95e8a normal completion/STOP0 is still INCONCLUSIVE, not erased or reclassified.
+User explicitly approved ONE extra cancellation and original ONE recovery; both used, remaining sends0.
+Same task32d80b0b: newcancelrequestf471227c/turn70bbaf99/logicalbd9c947c/attempt580c242e,
+one normalSend/oneStop. ContinuousUI754reads bound exactrunning adapter_fetch_started attempt;
+UI details expanded once to expose reviewed selector; no hidden fetch or repeat. Yucer stop_requested
+2026-12-13T04:58:36.655216Z -> observed37.475530 -> transportaborted37.498310, run/turninterrupted.
+Atlasadapterstart33.435838 -> aborted37.590963 sameattempt, seq1to4; supplierACKunknown.
+Cancellationtools0/nomodelafterstop/assistantnull/stepsreceiptsgrants0; usageunknown despite raw0.
+Same original2222char assistant ef1e361f retained; no A/B saves or billing replay, no businesswrites.
+One explicit recovery requestdcf68ed8/turnc425f429/logicald7fccd47/attempt84a44971 succeeded;
+cancelRequestIdnull/upstreamsucceeded/providerreturned; finished05:03:49.598Z. Foreground6414+201=6615tokens,
+not alltaskbill; postcommitmemorynotenumerated. TaskGET fullreload rev9/lastseq5,3turns/5messages,
+oldsuccess+cancelinterrupted+newsuccess preserved. Newassistant6643bdd8 is341chars. UI131 fullreload
+restores old and newanswer, inputusable, no newrun; temporaryrestoringresolved. automaticModelRetryfalse,
+automaticBusinessSubmitfalse/interruptedRequests[]. Read-only sample no oldgrant; isolationnegative
+proof remains separate, not multiidentityproductionacceptance. API tab129 reload briefly CDPtimedout,
+subsequentDOMread succeeded; preserve as observationfailure, not modelretry.
+Evidence /private/tmp/yucer-ai05-C-20261212/: C03-extra-sample-owner-authorization.json,
+C03-C04-authorized-stop-evidence.json, C05-recovery-final-evidence.json (77906f27fe85c0827f17ec6c6928a0410a594dad03fd1bdbb48f60f887107fbe).
+C05 is transcribed CUA observation summary, not rawserverlog; prior evidence SHA chains kept.
+Authorized independent final review C03-C05-final-scoped-review.json SHA f8d20ed9380abb493e3721fba43faef76d6fd7b4c8ca76bffee6204f6acf279f
+passes scoped evidence/20hashes. C01-C05 current single-owner readonly cancellation/recovery and finalmatrixpassed;
+docs require own exacthead/main gates, not oldc41 greens. No extra apprelease. D5/E05remain,
+AI06sixdeferred, Bperformancegapopen. No moremodel requests/platformdiagnostics/replays without new scope.
+TaskUI131markeddeliverable, no manualtakeover pending. Finish docsPR/main gates, then D.
+Mutable current pointer AI05-C-implementation-checkpoint.json now links final evidence/review; its previous
+exactbytes are archived withSHA so old first-sample status is preserved as history, not current C05 status.
+
+## Previous checkpoint: AI05-C deployed; first cancel sample inconclusive (2026-12-12)
+
+Use /private/tmp/yucer-workflow-release-display explicitly, branch codex/ai05c-release-checkpoint
+from origin/main693d8ace. Yucer PR897 reviewed5436d549 normally merged693d8ace; Atlas PR156
+reviewed47a4631a normally merged076f87ac. Both exact PR/main required checks pass. Yucer realPG652
+zero skip; final88page build; PRSonarOK92.1%,26smells. MainSonarERROR stays, unchanged5BUG10VULN
+keys and failing conditions; coverage91.0to91.1. No DS/dependency upgrades or platform changes.
+
+Owner-approved Atlas DDL14 run48986557681 succeeded115/115grants. Normalrelease49000148477
+cutv0.10.5, deploy49000167126 succeeded, hosthealth200/readinessreadytwice. Owner-approved
+readonlylogs49003545353 verifies actualcontainer manifest3095513749037867b6aaeaaef9268bf3996c6b0c8ce7b2cd520be16f98931215,
+matching registry config46547b26 and exact076f image. Existing healthverify printsprovenancepresent,
+not rawhealthJSON; localtailnetread timedout. Atlas finalPRimage7374 booted in CI internalnetwork
+withPG18/healthz/readyz/cleanupPASS. Local oldimagepull failures preserved, not treated as passed.
+
+Owner-approved Yucer DDL0150 run49000183205:1applied/150alreadyrecorded. v0.1.182 build49000713275/1
+record/artifact/rawregistry exactidentity verified; manifest97a87f39/configd4f58d5f. Initialdockerpull
+180stimeout creatednocontainer/network; hostfallback exact10layers/12blobs/archive87142400bytes
+fully SHA/size/DiffIDchecked; officialDocker29.10.1load and unchangedisolatedruntime2healthPASS,
+internalonly/nocredentials/scheduleroff. Container/network/taskconfigremoved; ownedimageCLEAN.
+Owner-approved deploy49003840027/1 succeeded, postapproval sameartifact/tag/SHA and guardverified,
+host2health/public182/693d8ace/build2026-12-12T16:57:35Z match. Logs maskdigest portions; preserve limit.
+
+User explicitly authorized C independent review, originalP1+3P2closed; final182targeted/196affected
+plus typesPASS. Sharedstop checked synchronously at actualtool/model/Atlas/Runosdispatch boundaries;
+same-turn observations monotonic, upstream terminal reconciliation independent, malformedAtlasheader
+nonretryable. Tiny read-to-send race is alreadyinflight, not zero-cost or remoteACK proof. Atlas
+remoteStopAcknowledged alwaysunknown. TrivyYucerconfigHIGHCRIT/actualSARIF0, noallseverityclaim;
+Atlas41=26MEDIUM12LOW3UNKNOWN, fournewlibc6pairs(1MEDIUM3UNKNOWN),0HIGHCRIT,report-onlyunchanged.
+
+Evidence /private/tmp/yucer-ai05-C-20261212/AI05-C-implementation-checkpoint.json is current.
+production-promotion-v182/ stores owner/postgate/publicproof. Independentreceipts:
+code-review/independent-final-review.json and evidence/code-review/{release-preparation-readonly-review,
+v182-official-load-review}.json. Finalruntime receipt release-verification-v182/ai05-runtime-693d8ace-648b0721/.
+
+C01 normal signed owner task/run/execution readback and exactcallcorrelation now verified. User restored
+originalsubscription access; UI StoneSmoker/RuyinStudio/defaultworkspace. Expiredsubscription was a
+resolved access block; no agent renewal/payment/provisioning. Evidence C01-normal-session-subscription-expired.json.
+ONE normalSend19:05:48.345UTC createdtask32d80b0b-2eba-4892-bfba-49bc938c4de3,
+request78d95e8a-a82c-477c-983f-7b23a32d0add/turnd598e250. Initialrunreadseq2running,
+upstreamunavailable. Actualadapter19:06:53.466563-to19:07:01.538751 only8.072s; nextagent
+stepwisecheck19:08:41.467 sawsuccess. STOPCLICK0/POST0. C03INCONCLUSIVE_EARLY_COMPLETION,
+NOAUTOMATICREPEAT. Originalsuccess retained; sidecar19:07:11.998,turn19:07:12.050.
+Logical9ff7b54055e36f711bc3060886d2f577415872e253d45c217c9151c5b8f39f77,
+attempte9ea7d23-4105-46b3-8367-7d35150badee. Persistedforeground6671tokens(5325+1346),
+untruncated/toolRounds0/calls,drafts,references,steps,receipts,grantsEMPTY. Postcommitmemory
+notenumerated, do not claim alltaskcost6671. C04cancellationNOTdemonstrated/C05recoveryNOTSENT,
+originalrecoveryallowanceunused. No productionbusinesswrites; oneUIforegroundsendconfirmed,
+not zero model calls anymore. Evidence C03-first-sample-inconclusive.json.
+Extraone-sample proposal C03-one-extra-sample-proposal.json NOTAUTHORIZED/NOTEXECUTED;
+continuous-cancel-controller.{mjs,cua.js,test.mjs} prepared,7offlinepolicy/racetestspass;
+independentreadonlyreviewrequested. SameCUAinvocationcontinuousDOMread, onlyexactnewrequest,
+upstreamrunning/latestadapter_fetch_started+UUID/hashthenfreshrecheck/oneclick,50s/call,
+360s/900reads total, unknownclicklatched. No modelsend in helper. Need explicitextra-sample
+scope approval before anotherSend; originalplanmaxone forbidsautomaticretry. SupplierACKunknown.
+TaskUIIAB2/tab123markedhandoff; no pendingmanualtakeover. Normalreadtabs128run/129task/130execution.
+Do notrepeatA/B/fivemeteringqueries; no oldplatformdiagnostic authorization remains.
+Finish C livecases/scopedindependentreview/matrix, then D5/E05; AI06sixdeferred. AI00audit,
+AI01-04 54implementation,A6,B5complete. B latency324154ms/observergap117707ms remains open.
+Docs checkpoint goes through its own PR/main checks, no app retag for docs.
+
+## Previous checkpoint: AI05-C two draft PRs and local verification (2026-12-12)
 
 Owner approved AI05-C progression. Active Yucer branch codex/ai05c-cancellation-plan at
 /private/tmp/yucer-workflow-release-display, basee5ecaed4; Atlas branchcodex/ai05c-call-lifecycle at

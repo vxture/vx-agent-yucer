@@ -2,11 +2,19 @@
 
 ## 当前实施：AI05-C（2026-12-12）
 
-AI05-B五项限定范围已完成，PR890／main e5ecaed4各自六门及真实PG651通过，实际主干
-Sonar历史ERROR条件与生产基线相同。用户要求继续下一批，详见[186取消与观测计划](186-ai05c-cancellation-observability.md)。
-C01已核实Yucer生产v181、公网身份、Atlas最近成功v0.10.4部署及精确源码；用户恢复运营登录后，
-原任务3个主调用／1个独立后台调用的ID和tokens精确关联。C02正在Yucer／Atlas实现共享停止控制与精确在途观测，隔离回归通过部分工程门，草稿PR897／AtlasPR156已推送，继续Docker／审查／精确CI，尚未合并或上线。C03至05未执行；未追加模型或生产业务写入。
-顺序为先补观测和停止能力，再做一次受控取消、用量核对及恢复；D复用C样本，E05和AI06状态不变。
+AI05-A六项及AI05-B五项当前限定范围已完成。C02两仓工程改造已正常合并并上线：
+Yucer PR897／main693d8ace／v0.1.182，Atlas PR156／main076f87ac／v0.10.5。
+精确PR及main必需检查、Yucer652项真实数据库、两仓精确镜像隔离启动及独立审查通过；
+两仓DDL和应用均由owner本人审批。Yucer审批后同构建清单、主机两次health及公网身份匹配；
+Atlas实际运行容器digest与已核验镜像一致，主机health200／readiness ready。
+Yucer主干Sonar仍为历史ERROR，5个BUG／10个VULNERABILITY逐键不变；未宣称主干全绿。
+用户已恢复登录及原空间访问，正常成员的task／run／execution读取和精确调用关联已核实。
+C03首次提前完成／取消无结论保留；用户另行批准的额外一个样本在精确adapter在途时停止，
+Yucer interrupted、Atlas aborted，原成功答复保留。C05一次明确恢复以独立请求／attempt成功，刷新后三turn／五message
+及新旧答复保留。C01至05当前限定范围证据及最终独立审查通过；文档按原PR／精确主干检查收尾。
+供应商ACK与取消usage均unknown；恢复前台主调用6615tokens，不代表task总账单。
+额外取消和原恢复额度均已用完，不再追加模型，生产业务写入0次。
+详见[186](186-ai05c-cancellation-observability.md)。D五项及E05待完成，AI06六项继续递延。
 
 ## 此前批次状态：B独审收尾（2026-12-10）
 
