@@ -1,11 +1,55 @@
 # 187 AI05-D 异常计量与端到端对账
 
-更新：2026-12-13，America/Los_Angeles。用户批准本批两仓固定只读诊断、独立审查及正常PR／CI／合并。
-承接[186取消恢复](186-ai05c-cancellation-observability.md)与[183后续批次](183-xiaoyu-acceptance-followup-batches.md)。
-AI05-C五项当前单账号只读范围、最终独审及文档PR898／精确main dca199f2检查完成。
-生产Yucer v0.1.182／693d8ace、Atlas v0.10.5／076f87ac；本批未发布应用。
-两仓固定诊断各dispatch一次／attempt1，经stonesmoker本人production审批后均成功执行并清理。
-四条成功用量与费率复算通过；四条精确时间回链失败，取消usage保持unknown，D全批未结案。
+更新：2026-12-13，America/Los_Angeles。承接[186](186-ai05c-cancellation-observability.md)与[183](183-xiaoyu-acceptance-followup-batches.md)。
+两仓固定诊断／固定样本独审已完成，文档PR899／main6d72b82e六门及652真实PG通过；主干Sonar历史ERROR不变。
+随后用户批准平台最小精度修正及发布：PR797正常合入aaaa8e13，v0.33.38已由stonesmoker本人production审批部署。
+生产主机固定镜像digest、healthy与内部health通过；新镜像实际隔离DI／两次HTTP身份通过，15复用镜像内容相同。
+Yucer仍v0.1.182／693d8ace、Atlas仍v0.10.5／076f87ac。本批没有新模型、生产业务／计量写入、历史回填或诊断重跑。
+历史固定四条回链仍失败；新写精度代码已上线，但新生产事实的关联验收尚未采样，不能与历史修复或全D结案混称。
+取消usage／费用及供应商ACK保持unknown，其他五类必验异常矩阵保留。
+
+## 本轮平台精度修正与v0.33.38上线
+
+仅平台`vxture-platform/vxture-platform`应用三个文件：
+`bff/platform-api/src/platform/token-usage.service.ts`将INSERT RETURNING created_at转为text并将返回类型改string，
+原样回填timestamp，不经JavaScript Date；现有单测夹具同步，新增同包`token-usage.precision.spec.ts`真实PG回归。
+费率、Credit公式、事务／幂等键、依赖、DDL和workflow均未修改；历史原始事件与幂等记录没有回填。
+
+| 环节 | 精确身份／结果 |
+| --- | --- |
+| 平台PR | [797](https://github.com/vxture-platform/vxture-platform/pull/797)，head4f75bb8ae2760e2dfd1cb348a4833e2fae6ed7ec |
+| 正常合并main | aaaa8e138bae36e182aa8e35fcc03b4f167c8076，tree与审查head一致 |
+| 精确PR／main原检查 | PR49122609687／main49124192113；五必需、Format及实际外部Sonar全部通过 |
+| 本地及CI回归 | 冻结pg8.20.0／pg-types2.2.0；707包测试通过、44条件跳过；新增12真实PG实际执行、0跳过 |
+| 有效负例 | 移除修正后10个微秒案例失败、2个毫秒对齐通过；恢复修正12通过；同键恢复保持raw／幂等各1、原始快照和carry不变 |
+| 发布tag | v0.33.38，annotated对象baaa24bcde41ba45fd519a57a8fb1c408c07aa57，指向aaaa8e13 |
+| 原构建 | [49191741384](https://github.com/vxture-platform/vxture-platform/actions/runs/49191741384)／attempt1成功，platform-api重建1个、其他15个复用成功 |
+| production部署 | [49191741361](https://github.com/vxture-platform/vxture-platform/actions/runs/49191741361)／attempt1成功；GitHub approvals只读记录为stonesmoker本人approved，代理审批0 |
+| 实际主机证据 | 非preview的容器行显示新digest且healthy；实际pull、up和内部platform-api health均通过；未把预览重建行当作真实部署 |
+
+新`platform_bff-platform-api`的amd64 manifest为
+`sha256:8e7d67bb9dea9f52c68bb7f60144f5c56cedf8c050b949fe246f63bf95c4b86a`，config为
+`sha256:8fd1146483f414e3babcf87942258377d89da7a80281cb873360c5887da9c497`。
+GHCR直接读取manifest／config、官方Docker精确digest拉取和save归档的8层压缩摘要／大小／DiffID均验证。
+另外15镜像的amd64内容与v0.33.37逐个相等；其旧构建版本身份不冒充本次新构建。
+ACR只据原构建成功及生产主机固定digest拉取／容器证据，未宣称直接读取ACR registry。
+
+精确正式镜像在本机internal网络、无公开端口／生产凭据条件下实际DI启动通过，
+正常启动对synthetic本地PG读时区成功、两次health200均为v0.33.38／aaaa8e13／production，buildTime2026-12-14T01:27:34Z。
+该环境无业务schema，未发送带授权的usage写入；证明启动与身份，不代表全平台业务readiness或新的生产回链事实。
+所有本批临时容器／网络清理；初次下载超时和本地验证器错误保留，未当通过或生产故障。
+
+Trivy0.77.0官方镜像按digest读取，两版精确归档使用同一漏洞库扫描：v0.33.37和v0.33.38均22HIGH／6MEDIUM，
+新增／清除均0，全部位于官方Node基础镜像自带npm。不是零漏洞；不将存量基础镜像问题混称本次依赖升级，原OSV门仍通过。
+后续基础镜像npm瘦身／修复需要具体范围，不在本次精度修正中暗改镜像构建。
+
+独立公网只读核验：平台gateway health200；Accounts正常OIDC discovery与公开JWKS200；Yucer正确/api/health200仍v182／693d8ace。
+Accounts公网/healthz读取失败及Yucer旧/healthz重定向保留为观察路径边界，不宣称服务故障或由此次发布修复。
+生产platform-api身份以主机精确digest／健康、已验证镜像身份为依据；公网gateway不是内部API的新版本证明。
+
+相较v0.33.37发布范围还包含此前已合入的Jadera人工运维脚本及CI验证、已执行的固定只读诊断；完整11文件已核。
+这些人工入口未因正常deploy执行；无Jadera切换、DDL／seed、生产用量重放或历史回链修复。
+本次修正解决后续写入代码路径的精度问题；原四条历史异常仍保留，新生产调用关联验收待后续有界真实样本。
 
 ## 本批五项与进度
 
@@ -14,8 +58,8 @@ AI05-C五项当前单账号只读范围、最终独审及文档PR898／精确mai
 | D01 | 固定五调用基线、异常矩阵与C样本身份 | 原五调用32428tokens／525757microCredit保留；矩阵列出成功、取消、传输重试、fallback、部分失败、丢响应、回放及取整；两次后台记忆身份按源码派生精确匹配 | 基线／矩阵通过，不代表全部异常场景通过 |
 | D02 | 正常运营读取；必要时固定范围只读诊断 | Opera原运营登录恢复，固定task读到5条且已到末尾；缺失原始事实的两仓诊断已获授权、独审并正常合并；本机Docker及正确角色SQL通过 | 通过：精确主干／production本人审批／各一次固定生产查询及清理均完成 |
 | D03 | 优先复用既有样本，避免重复收费 | C的三次前台调用及两次后台记忆共5条已关联；本批新模型发送0次、业务写入0次 | 样本复用进行中；其他必验异常场景仍未通过，未追加收费探针 |
-| D04 | 四维token、费率、取整与回执逐项对账 | 两次前台成功13286tokens＋两次后台记忆6014＝19300；原始四维、绑定费率、幂等与商业回执已读回，成功部分656062microCredit；四条ID匹配而精确时间回链失败 | 四条成功四维／费率／换算及wholeDue对应回执通过；精确时间回链失败、取消unknown，完整结转未核实 |
-| D05 | 独立差异审查与结案 | D专属独审通过，新增9项PG反例、4项清理退出码及触发器漂移反例通过；两仓PR及精确主干原门、实际Sonar均通过；工程与必验矩阵独审通过 | 工程独审通过；生产固定样本差异已冻结并通过最终独审；本次文档检查收尾中，全矩阵未完成 |
+| D04 | 四维token、费率、取整与回执逐项对账 | 两次前台成功13286tokens＋两次后台记忆6014＝19300；原始四维、绑定费率、幂等与商业回执已读回，成功部分656062microCredit；四条ID匹配而精确时间回链失败 | 四条成功四维／费率／换算及wholeDue对应回执通过；原四条历史精确时间回链失败；后续写入代码已随平台v0.33.38上线，新生产样本未验，取消unknown及完整结转未核实 |
+| D05 | 独立差异审查与结案 | D专属独审通过，新增9项PG反例、4项清理退出码及触发器漂移反例通过；两仓PR及精确主干原门、实际Sonar均通过；工程与必验矩阵独审通过 | 工程独审通过；生产固定样本差异已冻结并通过最终独审；固定样本文档PR899检查已完成；本次发布台账按正常文档PR收尾，全矩阵未完成 |
 
 ## 正常运营页面已核事实
 
@@ -131,7 +175,7 @@ Atlas billedAmount在本路径计数单位为token，四条分别6671／2771／6
 已读源码`token-usage.service.ts`的INSERT RETURNING created_at经JavaScript Date再回填，
 本地真实PG反例复现微秒被截断后精确join失败。当前生产输出未包含回链两端created_at，
 因此微秒根因是源码／本地复现的归因，不能写成“直接测得生产两端微秒差”。
-本批未修生产代码、回填历史关联或重放计量；该缺陷进入下面的独立修正包。
+上述固定只读诊断阶段没有修改；随后获批的前向精度修正已按文首记录上线，未回填历史关联或重放计量。
 
 ### 取消与日志遮罩
 
@@ -146,9 +190,8 @@ GitHub自动遮罩影响Atlas ordinal2请求键中段以及ordinal5 startedAt秒
 
 ### 后续修正与补验工作包（仍属D，未自动扩大授权）
 
-1. D04关联修正：在平台候选中保留数据库timestamp全文精度写回；用真实PG验证末尾微秒非000、毫秒对齐、
-   正常新写与幂等恢复，默认只修后续写入。历史回填单独准备范围，不修改append-only原始事实、不重复扣费。
-   本批只读授权不涵盖此应用修正；先准备具体差异／验证，再按平台G6取得该修正授权。
+1. D04前向关联修正：另获用户明确批准，PR797、真实PG反例、原门及v0.33.38发布已完成，见文首。
+   尚需新生产事实有界关联验收；历史回填仍须单独准备范围，不修改append-only原始事实、不重复扣费。
 2. D03隔离异常补验：以实际服务及PG验证传输重试、fallback、已报告部分用量、丢响应／同键重放、
    取整与结转阈值，按logical／transport／report／commercial层记录。纯本地反例不标作生产验收。
 3. D03／04必要真实样本：先复用可授权的既有记录；仍缺的生产证据逐项固定对象、调用上限、费用和停止条件，
@@ -160,7 +203,7 @@ GitHub自动遮罩影响Atlas ordinal2请求键中段以及ordinal5 startedAt秒
 
 | 场景 | 已有生产样本 | 当前缺项 |
 | --- | --- | --- |
-| 正常成功／后台记忆 | 2前台成功＋2记忆，共19300tokens；旧五调用基线保留 | 四维／费率／换算及wholeDue对应商业回执已核；精确时间关联缺陷未修 |
+| 正常成功／后台记忆 | 2前台成功＋2记忆，共19300tokens；旧五调用基线保留 | 四维／费率／换算及wholeDue对应商业回执已核；历史关联未回填，前向代码已上线而新生产事实未验 |
 | 实际在途取消 | Yucer interrupted、Atlas aborted、无后续调度 | NULL／absent及平台无raw事实已读回；供应商ACK仍unknown，不能由传输取消推断 |
 | 传输重试 | 固定五条未观察到此样本 | 实际logical／transport身份及重复上报对账 |
 | 备用模型／provider | 五条均为同一provider／model | fallback多attempt各自用量与最终扣费证据 |
@@ -201,3 +244,15 @@ SHA256为ab5b7c900c105f161483490d5933a80f9da0c753410f890ad984cc5c305f38fa：
 D五项仍执行中，E05父批结案待D；AI06六项真实多成员／空间／租户与beta继续递延。
 供应商停止确认、取消usage和平台计量是否一致分别判断；未经原始对账不宣称零费用或结案。
 其他必验异常场景当前仍未覆盖，不能因复用的五条记录核对通过而自动缩小矩阵。
+
+## 本次平台修正／发布证据及批次状态
+
+证据根仍为`/Users/stonesmoker/.codex/ai05d-evidence-20261213/`，新增`precision-fix/`保存scope、
+冻结安装、源文件指纹、12真实PG／负例／707包测试、类型／lint／build／DI、PR／main实际检查和正常提交hooks。
+`release-v03338/`保存tag／构建、16镜像manifest与config比较、官方Docker归档校验、实际镜像启动、
+两版同库scan、本人审批／完整生产部署日志及选取的非preview主机证据、公网只读验证。
+当前不能把固定样本独审沿用为新代码独审；本次源码自查／真实反例／原CI／Sonar的具体证据独立列示。
+
+已完成AI00审计、AI01至04共54项实施、AI05-A6／B5／C5当前范围，D02固定读取及固定样本D05独审；
+D04前向修正发布完成。剩余为新生产回链样本、历史关联处理决定、五类异常完整矩阵、全D最终审查与E05；
+AI06六项真实身份／beta继续递延，B响应性能与查询观测缺口保留。取消费用／供应商ACK仍unknown，不记全D通过。
