@@ -18,20 +18,28 @@ type Observed = { body: ChatRequest; ordinal: number };
 
 /** Exercise the production body builder without a socket, credential or model.
  * This ledger deliberately models C3's first-receipt uniqueness semantics. */
-function fixture(reply: (call: Observed) => Reply | Response = () => ({ content: "Reviewed answer" })) {
+function fixture(reply: (call: Observed) => Reply | Response = () => ({ content: "Reviewed answer" }), lifecycle?: "pre_dispatch" | "dispatched") {
   const calls: Observed[] = [], sleeps: number[] = [], ledger = new Map<string, number>();
   const client = new AtlasClient({ baseUrl: "http://atlas.invalid", enabled: true, timeoutMs: 5000, maxRetries: 1 }, {
     mintToken: async request => ({ accessToken: "local-test-ticket", expiresAt: 0, audience: request.audience, mode: request.mode }),
     sleep: async ms => { sleeps.push(ms); },
     fetchImpl: async (url, init) => {
+      if (new URL(url).pathname === "/v1/calls/lifecycle") {
+        assert.ok(lifecycle, "only the explicit tracked fixture may expose lifecycle facts");
+        assert.equal(init.method, "GET"); assert.equal(init.body, undefined);
+        const query = new URL(url).searchParams;
+        return Response.json({ taskId: query.get("taskId"), requestId: query.get("requestId"), transportAttemptId: query.get("transportAttemptId"),
+          state: "failed", sequence: lifecycle === "pre_dispatch" ? 1 : 2, finishedAt: new Date().toISOString(),
+          events: [{ phase: "received", sequence: 1 }, ...(lifecycle === "dispatched" ? [{ phase: "provider_dispatch", sequence: 2 }] : [])] });
+      }
       assert.equal(url, "http://atlas.invalid/v1/chat");
       const body = JSON.parse(String(init.body)) as ChatRequest;
       const call = { body, ordinal: calls.length + 1 }; calls.push(call);
       // Atlas's primary candidate is attempt zero on each HTTP request. C3
       // replays the first receipt rather than adding a second row for this key.
       const key = JSON.stringify([CONTEXT.workspaceId, "yucer", body.requestId, 0]);
-      if (!ledger.has(key)) ledger.set(key, 3);
       const message = reply(call);
+      if (!(message instanceof Response) && !ledger.has(key)) ledger.set(key, 3);
       return message instanceof Response ? message : Response.json({ id: `fixture-${call.ordinal}`, modelCode: "fixture-model",
         message: { role: "assistant", content: "", ...message }, usage: { promptTokens: 1, completionTokens: 2, totalTokens: 3 }, latencyMs: 1 });
     },
@@ -65,12 +73,21 @@ test("a correction's separate logical model calls both reach the C3 ledger while
   assert.equal([...f.ledger.values()].reduce((sum, tokens) => sum + tokens, 0), f.result.totalTokens);
 });
 
-test("one logical chat's transient HTTP retry retains its request identity and one C3 receipt", async () => {
+test("one logical chat's proven pre-dispatch retry retains identity and only its served call reaches the local ledger", async () => {
   const f = fixture(call => call.ordinal === 1
-    ? Response.json({ code: "PROVIDER_UNAVAILABLE", message: "fixture retry", retryable: true }, { status: 503 }) : { content: "Recovered answer" });
-  const result = await runTurn(input(), f.deps);
+    ? Response.json({ code: "PROVIDER_UNAVAILABLE", message: "fixture retry", retryable: true }, { status: 503 }) : { content: "Recovered answer" }, "pre_dispatch");
+  const result = await runTurn(input({ ...CONTEXT, subjectToken: "fixture-subject", observeTransport: async () => {} }), f.deps);
   assert.equal(f.calls.length, 2); assert.deepEqual(f.sleeps, [250]); boundedIds(f.calls); metadata(f.calls, CONTEXT);
   assert.equal(ids(f.calls)[0], ids(f.calls)[1]); assert.equal(f.ledger.size, 1); assert.equal(result.totalTokens, 3);
+});
+
+for (const observed of [false, true]) test(`the real orchestrator never repeats an uncertain/dispatched logical call (observed=${observed})`, async () => {
+  const f = fixture(() => Response.json({ code: "PROVIDER_UNAVAILABLE", message: "uncertain supplier outcome", retryable: true }, { status: 503 }), observed ? "dispatched" : undefined);
+  const ctx = observed ? { ...CONTEXT, subjectToken: "fixture-subject", observeTransport: async () => {} } : CONTEXT;
+  await assert.rejects(runTurn(input(ctx), f.deps), /uncertain supplier outcome/);
+  assert.equal(f.calls.length, 1); assert.deepEqual(f.sleeps, []);
+  boundedIds(f.calls); metadata(f.calls, CONTEXT);
+  assert.equal(f.ledger.size, 0, "this synthetic error reports no served usage; it cannot prove real provider cost");
 });
 
 test("tool rounds and the final budget-closing model call each have a distinct metering identity", async () => {
