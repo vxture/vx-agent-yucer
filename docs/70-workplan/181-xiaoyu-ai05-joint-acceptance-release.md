@@ -1,6 +1,17 @@
 # 181 小聿 AI-05 联合验收与发布
 
-最新检查点（2026-12-13）：AI05-D两仓固定只读诊断经stonesmoker本人production审批，
+最新检查点（2026-12-13）：AI05-D平台前向精度修正已发布v0.33.38／aaaa8e13，
+PR797精确主干原门／实际Sonar通过，新增12真PG零跳过、707包测试通过／44条件跳过。
+构建49191741384／部署49191741361均attempt1成功，production本人stonesmoker批准；
+正式镜像精确摘要、隔离DI与两次HTTP身份、生产主机固定digest／healthy／内部health通过，15复用镜像内容相同。
+新旧镜像同库scan均22HIGH／6MEDIUM、全部基础镜像npm、新增0；不宣称零漏洞。
+原四条历史关联未回填、新生产事实关联尚未采样，发布不代表全D通过；取消费用／供应商ACK仍unknown。
+A6／B5／C5当前范围完成，D五类异常矩阵／全D审查及E05未完成，AI06六项递延；Yucer182／Atlas0.10.5未再发布。
+详见[187](187-ai05d-metering-reconciliation.md)。
+
+## 历史检查点：固定生产样本对账
+
+此前检查点（2026-12-13）：AI05-D两仓固定只读诊断经stonesmoker本人production审批，
 平台49089186745／Atlas49089213218各一次attempt1均success并清理，未发布应用／新发模型／重放计量。
 原task五条记录读回：四成功19300tokens、缓存拆分及绑定费率逐条复算656062microCredit；
 首条wholeDue1／商业事件与pool覆盖1，其余wholeDue0／事件0，已读回执一致。

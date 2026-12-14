@@ -5,7 +5,51 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: AI05-D production fixed results; backlink defect, full D open (2026-12-13)
+## Current checkpoint: Platformv0.33.38 production deployed; D forwardfix, full D open (2026-12-13)
+
+User explicitly approved prospective3filePlatformfix then separately approved v0.33.38 release. No further releasepermission needed.
+Platformrepo vxture-platform/vxture-platform, durablecheckout
+/Users/stonesmoker/.codex/worktrees/ai05d-platform-reconciliation/vxture-platform.
+PR797 reviewed4f75bb8ae2760e2dfd1cb348a4833e2fae6ed7ec normallymerged
+aaaa8e138bae36e182aa8e35fcc03b4f167c8076; same reviewedtree, all exactPR/main originalchecks+actualSonarPASS.
+Local+CI lockedpg8.20.0/pgtypes2.2:707packagepass44conditional skips;new12realPGexecuted0skip.
+OldDatecontrol10microsecondfail2millisecondpass, restored12pass. types/lint/build/NestDI PASS. Normalhooks, nobypass.
+Only service returncreated_at::text/type string +fixture +newPGregression; noDDL/dependency/workflow change.
+
+Productiontagv0.33.38 annotatedbaaa24bcde41ba45fd519a57a8fb1c408c07aa57 ->fullaaaa8e13.
+Build49191741384/attempt1success oneplatformAPI rebuilt/15reused. Deploy49191741361/attempt1success,
+GitHubreadonlyapprovalsprove stonesmokerproductionapproved; agentapproval0. Owner acted while verification underway;
+no redundantrequestneeded, no assumption theywaited for our readinessitem. Never approvebyproxy.
+ActualhostNONpreviewcontainerline pinnedmanifest8e7d67bb9dea9f52c68bb7f60144f5c56cedf8c050b949fe246f63bf95c4b86a
+healthy, actualpull/up/internalplatformAPIhealthOK. Config8fd1146483f414e3babcf87942258377d89da7a80281cb873360c5887da9c497.
+DirectGHCR16manifest/configreads, officialDockerexactdigestpull/save all8compressed/layerdiffIDsverified,
+15reusedamd64contentsmatchv03337. ACRonlyoriginalbuild/hostpull/containerproof,notdirectregistryread.
+OfficialimageisolatedDI+2xHTTP200/version03338/SHAaaaa8e13/buildTime2026-12-14T01:27:34Z;internalnet/noports/
+prodcredentials/provider calls,syntheticPGtimezoneOK,nofullbusinessschema. Taskresourcesremoved.
+Trivyofficialcontainer0.77.0 sameDBscan both exactarchives:22HIGH6MEDIUM each,new0/removed0,allruntimebundlednpm.
+DoNOTclaimzero vulnerabilities. Initialhostblob/tool downloadtimeouts/firstlocalharnesserrors preserved,
+actualofficialDocker succeeded; containerdId=manifest notconfig, savedcompressedlayers checkedcorrectly.
+
+Evidence /Users/stonesmoker/.codex/ai05d-evidence-20261213/precision-fix/, release-v03338/ holds exacttag/build,
+registry-final-verification.json,official-docker-artifact-verification.json,exact-image-runtime-verification.json,
+scan/same-db-image-difference.json,production-deploy-receipt.json and rawlog+nonpreviewselectedhostevidence.
+IndependentHTTPSgateway200, AccountsnormalOIDCdiscovery/JWKS200, Yucerproper/api/health200 still182/693d8ace.
+Accounts/healthz failure and Yucer/healthzredirect were wrongobservationalpaths, keptboundarynotservicefailure.
+Atlasstill0105/076f87ac; nonewmodels/businesswrites/rawusagereport/historybackfill/diagnosticrerun.
+D02fixedreads+fixedsampleindependentreview complete. D04forwardcodefix deployed, NOTnewproductioncallacceptance;
+original4precisetimestamplinksnotbackfilled, cancelledfees/usage/remoteACKunknown. Mandatoryretry/fallback/
+partialreportedfailure/lostresponse-replay/fullcarrymatrixstillopen, fullD/E05notcomplete. AI06sixdeferred,
+AI00audit/AI01-04 54capabilitytasks/A6/B5/C5scopedacceptancecomplete;Bperformancegapretained.
+No newagent or independentcodereviewclaimed; do notreuse oldfixedsampleindependentreview asnewcodeapproval.
+
+Yucerdocscheckout /Users/stonesmoker/.codex/worktrees/ai05d-yucer-reconciliation/yucer, freshbranch
+codex/ai05d-platform-release-closeout from main6d72b82e (priorPR899finalgates/652PG passed; mainSonarERROR5BUG10VULN
+unchanged; independentDependabotcrossspawn updaterfailure recordedseparately). Updated187/183/181/index/memory
+for actualplatformrelease, normaldocsPR/exacthead+mainchecksnext, noYucertag. Historicalfixedresults unchanged.
+Do not rerun eitherdiagnostic (0allowance), noautomaticnewmodelorsupplierrequests/productionmeteringmutation.
+Next concretephase is boundedforwardproductionevidence and remainingD anomalyengineering+approval, not silentfullclosure.
+
+## Previous checkpoint: AI05-D production fixed results; backlink defect, full D open (2026-12-13)
 
 User personally approved both fixed diagnostics. Platform run49089186745 exactmaincecdeee3f663b6d2d7030c10cd3b7081a3714305,
 Atlas run49089213218 exactmain400b3aa529b2122582a3e48bec69e6ae32c6fa5a both completed/success/attempt1.

@@ -1,11 +1,10 @@
 # 183 小聿后续验收批次与公测准备
 
-更新：2026-12-13，America/Los_Angeles。AI05-A六项／B五项／C五项当前单账号范围证据完成；
-生产Yucer v0.1.182／693d8ace与Atlas v0.10.5／076f87ac不变。D两仓固定只读诊断已获本人production审批并各运行一次success。
-四成功19300tokens／656062microCredit复算及wholeDue对应商业回执一致；四条精确时间回链失败、仅ID回链匹配，
-关联缺陷未修。取消usageSource=absent／tokens NULL，平台无raw，费用及供应商ACK仍unknown。
-D固定样本差异独审已完成，文档收尾中；完整异常矩阵、关联修正及父批E05尚未完成，不重复新发模型或计量重放。
-详见[187](187-ai05d-metering-reconciliation.md)。旧失败、B性能及查询观测边界保留，AI06六项继续递延。
+更新：2026-12-13，America/Los_Angeles。AI05-A6／B5／C5当前范围完成；D固定原始对账与独审已完成。
+平台前向时间精度修正PR797／mainaaaa8e13经原门／实际Sonar通过，v0.33.38已本人production审批部署，
+精确镜像／隔离启动／主机digest与健康核对通过，15复用镜像内容相同；镜像扫描存量22HIGH／6MEDIUM、新增0。
+历史四条关联不回填、新生产事实尚未采样；D五类异常矩阵及全D／E05未结案，取消usage／费用和供应商ACK仍unknown。
+Yucer仍v0.1.182／693d8ace、Atlas仍v0.10.5／076f87ac。AI06六项与B性能缺口保留，详见[187](187-ai05d-metering-reconciliation.md)。
 
 承接 [181 AI-05联合验收](181-xiaoyu-ai05-joint-acceptance-release.md) 和
 [182独立构建与部署](182-independent-build-deploy.md)。本计划拆细未完成的验收工作，
@@ -92,6 +91,9 @@ C05原额度一次明确恢复及全刷新通过，C01至05当前限定范围证
 仅有浏览器abort、断开后HTTP失败、SPA跳转或页面计时均不足以关闭此批。
 
 ## AI05-D 异常计量与端到端对账
+
+补充：平台PR797／mainaaaa8e13及v0.33.38原构建／本人审批部署完成，精确镜像与主机健康已核。
+这是前向代码修正；以下原固定样本关联失败仍为历史事实，无历史回填或新生产样本，不缩小完整异常矩阵。
 
 当前详细计划及实际进度见[187](187-ai05d-metering-reconciliation.md)。两仓精确PR／main原门、实际Sonar及工程独审通过。
 平台49089186745／Atlas49089213218各一次attempt1由stonesmoker本人production审批后success并清理；本批新模型0、业务写0、计量重放0。
