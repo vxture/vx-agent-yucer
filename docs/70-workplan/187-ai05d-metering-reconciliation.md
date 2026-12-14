@@ -1,5 +1,65 @@
 # 187 AI05-D 异常计量与端到端对账
 
+## 本轮新生产样本与完整原始对账
+
+最新检查点（2026-12-13，America/Los_Angeles）：本轮新生产正常样本及两仓固定只读补验完成。
+前台5339＋后台记忆1340＝6679tokens；两条平台原始事件与幂等引用的微秒时间完全相等，raw／claim各1。
+绑定费率、四维、整数复算166621＋11316＝177937microCredit、wholeDue0／事件0均一致；不是免费或供应商货币账单。
+同一workspace×Yucer匿名完整汇总313行：109618479micro－109Credit＝618479micro，与当前carry相等，待结算0。
+汇总不替代逐次跨阈值因果证明。历史四条回链不变，取消usage／费用和供应商ACK仍unknown。
+
+Platform PR800／main18ac6897与Atlas PR159／maindb288447正常合并，同审查树、原PR／精确main门和实际Sonar通过。
+固定查询49209705640／49207809469均attempt1由stonesmoker本人production审批，查询与清理成功，各只执行一次；
+代理审批0。本轮未发布应用，Yucer182／Atlas0.10.5未变；样本生成时平台v0.33.38。
+另任务production部署49206072892已成功至v0.33.39／7cb25a75，不计作本轮发布。最新固定生产结果独立复核通过，文档按原流程收尾。
+
+AI00审计／AI01–04共54能力／AI05-A6、B5、C5限定范围完成；D前向关联生产补验通过。
+剩余为历史四条处理、推理重试物理身份与失败usage联动修正、五类异常生产矩阵、D05最终审查及E05；
+AI06六项递延，B性能缺口保留。候选修正仅在仓库外验证，未应用／独立源码审查／上线，不单独发布失败上报补丁。
+合成只读UI发送恰1次：task `a9ff5773-ba6b-4960-9f9e-b55207a78e52`，revision3，
+turn `22adda1e-8f38-4db8-ae91-de3237d22e74`，request `3a7ed7a4-4d67-401d-beae-e123b5efaad6`。
+前台transport `4e598446-5ee2-420f-9ff0-b3cb19108784`，Atlas状态succeeded／seq4，与正常Yucer运行信息精确一致。
+持久答复`AI05D-FORWARD-20261213-OK`刷新后可见；calls／drafts／references／research及工具轮数均0，无业务写入。
+背景记忆键按同task revision3既有源码派生，并由Atlas实际固定读取确认，而非仅凭哈希推断其存在。
+
+| 用途 | logical key前缀 | Atlas输入／输出 | 平台非缓存输入／缓存读／缓存写 | microCredit | 精确raw及reference时间（UTC） |
+| --- | --- | --- | --- | --- | --- |
+| 前台 | 1735f1d9 | 5327／12 | 4943／384／0 | 166621 | 2026-12-14 03:23:54.227208+00 |
+| 后台记忆 | 6bc84377 | 1339／1 | 315／1024／0 | 11316 | 2026-12-14 03:24:35.437365+00 |
+
+输入含缓存6666／输出13／总量6679；平台四维5258＋13＋1408＋0＝6679，缓存未重复计入。
+Atlas cacheWrite仍原始NULL；按已发布splitUsage空值默认0比较平台，不能称供应商明确上报了0。
+实际绑定费率每1K分别input33333／output133333／cacheRead667／cacheWrite33333，window和scope均匹配，extras无。
+两条raw与幂等换算相等；wholeDue均0且商业幂等回执／事件不存在，与本次只推进小数结转一致，不表示没有费用。
+Atlas billedAmount5339／1340的单位是token，不能与microCredit直接相比。
+
+汇总由reporting_ro在同一只读快照只返回匿名总量，未输出其他请求身份或内容；10001行上限，实际313、complete=true。
+同快照sumCredits−sumWhole×1000000=currentCarry成立，pendingSettlementCount0；不证明缺失的逐次阈值路径、初始状态或供应商账单。
+原始四条坏回链未重新查询、修复或计量重放，本轮新修正通过不能追认旧数据已恢复。
+
+工程验证口径：25项组合=15真实PG＋10脚本／YAML／参数检查；独审另6真实PG边界，不合并冒称原25。
+Docker internal PG按既有角色执行两份精确SQL；现有Atlas0.10.5镜像health／ready通过，临时资源清理。
+Atlas原1785测试通过／10条件跳过，类型／lint／build及12guard突变／12service突变／1554断言／4平台声称审计无finding。
+本次独审仅覆盖固定诊断、结果和台账，不能沿用为未应用新源码候选的独立代码审查。
+
+隔离源码复现确认三项边界：同logical再次调用会重新推理并复用C3键；完整失败usage未报告平台原始事实；部分usage误标reported。
+尚未证明生产发生或造成财损。仓库外候选21纯函数与runtime正反例通过，但失败上报不能单独发布，
+必须联动解决物理推理尝试与计量键冲突；缺全量类型／HTTP／PG／CI、独立源码审查和应用发布，不记修复完成。
+
+本轮约67.4秒端到端，verification wall68518ms、memory_recall45187ms、before_model9642ms、final_check9509ms；
+阶段inclusive不可相加。1219ms是reqlog.startedAt到createdAt间隔，含计量／记录开销，不是精确供应商耗时；未查询latency_ms。
+首页dock完成时短暂通用空态、持久API及完整task页恢复正确的观察保留；未据此宣称性能或UI缺口已修。
+
+本轮私有证据：`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/`，
+包含两份`*-forward-result.json`、原run日志与`*-forward-run-evidence.json`、`forward-production-reconciliation.json`及离线复算脚本，
+候选／真实PG／Docker／独立审查／阶段计划及各修正前派生字节的保留收据。旧证据不覆盖。
+
+最终固定新样本独审`independent-final-forward-result-review.json`通过，SHA256
+`5cab776cf29cbc694d0320ad4dc12e8697dcc8edb2658e2f7d0c29c0190009e9`；独立临时复制复算相等，
+回链false和1micro差异负例均拒绝，原证据未写；此审查不代表全D／E05或新应用源码通过。
+
+## 历史检查点：新样本补验前
+
 更新：2026-12-13，America/Los_Angeles。承接[186](186-ai05c-cancellation-observability.md)与[183](183-xiaoyu-acceptance-followup-batches.md)。
 两仓固定诊断／固定样本独审已完成，文档PR899／main6d72b82e六门及652真实PG通过；主干Sonar历史ERROR不变。
 随后用户批准平台最小精度修正及发布：PR797正常合入aaaa8e13，v0.33.38已由stonesmoker本人production审批部署。

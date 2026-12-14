@@ -5,7 +5,56 @@ name the repository, release/version and exact run link. This deployment is
 Yucer application repository vxture/vx-agent-yucer. Owner personally approved
 v0.1.175 deploy48340883464; actual deployment/public identity verified, never approve by proxy.
 
-## Current checkpoint: Platformv0.33.38 production deployed; D forwardfix, full D open (2026-12-13)
+## Current checkpoint: new production exact backlinks and numeric reconciliation passed; full D/E05 open (2026-12-13)
+
+最新检查点（2026-12-13，America/Los_Angeles）：本轮新生产正常样本及两仓固定只读补验完成。
+前台5339＋后台记忆1340＝6679tokens；两条平台原始事件与幂等引用的微秒时间完全相等，raw／claim各1。
+绑定费率、四维、整数复算166621＋11316＝177937microCredit、wholeDue0／事件0均一致；不是免费或供应商货币账单。
+同一workspace×Yucer匿名完整汇总313行：109618479micro－109Credit＝618479micro，与当前carry相等，待结算0。
+汇总不替代逐次跨阈值因果证明。历史四条回链不变，取消usage／费用和供应商ACK仍unknown。
+
+Platform PR800／main18ac6897与Atlas PR159／maindb288447正常合并，同审查树、原PR／精确main门和实际Sonar通过。
+固定查询49209705640／49207809469均attempt1由stonesmoker本人production审批，查询与清理成功，各只执行一次；
+代理审批0。本轮未发布应用，Yucer182／Atlas0.10.5未变；样本生成时平台v0.33.38。
+另任务production部署49206072892已成功至v0.33.39／7cb25a75，不计作本轮发布。最新固定生产结果独立复核通过，文档按原流程收尾。
+
+AI00审计／AI01–04共54能力／AI05-A6、B5、C5限定范围完成；D前向关联生产补验通过。
+剩余为历史四条处理、推理重试物理身份与失败usage联动修正、五类异常生产矩阵、D05最终审查及E05；
+AI06六项递延，B性能缺口保留。候选修正仅在仓库外验证，未应用／独立源码审查／上线，不单独发布失败上报补丁。
+Use durable paths explicitly. Evidence /Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix.
+Platform repo /Users/stonesmoker/.codex/worktrees/ai05d-platform-reconciliation/vxture-platform,
+Atlas /Users/stonesmoker/.codex/worktrees/ai05d-atlas-reconciliation/vxture-atlas,
+Yucer /Users/stonesmoker/.codex/worktrees/ai05d-yucer-reconciliation/yucer.
+Platform reviewedaddd45021306ae6d78a1a693ebf8754c2886dd67/main18ac6897a1bf7055c7c9d558cd6dc174a9c2eb7d.
+Atlas reviewed60b943e0e2e9bf7c2970e8cbe6d7a5687642d7c0/maindb28844725cf91b2c0651501910c03e163d0bb1f.
+PR800/159 same reviewedtrees, exactPR/main original gates+externalSonarPASS. No apprelease.
+Both newdiagnostics dispatchedonce/attempt1success; readonlyapprovalsprove stonesmokerproductionapproved,
+query/cleanupPASS, agentapproval0. Both currentandolddiagnosticallowances exhausted; no rerun.
+Latestuser approval was platform ownergate; not newcode/deploy/historyrepair authorization.
+One normalSend03:22:51.629Z taska9ff5773/rev3/request3a7ed7a4/turn22adda1e,
+logical1735f1d95d59a23dc98236ea068d429f07c4284d14275eb834404fb4f1139d8e,
+transport4e598446-5ee2-420f-9ff0-b3cb19108784. Actual memorylogical6bc84377ef0b9cab9158acb9a51472e9066ec90f53b66acb6c0a61b50cfd3432.
+Foreground5327/12/5339, memory1339/1/1340, cacheRead384/1024, cacheWriteNULL. Total6679.
+Platformraw/reference2026-12-14T03:23:54.227208Z and03:24:35.437365Z exact, raw/claim1each,
+nonoverlapinput5258/output13/cacheRead1408/cacheWrite0. Actualrate33333/133333/667/33333 windowscopePASS.
+Micro166621+11316=177937 confirmedsuccessfulportion, whole0/event0each. NOTfreeorvendorbill.
+SameworkspaceYucer313ledgerrows completebounded:109618479micro-109wholeCredit=618479carry,
+currentcarry618479/pending0; provesaggregatesnapshot, not chronologicalthresholdcausality or initialstate.
+Historicalfourbadlinks unchanged, no backfill/rawfactmutation/replay. Originalcancelusage/cost/remoteACKunknown.
+NormalUI persistedanswerAI05D-FORWARD-20261213-OK restored, no tools/drafts/references/research/businesswrites.
+Dock completion brieflygenericempty while persistentAPI/fullpagecorrect; preserve pendingUIobservation.
+ActualqueriesdoNOToutputlatency_ms:1219ms start-to-recordcreated interval, NOTpreciseproviderduration.
+CurrentUI136deliverable; Opera137loggedout but no takeoverpending; normalJSON138temporary.
+Independent final fixed-results review PASS: independent-final-forward-result-review.json SHA5cab776cf29cbc694d0320ad4dc12e8697dcc8edb2658e2f7d0c29c0190009e9; no reuse asnewsourcecodereview.
+Latestother-taskPlatformdeploy49206072892 success/tagv0.33.39/SHA7cb25a75;sampleoccurredbeforethatdeploy.
+Thisroundapprelease0; do not restatecurrentproductionasv0.33.38.
+Failedusagecandidate outside repo:21helper/3syntheticruntimecases+oldsourceexpectednegativecontrol,
+no fulltypes/HTTP/PG/CI/independentsourcereview. Knownreleaseblockerphysicalretrykeycollision, do not deployalone.
+Remaining-execution-plan.md currentfacts refreshed from actualplatformresult. AI06sixdeferred/Bperformancegap retained.
+Yucerdocsbranchcodex/ai05d-forward-validation-checkpoint from mainb4afa64f. Five-doc draft now includesplatformfacts,
+owncommit/PR/exacthead/main checks next; noYucertag. GitHTTP2fetch75sfailed;remoteAPI confirmedb4sameaslocal.
+
+## Previous checkpoint: Platformv0.33.38 production deployed; D forwardfix, full D open (2026-12-13)
 
 User explicitly approved prospective3filePlatformfix then separately approved v0.33.38 release. No further releasepermission needed.
 Platformrepo vxture-platform/vxture-platform, durablecheckout
