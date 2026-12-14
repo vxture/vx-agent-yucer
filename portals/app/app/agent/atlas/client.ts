@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mintS2SToken, type FetchLike } from "../../platform/s2s";
 import type { AtlasTransportEvent } from "./transport-observation";
 import { AtlasError, parseAtlasError, streamFrameError, type RetryPolicy } from "./errors";
+import { refusedBeforeDispatch } from "./chat-retry-proof";
 import { endpointFor, rerankEndpoint } from "./endpoints";
 import { RERANK_QUERY_MAX_CHARS, parseRerankScores, type RerankCandidate } from "./rerank";
 import { LOCAL_DEADLINE_MARGIN_MS, profileSettings, type CallProfile } from "./profiles";
@@ -141,6 +142,7 @@ export class AtlasClient {
   /** The local deadline is Atlas's budget plus a margin, so Atlas - which
    *  cancels upstream and answers with a code - is the one that stops. */
   private chatOnce(body: ChatRequest, ctx: AtlasContext): Promise<ChatResponse> {
+    let lastTransportAttemptId: string | undefined;
     return this.withRetry(async () => {
       const remaining = ctx.deadlineAt === undefined ? Infinity : ctx.deadlineAt - Date.now();
       // Atlas requires at least one second. Do not start a metered attempt
@@ -148,6 +150,7 @@ export class AtlasClient {
       if (remaining < 1000) throw new ExecutionDeadlineError();
       const attemptBody = ctx.deadlineAt === undefined ? body : { ...body, timeoutMs: Math.min(body.timeoutMs ?? this.cfg.timeoutMs, Math.floor(remaining)) };
       const transportAttemptId = randomUUID();
+      lastTransportAttemptId = transportAttemptId;
       let outcome: "succeeded" | "failed" | "aborted" = "failed";
       try {
         const { res, json } = await this.requestJson("POST", "/v1/chat", attemptBody, { ...ctx, ...(ctx.observeTransport ? { transportAttemptId } : {}) }, (attemptBody.timeoutMs ?? 0) + this.marginMs);
@@ -158,7 +161,21 @@ export class AtlasClient {
         if (ctx.signal?.aborted) outcome = "aborted";
         await ctx.observeTransport?.({ phase: "transport_finished", logicalCallId: ctx.requestId, callTaskId: ctx.taskId, transportAttemptId, outcome });
       }
-    }, ctx);
+    }, ctx, async () => {
+      if (!ctx.observeTransport || !ctx.subjectToken || !body.requestId || !lastTransportAttemptId) return false;
+      // Keep cancellation/revocation fencing, then perform only an exact OBO
+      // read. Its failure cannot be permission to repeat a model operation.
+      await ctx.beforeDispatch?.();
+      const { beforeDispatch: _fence, ...readContext } = ctx;
+      try {
+        const record = await this.callLifecycle(body.taskId, body.requestId, lastTransportAttemptId, readContext);
+        checkExecution(ctx);
+        return refusedBeforeDispatch(record, { taskId: body.taskId, requestId: body.requestId, transportAttemptId: lastTransportAttemptId });
+      } catch {
+        checkExecution(ctx);
+        return false;
+      }
+    });
   }
 
   /**
@@ -567,7 +584,7 @@ export class AtlasClient {
     }
   }
 
-  private async withRetry<T>(fn: () => Promise<T>, ctx: AtlasContext): Promise<T> {
+  private async withRetry<T>(fn: () => Promise<T>, ctx: AtlasContext, safeToRepeat?: () => Promise<boolean>): Promise<T> {
     let attempt = 0;
     for (;;) {
       try {
@@ -580,6 +597,7 @@ export class AtlasClient {
         if (policy.kind === "no") throw e;
         const delay = policy.kind === "after" ? policy.delayMs : backoffMs(attempt);
         if (ctx.deadlineAt !== undefined && delay >= ctx.deadlineAt - Date.now()) throw new ExecutionDeadlineError();
+        if (safeToRepeat && !await safeToRepeat()) throw e;
         await this.sleep(delay, ctx.signal);
         checkExecution(ctx);
         attempt += 1;
