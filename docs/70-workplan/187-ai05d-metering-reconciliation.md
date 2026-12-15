@@ -1,6 +1,53 @@
 # 187 AI05-D 异常计量与端到端对账
 
-## 当前检查点：Yucer v0.1.183 已上线并读回，完整D／E05仍开放（2026-12-14）
+## 当前检查点：Yucer183与Atlas107已上线，五类真实异常矩阵仍开放（2026-12-15）
+
+Yucer v0.1.183／c944f364已上线并通过原任务UI及持久API读回；revision3、两消息、一轮次保持。
+文档PR903合入f1c6e622，精确main六门通过；实际Sonar仍原15项存量ERROR，新增／清除0。
+Atlas PR160在正常同步另一任务v106／operations与部署清理修正后，正常合入d905218a；
+与复核head49662db树相同。用户明确“授权你来审查”后由当前开发代理复核，192相关＋13真实PG重验通过；
+原子代理系统拒绝保留，本次不记为独立审查。同步后1835普通测试、原PR／main五门及实际Sonar通过。
+本人stonesmoker批准DDL49493816087：增量15应用、23/23基线表、120/120列授权通过。
+正常release49498885909／deploy49498931912 attempt1成功至v0.10.7；本人审批，代理代批0。
+正式镜像25层摘要／大小／DiffID、本机internal全DDL非root启动与精确health／ready通过，临时资源清理。
+生产主机两次health、readiness和资源限制通过；本人批准只读日志49501074806成功，实际sha-d905218容器的imageID／RepoDigest可见段匹配；完整串仍被GitHub遮罩，保留独立精确读取限制。
+Yucer原任务再次刷新仍为同一答复／原request，无新增执行。恢复偏慢保留，不关闭B性能缺口。
+本轮模型发送0、业务写入0、历史计量重放0、已用尽固定诊断重跑0。
+
+累计：AI00、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向关联、历史四条回链与两仓必要代码发布完成。
+剩余：五类真实生产异常矩阵、D05最终结果审查与E05；完整主机digest独立读值限制保留，AI06六项递延，取消usage／费用／供应商ACK unknown保留。
+私有证据位于
+`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/atlas-v0107-release/`。
+
+### Atlas正式发布证据与限制
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 源码 | PR160复核49662db → squash main d905218a615f8e5342733a9d2a091f9574b3bdbf，tree c89cfd75相同 |
+| 兼容主干 | 另一任务v0.10.6/e4f57e8的operations恢复与共享主机镜像清理保留；候选26文件增删行未变，25个非CI文件字节一致 |
+| 本轮审查 | 用户指定当前开发代理复核，未发现阻断；不是独立审查，原系统拒绝及此前3问题修正／RED证据保留 |
+| 工程验证 | 同步后1835普通测试通过／25条件跳过；另13真实PG18／atlas_svc执行0跳过；types、cleanhead四维audit通过 |
+| 原门 | PR与精确main五必需及实际Sonar通过；PR新覆盖89.5%，新问题／热点／重复0 |
+| DDL | 本人批准49493816087 attempt1成功；15应用、基线23/23、列授权120/120；未recreate、未修历史 |
+| release／deploy | 正常49498885909与本人批准49498931912，tag v0.10.7指向精确d905218a，未移动tag |
+| 正式镜像 | manifest f881a1e8，config ffd37ef2；buildTime2026-12-15T08:36:16Z，version v0.10.7／gitSha d905218a |
+| 实际层校验 | 官方Docker现有registry认证下载，manifest／config原始SHA、25层压缩摘要／大小与解压DiffID通过；临时归档清理 |
+| 本机启动 | 正式digest、全量PG18 DDL、internal网络、无公开端口／生产凭据、uid65532、healthz／readyz200、资源清理 |
+| 扫描 | 41存量（27MEDIUM／12LOW／2UNKNOWN）、0HIGH／CRITICAL；与前候选新增0，不能称零漏洞 |
+| 主机 | 实际容器重建并启动、两次health200／readiness ready／资源上限通过；仅provenance present日志，不冒充已独立读到原始完整health字段 |
+| 原任务 | a9ff5773原持久答复恢复，revision3／messages2／turn1和原request保持；无新消息／模型发送 |
+
+匿名GHCR token获取401保留；改用官方Docker现有认证与本机原字节校验，不读取凭据文件、不称匿名直读成功。
+初次验证错误沿用了Yucer的烘焙production stage与OCI revisionlabel假设；Atlas Dockerfile82明确stage在运行时给出，
+镜像默认dev且没有revisionlabel。修正验证器按真实契约通过，正式容器以production覆盖后的精确health已本机验证；
+这些验证器失败不冒充镜像或生产故障。本机tailnet不可达；本人批准现有logs.yml49501074806／tail0运行成功，实际容器sha-d905218、imageID与RepoDigest可见段均匹配正式镜像；相同GitHub遮罩仍存在，不能称完整未遮罩digest已独立读出。没有读取应用日志正文，也不重复调度同查询。
+
+五类生产矩阵仍要求真实transport retry、fallback、partial、同payload C3丢回执恢复、carry跨阈值因果。
+工程合成故障和精确生产镜像本机启动不能替代真实供应商事实；既有313行聚合不等于逐次因果。
+不自动重跑已用尽固定诊断，不为凑样本改全局路由／凭据，不追加未设上限的收费请求。
+
+
+## 历史检查点：Yucer183上线、Atlas仍为候选（2026-12-14）
 
 Yucer PR902已独立审查并正常合入main c944f364，审查树一致；精确PR／main六门通过，
 652项真实PG执行通过。v0.1.183独立build49485298197 attempt1成功，精确清单／GHCR原始
