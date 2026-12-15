@@ -1,6 +1,29 @@
 # 183 小聿后续验收批次与公测准备
 
-## 当前执行：Yucer保守重试修正，历史四条已修复（2026-12-13）
+## 当前检查点：Yucer v0.1.183 待本人部署审批，完整D／E05仍开放（2026-12-14）
+
+Yucer PR902已独立审查并正常合入main c944f364，审查树一致；精确PR／main六门通过，
+652项真实PG执行通过。v0.1.183独立build49485298197 attempt1成功，精确清单／GHCR原始
+manifest与config／release及SHA标签一致；本机Docker29.10.1精确digest隔离启动，
+两次health200身份匹配，internal网络／非root／无凭据／scheduler off及临时资源清理通过。
+Trivy实际SARIF无HIGH／CRITICAL；main Sonar仍为原15项存量ERROR，新增问题键0，不冒称全绿。
+部署49487360476按v0.1.183 tag调度，prepare通过，等待stonesmoker本人production审批；尚未上线。
+正常登录已恢复，同一账号原task a9ff5773的持久答复可见；没有新模型发送或业务写入。
+
+Atlas最小Yucer nonstream候选为草稿PR160／c2a9608732ada2a6fac50be3ed6b893ee7458fff，
+26文件包含必要真实PG覆盖环境，不含被拒绝的旧全能力候选。原五门、实际Sonar89.5%新覆盖、
+全量1797普通测试及13真实PG、四维audit与精确PR镜像health／ready通过。
+最终独立源码审查被系统以“可能涉及网络安全风险”中断，未取得最终PASS，保留草稿，不合并／发布。
+原审查发现的未知扣减、辅助记录吞答复与SQL NULL组合问题已修正，但自查不替代最终独审。
+
+累计AI00审计、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向对账与历史四条回链修复完成。
+剩余：Yucer本人审批／实际部署与读回、Atlas最终合法独审／正常合并及必要DDL与发布、
+五类真实生产异常矩阵、D05最终审查与E05。AI06六项递延、B性能缺口和取消usage／费用／供应商ACK unknown保留。
+详见[187](187-ai05d-metering-reconciliation.md)及私有证据
+`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/`。
+
+
+## 历史检查点：Yucer保守重试候选与历史四条修复（2026-12-13）
 
 平台PR801正常合入main2d3ba3b3；PR及精确main原门和实际Sonar通过。本人批准的
 生产运行49226575020 attempt1成功，changed4／exactBacklinks4／committed true；

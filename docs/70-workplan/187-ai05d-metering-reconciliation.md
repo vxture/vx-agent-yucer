@@ -1,6 +1,67 @@
 # 187 AI05-D 异常计量与端到端对账
 
-## 当前执行：Yucer保守重试修正，历史四条已修复（2026-12-13）
+## 当前检查点：Yucer v0.1.183 待本人部署审批，完整D／E05仍开放（2026-12-14）
+
+Yucer PR902已独立审查并正常合入main c944f364，审查树一致；精确PR／main六门通过，
+652项真实PG执行通过。v0.1.183独立build49485298197 attempt1成功，精确清单／GHCR原始
+manifest与config／release及SHA标签一致；本机Docker29.10.1精确digest隔离启动，
+两次health200身份匹配，internal网络／非root／无凭据／scheduler off及临时资源清理通过。
+Trivy实际SARIF无HIGH／CRITICAL；main Sonar仍为原15项存量ERROR，新增问题键0，不冒称全绿。
+部署49487360476按v0.1.183 tag调度，prepare通过，等待stonesmoker本人production审批；尚未上线。
+正常登录已恢复，同一账号原task a9ff5773的持久答复可见；没有新模型发送或业务写入。
+
+Atlas最小Yucer nonstream候选为草稿PR160／c2a9608732ada2a6fac50be3ed6b893ee7458fff，
+26文件包含必要真实PG覆盖环境，不含被拒绝的旧全能力候选。原五门、实际Sonar89.5%新覆盖、
+全量1797普通测试及13真实PG、四维audit与精确PR镜像health／ready通过。
+最终独立源码审查被系统以“可能涉及网络安全风险”中断，未取得最终PASS，保留草稿，不合并／发布。
+原审查发现的未知扣减、辅助记录吞答复与SQL NULL组合问题已修正，但自查不替代最终独审。
+
+累计AI00审计、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向对账与历史四条回链修复完成。
+剩余：Yucer本人审批／实际部署与读回、Atlas最终合法独审／正常合并及必要DDL与发布、
+五类真实生产异常矩阵、D05最终审查与E05。AI06六项递延、B性能缺口和取消usage／费用／供应商ACK unknown保留。
+私有证据
+`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/`。
+
+### 本轮修正与证据边界
+
+Yucer只在准备自动重试时读取现有精确OBO生命周期：同task／logical／transport、failed终态、
+sequence1且唯一received事件才证明未调度供应商。已调度／running／unknown／成功／缺失／拒权／读取失败
+均保留原错误，不再POST；后台service无可读OBO时停止自动重发。正常成功不新增GET，stream／rerank不改。
+取消、撤权、deadline与重试上限保留；无新DDL／依赖／DS升级。
+原client的9项新反例失败、恢复修正后通过；相关128项、本地4455通过（652条件跳过另由CI实际PG执行）。
+首轮旧编排fixture的CI失败保留，随后修正fixture并增加实际编排边界回归。源码独审精确head b4546c21，
+最终主干tree1f30dc67一致；PR49480209375、main49482456383原门通过。
+
+镜像manifest `sha256:7ea111af262a080f97811639e91aa2777c8d88bf6d7da43232366ecf4aca1284`，
+config `sha256:fa9dc1f79ec4a575cff5aa5ee83519460b01412e746b78b49544984985710748`，
+buildTime2026-12-15T07:08:31Z。旧验证器因已删除的临时依赖失败，保留失败记录；
+改为自包含只读metadata检查与实际Docker验证后通过，不追认旧失败为通过。
+GHCR独立读取证明原manifest／config身份；ACR依据原build双仓验证，未宣称独立直读ACR。
+本机启动证明进程和身份，不代表真实生产供应商故障或计量异常矩阵通过。
+
+Atlas候选只为Yucer非流式聊天增加物理计量身份、完整失败usage与保留NULL的partial，
+以及只投递已知payload的有限C3恢复表；恢复不调用模型。8次／24小时、30秒lease、每轮20条、
+已投递payload30天清理；无全局推理claim、历史重放或其它产品改造。
+最终head的实际Sonar门通过89.5%新覆盖，首轮67.5%失败保留；未降低门。
+精确PR merge f2a91256镜像在本机internal网络＋完整PG18 DDL下healthz／readyz200并清理。
+CI旧隔离job对PR160为skipped，本机实测不冒称该job运行。
+
+### 仍需完成的生产异常矩阵
+
+| 必验场景 | 当前事实 | 退出前所需证据 |
+| --- | --- | --- |
+| 传输重试 | Yucer源码／隔离工程反例通过，v183待部署 | 原作用域真实终态、物理调度及计量关联，未知结果不能再次推理 |
+| 备用候选fallback | Atlas最小候选工程验证通过，未发布 | 每次真实候选的独立计量键与raw／commercial事实 |
+| 部分失败usage | 完整与partial／NULL工程验证通过 | 真实供应商usage；未知不能补0或当免费 |
+| C3丢回执与恢复 | 同payload／key持久恢复工程验证通过 | 只重送原报告、没有新模型调度的真实回链证据 |
+| 结转跨阈值 | 313行快照汇总相等 | 逐次前后carry、microCredit、wholeDue及商业回执因果轨迹 |
+
+固定历史四条已由本人审批运行49226575020实际修复并独审通过；不能据此关闭上述矩阵。
+既有固定诊断次数均已用完，不自动重跑。新受控样本须固定QA对象、调用／token／Credit上限，
+不改全局路由／凭据制造故障，不以synthetic本地供应商冒充真实生产证据。
+
+
+## 历史检查点：Yucer保守重试候选与历史四条修复（2026-12-13）
 
 平台PR801正常合入main2d3ba3b3；PR及精确main原门和实际Sonar通过。本人批准的
 生产运行49226575020 attempt1成功，changed4／exactBacklinks4／committed true；
