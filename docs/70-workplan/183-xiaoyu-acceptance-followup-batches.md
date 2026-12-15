@@ -1,5 +1,32 @@
 # 183 小聿后续验收批次与公测准备
 
+## 当前执行：Yucer保守重试修正，历史四条已修复（2026-12-13）
+
+平台PR801正常合入main2d3ba3b3；PR及精确main原门和实际Sonar通过。本人批准的
+生产运行49226575020 attempt1成功，changed4／exactBacklinks4／committed true；
+原始事实指纹前后一致、carry未变、临时文件清理、代理审批0。独立生产结果审查通过。
+该证据关闭固定四条回链缺陷，不代替完整异常矩阵。
+
+用户要求重新聚焦Yucer。Atlas27文件联动候选仅在本地，未推送／PR／发布；独审确认
+Atlas最小失败用量／物理计量关联修正有必要，但当前候选范围过大且有辅助终态写入吞掉
+已成功答复的阻断，不能整体发布。embed／parse与通用能力扩展拆后续，不能阻塞Yucer止损。
+
+当前Yucer小范围候选仅在nonstream chat准备自动重试时读取已上线的精确OBO lifecycle。
+只有同task／logical／transport、failed终态且sequence1／唯一received事件才能再次POST；
+已dispatch／running／unknown／succeeded／缺失／权限拒绝／读取失败均保留原错误，不再生成。
+没有可读OBO观察的service／后台调用停止自动重发；正常成功、stream和rerank原路径不加读取。
+取消／撤权／绝对deadline及原重试上限保持。此候选无新增DDL／依赖／DS升级，尚未发布。
+本地120相关回归／类型／88页构建通过；原client运行9条新安全用例均失败、恢复字节后通过。
+
+累计：AI00审计、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向关联与固定历史修复完成。
+剩余：Yucer当前重试边界源码独审／PR／原门／发布及生产验收、Atlas必要最小计量修正、
+五类异常真实生产矩阵、D05最终审查及E05。AI06六项按原决定递延，B性能缺口保留。
+生产Yucer仍v0.1.182／693d8ace，Atlas仍v0.10.5。取消费用／供应商ACK仍unknown。
+私有证据：`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/`，
+包括`historical-repair-candidate/independent-production-repair-result-review.json`、
+`independent-atlas-necessity-and-scope-review.json`及`yucer-retry-*`验证收据。
+
+
 最新检查点（2026-12-13，America/Los_Angeles）：本轮新生产正常样本及两仓固定只读补验完成。
 前台5339＋后台记忆1340＝6679tokens；两条平台原始事件与幂等引用的微秒时间完全相等，raw／claim各1。
 绑定费率、四维、整数复算166621＋11316＝177937microCredit、wholeDue0／事件0均一致；不是免费或供应商货币账单。

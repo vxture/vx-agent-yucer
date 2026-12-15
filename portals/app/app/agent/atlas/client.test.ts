@@ -12,6 +12,7 @@ const CTX: AtlasContext = {
   workspaceId: "11111111-1111-1111-1111-111111111111",
   tenantId: "22222222-2222-2222-2222-222222222222", taskId: "task_1",
 };
+const TRACKED_CTX: AtlasContext = { ...CTX, requestId: "a".repeat(64), subjectToken: "fixture-subject", observeTransport: async () => {} };
 
 interface Call {
   url: string;
@@ -19,7 +20,7 @@ interface Call {
   body: Record<string, unknown>;
 }
 
-function harness(responses: Array<() => Response>) {
+function harness(responses: Array<(url: string, init: RequestInit) => Response | Promise<Response>>) {
   const calls: Call[] = [];
   const slept: number[] = [];
   let i = 0;
@@ -32,7 +33,7 @@ function harness(responses: Array<() => Response>) {
       });
       const make = responses[Math.min(i, responses.length - 1)];
       i += 1;
-      return make();
+      return make(url, init);
     },
     mintToken: async (req) => ({
       accessToken: `tok-${req.mode}-${req.audience}`,
@@ -49,6 +50,13 @@ function harness(responses: Array<() => Response>) {
 
 const jsonRes = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const noDispatch = (url: string) => {
+  const query = new URL(url).searchParams;
+  return jsonRes(200, {
+    taskId: query.get("taskId"), requestId: query.get("requestId"), transportAttemptId: query.get("transportAttemptId"),
+    state: "failed", sequence: 1, finishedAt: "2026-12-13T20:00:00Z", events: [{ phase: "received", sequence: 1 }],
+  });
+};
 
 const ok = (over: Record<string, unknown> = {}) =>
   jsonRes(200, {
@@ -129,22 +137,62 @@ test("an unconfigured base URL fails loudly instead of silently doing nothing", 
 test("a rate limit is retried after the delay the body names", async () => {
   const { client, slept, calls } = harness([
     () => jsonRes(429, { code: "RATE_LIMITED", message: "slow", retryAfterMs: 900 }),
+    noDispatch,
     () => ok(),
   ]);
-  const res = await client.chat("dialogue", { messages: [] }, CTX);
+  const res = await client.chat("dialogue", { messages: [] }, TRACKED_CTX);
   assert.equal(res.id, "call_1");
   assert.deepEqual(slept, [900]);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.filter(c => c.init.method === "POST").length, 2);
+  assert.equal(calls.filter(c => c.init.method === "GET").length, 1);
 });
 
-test("a provider outage is retried with exponential backoff", async () => {
-  const { client, slept } = harness([
+test("an unobserved provider outage is not permission to repeat generation", async () => {
+  const { client, slept, calls } = harness([
     () => jsonRes(503, { code: "PROVIDER_UNAVAILABLE", message: "down" }),
     () => jsonRes(503, { code: "PROVIDER_UNAVAILABLE", message: "down" }),
     () => ok(),
   ]);
-  await client.chat("dialogue", { messages: [] }, CTX);
-  assert.deepEqual(slept, [backoffMs(0), backoffMs(1)]);
+  await assert.rejects(client.chat("dialogue", { messages: [] }, CTX), error => error instanceof AtlasError && error.code === "PROVIDER_UNAVAILABLE");
+  assert.deepEqual(slept, []);
+  assert.equal(calls.length, 1);
+});
+
+for (const [name, change] of [
+  ["provider dispatched", { sequence: 2, events: [{ phase: "received", sequence: 1 }, { phase: "provider_dispatch", sequence: 2 }] }],
+  ["running", { state: "running" }], ["already succeeded", { state: "succeeded" }],
+  ["unknown", { state: "unknown" }], ["different task", { taskId: "other" }],
+  ["different request", { requestId: "other" }], ["different transport", { transportAttemptId: "other" }],
+  ["truncated history", { sequence: 129 }],
+] as const) test(`a ${name} lifecycle never causes another model POST`, async () => {
+  const h = harness([async url => url.includes("/v1/calls/lifecycle?")
+    ? jsonRes(200, { ...await noDispatch(url).json(), ...change })
+    : jsonRes(503, { code: "PROVIDER_UNAVAILABLE", retryable: true, message: "original failure" })]);
+  await assert.rejects(h.client.chat("dialogue", { messages: [{ role: "user", content: "private prompt" }] }, TRACKED_CTX),
+    error => error instanceof AtlasError && error.code === "PROVIDER_UNAVAILABLE" && error.message === "original failure");
+  assert.equal(h.calls.filter(c => c.init.method === "POST").length, 1);
+  assert.equal(h.calls.filter(c => c.init.method === "GET").length, 1);
+  assert.deepEqual(h.slept, []);
+  const read = h.calls.find(c => c.init.method === "GET")!;
+  assert.equal(read.init.body, undefined);
+  assert.ok(!read.url.includes("private") && !read.url.includes("fixture-subject"));
+});
+
+for (const status of [403, 404, 503]) test(`an unavailable lifecycle (${status}) preserves the original error without another POST`, async () => {
+  const h = harness([url => url.includes("/v1/calls/lifecycle?")
+    ? jsonRes(status, { code: "CALL_LIFECYCLE_UNAVAILABLE" })
+    : jsonRes(503, { code: "PROVIDER_UNAVAILABLE", retryable: true })]);
+  await assert.rejects(h.client.chat("dialogue", { messages: [] }, TRACKED_CTX), error => error instanceof AtlasError && error.code === "PROVIDER_UNAVAILABLE");
+  assert.equal(h.calls.filter(c => c.init.method === "POST").length, 1);
+  assert.equal(h.calls.filter(c => c.init.method === "GET").length, 1);
+});
+
+test("a service call without readable OBO observation never auto-repeats a model operation", async () => {
+  const h = harness([() => jsonRes(503, { code: "PROVIDER_UNAVAILABLE", retryable: true })]);
+  const { subjectToken: _subject, ...serviceContext } = TRACKED_CTX;
+  await assert.rejects(h.client.chat("dialogue", { messages: [] }, serviceContext), AtlasError);
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.slept, []);
 });
 
 test("a grant denial is surfaced immediately without a single retry", async () => {
@@ -158,12 +206,12 @@ test("a grant denial is surfaced immediately without a single retry", async () =
 });
 
 test("retries stop at the configured ceiling and rethrow the last error", async () => {
-  const { client, calls } = harness([() => jsonRes(503, { code: "PROVIDER_UNAVAILABLE", message: "down" })]);
+  const { client, calls } = harness([url => url.includes("/v1/calls/lifecycle?") ? noDispatch(url) : jsonRes(503, { code: "PROVIDER_UNAVAILABLE", message: "down" })]);
   await assert.rejects(
-    () => client.chat("dialogue", { messages: [] }, CTX),
+    () => client.chat("dialogue", { messages: [] }, TRACKED_CTX),
     (e: unknown) => e instanceof AtlasError && e.code === "PROVIDER_UNAVAILABLE",
   );
-  assert.equal(calls.length, CFG.maxRetries + 1);
+  assert.equal(calls.filter(c => c.init.method === "POST").length, CFG.maxRetries + 1);
 });
 
 test("backoff is bounded", () => {
@@ -372,9 +420,9 @@ test("each retry recalculates the remaining budget after waiting", async () => {
   let calls = 0;
   const client = new AtlasClient(CFG, {
     mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
-    fetchImpl: async () => { calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 200 }); },
+    fetchImpl: async url => { if(url.includes("/v1/calls/lifecycle?")) return noDispatch(url); calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 200 }); },
   });
-  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...CTX, deadlineAt: Date.now() + 1150 }), ExecutionDeadlineError);
+  await assert.rejects(client.chat("dialogue", { messages: [] }, { ...TRACKED_CTX, deadlineAt: Date.now() + 1150 }), ExecutionDeadlineError);
   assert.equal(calls, 1, "the second attempt cannot fit Atlas's minimum timeout after the wait");
 });
 
@@ -396,9 +444,9 @@ test("external cancellation ends the real retry wait and prevents a later model 
   let calls = 0;
   const client = new AtlasClient(CFG, {
     mintToken: async req => ({ accessToken: "t", expiresAt: 0, audience: req.audience, mode: req.mode }),
-    fetchImpl: async () => { calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 10000 }); },
+    fetchImpl: async url => { if(url.includes("/v1/calls/lifecycle?")) return noDispatch(url); calls++; return jsonRes(429, { code: "RATE_LIMITED", retryable: true, retryAfterMs: 10000 }); },
   });
-  const pending = client.chat("dialogue", { messages: [] }, { ...CTX, signal: controller.signal });
+  const pending = client.chat("dialogue", { messages: [] }, { ...TRACKED_CTX, signal: controller.signal });
   const timer = setTimeout(() => controller.abort(reason), 20);
   try { await assert.rejects(pending, error => error === reason); }
   finally { clearTimeout(timer); }
@@ -470,16 +518,16 @@ for (const phase of ["mint", "headers", "body"] as const) test(`an absolute Atla
 });
 
 test("tracked transport retries retain logical metering identity but create distinct safe attempt IDs", async()=>{
-  const h=harness([()=>jsonRes(503,{code:"PROVIDER_UNAVAILABLE"}),()=>jsonRes(200,{message:{role:"assistant",content:"ok"},usage:{promptTokens:1,completionTokens:1,totalTokens:2}})]);
+  const h=harness([()=>jsonRes(503,{code:"PROVIDER_UNAVAILABLE"}),noDispatch,()=>jsonRes(200,{message:{role:"assistant",content:"ok"},usage:{promptTokens:1,completionTokens:1,totalTokens:2}})]);
   const events:import("./transport-observation").AtlasTransportEvent[]=[];
-  const ctx={...CTX,requestId:"a".repeat(64),observeTransport:async(event:import("./transport-observation").AtlasTransportEvent)=>{events.push(event);}};
+  const ctx={...TRACKED_CTX,observeTransport:async(event:import("./transport-observation").AtlasTransportEvent)=>{events.push(event);}};
   await h.client.chat("dialogue",{messages:[{role:"user",content:"private"}]},ctx);
-  assert.equal(h.calls.length,2);const ids=h.calls.map(c=>new Headers(c.init.headers).get("x-vxture-transport-attempt"));assert.ok(ids.every(id=>id&&/^[a-f0-9-]{36}$/.test(id)));assert.notEqual(ids[0],ids[1]);
-  assert.ok(h.calls.every(c=>c.body.requestId===ctx.requestId));assert.equal(events.filter(e=>e.phase==="transport_started").length,2);assert.equal(events.filter(e=>e.phase==="transport_finished").length,2);assert.ok(!JSON.stringify(events).includes("private"));
+  const posts=h.calls.filter(c=>c.init.method==="POST");assert.equal(posts.length,2);const ids=posts.map(c=>new Headers(c.init.headers).get("x-vxture-transport-attempt"));assert.ok(ids.every(id=>id&&/^[a-f0-9-]{36}$/.test(id)));assert.notEqual(ids[0],ids[1]);
+  assert.ok(posts.every(c=>c.body.requestId===ctx.requestId));assert.equal(events.filter(e=>e.phase==="transport_started").length,2);assert.equal(events.filter(e=>e.phase==="transport_finished").length,2);assert.ok(!JSON.stringify(events).includes("private"));
 });
 test("the shared dispatch fence runs after token mint and before every metered retry",async()=>{
  let blocked=false,fetches=0,checks=0;
  const client=new AtlasClient(CFG,{mintToken:async()=>({accessToken:"fixture",expiresAt:0,audience:"atlas",mode:"obo"}),fetchImpl:async()=>{fetches++;blocked=true;return Response.json({code:"PROVIDER_UNAVAILABLE",retryable:true},{status:503});},sleep:async()=>{}});
- await assert.rejects(client.chat("dialogue",{messages:[{role:"user",content:"read"}]},{...CTX,requestId:"a".repeat(64),beforeDispatch:async()=>{checks++;if(blocked)throw Error("shared_stop");}}),/shared_stop/);
+ await assert.rejects(client.chat("dialogue",{messages:[{role:"user",content:"read"}]},{...TRACKED_CTX,beforeDispatch:async()=>{checks++;if(blocked)throw Error("shared_stop");}}),/shared_stop/);
  assert.equal(fetches,1);assert.equal(checks,2);
 });
