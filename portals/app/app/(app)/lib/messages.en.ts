@@ -8162,8 +8162,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   DIAGNOSTICS_TEXT: {
     acceptance: {
       title: "AI05 controlled production acceptance",
-      note: "Original QA identity only, six single-use requests; no tools, background memory or business saves. Request states are model outcomes, not acceptance verdicts. Partial usage uses a controlled fault, not a naturally observed vendor partial report.",
-      sequence: "Capture the read-only Platform baseline first, then run in order. Read back unknown outcomes without regenerating. Carry samples require completed receipt recovery.",
+      note: "Original QA identity only, four single-use requests; verify model usage, missing or duplicate records, usage delivery and idempotent receipts. Partial usage uses a controlled fault, not a naturally observed vendor partial report.",
+      sequence: "Run in order. Read back unknown outcomes without regenerating. Reconcile input, output and cache usage separately; unreported dimensions remain unknown.",
       refresh: "Read-only refresh",
     },
     standaloneTitle: "Standalone diagnostics",
