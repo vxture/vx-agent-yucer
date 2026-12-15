@@ -3191,6 +3191,12 @@ export const AUDIT_TEXT = {
  * verification without redesigning the page when the second one arrives.
  */
 export const DIAGNOSTICS_TEXT = {
+  acceptance: {
+    title: "AI05 生产受控验收",
+    note: "固定原QA身份，六个一次性请求；不执行工具、后台记忆或业务保存。状态记录模型请求结果，不能单凭此页面判定异常验收通过。部分用量为受控故障，不代表厂商自然部分报告。",
+    sequence: "先完成平台只读基线，再顺序执行。未知响应只刷新本页，不重新推理。结转请求须等待丢回执恢复完成。",
+    refresh: "只读刷新",
+  },
   standaloneTitle: "\u72ec\u7acb\u8bca\u65ad\u9875\u9762",
   standaloneHint: "\u5de5\u4f5c\u53f0\u65e0\u6cd5\u52a0\u8f7d\u65f6\uff0c\u53ef\u76f4\u63a5\u6253\u5f00\uff1b\u8bbf\u95ee\u6743\u9650\u4ecd\u7531\u539f\u8bca\u65ad\u63a5\u53e3\u63a7\u5236\u3002",
   statusPage: "\u96c6\u6210\u72b6\u6001",

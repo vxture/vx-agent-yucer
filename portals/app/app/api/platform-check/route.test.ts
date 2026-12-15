@@ -31,7 +31,7 @@ function bare(): void {
 test("STATUS_PAGE=off is indistinguishable from a missing route", async () => {
   bare();
   process.env.STATUS_PAGE = "off";
-  const res = await GET();
+  const res = await GET(new Request("http://localhost/api/platform-check"));
   assert.equal(res.status, 404);
   assert.equal(((await res.json()) as { code: string }).code, "PLATFORM_CHECK_NOT_FOUND");
 });
@@ -39,7 +39,7 @@ test("STATUS_PAGE=off is indistinguishable from a missing route", async () => {
 test("authed mode without a session is refused with the envelope, not a redirect", async () => {
   bare();
   process.env.STATUS_PAGE = "authed";
-  const res = await GET();
+  const res = await GET(new Request("http://localhost/api/platform-check"));
   assert.equal(res.status, 401);
   assert.equal(((await res.json()) as { code: string }).code, "PLATFORM_CHECK_NOT_AUTHENTICATED");
 });

@@ -270,6 +270,13 @@ export class AtlasClient {
     return json;
   }
 
+  /** Fixed QA plan and same-owner metadata. Never performs model work. */
+  async acceptancePlan(ctx: AtlasContext): Promise<unknown> {
+    const { res, json } = await this.requestJson("GET", "/v1/calls/acceptance-plan", undefined, ctx);
+    if (!res.ok) throw parseAtlasError(res.status, json);
+    return json;
+  }
+
   /**
    * The contract this instance ENFORCES - required fields per face and the
    * error vocabulary, with a content-derived fingerprint (Atlas v0.5.0).
