@@ -10,12 +10,12 @@ Atlas PR160在正常同步另一任务v106／operations与部署清理修正后�
 本人stonesmoker批准DDL49493816087：增量15应用、23/23基线表、120/120列授权通过。
 正常release49498885909／deploy49498931912 attempt1成功至v0.10.7；本人审批，代理代批0。
 正式镜像25层摘要／大小／DiffID、本机internal全DDL非root启动与精确health／ready通过，临时资源清理。
-生产主机两次health、readiness和资源限制通过；部署digest被遮罩，只读日志49501074806待本人审批补完整容器身份。
+生产主机两次health、readiness和资源限制通过；本人批准只读日志49501074806成功，实际sha-d905218容器的imageID／RepoDigest可见段匹配；完整串仍被GitHub遮罩，保留独立精确读取限制。
 Yucer原任务再次刷新仍为同一答复／原request，无新增执行。恢复偏慢保留，不关闭B性能缺口。
 本轮模型发送0、业务写入0、历史计量重放0、已用尽固定诊断重跑0。
 
 累计：AI00、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向关联、历史四条回链与两仓必要代码发布完成。
-剩余：实际容器完整身份补验、五类真实生产异常矩阵、D05最终结果审查与E05；AI06六项递延，取消usage／费用／供应商ACK unknown保留。
+剩余：五类真实生产异常矩阵、D05最终结果审查与E05；完整主机digest独立读值限制保留，AI06六项递延，取消usage／费用／供应商ACK unknown保留。
 详见[187](187-ai05d-metering-reconciliation.md)，私有证据位于
 `/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/atlas-v0107-release/`。
 
