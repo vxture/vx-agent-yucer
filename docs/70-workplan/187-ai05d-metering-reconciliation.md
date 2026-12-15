@@ -1,14 +1,15 @@
 # 187 AI05-D 异常计量与端到端对账
 
-## 当前检查点：Yucer v0.1.183 待本人部署审批，完整D／E05仍开放（2026-12-14）
+## 当前检查点：Yucer v0.1.183 已上线并读回，完整D／E05仍开放（2026-12-14）
 
 Yucer PR902已独立审查并正常合入main c944f364，审查树一致；精确PR／main六门通过，
 652项真实PG执行通过。v0.1.183独立build49485298197 attempt1成功，精确清单／GHCR原始
 manifest与config／release及SHA标签一致；本机Docker29.10.1精确digest隔离启动，
 两次health200身份匹配，internal网络／非root／无凭据／scheduler off及临时资源清理通过。
 Trivy实际SARIF无HIGH／CRITICAL；main Sonar仍为原15项存量ERROR，新增问题键0，不冒称全绿。
-部署49487360476按v0.1.183 tag调度，prepare通过，等待stonesmoker本人production审批；尚未上线。
-正常登录已恢复，同一账号原task a9ff5773的持久答复可见；没有新模型发送或业务写入。
+本人stonesmoker批准部署49487360476 attempt1成功；审批后同build／artifact／tag／完整SHA复验通过，
+实际主机固定digest拉取、容器身份守卫及两次health通过；公网两次200均为v183／c944f364／精确buildTime。
+同账号原task a9ff5773刷新后原答复恢复，无新消息发送或业务写入；初始恢复偏慢及短等待未匹配保留，性能缺口未关闭。
 
 Atlas最小Yucer nonstream候选为草稿PR160／c2a9608732ada2a6fac50be3ed6b893ee7458fff，
 26文件包含必要真实PG覆盖环境，不含被拒绝的旧全能力候选。原五门、实际Sonar89.5%新覆盖、
@@ -17,7 +18,7 @@ Atlas最小Yucer nonstream候选为草稿PR160／c2a9608732ada2a6fac50be3ed6b893
 原审查发现的未知扣减、辅助记录吞答复与SQL NULL组合问题已修正，但自查不替代最终独审。
 
 累计AI00审计、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；D前向对账与历史四条回链修复完成。
-剩余：Yucer本人审批／实际部署与读回、Atlas最终合法独审／正常合并及必要DDL与发布、
+剩余：Atlas最终合法独审／正常合并及必要DDL与发布、
 五类真实生产异常矩阵、D05最终审查与E05。AI06六项递延、B性能缺口和取消usage／费用／供应商ACK unknown保留。
 私有证据
 `/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/`。
@@ -50,7 +51,7 @@ CI旧隔离job对PR160为skipped，本机实测不冒称该job运行。
 
 | 必验场景 | 当前事实 | 退出前所需证据 |
 | --- | --- | --- |
-| 传输重试 | Yucer源码／隔离工程反例通过，v183待部署 | 原作用域真实终态、物理调度及计量关联，未知结果不能再次推理 |
+| 传输重试 | Yucer源码／隔离工程反例通过，v183已部署；原任务读回通过 | 原作用域真实终态、物理调度及计量关联，未知结果不能再次推理 |
 | 备用候选fallback | Atlas最小候选工程验证通过，未发布 | 每次真实候选的独立计量键与raw／commercial事实 |
 | 部分失败usage | 完整与partial／NULL工程验证通过 | 真实供应商usage；未知不能补0或当免费 |
 | C3丢回执与恢复 | 同payload／key持久恢复工程验证通过 | 只重送原报告、没有新模型调度的真实回链证据 |
