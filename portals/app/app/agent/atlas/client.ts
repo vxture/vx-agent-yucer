@@ -591,18 +591,22 @@ export class AtlasClient {
         checkExecution(ctx);
         return await fn();
       } catch (e) {
-        checkExecution(ctx);
-        if (!(e instanceof AtlasError) || attempt >= this.cfg.maxRetries) throw e;
-        const policy: RetryPolicy = e.retry;
-        if (policy.kind === "no") throw e;
-        const delay = policy.kind === "after" ? policy.delayMs : backoffMs(attempt);
-        if (ctx.deadlineAt !== undefined && delay >= ctx.deadlineAt - Date.now()) throw new ExecutionDeadlineError();
-        if (safeToRepeat && !await safeToRepeat()) throw e;
-        await this.sleep(delay, ctx.signal);
-        checkExecution(ctx);
+        await this.waitToRetry(e, attempt, ctx, safeToRepeat);
         attempt += 1;
       }
     }
+  }
+
+  private async waitToRetry(error: unknown, attempt: number, ctx: AtlasContext, safeToRepeat?: () => Promise<boolean>): Promise<void> {
+    checkExecution(ctx);
+    if (!(error instanceof AtlasError) || attempt >= this.cfg.maxRetries) throw error;
+    const policy: RetryPolicy = error.retry;
+    if (policy.kind === "no") throw error;
+    const delay = policy.kind === "after" ? policy.delayMs : backoffMs(attempt);
+    if (ctx.deadlineAt !== undefined && delay >= ctx.deadlineAt - Date.now()) throw new ExecutionDeadlineError();
+    if (safeToRepeat && !await safeToRepeat()) throw error;
+    await this.sleep(delay, ctx.signal);
+    checkExecution(ctx);
   }
 }
 
