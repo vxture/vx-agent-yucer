@@ -15,11 +15,14 @@ import { getPlatformClientConfig } from "../../entitlement/platform-client";
 // Gated exactly like /api/status (STATUS_PAGE: off / authed / public).
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   const mode = statusMode(process.env);
   // Same posture as /api/status: an off switch that announced itself would
   // confirm the product is deployed here.
   if (mode === "off") return errorResponse(404, "PLATFORM_CHECK_NOT_FOUND", "not found");
+  if (new URL(request.url).searchParams.get("probe") === "ai05-acceptance") {
+    return (await import("./acceptance")).acceptanceGet();
+  }
   const workspaceId = await resolveWorkspace();
   if (mode === "authed" && !workspaceId) {
     return errorResponse(401, "PLATFORM_CHECK_NOT_AUTHENTICATED", "sign in to run the platform check");
@@ -38,6 +41,9 @@ export async function GET(): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const mode = statusMode(process.env);
   if (mode === "off") return errorResponse(404, "PLATFORM_CHECK_NOT_FOUND", "not found");
+  if (new URL(req.url).searchParams.get("probe") === "ai05-acceptance") {
+    return (await import("./acceptance")).acceptancePost(req);
+  }
   const body = (await req.json().catch(() => ({}))) as { probe?: unknown };
   if (body.probe !== "c3-replay") {
     return errorResponse(400, "PLATFORM_CHECK_UNKNOWN_PROBE", "the only spending probe is c3-replay", { field: "probe" });
