@@ -66,10 +66,10 @@ test("GET remains read-only, escapes metadata and disables unavailable or expire
   assert.match(html, /<form/); assert.ok(!html.includes("<script>bad</script>")); assert.match(html, /&lt;script&gt;/);
   assert.equal(h.calls(), 0); assert.equal(h.reads(), 1);
   h.plan.ready = false;
-  assert.equal(((await (await acceptanceGet(h.deps)).text()).match(/<button disabled>/g) ?? []).length, 6);
+  assert.equal(((await (await acceptanceGet(h.deps)).text()).match(/<button disabled>/g) ?? []).length, 4);
   h.plan.ready = true;
   t.mock.method(Date, "now", () => ACCEPTANCE_EXPIRES_AT);
-  assert.equal(((await (await acceptanceGet(h.deps)).text()).match(/<button disabled>/g) ?? []).length, 6);
+  assert.equal(((await (await acceptanceGet(h.deps)).text()).match(/<button disabled>/g) ?? []).length, 4);
   assert.equal((await acceptancePost(request(), h.deps)).status, 404);
   assert.equal(h.calls(), 0);
 });
@@ -87,7 +87,7 @@ test("cross-origin, oversized, malformed and caller-extended requests never acqu
   assert.equal(h.calls(), 0); assert.equal(h.reads(), 0);
 });
 
-test("missing backend capability and an unsettled receipt block generation", async t => {
+test("missing backend capability blocks generation and financial carry probes are rejected", async t => {
   t.mock.method(Date, "now", () => Date.parse("2026-12-15T12:00:00Z"));
   const h = fixture();
   h.plan.plan = "wrong";
@@ -96,9 +96,9 @@ test("missing backend capability and an unsettled receipt block generation", asy
   h.plan.plan = ACCEPTANCE_PLAN; h.plan.ready = false;
   assert.equal((await acceptancePost(request(), h.deps)).status, 404);
   h.plan.ready = true;
-  assert.equal((await acceptancePost(request("case=carry-1"), h.deps)).status, 409);
+  assert.equal((await acceptancePost(request("case=carry-1"), h.deps)).status, 400);
   h.plan.facts.find(row => row.case === "receipt-loss")!.reports.push({ attempts: 1, deliveredAt: null });
-  assert.equal((await acceptancePost(request("case=carry-1"), h.deps)).status, 409);
+  assert.equal((await acceptancePost(request("case=carry-1"), h.deps)).status, 400);
   assert.equal(h.calls(), 0);
 });
 
@@ -113,6 +113,22 @@ test("valid manual execution dispatches once, exposes no member ticket and dupli
   assert.equal(h.calls(), 1);
   assert.equal((await acceptancePost(request("case=fallback"), h.deps)).status, 200);
   assert.equal(h.calls(), 2);
+});
+
+test("reopening the QA page disables a spent request and enables only the next usage case", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-15T12:00:00Z"));
+  const h = fixture();
+  assert.equal((await acceptancePost(request(), h.deps)).status, 200);
+  const response = await acceptanceGet(h.deps);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<button disabled>transport-unknown<\/button> <span>succeeded<\/span>/);
+  assert.match(html, /<button >fallback<\/button> <span>not-started<\/span>/);
+  for (const name of ["partial-usage", "receipt-loss"]) {
+    assert.ok(html.includes(`<button disabled>${name}</button> <span>not-started</span>`));
+  }
+  assert.ok(!html.includes('value="carry-'));
+  assert.equal(h.calls(), 1);
 });
 
 test("revocation at the final dispatch fence consumes the identity without starting a model", async t => {

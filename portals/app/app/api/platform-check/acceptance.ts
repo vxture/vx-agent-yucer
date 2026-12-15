@@ -54,12 +54,6 @@ async function currentAtlas(deps: AcceptanceHttpDeps) {
   return { current, context, plan };
 }
 
-function reportsSettled(plan: unknown): boolean {
-  const facts = (plan as { facts?: { case?: string; reports?: { attempts?: number; deliveredAt?: string | null }[] }[] }).facts;
-  const receipt = facts?.find(value => value.case === "receipt-loss");
-  return !!receipt?.reports?.length && receipt.reports.every(row => !!row.deliveredAt && (row.attempts ?? 0) >= 2);
-}
-
 export async function acceptanceGet(deps: AcceptanceHttpDeps = {}): Promise<Response> {
   try {
     const value = await currentAtlas(deps);
@@ -71,8 +65,7 @@ export async function acceptanceGet(deps: AcceptanceHttpDeps = {}): Promise<Resp
       (value.plan as { ready?: unknown }).ready === true;
     const actions = rows.map((row, index) => {
       const previous = index === 0 || !!rows[index - 1].run && rows[index - 1].run!.status !== "running" && rows[index - 1].run!.status !== "stop_requested";
-      const settled = !row.case.startsWith("carry-") || reportsSettled(value.plan);
-      return `<form method="post" action="/api/platform-check?probe=ai05-acceptance"><input type="hidden" name="case" value="${row.case}"><button ${!active || row.run || !previous || !settled ? "disabled" : ""}>${row.case}</button> <span>${row.run?.status ?? "not-started"}</span></form>`;
+      return `<form method="post" action="/api/platform-check?probe=ai05-acceptance"><input type="hidden" name="case" value="${row.case}"><button ${!active || row.run || !previous ? "disabled" : ""}>${row.case}</button> <span>${row.run?.status ?? "not-started"}</span></form>`;
     }).join("\n");
     const copy = DIAGNOSTICS_TEXT.acceptance;
     return new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AI05 production acceptance</title><main><h1>${escaped(copy.title)}</h1><p>${escaped(copy.note)}</p><p>${escaped(copy.sequence)}</p><pre>${escaped(JSON.stringify(acceptanceBudget(), null, 2))}</pre>${actions}<p><a href="?probe=ai05-acceptance">${escaped(copy.refresh)}</a></p><pre>${escaped(JSON.stringify({ runs: rows, atlas: value.plan }, null, 2))}</pre></main></html>`,
@@ -89,7 +82,6 @@ export async function acceptancePost(request: Request, deps: AcceptanceHttpDeps 
     const value = await currentAtlas(deps);
     if (!value || !acceptanceAllowed(ACCEPTANCE_SCOPE, Date.now()) || (value.plan as { active?: unknown }).active !== true ||
       (value.plan as { ready?: unknown }).ready !== true) return reply({ code: "not_found" }, 404);
-    if (name.startsWith("carry-") && !reportsSettled(value.plan)) return reply({ code: "acceptance_report_recovery_pending" }, 409);
     const cfg = { ...getAtlasConfig(), maxRetries: name === "transport-unknown" ? 2 : 0 };
     if (!cfg.enabled) return reply({ code: "acceptance_unavailable" }, 503);
     const client = createClient(deps, cfg, name === "transport-unknown" ? { fetchImpl: loseCompletedAcceptanceResponse(cfg.baseUrl, globalThis.fetch as FetchLike) } : {});
