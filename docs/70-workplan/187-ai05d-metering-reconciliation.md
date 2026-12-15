@@ -1,17 +1,19 @@
 # 187 AI05-D 异常计量与端到端对账
 
-## 当前进展：Yucer184／Atlas108上线，四项用量样本完成（2026-12-15）
+## 当前范围验收：四项生产用量及D05独审通过（2026-12-15）
 
 本轮仅核对用量。Yucer v0.1.184／393f9f97（build49544972706／1、deploy49546521994／1）
 及Atlas v0.10.8／f26b479f（release49539323772、deploy49539365944／1）已由stonesmoker本人批准上线。
 精确镜像、隔离启动和实际主机health通过；Yucer公网版本／提交／构建时间一致，无本批DDL变更。
 Yucer最终PR906六门和实际Sonar通过（新增覆盖90.9%），真实PG652项通过；精确main六门通过，
 main实际Sonar仍原15项BUG／VULNERABILITY、增减0，另有一项MINOR写法提示，不称全绿。Atlas PR166／精确main五门和Sonar通过。
-四项固定生产用量样本当前代理比对通过：响应丢失无重复推理、真实主模型失败后fallback、
+四项固定生产用量样本经当前代理比对及D05独立结果审查通过：响应丢失无重复推理、真实主模型失败后fallback、
 部分输入保留而未知输出／总量NULL、丢回执后同payload／key恢复。共4次模型POST、5次供应商候选、
 3份完整用量上报，完整样本各23输入＋4输出；另1份部分记录仅输入23已知，不能把未知相加为总量。
 原任务revision3／2消息／1轮次及原答复、updatedAt不变，工具／草稿／资料／研究均0。
-D05最终独立结果审查待授权／结论，E05文档结案待该审查；完整AI05尚未标为完成。
+D05最终独立结果审查通过（0阻断、15项指纹匹配），结论PASS_WITH_EXPLICIT_LIMITATIONS。
+E05及AI05当前限定范围的结案凭证为本收尾文档PR907正常合并及精确主干六项必需检查；
+未取得该凭证前仍不宣称父批结案。生产版本不因文档合并再次发布。
 边界：部分usage为已接受的受控normalized故障，厂商自然部分样本未观察；只核了供应商／Atlas／上报payload
 与tokenEventId回执，未直接核对Platform原始事件token列；失败主候选usage未知，不能称0。
 费用／费率／Credit／结转是撤销的代理范围错误，不属于递延必验项；Platform49534681307取消且0查询。
@@ -54,7 +56,12 @@ fallback首次HTTP返回404，随后正常GET证实该固定run为空、Atlas li
   `production/usage-final-observed-projection.json`是浏览器所见字段转录投影，不是原始独立数据库导出；
   `usage-comparison.json`、`receipt-before-recovery.json`、`receipt-recovery-comparison.json`及原任务读回分别保存。
   投影校验器六个反例均拒绝通过，不能用这些校验器自测替代生产事实或独立结果审查。
-- D05只读结果审查包为`production/D05-review-bundle.json`，最终独审授权／结论尚待，E05尚未关闭。
+- D05只读结果审查包为`production/D05-review-bundle.json`。用户明确授权一位独立子代理，
+  独立核对15项artifact指纹、原始浏览器观察与转录投影、token及物理计量身份、回执前后状态和五文档差异，
+  结论为PASS_WITH_EXPLICIT_LIMITATIONS、0阻断；不是新的独立源码审查，也没有访问生产或调用模型。
+  回执为`production/independent-D05-result-review.json`，
+  SHA256 `2a18d9763a1e9ab62e2b0c25e22ad0d6b9e16cf9eeb64c6863120e8bcc8b09d6`。
+  E05仅由PR907正常合并及精确主干必需门提供最终凭证，不另发应用版本。
 
 以下保留历史过程与撤销方案；所有“当前”“剩余”均以文首用户纠正后的用量范围为准。
 费用／费率／Credit／结转不再作为本轮或另行待批准的退出条件。
