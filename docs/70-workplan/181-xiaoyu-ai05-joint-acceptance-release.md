@@ -1,6 +1,24 @@
 # 181 小聿 AI-05 联合验收与发布
 
-最新检查点（2026-12-13，America/Los_Angeles）：本轮新生产正常样本及两仓固定只读补验完成。
+## 当前进展：Yucer184／Atlas108上线，四项用量样本完成（2026-12-15）
+
+本轮仅核对用量。Yucer v0.1.184／393f9f97（build49544972706／1、deploy49546521994／1）
+及Atlas v0.10.8／f26b479f（release49539323772、deploy49539365944／1）已由stonesmoker本人批准上线。
+精确镜像、隔离启动和实际主机health通过；Yucer公网版本／提交／构建时间一致，无本批DDL变更。
+Yucer最终PR906六门和实际Sonar通过（新增覆盖90.9%），真实PG652项通过；精确main六门通过，
+main实际Sonar仍原15项BUG／VULNERABILITY、增减0，另有一项MINOR写法提示，不称全绿。Atlas PR166／精确main五门和Sonar通过。
+四项固定生产用量样本当前代理比对通过：响应丢失无重复推理、真实主模型失败后fallback、
+部分输入保留而未知输出／总量NULL、丢回执后同payload／key恢复。共4次模型POST、5次供应商候选、
+3份完整用量上报，完整样本各23输入＋4输出；另1份部分记录仅输入23已知，不能把未知相加为总量。
+原任务revision3／2消息／1轮次及原答复、updatedAt不变，工具／草稿／资料／研究均0。
+D05最终独立结果审查待授权／结论，E05文档结案待该审查；完整AI05尚未标为完成。
+边界：部分usage为已接受的受控normalized故障，厂商自然部分样本未观察；只核了供应商／Atlas／上报payload
+与tokenEventId回执，未直接核对Platform原始事件token列；失败主候选usage未知，不能称0。
+费用／费率／Credit／结转是撤销的代理范围错误，不属于递延必验项；Platform49534681307取消且0查询。
+累计AI00、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；AI06六项递延、B性能和取消ACK／usage未知继续保留。
+详见[187](187-ai05d-metering-reconciliation.md)及私有`controlled-validation/usage-only/production/`证据。
+
+历史检查点（2026-12-13，America/Los_Angeles）：本轮新生产正常样本及两仓固定只读补验完成。
 前台5339＋后台记忆1340＝6679tokens；两条平台原始事件与幂等引用的微秒时间完全相等，raw／claim各1。
 绑定费率、四维、整数复算166621＋11316＝177937microCredit、wholeDue0／事件0均一致；不是免费或供应商货币账单。
 同一workspace×Yucer匿名完整汇总313行：109618479micro－109Credit＝618479micro，与当前carry相等，待结算0。

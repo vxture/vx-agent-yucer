@@ -1,6 +1,65 @@
 # 187 AI05-D 异常计量与端到端对账
 
-## 当前范围纠正：只核对用量（2026-12-15）
+## 当前进展：Yucer184／Atlas108上线，四项用量样本完成（2026-12-15）
+
+本轮仅核对用量。Yucer v0.1.184／393f9f97（build49544972706／1、deploy49546521994／1）
+及Atlas v0.10.8／f26b479f（release49539323772、deploy49539365944／1）已由stonesmoker本人批准上线。
+精确镜像、隔离启动和实际主机health通过；Yucer公网版本／提交／构建时间一致，无本批DDL变更。
+Yucer最终PR906六门和实际Sonar通过（新增覆盖90.9%），真实PG652项通过；精确main六门通过，
+main实际Sonar仍原15项BUG／VULNERABILITY、增减0，另有一项MINOR写法提示，不称全绿。Atlas PR166／精确main五门和Sonar通过。
+四项固定生产用量样本当前代理比对通过：响应丢失无重复推理、真实主模型失败后fallback、
+部分输入保留而未知输出／总量NULL、丢回执后同payload／key恢复。共4次模型POST、5次供应商候选、
+3份完整用量上报，完整样本各23输入＋4输出；另1份部分记录仅输入23已知，不能把未知相加为总量。
+原任务revision3／2消息／1轮次及原答复、updatedAt不变，工具／草稿／资料／研究均0。
+D05最终独立结果审查待授权／结论，E05文档结案待该审查；完整AI05尚未标为完成。
+边界：部分usage为已接受的受控normalized故障，厂商自然部分样本未观察；只核了供应商／Atlas／上报payload
+与tokenEventId回执，未直接核对Platform原始事件token列；失败主候选usage未知，不能称0。
+费用／费率／Credit／结转是撤销的代理范围错误，不属于递延必验项；Platform49534681307取消且0查询。
+累计AI00、AI01–04共54能力、AI05-A6／B5／C5限定范围完成；AI06六项递延、B性能和取消ACK／usage未知继续保留。
+详见下方生产事实表及私有`controlled-validation/usage-only/production/`证据。
+
+## 本次四项生产事实与验证边界
+
+| 场景 | 实际观察 | 当前代理结论 |
+| --- | --- | --- |
+| 响应丢失 `2f5134bb` | 一个Yucer transport POST／一个Atlas lifecycle／一个供应商fetch；Atlas succeeded、调用方因受控响应丢失failed；供应商与Atlas输入23、输出4、总27；完整payload与唯一tokenEventId存在 | 通过：没有自动重复推理或漏上报已知用量 |
+| 备用模型 `262dd3d1` | doubao主候选0真实fetch后失败、usageSource absent且token NULL；deepseek候选1真实fetch成功，23／4／27；同一inference、不同attemptIndex，仅成功候选完整上报 | 通过：实际fallback已覆盖，失败未知量没有编造为0；不能声称该失败供应商真实消耗为0 |
+| 部分用量 `92f2fcb1` | 一次deepseek真实fetch，原供应商23／4／27回执保留；受控normalized交付仅输入23，输出／总量NULL、usageSource partial，未生成完整上报 | 通过用户接受的受控口径；不是自然厂商部分响应，不推断未报告维度 |
+| 丢回执 `bca7db50` | 一次deepseek真实fetch与23／4／27；首次outbox attempts1／deliveredAtNULL；同进程fault counter0→1；后台原报告恢复后attempts2、tokenEventId存在；inference／meteringKey／payloadHash／tokenpayload不变 | 通过：恢复投递而非再推理，第二次投递使用原键与原payload |
+
+丢回执报告createdAt为2026-12-15T13:23:31.267471Z，恢复deliveredAt为13:24:05.847410Z。
+首次报告的ack在平台实际返回成功回执后受控丢弃；最终回执只证明返回的token事件身份，
+此次没有独立读取Platform原始事件token列，因此不把它扩大为数据库全列或全平台幂等审计通过。
+三个完整报告各输入23／输出4／cacheRead0／cacheWrite0，已知完整上报合计81tokens。
+部分记录已知输入23，输出／总量未知；主候选失败各维未知。81不是全部供应商真实消耗或任务账单。
+完整响应中cacheWrite未报告仍为NULL，上报payload按现有非重叠token契约使用0；未将原事实改成0。
+
+fallback首次HTTP返回404，随后正常GET证实该固定run为空、Atlas lifecycle／record／report均0且ready=true，
+因此在有“尚未获取执行身份”证据后重提同一个固定请求；最终仅一次transport POST与两候选fetch。
+未把该前置404计作供应商失败或重复模型调用；其瞬时访问原因没有实测归因，后续观察保留。
+原任务持久API读回revision3、updatedAt2026-12-14T03:24:04.185Z、2消息／1轮次、原答复不变。
+技术样本只写既有run-control／usage记录，没有业务工具、客户／项目写入或新增普通聊天轮次。
+
+### 发布与证据
+
+- Yucer PR905／906、Atlas PR165／166均经正常PR合入；最终PR906 head ffc8e781与main393f9f97树相同，
+  Atlas head029394a8与mainf26b479f树相同。当前开发代理源码复核不冒称独立源码审查；此前PR160系统拒绝记录保留。
+- Yucer build49544972706／attempt1绑定v0.1.184、完整SHA393f9f9789f8e1b5f58aacf3a7aa7fa64da314b8，
+  manifest为`sha256:c4b66b3d7733ba9c0cd49ad53068c81283002fa7be0ce2749abe051278a66e88`。
+  deploy49546521994／1经stonesmoker本人批准，主机同digest／两次health、公网身份通过。
+- Atlas v0.10.8／f26b479fd0cf46446bc1c0f2eac6f72353d2deec，release49539323772、deploy49539365944／1，
+  manifest为`sha256:1040210b4af693ea9acc703de9c5f0b6317a4d4bd9ea5994b6f4b4e21ac997bc`。
+  本人批准后实际主机同digest、两次health／ready／资源约束通过。原41项scan存量、新增0，不称零漏洞。
+- 私有证据根：`/Users/stonesmoker/.codex/ai05d-evidence-20261213/remaining-matrix/controlled-validation/usage-only/`。
+  `production/usage-final-observed-projection.json`是浏览器所见字段转录投影，不是原始独立数据库导出；
+  `usage-comparison.json`、`receipt-before-recovery.json`、`receipt-recovery-comparison.json`及原任务读回分别保存。
+  投影校验器六个反例均拒绝通过，不能用这些校验器自测替代生产事实或独立结果审查。
+- D05只读结果审查包为`production/D05-review-bundle.json`，最终独审授权／结论尚待，E05尚未关闭。
+
+以下保留历史过程与撤销方案；所有“当前”“剩余”均以文首用户纠正后的用量范围为准。
+费用／费率／Credit／结转不再作为本轮或另行待批准的退出条件。
+
+## 范围纠正记录：只核对用量（2026-12-15）
 
 用户明确纠正：本任务只核对模型用量是否准确，不包含费用、费率、Credit换算或结转。
 前一轮将费用正确性加入验收是代理扩大范围，现撤销，不作为本轮退出条件，也不新列为待用户批准专项。
@@ -8,7 +67,7 @@ Platform基线49534681307已取消，零步骤执行、零查询；不执行其r
 Yucer／Atlas候选移除carry-1／carry-2和大输入，保留四个短输入用量样本：响应丢失下无重复推理、
 备用候选逐次用量、部分用量未知维度、同payload／key的用量投递恢复。上报读取仅返回token维度和原始用量回执，
 删除费用／商业扣减字段，供应商输入／输出／缓存与Atlas记录及上报payload逐项核对。
-已完成能力与A／B／C限定范围保持；待四项线上用量证据、D05结果审查及E05。当前未执行新模型请求。
+已完成能力与A／B／C限定范围保持；此段为补验前记录，四项实际结果和剩余项以文首为准。
 下方六请求和费用结转方案为已撤销历史，不能照旧执行。
 
 
