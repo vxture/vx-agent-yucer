@@ -115,6 +115,22 @@ test("valid manual execution dispatches once, exposes no member ticket and dupli
   assert.equal(h.calls(), 2);
 });
 
+test("reopening the QA page disables a spent request and enables only the next usage case", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-15T12:00:00Z"));
+  const h = fixture();
+  assert.equal((await acceptancePost(request(), h.deps)).status, 200);
+  const response = await acceptanceGet(h.deps);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<button disabled>transport-unknown<\/button> <span>succeeded<\/span>/);
+  assert.match(html, /<button >fallback<\/button> <span>not-started<\/span>/);
+  for (const name of ["partial-usage", "receipt-loss"]) {
+    assert.ok(html.includes(`<button disabled>${name}</button> <span>not-started</span>`));
+  }
+  assert.ok(!html.includes('value="carry-'));
+  assert.equal(h.calls(), 1);
+});
+
 test("revocation at the final dispatch fence consumes the identity without starting a model", async t => {
   t.mock.method(Date, "now", () => Date.parse("2026-12-15T12:00:00Z"));
   const h = fixture(); let reads = 0;
