@@ -599,3 +599,44 @@ test("budget completion fills verified customer fields once, reports validation 
     }
   }
 });
+
+test("an invalid item cannot discard another customer draft; correction clears only its own failure",async()=>{
+  for(const repaired of [false,true]){
+    const f=await setup("Add two customers, leave unknown optional facts blank");
+    const good=f.tools("prepare_business_form",{module:"account",key:"first",fields:{name:"Qingan requested company"}});
+    const bad=f.tools("prepare_business_form",{module:"account",key:"second",fields:{name:"Second company"},targetId:"not-a-uuid"});
+    f.set([{toolCalls:[...good.toolCalls,...bad.toolCalls]},...(repaired?[f.tools("prepare_business_form",{module:"account",key:"second",fields:{name:"Second company"}})]:[]),{content:"Review the known information and supplement the remaining fields."}]);
+    const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+    assert.equal(bundle.drafts.length,repaired?2:1);assert.equal(bundle.turns[0]!.status,"succeeded");
+    assert.equal(readBusinessForm(bundle.drafts[0]!.text).fields.name,"Qingan requested company");
+    assert.match(result.answer,/Qingan requested company/);assert.match(result.answer,/待你确认的修改/);
+    assert.equal(result.answer.includes("尚需补充或核对"),!repaired);
+    assert.match(result.answer,/未保存或发布/);assert.equal(bundle.capabilities.save,false);
+  }
+});
+
+test("unavailable new memory and knowledge searches still produce a basic customer draft with an honest warning",async()=>{
+  const f=await setup("Add Qingan as a customer");
+  const {InMemoryMemoryStore}=await import("./memory-store"),{InMemoryKnowledgeStore}=await import("./knowledge-store");
+  f.c.memory=new InMemoryMemoryStore();f.c.knowledge=new InMemoryKnowledgeStore();
+  f.c.memory.search=async()=>{throw Error("private storage endpoint");};f.c.knowledge.search=async()=>{throw Error("private knowledge endpoint");};
+  f.set([f.tools("prepare_business_form",{module:"account",key:"customer",fields:{name:"Qingan"}}),{content:"Basic draft ready"}]);
+  const result=unwrap(await f.turn());
+  assert.match(result.answer,/Qingan/);assert.match(result.answer,/共享知识、个人记忆.*检索暂不可用/);
+  assert.doesNotMatch(result.answer,/endpoint/);
+  const bundle=unwrap(await readPrivateTask(f.c,f.task.id));assert.equal(bundle.drafts.length,1);
+});
+
+test("optional search failure cannot allow model work after current access is revoked",async()=>{
+  const f=await setup("Add customer");const {InMemoryMemoryStore}=await import("./memory-store");
+  f.c.memory=new InMemoryMemoryStore();f.c.memory.search=async()=>{f.c.refresh=async()=>null;throw Error("unavailable");};
+  const result=await f.turn();assert.equal(result.ok,false);assert.equal(f.prompts.length,0);
+});
+
+
+test("a completed native draft remains usable when the final model acknowledgement is empty",async()=>{
+ const f=await setup("Create a basic customer");
+ f.set([f.tools("prepare_business_form",{module:"account",key:"customer",fields:{name:"Requested company"}}),{content:""}]);
+ const result=unwrap(await f.turn());assert.match(result.answer,/Requested company/);assert.match(result.answer,/待你确认的修改/);
+ const bundle=unwrap(await readPrivateTask(f.c,f.task.id));assert.equal(bundle.drafts.length,1);assert.equal(bundle.turns[0]!.status,"succeeded");
+});

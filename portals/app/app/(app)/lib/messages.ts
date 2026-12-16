@@ -11709,3 +11709,16 @@ export const OFFICIAL_FEED_TEXT = {
   disabled: "\u542f\u7528\u5b98\u65b9\u6765\u6e90\u5e76\u914d\u7f6e\u5173\u952e\u8bcd\u540e\uff0c\u5f00\u59cb\u4f4e\u9891\u91c7\u96c6\u3002\u9655\u897f\u5730\u65b9\u6765\u6e90\u3001\u5251\u9c7c\u5217\u5165\u7b2c\u4e8c\u6279\u3002",
   nonActionable: "\u6b64\u516c\u544a\u7528\u4e8e\u8ddf\u8fdb\u9879\u76ee\u53d8\u5316\uff0c\u4e0d\u4f5c\u4e3a\u65b0\u7ebf\u7d22", expired: "\u6295\u6807\u622a\u6b62\u5df2\u8fc7\uff0c\u8bf7\u6838\u5bf9\u6700\u65b0\u516c\u544a",
 } as const;
+
+
+export const XIAOYU_RESULT_TEXT = {
+  draftLimit: "当前任务草稿已满，请先处理已准备的项目，再继续添加。",
+  evidenceGap: "部分资料的来源尚未核实，可先保留已知信息，未核实的可选资料留空后补。",
+  preparedItem: (module: string, name: string) => `- ${module}${name ? `「${name}」` : ""}：草稿已准备，待复核。`,
+  basicAftercare: "客户未填的可选资料可在登记后补充，不影响基础登记；主体名称仍需你核对。",
+  continueLabel: "可继续处理：",
+  reviewAndSave: "请在“待你确认的修改”中复核并确认保存。",
+  contextUnavailable: (names: string) => `${names}本轮检索暂不可用；已继续处理当前信息，未使用未读取的资料。`,
+  memoryLabel: "个人记忆",
+  knowledgeLabel: "共享知识",
+} as const;

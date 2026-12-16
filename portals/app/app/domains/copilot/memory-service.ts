@@ -411,10 +411,18 @@ export async function recallPrivateMemories(
   ctx: TaskContext,
   b: TaskBundle,
   question: string,
+  onSearchUnavailable?: () => void,
 ) {
   if (!ctx.memory) return [];
-  const query = terms(`${question} ${b.task.goal}`),
-    rows = await ctx.memory.search(scope(ctx), query, b.references);
+  // Access is a provenance constraint, not a semantic link between tasks.
+  // Keep it on every recalled row for validation, but never use it to recall
+  // unrelated memories merely because they were created by the same member.
+  const references = b.references.filter(source => source.kind !== "access");
+  const query = terms(`${question} ${b.task.goal}`);
+  const rows = await ctx.memory.search(scope(ctx), query, references).catch(() => {
+    onSearchUnavailable?.();
+    return [];
+  });
   const ranked = rows
     .filter((r) => r.state === "active")
     .map((r) => ({
@@ -423,7 +431,7 @@ export async function recallPrivateMemories(
         query.filter((t) => r.text.toLocaleLowerCase().includes(t)).length +
         3 *
           r.sources.filter((s) =>
-            b.references.some((t) => s.id === t.id && s.kind === t.kind),
+            references.some((t) => s.id === t.id && s.kind === t.kind),
           ).length,
     }))
     .filter((x) => x.score > 0)

@@ -378,6 +378,7 @@ export async function recallBusinessKnowledge(
   ctx: TaskContext,
   b: TaskBundle,
   question: string,
+  onSearchUnavailable?: () => void,
 ) {
   if (!ctx.knowledge) return [];
   const terms =
@@ -385,8 +386,15 @@ export async function recallBusinessKnowledge(
       .toLowerCase()
       .match(/[a-z0-9]{2,}|[\u3400-\u9fff]{2}/g)
       ?.slice(0, 64) ?? [];
-  const rows = await ctx.knowledge.search(ctx.workspaceId, terms, b.references),
-    chosen: BusinessKnowledge[] = [];
+  const references = b.references.filter(source => source.kind !== "access");
+  // Failure to discover optional new material must not erase the task's
+  // current information. Bound dependencies and selected content still pass
+  // their original checks below and at the next task boundary.
+  const rows = await ctx.knowledge.search(ctx.workspaceId, terms, references).catch(() => {
+    onSearchUnavailable?.();
+    return [];
+  });
+  const chosen: BusinessKnowledge[] = [];
   for (const r of rows) {
     if (await knowledgeUsable(ctx, r)) chosen.push(r);
     if (chosen.length === 6) break;

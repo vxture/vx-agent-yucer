@@ -558,3 +558,29 @@ test("a stopped extraction cannot be recreated by extracting the same source mes
   assert.equal((await f.memory.list(f.scope)).length, 1);
   assert.equal((await f.memory.get(f.scope, first.id))?.state, "stopped");
 });
+
+test("recall excludes access-only matches while retaining current entity links and validating recalled provenance", async () => {
+  const f=fixture(), access={kind:"access" as const,id:randomUUID(),version:"access-v1"};
+  const original=f.c.source;let allowed=true, accessReads=0;
+  f.c.source=async object=>object.id===access.id?(accessReads++,allowed?access:null):original(object);
+  const unrelated=await f.memory.create({...f.scope,requestId:randomUUID(),text:"Old unrelated contract",kind:"decision",origin:"user",taskId:null,messageIds:[],sources:[access],parents:[]});
+  const relevant=await f.memory.create({...f.scope,requestId:randomUUID(),text:"Qingan refrigeration",kind:"decision",origin:"user",taskId:null,messageIds:[],sources:[access],parents:[]});
+  const linked=await f.create("Specific entity relationship",[f.object]);
+  const task=await f.task(), bundle=unwrap(await readPrivateTask(f.c,task.id));
+  bundle.task.goal="Qingan";bundle.references=[{...access,referenceId:randomUUID(),role:"context"},{...f.object,version:"v1",referenceId:randomUUID(),role:"target"}];
+  const recalled=await recallPrivateMemories(f.c,bundle,"Qingan");
+  assert.deepEqual(new Set(recalled.map(row=>row.id)),new Set([relevant.id,linked.id]));
+  assert.ok(!recalled.some(row=>row.id===unrelated.id));assert.ok(accessReads>0,"access remains a validation constraint");
+  allowed=false;
+  assert.equal((await readPrivateTask(f.c,task.id)).ok,false,"revocation still withholds bound derived content");
+});
+
+test("new memory search outage is optional but previously bound memory validation still fails closed", async () => {
+  const f=fixture(),task=await f.task(),bundle=unwrap(await readPrivateTask(f.c,task.id));
+  let unavailable=0;f.memory.search=async()=>{throw Error("store unavailable with private details");};
+  assert.deepEqual(await recallPrivateMemories(f.c,bundle,"budget",()=>unavailable++),[]);
+  assert.equal(unavailable,1);
+  const memory=await f.create("Budget",[f.object]);
+  await f.memory.bind(f.scope,task.id,[{id:memory.id,revision:memory.revision}]);f.version(null);
+  await assert.rejects(recallPrivateMemories(f.c,bundle,"budget",()=>unavailable++),/memory_source_changed/);
+});

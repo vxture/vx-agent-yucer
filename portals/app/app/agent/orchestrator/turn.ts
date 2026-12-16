@@ -459,7 +459,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       const outcome = await handleToolCall(call, surface, input, deps, proposals, pinnedVersions, `read-${rounds}-${readEvidence.length + 1}`,readEvidence,nestedDeps);
       checkBudget();
       if (outcome.formContract) formContracts.add(outcome.formContract);
-      if (businessContext.completing && outcome.privateForm) {
+      if (outcome.privateForm) {
         const { module, key, code } = outcome.privateForm, identity = `${module}:${key}`;
         if (code) privateFormFailures.set(identity, { module, code });
         else privateFormFailures.delete(identity);

@@ -53,3 +53,11 @@ test("native preparation failures explain the required next input without exposi
     assert.doesNotMatch(answer, /\u5df2\u6210\u529f\u4fdd\u5b58/);
   }
 });
+
+test("partial outcomes name the actual prepared drafts and keep input gaps separate from a business save", async()=>{
+  const {mergeForm}=await import("./business-form");
+  const answer=taskAnswer("",{forms:1,verifiedReceipt:false,finalized:true,preparedForms:[mergeForm(null,"account",null,{name:"Requested company"})],formFailures:[{module:"account",code:"invalid_form_evidence"}],unavailableContext:["个人记忆"]});
+  assert.match(answer,/Requested company/);assert.match(answer,/待你确认的修改/);
+  assert.match(answer,/可选资料可在登记后补充/);assert.match(answer,/未保存或发布/);
+  assert.match(answer,/来源尚未核实/);assert.match(answer,/个人记忆.*检索暂不可用/);
+});

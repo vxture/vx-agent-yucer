@@ -99,6 +99,17 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  XIAOYU_RESULT_TEXT: {
+    draftLimit: "This task has reached its draft limit. Process the prepared items before adding more.",
+    evidenceGap: "Some sources are not verified. Keep known information and leave unverified optional facts blank for later.",
+    preparedItem: (module: string, name: string) => `- ${module}${name ? ` (${name})` : ""}: draft ready for review.`,
+    basicAftercare: "Missing optional customer details can be added after registration; please verify the company name.",
+    continueLabel: "Ready to continue:",
+    reviewAndSave: "Review and confirm the save in Changes awaiting your confirmation.",
+    contextUnavailable: (names: string) => `${names} lookup was unavailable this turn. Work continued with current information; unread material was not used.`,
+    memoryLabel: "Private memories", knowledgeLabel: "Shared knowledge",
+  },
+
   SIGNAL_DISCOVERY_TEXT: {
   "noticeTypes": "Notice types to acquire",
   "noticeKinds": {"tender": "Tender notices and public notices (including documents)", "intention": "Procurement intentions and requirements", "correction": "Corrections and amendments", "award": "Award and transaction results", "termination": "Terminations and failed tenders", "other": "Other notices"},
