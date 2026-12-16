@@ -450,3 +450,22 @@ test("automatic private extraction inherits team dependencies without writing an
   assert.equal(unwrap(await listPrivateMemories(f.bob)).items[0].text, null);
   assert.equal((await captureTaskMemories(f.bob, t.id, deps)).ok, false);
 });
+
+test("knowledge recall does not treat shared authorization as subject relevance", async () => {
+  const f=fixture(),access={kind:"access" as const,id:randomUUID(),version:"access-v1"};
+  const original=f.bob.source;f.bob.source=async object=>object.id===access.id?access:original(object);
+  const unrelated=await f.knowledge.create({workspaceId:f.workspaceId,actorSub:"alice",requestId:randomUUID(),title:"Unrelated",text:"Old delivery report",kind:"fact",audience:"workspace",memberSubs:[],sources:[access],reviewedDigest:"reviewed"});
+  const relevant=await f.knowledge.create({...unrelated,requestId:randomUUID(),title:"Qingan refrigeration",text:"Company reference"});
+  const task=await f.task(f.bob),bundle=unwrap(await readPrivateTask(f.bob,task.id));
+  bundle.task.goal="Qingan";bundle.references=[{...access,referenceId:randomUUID(),role:"context"}];
+  assert.deepEqual((await recallBusinessKnowledge(f.bob,bundle,"Qingan")).map(row=>row.id),[relevant.id]);
+});
+
+test("optional knowledge discovery failure preserves current information but cannot bypass bound knowledge changes", async () => {
+  const f=fixture(),task=await f.task(f.bob),bundle=unwrap(await readPrivateTask(f.bob,task.id));
+  let unavailable=0;f.knowledge.search=async()=>{throw Error("store unavailable");};
+  assert.deepEqual(await recallBusinessKnowledge(f.bob,bundle,"GIS",()=>unavailable++),[]);assert.equal(unavailable,1);
+  const row=await f.create();await f.knowledge.bind({workspaceId:f.workspaceId,actorSub:"bob"},task.id,[{id:row.id,revision:row.revision}]);
+  f.version("changed");
+  await assert.rejects(recallBusinessKnowledge(f.bob,bundle,"GIS"),/knowledge_source_changed/);
+});

@@ -27,7 +27,7 @@ import { listProductUnits, upsertProduct } from "../catalog/service";
 import { adjudicate, execute, type CopilotContext } from "./service";
 import { getPrismaClient, inDomainTransaction, withDomainTransaction } from "../../lib/db";
 import type { AppSession } from "../../(app)/lib/session";
-import { readPrivateTask, type TaskContext } from "./task-service";
+import { readPrivateTask, runPrivateTaskTurn, type TaskContext } from "./task-service";
 import { readExecutionDiagnostic } from "./lib/execution-diagnostic";
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(
@@ -1073,4 +1073,35 @@ test("form review resolves configured size names within the current workspace wi
     const denied=await formReviewCatalog(restricted,{...bundle,drafts:bundle.drafts.filter(d=>d.key==="customer")});
     assert.equal(denied.customer!.labels[sizeId],undefined);
   }finally{await f.pg.query("DELETE FROM yucer_core.customer_size WHERE id=ANY($1::uuid[])",[[sizeId,otherSizeId]]);}
+}));
+
+
+test("a partially prepared turn can register its valid name-only customer exactly once",{skip},()=>fixture(async f=>{
+ const current=(await f.store.load(f.scope,f.record.id,true))!;
+ let requests=0;
+ const result=await runPrivateTaskTurn(f.ctx.task,f.record.id,{requestId:randomUUID(),revision:current.task.revision,question:"Register Requested company and prepare another customer"},{
+  tenantId:"local-test-tenant",
+  meter:{admit:()=>({ok:true as const}),record:async()=>"local-meter"},
+  atlasClient:{chat:async()=>({id:randomUUID(),message:requests++===0?{role:"assistant",toolCalls:[
+   {id:"good",name:"prepare_business_form",arguments:JSON.stringify({module:"account",key:"valid_customer",fields:{name:"Requested company"}})},
+   {id:"bad",name:"prepare_business_form",arguments:JSON.stringify({module:"account",key:"other_customer",targetId:"invalid-uuid",fields:{name:"Other company"}})},
+  ]}:{role:"assistant",content:"Prepared the known information; the other item needs correction."},usage:{promptTokens:1,completionTokens:1,totalTokens:2},latencyMs:1})} as unknown as import("../../agent/atlas/client").AtlasClient,
+  runosClient:{discover:async()=>[]} as unknown as import("../../agent/runos/client").RunosClient,
+ });
+ assert.equal(result.ok,true);if(!result.ok)return;
+ assert.match(result.value.answer,/Requested company/);assert.match(result.value.answer,/尚需补充或核对/);assert.equal(requests,2);
+ let bundle=(await f.store.load(f.scope,f.record.id,true))!;
+ const draft=bundle.drafts.find(d=>d.key==="valid_customer")!;
+ assert.ok(draft);assert.ok(!bundle.drafts.some(d=>d.key==="other_customer"));
+ assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].count,"0");
+ const step=await proposeExecution(f.ctx,f.record.id,{key:draft.key,draftId:draft.id,operation:"save"});
+ const grant=await grantExecution(f.ctx,f.record.id,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always"});
+ const input={stepId:step.id,grantId:grant.id},receipt=await executeStep(f.ctx,f.record.id,input);
+ assert.equal((await executeStep(f.ctx,f.record.id,input)).id,receipt.id);
+ const rows=await f.pg.query("SELECT id,name,industry_id,website,credit_code,tier,owner_sub FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId]);
+ assert.equal(rows.rows.length,1);assert.equal(rows.rows[0].name,"Requested company");
+ for(const key of ["industry_id","website","credit_code"])assert.equal(rows.rows[0][key],null);
+ assert.equal(rows.rows[0].tier,"standard");assert.equal(rows.rows[0].owner_sub,f.session.user.sub);
+ const read=await readExecutions(f.ctx,f.record.id);assert.equal(read.receipts.filter(row=>row.stepId===step.id).length,1);
+ assert.equal((receipt.result as BusinessReceipt).object.id,rows.rows[0].id);
 }));

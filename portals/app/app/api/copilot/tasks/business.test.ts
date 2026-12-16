@@ -462,3 +462,15 @@ test("published plan projections are queryable UUID sources with live attainment
   assert.equal(await readTaskSource(f.c, source), null);
   await assert.rejects(f.b.query({ kind: "sales_target" }), /permission_denied/);
 });
+
+test("name-only customer preparation is independent of unused vocabulary and pricing reads",async()=>{
+  const f=configured(),account=f.c.stores.account();let vocabularyReads=0,pricingReads=0;
+  f.c.stores={...f.c.stores,account:()=>account};
+  account.listIndustries=async()=>{vocabularyReads++;throw Error("optional industries unavailable");};
+  f.catalog.getPricingPolicy=async()=>{pricingReads++;throw Error("unused pricing unavailable");};
+  const prepared=await f.b.prepare(mergeForm(null,"account",null,{name:"Qingan"}));
+  assert.deepEqual(prepared.fields,{name:"Qingan"});assert.equal(vocabularyReads,0);assert.equal(pricingReads,0);
+  const contract=await f.b.contract("account");
+  assert.ok((contract.configuration.unavailableVocabulary as string[]).includes("industries"));assert.equal(pricingReads,0);
+  await assert.rejects(f.b.prepare(mergeForm(null,"account",null,{name:"Qingan",industryId:randomUUID()})),/unavailable/);
+});

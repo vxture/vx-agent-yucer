@@ -222,9 +222,8 @@ export function businessBindings(
       };
       const catalog = getCatalogStore(),
         strategy = getStrategyStore();
-      const configuration: Record<string, unknown> = {
-        currency: (await catalog.getPricingPolicy(session.workspaceId))
-          .defaultCurrency,
+      const configuration: Record<string, unknown> = module === "account" ? {} : {
+        currency: (await catalog.getPricingPolicy(session.workspaceId)).defaultCurrency,
       };
       if (isReconForm(module)) {
         if (!can(session.authz,session.entitlement,RECON_FORM_ACTIONS[module as keyof typeof RECON_FORM_ACTIONS],"data").allowed) throw Error("permission_denied");
@@ -238,8 +237,13 @@ export function businessBindings(
       }
       if (module === "account") {
         const ctx={...base,store:session.stores.account()};
-        const rows=await Promise.all([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx),listMarketDivisions(ctx),listSegments({...base,store:strategy})]);
-        configuration.vocabulary=Object.fromEntries(["industries","customerTypes","customerSizes","customerNatures","regions","segments"].map((k,i)=>[k,rows[i]?.ok?rows[i].value.map(row => ({ id: row.id, name: row.name })):[]]));
+        const keys=["industries","customerTypes","customerSizes","customerNatures","regions","segments"];
+        const rows=await Promise.allSettled([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx),listMarketDivisions(ctx),listSegments({...base,store:strategy})]);
+        configuration.vocabulary=Object.fromEntries(keys.map((key,i)=>{
+          const result=rows[i];
+          return [key,result?.status==="fulfilled"&&result.value.ok?result.value.value.map(row=>({id:row.id,name:row.name})):[]];
+        }));
+        configuration.unavailableVocabulary=keys.filter((_,i)=>{const result=rows[i];return result?.status!=="fulfilled"||!result.value.ok;});
         configuration.owner="Current user; assignment uses the original customer service.";
         configuration.registration = { required: ["name"], defaults: { tier: "standard", owner: "current_user" },
           guidance: "Resolve the requested legal entity and check duplicates. Ask one focused question for an ambiguous identity or missing required facts; never substitute a similarly named company. Fill supported researched facts, leave unknown optional facts unset, preserve human edits. Stop research when enough basic facts are available; do not exhaust the budget on optional fields. Prepare the draft and queue its save review. Only a verified receipt establishes registration." };
@@ -382,9 +386,15 @@ export function businessBindings(
       if (form.module === "account") {
         if(form.targetId)throw Error("operation_not_registered");
         const ctx={workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:session.stores.account()};
-        const groups=await Promise.all([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx)]);
-        const keys=["industryId","customerTypeId","customerSizeId","customerNatureId"];
-        for(let i=0;i<keys.length;i++){const group=groups[i];if(form.fields[keys[i]!] && (!group?.ok || !group.value.some(row=>row.id===form.fields[keys[i]!])))throw Error("invalid_form_configuration");}
+        const selections=[
+          ["industryId",()=>listIndustries(ctx)], ["customerTypeId",()=>listCustomerTypes(ctx)],
+          ["customerSizeId",()=>listCustomerSizes(ctx)], ["customerNatureId",()=>listCustomerNatures(ctx)],
+        ] as const;
+        // An empty optional field must not depend on its option service.
+        await Promise.all(selections.filter(([key])=>!!form.fields[key]).map(async([key,load])=>{
+          const group=await load();
+          if(!group.ok||!group.value.some(row=>row.id===form.fields[key]))throw Error("invalid_form_configuration");
+        }));
       }
       let baseline: Record<string,unknown> = {};
       const sources: TaskSource[] = [accessSource(session)];

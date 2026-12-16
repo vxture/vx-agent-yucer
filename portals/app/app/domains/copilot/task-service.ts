@@ -859,8 +859,9 @@ async function runPrivateTaskTurnScoped(
       try {
         checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
-        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question));
-        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question));
+        const unavailableContext: string[] = [];
+        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("共享知识")));
+        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("个人记忆")));
         const judgements = now.judgementEvidence ? await now.judgementEvidence(b.references) : [];
         const continuation = await observation.measure("continuation", () => taskContinuation(now, b));
         const inheritance = readTaskInheritance(b.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
@@ -911,6 +912,9 @@ async function runPrivateTaskTurnScoped(
               await measuredRecheck();return contract;
             }
             if(name==="prepare_business_form") {
+              // Unknown modules or caller-supplied scope are boundary violations,
+              // unlike correctable input on a registered form.
+              demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","key","targetId","fields","fieldEvidence"].includes(key)),"task_tool_denied");
               demand(typeof args.key === "string" && !isReservedTaskDraftKey(args.key) && !args.key.startsWith("result_"), "invalid_form_fields");
               demand(Object.keys(args).every(k=>["module","key","targetId","fields","fieldEvidence"].includes(k))&&isFormModule(args.module)&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.targetId===undefined||(typeof args.targetId==="string"&&UUID.test(args.targetId))),"invalid_form_fields");
               const stored=forms.get(args.key)??b.drafts.find(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
@@ -942,7 +946,7 @@ async function runPrivateTaskTurnScoped(
               return {status:"navigation_ready",href:navigation,saved:false};
             }
             throw new TaskRefusal("task_tool_denied");
-          }catch(e){if(e instanceof TaskRefusal)throw e;return {ok:false,error:e instanceof Error&&/^[a-z_]{1,64}$/.test(e.message)?e.message:"business_tool_failed"};}
+          }catch(e){if(e instanceof TaskRefusal && (name!=="prepare_business_form" || !["invalid_form_fields","invalid_form_evidence","task_draft_limit"].includes(e.code)))throw e;return {ok:false,error:e instanceof Error&&/^[a-z_]{1,64}$/.test(e.message)?e.message:"business_tool_failed"};}
         }} : undefined;
         const selectedSkill=b.drafts.find(d=>d.key==="selected-skill" && d.contractVersion==="private-notes/1")?.text;
         const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];
@@ -1029,9 +1033,10 @@ async function runPrivateTaskTurnScoped(
         ));
         modelFinished = true;
         stage = "validate";
-        demand(result.answer.trim().length > 0 || result.privateFormsFinalized, "task_model_failed");
+        demand(result.answer.trim().length > 0 || result.privateFormsFinalized || forms.size > 0, "task_model_failed");
         if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,
-          finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures });
+          finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures,
+          preparedForms: [...forms.values()].map(draft => readBusinessForm(draft.text)), unavailableContext });
         // No model output is persisted or delivered after revocation or source
         // changes. Sources are re-read, not trusted from the old checkpoint.
         stage = "verify";

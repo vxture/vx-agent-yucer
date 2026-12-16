@@ -46,7 +46,7 @@ export function useXiaoyuForm(
   if(!nativeSave.current)nativeSave.current=new XiaoyuNativeSave();
   const [nativePending,setNativePending]=useState(false);
   const fieldNames = JSON.stringify(Object.keys(values));
-  const publishContext=explicit?.publishContext!==false;
+  const publishContext=explicit?.publishContext!==false, inTask=!!explicit;
   useEffect(() => {
     if(!publishContext)return;
     client?.setFormContext({ module, targetId, fields: JSON.parse(fieldNames) as string[], dirty: state === "dirty", ...(binding.current ? { revision: binding.current.revision } : {}) });
@@ -67,14 +67,18 @@ export function useXiaoyuForm(
     const before = structuredClone(current.current.values),
       abort = new AbortController();
     setState("loading");
-    void fetch(`/api/copilot/tasks/${taskId}`, {
-      cache: "no-store",
-      signal: abort.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        return (await r.json()) as TaskBundle;
-      })
+    // The task surface already holds this scoped server bundle. Reuse it only
+    // to initialize its own editor; writes still read the current revision and
+    // run all server checks. A retry explicitly performs a new read.
+    const state = inTask && reload === 0 ? client?.getSnapshot() : null;
+    const existing = state && !state.busy && !state.loading && !state.revalidating && state.bundle?.task.id === taskId ? state.bundle : null;
+    const read = existing ? Promise.resolve(existing) : fetch(`/api/copilot/tasks/${taskId}`, {
+      cache: "no-store", signal: abort.signal,
+    }).then(async response => {
+      if (!response.ok) throw Error();
+      return await response.json() as TaskBundle;
+    });
+    void read
       .then((b) => {
         if (id !== generation.current) return;
         const row = b.drafts.find(
@@ -101,7 +105,7 @@ export function useXiaoyuForm(
       binding.current = null;
       abort.abort();
     };
-  }, [module, targetId, taskId, key, reload]);
+  }, [module, targetId, taskId, key, reload, client, inTask]);
   const sync = useCallback(async () => {
     if(nativeSave.current?.snapshot)throw Error("native_save_unknown");
     // Drain edits made while the preceding request was in flight before allowing
