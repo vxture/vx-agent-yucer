@@ -901,76 +901,88 @@ async function runPrivateTaskTurnScoped(
           if (prepared.targetId === null) newFormPages.set(formHref(prepared,id,args.key).split("?", 1)[0]!, navigation);
           return {status:"private_form_prepared",key:args.key,fields:prepared.fields,protectedFields:prepared.manualFields,href:navigation,saved:false,published:false};
         };
+        type BusinessContext = TaskContext & {business:NonNullable<TaskContext["business"]>};
+        type NativeHandler = (live:BusinessContext,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>Promise<unknown>;
+        const handlers:Record<string,NativeHandler> = {
+          async request_business_execution(live,args) {
+            demand(live.execution&&Object.keys(args).every(k=>["key","operation"].includes(k))&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.operation==="save"||args.operation==="publish"),"task_tool_denied");
+            demand(forms.has(args.key)||b.drafts.some(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT),"invalid_form_fields");
+            executionQueue.set(args.key,args.operation as "save"|"publish");
+            return {state:"proposal_queued_for_review",saved:false,published:false,authorization:"User must authorize exact form snapshot; workspace mode alone is insufficient."};
+          },
+          async read_execution_receipts(live,args) {
+            demand(live.execution&&Object.keys(args).length===0,"task_tool_denied");
+            const receipts=await observation.measure("tool_work",()=>live.execution!.receipts(id));await measuredRecheck();verifiedReceipt=Array.isArray(receipts)&&receipts.length>0;return {receipts};
+          },
+          async query_business(live,args) {
+            const result=await observation.measure("tool_work",()=>live.business.query(args));
+            bind(result.sources);await measuredRecheck();return result;
+          },
+          async request_visit_analysis(live,args,_evidence,modelDeps) {
+            demand(live.business.analyzeVisit&&Object.keys(args).every(key=>["visitId","type","feedbackRevisionId"].includes(key))&&
+              typeof args.visitId==="string"&&UUID.test(args.visitId)&&(args.type==="prepare"||args.type==="review")&&
+              (args.feedbackRevisionId===undefined||typeof args.feedbackRevisionId==="string"&&UUID.test(args.feedbackRevisionId)),"task_tool_denied");
+            const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await measuredRecheck();
+            const report=await live.business.analyzeVisit(args,{...control,observeTransport:deps.observe ? event=>deps.observe!({...event,purpose:"visit_advice"}) : undefined},modelDeps);bind(report.sources);await measuredRecheck();return report;
+          },
+          async business_form_contract(live,args) {
+            demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
+            let selection:BusinessFormContractSelection|undefined;
+            if(args.targetId!==undefined||args.action!==undefined){
+              demand(args.module==="project"&&typeof args.targetId==="string"&&UUID.test(args.targetId)&&
+                typeof args.action==="string"&&(PROJECT_FORM_ACTIONS as readonly string[]).includes(args.action),"invalid_form_fields");
+              selection={targetId:args.targetId,action:args.action as BusinessFormContractSelection["action"]};
+              const target=await live.source({kind:"project",id:selection.targetId});demand(target,"source_unavailable");bind([target]);
+            }
+            const contract=live.business.contract?await live.business.contract(args.module,selection):formContract(args.module);
+            await measuredRecheck();return contract;
+          },
+          prepare_business_form:preparePrivateForm,
+          async prepare_customer_registration(live,args,evidence) {
+            demand(Object.keys(args).every(key=>["key","name"].includes(key)),"task_tool_denied");
+            demand(typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&typeof args.name==="string"&&!!args.name.trim()&&args.name.length<=200,"invalid_form_fields");
+            demand(live.business.registration,"task_tool_denied");
+            const stored=forms.get(args.key)??b.drafts.find(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
+            const previous=stored?readBusinessForm(stored.text):null;
+            demand(!previous||previous.module==="account"&&previous.targetId===null,"invalid_form_fields");
+            const effective=mergeForm(previous,"account",null,{name:args.name});
+            const lookup=await observation.measure("tool_work",()=>live.business!.registration!(String(effective.fields.name)));
+            bind(lookup.sources);
+            if(lookup.matchedCount) {
+              await measuredRecheck();
+              for(const record of lookup.records)existingCustomers.set(record.id,{name:record.name,href:record.href});
+              customerSelectionRequired ||= lookup.matchedCount>1;
+              return {status:lookup.matchedCount===1?"existing_customer":"customer_selection_required",
+                records:lookup.records,matchedCount:lookup.matchedCount,limited:lookup.limited,saved:false,draftPrepared:false};
+            }
+            return await preparePrivateForm(live,{module:"account",key:args.key,fields:{name:args.name}},evidence);
+          },
+          async open_business_page(live,args) {
+            demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
+            demand(!["signal","funnel"].includes(args.module)||!args.create,"task_tool_denied");
+            demand(args.module!=="funnel"||args.id===undefined,"task_tool_denied");
+            const route=businessPageHref(args.module,args.id as string|undefined,{create:!!args.create});demand(route,"task_tool_denied");
+            if(args.id){const source=await live.source({kind:args.module as TaskObject["kind"],id:args.id as string});demand(source,"source_unavailable");bind([source]);}
+            navigation=route;
+            // Opening the just-prepared creation page must carry its private
+            // draft binding. Explicit navigation to another page stays bare.
+            if (args.id === undefined) navigation = newFormPages.get(navigation) ?? navigation;
+            return {status:"navigation_ready",href:navigation,saved:false};
+          },
+        };
         const localTools=now.business ? {definitions:[...BUSINESS_TOOLS.filter(tool=>tool.name!=="prepare_customer_registration"||!!now.business?.registration),...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
           const live=await measuredRecheck("tool_before");demand(live.business,"task_tool_denied");
           bind([live.business.access]);
-          // Protected metadata keys are not correctable business form input.
-          if(name==="prepare_business_form"||name==="prepare_customer_registration")demand(typeof args.key==="string"&&!isReservedTaskDraftKey(args.key)&&!args.key.startsWith("result_"),"invalid_form_fields");
-          try {
-            if(name==="request_business_execution"){
-              demand(live.execution&&Object.keys(args).every(k=>["key","operation"].includes(k))&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.operation==="save"||args.operation==="publish"),"task_tool_denied");
-              demand(forms.has(args.key)||b.drafts.some(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT),"invalid_form_fields");
-              executionQueue.set(args.key,args.operation as "save"|"publish");
-              return {state:"proposal_queued_for_review",saved:false,published:false,authorization:"User must authorize exact form snapshot; workspace mode alone is insufficient."};
-            }
-            if(name==="read_execution_receipts"){
-              demand(live.execution&&Object.keys(args).length===0,"task_tool_denied");
-              const receipts=await observation.measure("tool_work",()=>live.execution!.receipts(id));await measuredRecheck();verifiedReceipt=Array.isArray(receipts)&&receipts.length>0;return {receipts};
-            }
-            if(name==="query_business"){const result=await observation.measure("tool_work",()=>live.business!.query(args));bind(result.sources);await measuredRecheck();return result;}
-            if(name==="request_visit_analysis"){
-              demand(live.business.analyzeVisit&&Object.keys(args).every(key=>["visitId","type","feedbackRevisionId"].includes(key))&&
-                typeof args.visitId==="string"&&UUID.test(args.visitId)&&(args.type==="prepare"||args.type==="review")&&
-                (args.feedbackRevisionId===undefined||typeof args.feedbackRevisionId==="string"&&UUID.test(args.feedbackRevisionId)),"task_tool_denied");
-              const parent=await live.source({kind:"visit",id:args.visitId});demand(parent,"source_unavailable");bind([parent]);await measuredRecheck();
-              const report=await live.business.analyzeVisit(args,{...control,observeTransport:deps.observe ? event=>deps.observe!({...event,purpose:"visit_advice"}) : undefined},modelDeps);bind(report.sources);await measuredRecheck();return report;
-            }
-            if(name==="business_form_contract"){
-              demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
-              let selection:BusinessFormContractSelection|undefined;
-              if(args.targetId!==undefined||args.action!==undefined){
-                demand(args.module==="project"&&typeof args.targetId==="string"&&UUID.test(args.targetId)&&
-                  typeof args.action==="string"&&(PROJECT_FORM_ACTIONS as readonly string[]).includes(args.action),"invalid_form_fields");
-                selection={targetId:args.targetId,action:args.action as BusinessFormContractSelection["action"]};
-                const target=await live.source({kind:"project",id:selection.targetId});demand(target,"source_unavailable");bind([target]);
-              }
-              const contract=live.business.contract?await live.business.contract(args.module,selection):formContract(args.module);
-              await measuredRecheck();return contract;
-            }
-            if(name==="prepare_business_form") return await preparePrivateForm(live,args,evidence);
-            if(name==="prepare_customer_registration") {
-              demand(Object.keys(args).every(key=>["key","name"].includes(key)),"task_tool_denied");
-              demand(typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&typeof args.name==="string"&&!!args.name.trim()&&args.name.length<=200,"invalid_form_fields");
-              demand(live.business.registration,"task_tool_denied");
-              const stored=forms.get(args.key)??b.drafts.find(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
-              const previous=stored?readBusinessForm(stored.text):null;
-              demand(!previous||previous.module==="account"&&previous.targetId===null,"invalid_form_fields");
-              const effective=mergeForm(previous,"account",null,{name:args.name});
-              const lookup=await observation.measure("tool_work",()=>live.business!.registration!(String(effective.fields.name)));
-              bind(lookup.sources);
-              if(lookup.matchedCount) {
-                await measuredRecheck();
-                for(const record of lookup.records)existingCustomers.set(record.id,{name:record.name,href:record.href});
-                customerSelectionRequired ||= lookup.matchedCount>1;
-                return {status:lookup.matchedCount===1?"existing_customer":"customer_selection_required",
-                  records:lookup.records,matchedCount:lookup.matchedCount,limited:lookup.limited,saved:false,draftPrepared:false};
-              }
-              return await preparePrivateForm(live,{module:"account",key:args.key,fields:{name:args.name}},evidence);
-            }
-            if(name==="open_business_page"){
-              demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
-              demand(!["signal","funnel"].includes(args.module)||!args.create,"task_tool_denied");
-              demand(args.module!=="funnel"||args.id===undefined,"task_tool_denied");
-              const route=businessPageHref(args.module,args.id as string|undefined,{create:!!args.create});demand(route,"task_tool_denied");
-              if(args.id){const source=await live.source({kind:args.module as TaskObject["kind"],id:args.id as string});demand(source,"source_unavailable");bind([source]);}
-              navigation=route;
-              // Opening the just-prepared creation page must carry its private
-              // draft binding. Explicit navigation to another page stays bare.
-              if (args.id === undefined) navigation = newFormPages.get(navigation) ?? navigation;
-              return {status:"navigation_ready",href:navigation,saved:false};
-            }
-            throw new TaskRefusal("task_tool_denied");
-          }catch(e){if(e instanceof TaskRefusal && (!["prepare_business_form","prepare_customer_registration"].includes(name) || !["invalid_form_fields","invalid_form_evidence","task_draft_limit"].includes(e.code)))throw e;return {ok:false,error:e instanceof Error&&/^[a-z_]{1,64}$/.test(e.message)?e.message:"business_tool_failed"};}
+          const preparing=name==="prepare_business_form"||name==="prepare_customer_registration";
+          // Protected metadata keys are never correctable business input.
+          if(preparing)demand(typeof args.key==="string"&&!isReservedTaskDraftKey(args.key)&&!args.key.startsWith("result_"),"invalid_form_fields");
+          const handler=Object.hasOwn(handlers,name)?handlers[name]:undefined;
+          demand(handler,"task_tool_denied");
+          try { return await handler(live as BusinessContext,args,evidence,modelDeps); }
+          catch(error) {
+            if(error instanceof TaskRefusal && !(preparing&&["invalid_form_fields","invalid_form_evidence","task_draft_limit"].includes(error.code)))throw error;
+            return {ok:false,error:error instanceof Error&&/^[a-z_]{1,64}$/.test(error.message)?error.message:"business_tool_failed"};
+          }
         }} : undefined;
         const selectedSkill=b.drafts.find(d=>d.key==="selected-skill" && d.contractVersion==="private-notes/1")?.text;
         const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];

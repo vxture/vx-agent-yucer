@@ -24,7 +24,7 @@ async function accountConfiguration(session: AppSession, fields: Record<string, 
     ["customerSizeId", () => ctx.store.listCustomerSizes(ws)], ["customerNatureId", () => ctx.store.listCustomerNatures(ws)],
   ] as const;
   await Promise.all(selections.filter(([key]) => fields[key] && fields[key] !== baseline[key]).map(async ([key, load]) => {
-    if (!(await load()).some(row => row.id === fields[key])) throw Error("invalid_form_configuration");
+    if (!(await load()).some(row => row.id === fields[key])) throw new Error("invalid_form_configuration");
   }));
 }
 async function opportunityConfiguration(session: AppSession, fields: Record<string, unknown>, baseline: Record<string, unknown>) {

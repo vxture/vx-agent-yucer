@@ -70,7 +70,7 @@ export function taskAnswer(answer: string, state: AnswerState) {
   if (prepared) answer += `\n\n${prepared}`;
   const customers = state.existingCustomers?.filter(customer => customer.href.startsWith("/account/") && UUID.test(customer.href.slice(9)));
   if(customers?.length) {
-    const links = customers.map(customer => `- [${readableText(customer.name).replace(/[\r\n\[\]`*_<>\\]/g," ").trim().slice(0,200)}](${customer.href})`);
+    const links = customers.map(customer => `- [${readableText(customer.name).replace(/[\r\n[\]`*_<>\\]/g," ").trim().slice(0,200)}](${customer.href})`);
     answer += `\n\n${state.customerSelectionRequired?R.existingCustomerChoice:R.existingCustomer}\n\n${links.join("\n")}`;
   }
   if (state.unavailableContext?.length) answer += `\n\n${R.contextUnavailable([...new Set(state.unavailableContext)].map(name=>name==="memory"?R.memoryLabel:name==="knowledge"?R.knowledgeLabel:name).join("\u3001"))}`;

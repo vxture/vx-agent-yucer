@@ -210,7 +210,7 @@ export function businessBindings(
     access: accessSource(session),
     async registration(name: string) {
       fieldsFor("account", { name });
-      if (!name.trim()) throw Error("invalid_form_fields");
+      if (!name.trim()) throw new Error("invalid_form_fields");
       // Read the complete authorized list, not the first page of a text search.
       // A similar legal name is never silently selected as the requested one.
       const rows = (await businessRecords(session, "account")).filter(row =>
@@ -218,7 +218,7 @@ export function businessBindings(
       const records = [], sources = [accessSource(session)];
       for (const row of rows.slice(0, 5)) {
         const snapshot = await readBusinessDetailSnapshot(session, row.object);
-        if (!snapshot || !businessDetailMatchesRecord(snapshot, row.data)) throw Error("source_changed");
+        if (!snapshot || !businessDetailMatchesRecord(snapshot, row.data)) throw new Error("source_changed");
         const data = row.data as { id: string; name: string; accountNo: string };
         const reference = { ...row.object, version: snapshot.version };
         sources.push(reference);
