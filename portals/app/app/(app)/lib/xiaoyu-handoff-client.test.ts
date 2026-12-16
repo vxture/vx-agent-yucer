@@ -75,6 +75,40 @@ test("selection limits, duplicate keys or IDs and an unbound task never write", 
   assert.equal(f.counts().syncs, 0);
 });
 
+test("an explicit retry recovers a pre-write market refusal without repeating a successful registration",async()=>{
+  const base=item("customer"),customer:HandoffReviewItem={...base,form:{...base.form,module:"account",fields:{name:"Researched customer"}}};
+  const f=fixture([customer]);let grants=0;
+  f.setHook(async call=>{
+    if(call.body.action!=="grant")return;
+    grants++;
+    if(grants===1){f.steps[0]={...f.steps[0]!,status:"failed",lastError:"segment_unknown"};return Response.json({code:"COPILOT_EXECUTION_SEGMENT_UNKNOWN"},{status:409});}
+  });
+  const first=await f.client.acceptAndSave(f.selection);
+  assert.equal(first.status,"partial");assert.equal(first.steps[0]?.lastError,"segment_unknown");assert.equal(first.receipts.length,0);
+  // Passive recovery may read the refusal, but cannot grant another write.
+  assert.equal((await f.client.recover(f.selection)).steps[0]?.status,"failed");assert.equal(grants,1);
+  const retried=await f.client.acceptAndSave(f.selection);
+  assert.equal(retried.status,"completed");assert.equal(retried.receipts.length,1);assert.equal(grants,2);
+  assert.equal((await f.client.acceptAndSave(f.selection)).status,"completed");
+  assert.equal(grants,2);assert.equal(f.receipts.length,1);
+});
+
+test("unknown or partly saved outcomes and unrelated failures never enter registration retry",async()=>{
+  for(const state of ["pending","result_unavailable","proposal_unavailable","other_failure","partial_saved","other_module"] as const){
+    const base=item("customer"),customer:HandoffReviewItem={...base,form:{...base.form,module:state==="other_module"?"segment":"account",fields:{name:"Researched customer"}}};
+    const f=fixture(state==="partial_saved"?[customer,{...item("other"),form:{...customer.form,fields:{name:"Other customer"}}}]:[customer]);
+    let grants=0;
+    f.setHook(async call=>{
+      if(call.body.action!=="grant")return;grants++;
+      f.steps[0]={...f.steps[0]!,status:["pending","result_unavailable","proposal_unavailable"].includes(state)?state as "pending"|"result_unavailable"|"proposal_unavailable":"failed",lastError:state==="other_failure"?"execution_interrupted":"segment_unknown"};
+      if(state==="partial_saved")f.save(f.steps[1]!);
+      return Response.json({state:"incomplete"});
+    });
+    await f.client.acceptAndSave(f.selection);await f.client.acceptAndSave(f.selection);
+    assert.equal(grants,1,state);
+  }
+});
+
 test("sync-time draft, field, task and lifecycle changes refuse the reviewed version before any proposal", async () => {
   for (const change of ["draft", "form", "task", "status"] as const) {
     const f = fixture();

@@ -16,6 +16,7 @@ export interface HandoffStep {
   readonly draftId: string;
   readonly operation: "save";
   readonly status: "pending" | "failed" | "succeeded" | "result_unavailable" | "proposal_unavailable";
+  readonly lastError?: string;
 }
 export interface HandoffReceipt {
   readonly id: string;
@@ -93,7 +94,8 @@ function readState(value: unknown, selection: HandoffSelection): HandoffOutcome 
   for (const candidate of value.steps) {
     if (!row(candidate) || !selected.has(String(candidate.draftId)) || candidate.operation !== "save") continue;
     if (typeof candidate.id !== "string" || !UUID.test(candidate.id) || typeof candidate.status !== "string" || !stepStates.has(candidate.status as HandoffStep["status"]) || steps.some(step => step.id === candidate.id || step.draftId === candidate.draftId)) return outcome(selection, "unknown", "execution_unavailable");
-    steps.push({ id: candidate.id, draftId: String(candidate.draftId), operation: "save", status: candidate.status as HandoffStep["status"] });
+    steps.push({ id: candidate.id, draftId: String(candidate.draftId), operation: "save", status: candidate.status as HandoffStep["status"],
+      ...(typeof candidate.lastError==="string"&&/^[a-z_]{1,64}$/.test(candidate.lastError)?{lastError:candidate.lastError}:{}) });
   }
   const receipts: HandoffReceipt[] = [];
   for (const candidate of value.receipts) {
@@ -144,7 +146,15 @@ export class XiaoyuHandoffClient {
       let result: HandoffOutcome;
       try {
         const attempted = this.attempted.some(previous => sameSelection(previous, selection));
-        result = write && !attempted ? await this.save(selection, abort.signal, current) : await this.read(selection, abort.signal);
+        if(write&&!attempted)result=await this.save(selection,abort.signal,current);
+        else {
+          result=await this.read(selection,abort.signal);
+          // A new explicit confirmation may retry this known pre-write refusal.
+          // Unknown outcomes, partial saves and pending work remain read-only.
+          if(write&&result.status==="partial"&&!result.receipts.length&&selection.items.every(item=>
+            item.form.module==="account"&&item.form.targetId===null&&result.steps.some(step=>step.draftId===item.draftId&&step.status==="failed"&&step.lastError==="segment_unknown")))
+            result=await this.save(selection,abort.signal,current);
+        }
       } catch { result = outcome(selection, "unknown", "execution_unavailable"); }
       if (!current()) return outcome(selection, "changed", "task_changed");
       try { await this.deps.refresh?.(selection.taskId); } catch { /* Only the verified execution read determines the outcome. */ }

@@ -22,16 +22,7 @@ export function XiaoyuTaskContext({ labels = {} }: { readonly labels?: Record<st
     : s.focus.mode === "none" ? C.noFocus : `${C.followPage}${page ? `: ${page.object ? name(page.object) : pageName}` : ""}`;
   const disabled = s.busy || s.loading || s.revalidating || !!s.forkPending;
   return <div className="space-y-sm border-b border-border px-md py-sm" data-task-context-layers>
-    <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-sm gap-y-xs text-body">
-      <dt className="text-body-small text-muted-foreground">{C.task}</dt>
-      <dd className="min-w-0"><p className="line-clamp-2 break-words" title={s.bundle ? readableText(s.bundle.task.goal, names, C.unavailableName) : undefined}>
-        {s.bundle ? readableText(s.bundle.task.goal, names, C.unavailableName) : C.emptyTask}</p>
-        {targets.length ? <p className="truncate text-body-small text-muted-foreground" title={targets.map(name).join(" / ")}>{C.targets}: {targets.map(name).join(" / ")}</p>
-          : s.bundle ? <p className="text-body-small text-muted-foreground">{C.noTargets}</p> : null}
-        {continuity?.carried ? <div data-task-carried><p className="text-body-small text-primary">{C.carried}</p><p className="text-body-small text-muted-foreground">{C.carryHint}</p></div> : null}
-      </dd>
-      <dt className="text-body-small text-muted-foreground">{C.page}</dt>
-      <dd className="min-w-0 truncate">{pageName}{page?.selection?.length ? ` / ${C.selected(page.selection.length)}` : ""}</dd>
+    <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-sm text-body">
       <dt className="text-body-small text-muted-foreground">{C.focus}</dt>
       <dd className="min-w-0" data-xiaoyu-focus><DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="md" className="max-w-full justify-start px-0" aria-label={`${C.focus}: ${focusName}`}>

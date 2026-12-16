@@ -34,7 +34,7 @@ function TaskHandoff() {
   const actionBlocked = busy || loading || pending || opening || !!turnPending || notesDirty;
   const disabled = actionBlocked || (!!bundle && bundle.task.status !== "active");
   const outstanding = view.items.filter(item => item.form && ["review", "pending", "failed"].includes(item.status));
-  const title = view.readError || (view.unavailableCount > 0 && !view.canPrepare) ? T.unavailable : view.allSaved ? T.complete : T.title(view.total);
+  const title = view.readError || (view.unavailableCount > 0 && !view.canPrepare) ? T.unavailable : view.allSaved ? T.complete : view.failedCount ? T.failedTitle : T.title(view.total);
   const currentReview = review?.taskId === taskId && view.canPrepare ? review : null;
   const reviewStale = !!currentReview && currentReview.items.some(item => !view.items.some(now => now.key === item.key && now.draftId === item.draftId && now.status !== "saved"));
   async function openReview(key?: string) {
@@ -71,10 +71,10 @@ function TaskHandoff() {
   }
   const failed = view.items.find(item => item.status === "failed" && item.lastError);
   const failureHint = failed?.lastError && failed.lastError in E.failureReasons ? E.failureReasons[failed.lastError as keyof typeof E.failureReasons] : null;
-  const hint = notice ?? failureHint ?? (!view.canPrepare && view.unavailableCount > 0 ? T.recoveryHint : handoffOutcome === "changed" ? T.changed : handoffOutcome === "unknown" ? T.unknown : handoffOutcome === "partial" ? T.partial : null);
+  const hint = failureHint ?? notice ?? (!view.canPrepare && view.unavailableCount > 0 ? T.recoveryHint : handoffOutcome === "changed" ? T.changed : handoffOutcome === "unknown" ? T.unknown : handoffOutcome === "partial" ? T.partial : null);
   return <>
-    <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? T.completeHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
-      complete={view.allSaved} saved={view.savedCount} total={view.total} label={T.label} notice={hint}
+    <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? T.completeHint : view.failedCount ? T.failedHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
+      complete={view.allSaved} failed={view.failedCount>0} saved={view.savedCount} total={view.total} label={view.failedCount?T.failedTitle:T.label} notice={hint}
       items={view.items.map((item,index) => ({key:item.key,title:item.form?formReviewTitle(item.form,catalogs[item.key]?.labels??{},F[item.form.module]):readableText(item.title || (item.module ? F[item.module] : T.item(index+1)), catalogs[item.key]?.labels, F.referenceUnavailable),
         saved:item.status === "saved",current:item.key === view.nextKey, status:T.status[item.status], href:item.status === "saved" ? item.receipt?.result.href : undefined,
         disabled:disabled || !item.form || item.status === "unavailable" || item.status === "checking",onReview:() => void openReview(item.key)}))}>
@@ -89,7 +89,7 @@ function TaskHandoff() {
         }}>{T.next}<Icon name="arrow-right" size="sm" /></Button>
       </div> : <div className={styles.actions}>
         <Button size="md" disabled={disabled || !view.canPrepare || !outstanding.length} onClick={() => void openReview()}>
-          <Icon name={pending || opening ? "spinner" : "check"} size="sm" className={pending || opening ? "animate-spin" : undefined}/>{pending ? T.saving : opening ? T.preparing : T.accept}
+          <Icon name={pending || opening ? "spinner" : "check"} size="sm" className={pending || opening ? "animate-spin" : undefined}/>{pending ? T.saving : opening ? T.preparing : view.failedCount ? T.retrySave : T.accept}
         </Button>
         <Button size="md" variant="secondary" disabled={disabled || !outstanding.length} onClick={() => {setRedo(true); setNotice(null);}}>{T.redo}</Button>
         <Button size="md" variant="ghost" disabled={pending || checking || busy} onClick={() => void checkSaved()}>{checking ? T.checkingShort : T.check}</Button>
@@ -100,10 +100,11 @@ function TaskHandoff() {
         <DialogHeader><DialogTitle>{T.reviewTitle(currentReview?.items.length ?? 0)}</DialogTitle><DialogDescription>{T.reviewHint}</DialogDescription></DialogHeader>
         <XiaoyuHandoffReview items={currentReview?.items ?? []} catalogs={catalogs}/>
         {reviewStale ? <Banner tone="warning" title={T.changed}/> : null}
+        {view.failedCount ? <Banner tone="danger" title={failureHint??T.failedHint}/> : null}
         <DialogFooter><Button size="md" variant="ghost" disabled={pending} onClick={() => setReview(null)}>{T.cancel}</Button><Button size="md" disabled={disabled || reviewStale || !currentReview || view.availability !== "ready"} onClick={async () => {
           if (!currentReview || !execution || reviewStale) return;
-          await execution.acceptAndSave(currentReview);
-          setReview(null);
+          const result=await execution.acceptAndSave(currentReview);
+          if(result?.status==="completed")setReview(null);
         }}>{pending ? T.saving : T.accept}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
@@ -119,14 +120,15 @@ function TaskHandoff() {
 
 
 /** Reusable card atom; preview and connected surfaces share the same layout. */
-export function XiaoyuHandoffCard({ title, subtitle, complete, saved, total, label, notice, items, children }: {
+export function XiaoyuHandoffCard({ title, subtitle, complete, failed, saved, total, label, notice, items, children }: {
   readonly title: string; readonly subtitle: string; readonly complete: boolean; readonly saved: number; readonly total: number; readonly label: string;
   readonly notice?: string | null; readonly children: ReactNode;
+  readonly failed?: boolean;
   readonly items: readonly {key:string;title:string;saved:boolean;current:boolean;status:string;href?:string;disabled?:boolean;onReview?:()=>void}[];
 }) {
-  return <section className={styles.handoff} data-business-fields data-xiaoyu-handoff data-state={complete ? "complete" : "waiting"} aria-label={label}>
+  return <section className={styles.handoff} data-business-fields data-xiaoyu-handoff data-state={complete ? "complete" : failed ? "failed" : "waiting"} aria-label={label}>
     <div className={styles.heading}>
-      <span className={styles.mark}><Icon name={complete ? "check-circle" : "clipboard"} size="sm"/></span>
+      <span className={styles.mark}><Icon name={complete ? "check-circle" : failed ? "warning" : "clipboard"} size="sm"/></span>
       <div className={styles.headingText}><h3 aria-live="polite" aria-atomic="true">{title}</h3><p>{subtitle}</p></div>
       {total ? <span className={styles.count}>{saved}/{total}</span> : null}
     </div>
