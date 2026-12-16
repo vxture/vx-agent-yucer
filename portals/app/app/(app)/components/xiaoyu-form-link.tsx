@@ -13,7 +13,7 @@ import {readableText,reviewValue,formReviewTitle,usesCompactTaskEditor} from "..
 const emptyCatalog={labels:{},options:{}};
 export function XiaoyuFormLinks(){
   const {bundle,busy,client}=useXiaoyu(),{XIAOYU_FORMS:T}=useMessages();
-  const {catalogs,available,retry}=useXiaoyuCatalog();
+  const {catalogs,available,failed:catalogFailed,retry}=useXiaoyuCatalog();
   const selected=useSearchParams().get("form"),router=useRouter();
   async function openEditor(event:MouseEvent<HTMLAnchorElement>){
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -41,7 +41,7 @@ export function XiaoyuFormLinks(){
       </div>
     </div>:null}
     {failed?<Banner tone="warning" title={T.partialSync}/>:null}
-    {drafts.length && !available?<div className="flex items-center gap-sm text-body-small text-muted-foreground" role="status">{T.choicesUnavailable}<Button size="md" variant="ghost" onClick={retry}>{T.retry}</Button></div>:null}
+    {drafts.length && !available?<div className="flex items-center gap-sm text-body-small text-muted-foreground" role="status">{catalogFailed?T.choicesFailed:T.choicesUnavailable}<Button size="md" variant="ghost" onClick={retry}>{T.retry}</Button></div>:null}
     {drafts.map(d=>{
       try{
         const form=readBusinessForm(d.text),base=catalogs[d.key]??emptyCatalog,catalog={...base,labels:{...base.labels,...T.values},options:{...Object.fromEntries(Object.entries(base.options).map(([key,rows])=>[key,rows.map(option=>({...option,label:T.values[option.value as keyof typeof T.values]??option.label}))])),...Object.fromEntries(Object.entries({tier:["standard","key","strategic"],status:["active","paused","retired"],novelty:["existing","new"],actionTypes:["outreach","content","event","nurture","handoff"],executionStatus:["pending","in_progress","done","skipped"],directions:["we_owe","they_owe"]}).map(([key,values])=>[key,values.map(value=>({value,label:T.values[value as keyof typeof T.values]}))]))}},receipt=saved.get(d.id),changes=formChanges(form);

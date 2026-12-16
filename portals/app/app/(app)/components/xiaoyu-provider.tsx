@@ -8,6 +8,7 @@ import { conversationRoute, conversationSelectionHref, withoutConversationTask }
 import { routePageContext } from "../../domains/copilot/lib/page-context";
 import { UUID } from "../../domains/copilot/lib/task-contract";
 import { XiaoyuExecutionProvider } from "./xiaoyu-execution-provider";
+import { XiaoyuCatalogProvider } from "./use-xiaoyu-catalog";
 
 const Context = createContext<XiaoyuClient | null>(null);
 interface ContinuityControls {
@@ -139,7 +140,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
   }, [client, enabled, state.bundle?.task.id, state.input, state.inputDirty, state.busy, state.loading, state.pending]);
   // Only the conversation client changes on module navigation. Keep the entire
   // business-page subtree mounted, including form inputs and list filters.
-  return <Context.Provider value={enabled ? client : null}><ContinuityContext.Provider value={enabled ? continuity : null}><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></ContinuityContext.Provider></Context.Provider>;
+  return <Context.Provider value={enabled ? client : null}><ContinuityContext.Provider value={enabled ? continuity : null}><XiaoyuCatalogProvider><XiaoyuExecutionProvider client={enabled ? client : null}>{children}</XiaoyuExecutionProvider></XiaoyuCatalogProvider></ContinuityContext.Provider></Context.Provider>;
 }
 export function useOptionalXiaoyuClient() { return useContext(Context); }
 const emptySubscribe = () => () => {};

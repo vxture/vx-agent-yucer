@@ -58,6 +58,7 @@ export function XiaoyuFormSupplement({taskId,formKey,form,catalog,disabled}:{tas
   const locked=disabled||busy||saving||binding.state==="loading"||binding.state==="off";
   const label=(path:string)=>T.labels[path.split(".").at(-1) as keyof typeof T.labels]??T.fields;
   return <div className="space-y-md" data-form-supplement>
+    {form.module==="account"&&!form.targetId?<p className="text-body-small text-muted-foreground">{T.registrationHint}</p>:null}
     {form.module==="visit"?<VisitTaskFields form={form} values={values} catalog={catalog} disabled={locked} onChange={patch=>setValues(previous=>mergeFormFields(previous,patch))}/>:null}
     <div className="grid grid-cols-1 gap-x-lg gap-y-md @lg:grid-cols-2 @3xl:grid-cols-3">
       {reviewFieldsFor({...form,fields:values}).map(field=>{

@@ -557,6 +557,7 @@ export const en: Dictionary = {
   todayShort: "Today", weekShort: "Week", watchShort: "Watch",
   "moreActions": "More actions",title:"Today's judgement",scopeHint:"Rule calculated; visible data only",scope:"Scope",defaultScope:"Default scope",mine:"My accounts",all:"Visible scope",refresh:"Refresh",unavailable:"Evidence changed or could not be verified. Refresh before checking the result.",none:"No findings in the current scope.",insufficient:"Insufficient data to make a judgement.",today:"Today",week:"This week",watch:"Monitor",open:"Open",processing:"In progress",evidence:"View evidence",source:"View business record",discuss:"Discuss with Xiaoyu",process:"Start handling",verify:"Verify result",snooze:"Snooze seven days",less:"Show fewer",more:"Show other findings",verified:"Verified",pendingVerification:"Awaiting verification",noLongerTriggered:"The rule no longer fires. Verify the business result."},
   XIAOYU_HANDOFF: {
+    failedTitle: "Save incomplete", failedHint: "Approved, but not saved. Review the reason below and continue; your draft is retained.", retrySave: "Review and retry",
     item: (index: number) => `Change ${index}`,
     recoveryHint: "Saved items are verified by receipts. Business sources changed; review remaining items before continuing.",
     label: "Changes awaiting your confirmation", title: (count: number) => `Please confirm ${count} changes`,
@@ -568,6 +569,9 @@ export const en: Dictionary = {
     reviewTitle: (count: number) => `Confirm ${count} changes`, reviewHint: "Review the changes below. Accepting saves business records. Publishing requires separate confirmation.", noChanges: "This form has no field changes.", cancel: "Back to review", redoHint: "Tell Xiaoyu what to revise. Manually edited fields remain protected.", feedback: "Revision instructions", feedbackPlaceholder: "For example: shorten the second name and keep the other content.", unsent: "The composer has unsent content. Handle it before sending revision instructions.", sendRedo: "Send instructions", redoRequest: (titles: string, feedback: string) => `Revise the pending forms: ${titles}. Instructions: ${feedback}. Preserve manually edited fields and update the drafts for my review.`,
   },
   XIAOYU_EXECUTION:{failureReasons:{
+    segment_unknown: "The market selection failed validation; the customer has not been registered. Review and retry, or leave this optional field empty if it is unavailable.",
+    region_unknown: "Choose an available sales region or leave it empty before saving.",
+    name_required: "Enter the customer name before saving. Unknown optional details can stay empty.",
     native_creation_already_saved: "This task form already created a record. Open its saved result to continue editing.",
     native_form_changed: "The page and current draft differ. Review them before saving.",
     native_batch_requires_review: "This form has a batch authorization. Return to the workspace to review and execute that batch.",
@@ -590,6 +594,8 @@ export const en: Dictionary = {
 },
   XIAOYU_RESEARCH: {"incomplete": "This turn did not finish. Only usage is retained; unreviewed content is withheld.", "limit_tokens": "Model token limit reached.", "deadline": "Time limit reached.", "tool_calls": "Tool call limit reached.", "modelRequests": "Model requests", "toolCalls": "Tool calls", "title": "Research sources and usage", "duration": "Analysis duration", "tokens": "Model tokens", "calls": "Capability calls", "source": "Source", "noExternal": "No external source was retrieved in this turn. It is not a verified web search.", "scope": "Private to you and this workspace. Tool calls do not establish business saves."},
   XIAOYU_FORMS:{
+  choicesFailed: "Choices could not load. Your draft is retained; retry.",
+  registrationHint: "Only the name is required. Review the researched facts; unknown optional details can stay empty.",
   visit: "Visit",
   contract: "Contract",
   project: "Delivery project",

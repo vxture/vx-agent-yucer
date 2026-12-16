@@ -40,16 +40,17 @@ export async function formReviewCatalog(session: AppSession, bundle: TaskBundle)
   }
   // Only resolve related business records when the form actually references
   // them. These services apply the current user's domain scope and permission.
-  const relationKinds=new Set<string>();
+  const relationKinds=new Map<string,Set<string>>();
   const visit=(value:unknown,key="")=>{
     if(Array.isArray(value)){for(const row of value)visit(row,key);return;}
     if(value && typeof value==="object"){for(const [k,v] of Object.entries(value))visit(v,k);return;}
     if(typeof value!=="string" || !value)return;
     const kind=/^campaignId$/.test(key)?"campaign":/^planId$/.test(key)?"strategy":/^(?:parentId|expectedParentId|accountId)$/.test(key)?"account":/^segmentId$/.test(key)?"segment":/^productIds?$/.test(key)?"product":/^solutionIds?$/.test(key)?"solution":null;
-    if(kind)relationKinds.add(kind);
+    if(kind){const ids=relationKinds.get(kind)??new Set<string>();ids.add(value);relationKinds.set(kind,ids);}
   };
   for(const {form} of forms){visit(form.fields);visit(form.baseline);}
-  for(const kind of relationKinds){
+  for(const [kind,ids] of relationKinds){
+    if([...ids].every(id=>Object.hasOwn(labels,id)))continue;
     for(const row of await businessRecords(session,kind)){
       const data=record(row.data),name=(kind==="solution"?record(data.solution):data).name;
       if(typeof name==="string")labels[row.object.id]=name;

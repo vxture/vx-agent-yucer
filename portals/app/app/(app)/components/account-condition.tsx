@@ -58,13 +58,13 @@ export function AccountCondition({ status, score, buyerUnreachable, recency, asO
         <p>{absoluteDate ? text.recentBasis : recency?.state === "ready" ? text.noRecordBasis : text.unavailable}</p>
       </BusinessTooltipContent>
     </Tooltip>
-    <Popover>
+    {buyerUnreachable ? <Popover>
       <Tooltip>
-        <TooltipTrigger asChild><PopoverTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={buyerUnreachable ? styles.attentionText : styles.attentionIcon} data-attention={buyerUnreachable || undefined} aria-label={buyerUnreachable ? ACCOUNT_TEXT.buyerUnreachable : text.details}>
-          <Icon name={buyerUnreachable ? "warning" : "info"} size="xs" aria-hidden="true"/>
-          {buyerUnreachable ? <span>{ACCOUNT_TEXT.buyerUnreachable}</span> : null}
+        <TooltipTrigger asChild><PopoverTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.attentionText} data-attention aria-label={ACCOUNT_TEXT.buyerUnreachable}>
+          <Icon name="warning" size="xs" aria-hidden="true"/>
+          <span>{ACCOUNT_TEXT.buyerUnreachable}</span>
         </Button></PopoverTrigger></TooltipTrigger>
-        <BusinessTooltipContent collisionPadding={16} tone={buyerUnreachable ? "warn" : undefined}>{buyerUnreachable ? ACCOUNT_TEXT.buyerUnreachable : text.noAdditional}</BusinessTooltipContent>
+        <BusinessTooltipContent collisionPadding={16} tone="warn">{ACCOUNT_TEXT.buyerUnreachable}</BusinessTooltipContent>
       </Tooltip>
       <PopoverContent width="lg" align="end" collisionPadding={16} avoidCollisions className={styles.conditionPanel} aria-label={text.details}>
         <dl className="flex flex-col gap-sm text-body-small">
@@ -72,8 +72,8 @@ export function AccountCondition({ status, score, buyerUnreachable, recency, asO
           <div><dt className="text-muted-foreground">{text.health}: {score ?? ACCOUNT_TEXT.unscored}</dt><dd>{text.healthBasis}</dd></div>
           <div><dt className="text-muted-foreground">{text.recent}: {recency?.state !== "ready" ? text.unavailable : absoluteDate ?? text.noRecord}</dt><dd>{absoluteDate ? text.recentBasis : text.noRecordBasis}</dd></div>
         </dl>
-        <p className={`mt-sm text-body-small ${buyerUnreachable ? "text-warning-text" : "text-muted-foreground"}`}>{buyerUnreachable ? ACCOUNT_TEXT.buyerUnreachable : text.noAdditional}</p>
+        <p className="mt-sm text-body-small text-warning-text">{ACCOUNT_TEXT.buyerUnreachable}</p>
       </PopoverContent>
-    </Popover>
+    </Popover> : null}
   </div>;
 }

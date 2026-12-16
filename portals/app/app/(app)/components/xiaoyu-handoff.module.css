@@ -27,6 +27,9 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .notice { margin-block: var(--space-sm); color: var(--muted-foreground); font-size: var(--body-small-font-size); line-height: var(--body-small-line-height); }
 .handoff[data-state="complete"] { border-color: var(--border); background: var(--card); }
+.handoff[data-state="failed"] { border-color: var(--destructive-border); border-inline-start-color: var(--destructive); background: var(--destructive-muted); }
+.handoff[data-state="failed"] .mark { background: var(--destructive); color: var(--destructive-foreground); }
+.handoff[data-state="failed"] .notice { color: var(--destructive-text); }
 .reviewDialog { width: min(48rem, calc(100vw - var(--space-xl))); max-width: 48rem; max-height: calc(100dvh - var(--space-xl)); display: flex; flex-direction: column; }
 .reviewBody { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-md); }
 .reviewItem { border: var(--border-width-thin) solid var(--border); border-radius: var(--radius-md); padding: var(--space-md); }

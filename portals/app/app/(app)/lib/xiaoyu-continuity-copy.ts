@@ -2,7 +2,7 @@ import type { TaskObjectKind } from "../../domains/copilot/lib/task-contract";
 
 const en = {
   task: "Task goal", emptyTask: "No task yet", targets: "Target objects", noTargets: "No explicit targets",
-  page: "Current page", focus: "This turn", followPage: "Follow current page", noFocus: "No fixed object",
+  page: "Current page", focus: "Focus", followPage: "Follow current page", noFocus: "No fixed object",
   fixed: "Fixed", currentObject: "Current object", addTarget: "Add current object to task", unavailableName: "Name unavailable",
   carry: "Continue this task", carried: "Continuing across modules", returnToBoard: "Return to this module",
   carryHint: "Continues during this visit. Reloading restores this module's task; history keeps this task.",
@@ -25,7 +25,7 @@ const en = {
 };
 const zh: typeof en = {
   task: "\u4efb\u52a1\u76ee\u6807", emptyTask: "\u5c1a\u672a\u521b\u5efa\u4efb\u52a1", targets: "\u76ee\u6807\u5bf9\u8c61", noTargets: "\u5c1a\u672a\u6307\u5b9a\u76ee\u6807\u5bf9\u8c61",
-  page: "\u5f53\u524d\u9875\u9762", focus: "\u672c\u8f6e\u7126\u70b9", followPage: "\u8ddf\u968f\u5f53\u524d\u9875\u9762", noFocus: "\u4e0d\u56fa\u5b9a\u5bf9\u8c61",
+  page: "\u5f53\u524d\u9875\u9762", focus: "\u7126\u70b9", followPage: "\u8ddf\u968f\u5f53\u524d\u9875\u9762", noFocus: "\u4e0d\u56fa\u5b9a\u5bf9\u8c61",
   fixed: "\u5df2\u56fa\u5b9a", currentObject: "\u5f53\u524d\u5bf9\u8c61", addTarget: "\u5c06\u5f53\u524d\u5bf9\u8c61\u52a0\u5165\u4efb\u52a1", unavailableName: "\u540d\u79f0\u6682\u4e0d\u53ef\u7528",
   carry: "\u5e26\u6b64\u4efb\u52a1\u7ee7\u7eed", carried: "\u8de8\u677f\u5757\u5ef6\u7eed\u4e2d", returnToBoard: "\u5207\u56de\u672c\u677f\u5757\u4efb\u52a1",
   carryHint: "\u672c\u6b21\u6d4f\u89c8\u6301\u7eed\uff0c\u5237\u65b0\u540e\u56de\u5230\u672c\u677f\u5757\u4efb\u52a1\uff0c\u53ef\u4ece\u5386\u53f2\u7ee7\u7eed\u3002",

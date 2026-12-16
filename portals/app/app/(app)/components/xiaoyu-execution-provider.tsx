@@ -26,7 +26,7 @@ type Value = {
   view: ReturnType<typeof taskFormHandoff>;
   refresh: () => Promise<void>;
   work: (action: (post: Post) => Promise<WorkResult>) => Promise<void>;
-  acceptAndSave: (selection: HandoffSelection) => Promise<void>;
+  acceptAndSave: (selection: HandoffSelection) => Promise<HandoffOutcome | undefined>;
 };
 const Context = createContext<Value | null>(null);
 const noSubscribe = () => () => {};
@@ -194,6 +194,7 @@ function TaskExecution({ client, state, taskId, children }: {
       setHandoffOutcome(result.status);
       // A version change requires another review; never approve its replacement.
       await pause.reconcile();
+      return result;
     } finally {
       await finishWrite(owner);
     }

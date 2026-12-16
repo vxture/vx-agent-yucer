@@ -56,11 +56,11 @@ async function fixture(
         [f.session.workspaceId],
       );
     }
+    await f.pg.query("DELETE FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId]);
     await f.pg.query(
       "DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1",
       [f.session.workspaceId],
     );
-    await f.pg.query("DELETE FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId]);
     for (const table of ["solution_item", "solution", "product", "product_unit", "product_status"])
       await f.pg.query(`DELETE FROM yucer_catalog.${table} WHERE workspace_id=$1`, [f.session.workspaceId]);
     await f.pg.end();
@@ -666,6 +666,42 @@ test("grant boundaries refuse malformed scope, changed identity, missing permiss
   await f.pg.query("UPDATE yucer_agent.agent_task SET rule_version='obsolete' WHERE id=$1",[f.record.id]);
   await assert.rejects(proposeExecution(f.ctx,f.record.id,{key:"market",draftId:f.draft.id,operation:"save"}),/rule_changed/);
   assert.equal((await readExecutions(f.ctx,f.record.id)).steps[0]!.form,undefined);
+}));
+
+test("customer registration saves a selected active market and leaves unknown optional facts empty",{skip},()=>fixture(async f=>{
+ const segmentId=randomUUID();
+ await f.pg.query("INSERT INTO yucer_gtm.market_segment(id,workspace_id,segment_code,name,status) VALUES($1,$2,$3,'Registration market','active')",[segmentId,f.session.workspaceId,`REG-${segmentId}`]);
+ const current=(await f.store.load(f.scope,f.record.id,true))!;
+ const form=await f.ctx.task.business!.prepare(mergeForm(null,"account",null,{name:"Researched registration",segmentId}));
+ assert.equal(await f.store.mutate(f.scope,f.record.id,current.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"customer",contractVersion:"business-form/1",text:JSON.stringify(form)}}),true);
+ const draft=(await f.store.load(f.scope,f.record.id,true))!.drafts.find(d=>d.key==="customer")!;
+ const step=await proposeExecution(f.ctx,f.record.id,{key:draft.key,draftId:draft.id,operation:"save"});
+ const grant=await grantExecution(f.ctx,f.record.id,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always"});
+ const input={stepId:step.id,grantId:grant.id};
+ const receipt=await executeStep(f.ctx,f.record.id,input);
+ const saved=await f.pg.query("SELECT id,name,segment_id,tier,owner_sub,website,credit_code,employee_count,industry_id,customer_type_id,customer_size_id,customer_nature_id FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId]);
+ assert.equal(saved.rows.length,1);
+ assert.equal(saved.rows[0].segment_id,segmentId);
+ assert.equal(saved.rows[0].name,"Researched registration");
+ assert.equal(saved.rows[0].tier,"standard");
+ assert.equal(saved.rows[0].owner_sub,f.session.user.sub);
+ for(const field of ["website","credit_code","employee_count","industry_id","customer_type_id","customer_size_id","customer_nature_id"])assert.equal(saved.rows[0][field],null,field);
+ assert.equal((await executeStep(f.ctx,f.record.id,input)).id,receipt.id);
+ assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].count,"1");
+ const result=await readExecutions(f.ctx,f.record.id);
+ assert.equal(result.receipts.filter(row=>row.stepId===step.id).length,1);
+}));
+
+test("customer registration rejects an inactive or foreign market without writing a customer",{skip},()=>fixture(async f=>{
+ for(const otherWorkspace of [false,true]){
+  const segmentId=randomUUID(),workspaceId=otherWorkspace?randomUUID():f.session.workspaceId;
+  try{
+   await f.pg.query("INSERT INTO yucer_gtm.market_segment(id,workspace_id,segment_code,name,status) VALUES($1,$2,$3,'Unavailable market',$4)",[segmentId,workspaceId,`REG-${segmentId}`,otherWorkspace?"active":"retired"]);
+   const form=mergeForm(null,"account",null,{name:"Must not register",segmentId});
+   await assert.rejects(withDomainTransaction(()=>writeBusinessForm(f.session,form,"save",randomUUID())),/segment_unknown/);
+   assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].count,"0");
+  }finally{await f.pg.query("DELETE FROM yucer_gtm.market_segment WHERE id=$1",[segmentId]);}
+ }
 }));
 
 test("ten customers share one exact-snapshot grant; retries recover original UUIDs and partial failure does not repeat successful registrations",{skip},()=>fixture(async f=>{

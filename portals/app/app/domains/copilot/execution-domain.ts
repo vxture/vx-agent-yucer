@@ -92,7 +92,7 @@ export async function writeBusinessForm(
     const known = await getAccountStore().listAccounts(session.workspaceId);
     if(duplicateCustomer(fields, known)) throw Error("duplicate_customer");
     const input = {region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:null,employeeCount:null,...fields};
-    const value = requireResult(await createAccount({...base,store:session.stores.account()},input as Parameters<typeof createAccount>[1]));
+    const value = requireResult(await createAccount({...base,store:session.stores.account(),strategy:getStrategyStore()},input as Parameters<typeof createAccount>[1]));
     return {kind:"account",id:value.id};
   }
   if (form.targetId && form.module !== "sales_plan") {
