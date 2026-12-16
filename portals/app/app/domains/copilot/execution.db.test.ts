@@ -1105,3 +1105,57 @@ test("a partially prepared turn can register its valid name-only customer exactl
  const read=await readExecutions(f.ctx,f.record.id);assert.equal(read.receipts.filter(row=>row.stepId===step.id).length,1);
  assert.equal((receipt.result as BusinessReceipt).object.id,rows.rows[0].id);
 }));
+
+for(const unavailable of [false,true])test(`AI07 one registration command prepares a draft, saves once and reuses the customer${unavailable?" after an unavailable preliminary lookup":""}`,{skip},()=>fixture(async f=>{
+  const name="AI07 single command customer";let requests=0;
+  if(unavailable){
+    const lookup=f.ctx.task.business!.registration!;let failed=false;
+    f.ctx.task.business!.registration=async input=>{if(!failed){failed=true;throw new Error("local_lookup_unavailable");}return lookup(input);};
+  }
+  const run=async(key:string)=>{
+    const current=(await f.store.load(f.scope,f.record.id,true))!;
+    let model=0;
+    return runPrivateTaskTurn(f.ctx.task,f.record.id,{requestId:randomUUID(),revision:current.task.revision,question:`Register ${name}`},{
+      tenantId:"local-test-tenant",meter:{admit:()=>({ok:true as const}),record:async()=>"local-meter"},
+      atlasClient:{chat:async()=>{requests++;return {id:randomUUID(),message:model++===0?{role:"assistant",toolCalls:[{id:"register",name:"prepare_customer_registration",arguments:{key,name}}]}:{role:"assistant",content:"Use the current customer result."},usage:{promptTokens:1,completionTokens:1,totalTokens:2},latencyMs:1};}} as unknown as import("../../agent/atlas/client").AtlasClient,
+      runosClient:{discover:async()=>[]} as unknown as import("../../agent/runos/client").RunosClient,
+    });
+  };
+  const first=await run("basic-customer");assert.equal(first.ok,true);if(!first.ok)return;
+  assert.equal(first.value.answer.includes("查重暂不可用"),unavailable);
+  assert.equal(requests,2);let bundle=(await f.store.load(f.scope,f.record.id,true))!;
+  const draft=bundle.drafts.find(row=>row.key==="basic-customer")!,form=JSON.parse(draft.text);
+  assert.deepEqual(form.fields,{name});assert.equal(bundle.turns.at(-1)!.artifacts!.usage.toolRounds,1);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].n,0);
+  const {saveNativeTaskForm}=await import("./execution-service");
+  const input={key:draft.key,draftId:draft.id,module:"account",targetId:null,fields:form.fields,reviewedForm:form};
+  const receipt=await saveNativeTaskForm(f.ctx,f.record.id,input);
+  assert.equal((await saveNativeTaskForm(f.ctx,f.record.id,input)).id,receipt.id);
+  assert.equal((await getAccountStore().getAccount(f.session.workspaceId,receipt.result.object.id))?.name,name);
+  assert.equal((await run("repeat-customer")).ok,true);bundle=(await f.store.load(f.scope,f.record.id,true))!;
+  assert.equal(bundle.drafts.some(row=>row.key==="repeat-customer"),false);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].n,1);
+  assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.filter(row=>row.result.object.kind==="account").length,1);
+}));
+
+test("AI07 customer basic edit through the normal task dispatcher preserves other facts and has one durable receipt",{skip},()=>fixture(async f=>{
+  const {createAccount}=await import("../account/service"),{saveNativeTaskForm}=await import("./execution-service");
+  const result=await createAccount({workspaceId:f.session.workspaceId,sub:f.session.user.sub,holder:f.session.authz,entitlement:f.session.entitlement,store:getAccountStore()},
+    {name:"AI07 existing customer",region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:"https://human.example/",employeeCount:10});
+  assert.equal(result.ok,true);if(!result.ok)return;const customer=result.value;
+  const current=(await f.store.load(f.scope,f.record.id,true))!;let requests=0;
+  const turn=await runPrivateTaskTurn(f.ctx.task,f.record.id,{requestId:randomUUID(),revision:current.task.revision,question:"Set this customer's employee count to 25; keep other facts"},{
+    tenantId:"local-test-tenant",meter:{admit:()=>({ok:true as const}),record:async()=>"local-meter"},
+    atlasClient:{chat:async()=>({id:randomUUID(),message:requests++===0?{role:"assistant",toolCalls:[{id:"edit",name:"prepare_business_form",arguments:{module:"account",key:"customer-edit",targetId:customer.id,fields:{employeeCount:25}}}]}:{role:"assistant",content:"Review the employee-count change."},usage:{promptTokens:1,completionTokens:1,totalTokens:2},latencyMs:1})} as unknown as import("../../agent/atlas/client").AtlasClient,
+    runosClient:{discover:async()=>[]} as unknown as import("../../agent/runos/client").RunosClient,
+  });
+  assert.equal(turn.ok,true);const bundle=(await f.store.load(f.scope,f.record.id,true))!,draft=bundle.drafts.find(row=>row.key==="customer-edit")!,form=JSON.parse(draft.text);
+  assert.deepEqual(form.fields,{employeeCount:25});assert.equal(form.baseline.employeeCount,10);
+  const input={key:draft.key,draftId:draft.id,module:"account",targetId:customer.id,fields:form.fields,reviewedForm:form};
+  const receipt=await saveNativeTaskForm(f.ctx,f.record.id,input);
+  const saved=await getAccountStore().getAccount(f.session.workspaceId,customer.id);
+  assert.equal(saved?.employeeCount,25);assert.equal(saved?.website,"https://human.example/");assert.equal(saved?.name,customer.name);
+  assert.equal((await saveNativeTaskForm(f.ctx,f.record.id,input)).id,receipt.id);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].n,1);
+  assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.length,1);
+}));

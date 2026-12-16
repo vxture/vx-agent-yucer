@@ -19,6 +19,7 @@ import {
   listStrategyTypes,
 } from "../../../domains/strategy/type-service";
 import { formContract, type BusinessFormContractSelection } from "../../../domains/copilot/business-tools";
+import { duplicateCustomer } from "../../../domains/copilot/lib/customer-registration";
 import { queryBusinessDetail, DETAIL_RECORD_ID, readBusinessDetailSnapshot, businessDetailMatchesRecord } from "./business-detail";
 import { businessQueryPage, validBusinessField } from "../../../domains/copilot/lib/business-query";
 import { emptyStrategyResult } from "../../../domains/strategy/lib/strategy-result";
@@ -207,6 +208,24 @@ export function businessBindings(
 ) {
   return {
     access: accessSource(session),
+    async registration(name: string) {
+      fieldsFor("account", { name });
+      if (!name.trim()) throw new Error("invalid_form_fields");
+      // Read the complete authorized list, not the first page of a text search.
+      // A similar legal name is never silently selected as the requested one.
+      const rows = (await businessRecords(session, "account")).filter(row =>
+        duplicateCustomer({ name }, [row.data as { name: string }]));
+      const records = [], sources = [accessSource(session)];
+      for (const row of rows.slice(0, 5)) {
+        const snapshot = await readBusinessDetailSnapshot(session, row.object);
+        if (!snapshot || !businessDetailMatchesRecord(snapshot, row.data)) throw new Error("source_changed");
+        const data = row.data as { id: string; name: string; accountNo: string };
+        const reference = { ...row.object, version: snapshot.version };
+        sources.push(reference);
+        records.push({ id: data.id, name: data.name, accountNo: data.accountNo, href: `/account/${data.id}` });
+      }
+      return { records, sources, matchedCount: rows.length, limited: rows.length > records.length };
+    },
     analyzeVisit:async(input:Record<string,unknown>,control?:import("../../../domains/copilot/visit-task-adapter").VisitTaskControl,modelDeps?:Parameters<typeof runVisitTaskAdvice>[3])=>runVisitTaskAdvice(session,input as unknown as Parameters<typeof runVisitTaskAdvice>[1],undefined,modelDeps,control),
     async contract(module: FormModule, yearOrSelection: number | BusinessFormContractSelection = new Date().getFullYear()) {
       const selection = typeof yearOrSelection === "number" ? undefined : yearOrSelection;

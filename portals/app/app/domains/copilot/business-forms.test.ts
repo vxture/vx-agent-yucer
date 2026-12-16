@@ -640,3 +640,112 @@ test("a completed native draft remains usable when the final model acknowledgeme
  const result=unwrap(await f.turn());assert.match(result.answer,/Requested company/);assert.match(result.answer,/待你确认的修改/);
  const bundle=unwrap(await readPrivateTask(f.c,f.task.id));assert.equal(bundle.drafts.length,1);assert.equal(bundle.turns[0]!.status,"succeeded");
 });
+
+test("a name-only registration checks duplicates and prepares a usable draft with one native tool round",async()=>{
+  const f=await setup("Register Requested Company, unknown optional facts stay empty");let lookups=0,prepares=0;
+  f.c.business!.registration=async name=>{assert.equal(name,"Requested Company");lookups++;return {records:[],sources:[f.c.business!.access],matchedCount:0,limited:false};};
+  const original=f.c.business!.prepare;
+  f.c.business!.prepare=async form=>{prepares++;return original(form);};
+  f.c.business!.query=async()=>{assert.fail("no redundant model-directed query");};
+  f.c.business!.contract=async()=>{assert.fail("the minimal command already has the native contract");};
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Requested Company"}),{content:""}]);
+  const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.equal(f.prompts.length,2);assert.equal(lookups,1);assert.equal(prepares,1);
+  assert.equal(bundle.drafts.length,1);assert.deepEqual(readBusinessForm(bundle.drafts[0]!.text).fields,{name:"Requested Company"});
+  assert.equal(bundle.turns[0]!.artifacts!.usage.toolRounds,1);
+  assert.match(result.answer,/Requested Company/);assert.match(result.answer,/待你确认的修改/);assert.match(result.answer,/未保存或发布/);
+});
+
+test("existing and ambiguous customer matches return actionable records without a duplicate draft or save",async()=>{
+  for(const count of [1,2]){
+    const f=await setup("Register Requested Company"),ids=Array.from({length:count},()=>randomUUID());
+    const records=ids.map((id,i)=>({id,name:"Requested Company",accountNo:`ACC-${i}`,href:`/account/${id}`}));
+    const refs=ids.map(id=>({kind:"account" as const,id,version:"current"}));for(const ref of refs)f.sources.set(ref.id,ref);
+    f.c.business!.registration=async()=>({records,sources:[f.c.business!.access,...refs],matchedCount:count,limited:false});
+    f.c.business!.prepare=async()=>assert.fail("existing record must not become a new customer draft");
+    f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Requested Company"}),{content:""}]);
+    const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+    assert.equal(bundle.drafts.length,0);assert.equal(bundle.turns[0]!.status,"succeeded");
+    const request=JSON.parse(f.prompts[1]!);const receipt=JSON.parse(request.messages.find((message:{role:string})=>message.role==="tool").content);
+    assert.equal(receipt.status,count===1?"existing_customer":"customer_selection_required");assert.equal(receipt.draftPrepared,false);
+    assert.deepEqual(receipt.records,records);assert.ok(result.answer.includes(records[0]!.href));
+    assert.match(result.answer,count===1?/已找到已有客户/:/请先选择/);
+  }
+});
+
+test("a corrected registration tool input or lookup failure preserves independent ready drafts and exposes no private error",async()=>{
+  const f=await setup("Register two customers");
+  f.c.business!.registration=async name=>{if(name==="Unavailable")throw Error("PRIVATE_BACKEND_RESPONSE");return {records:[],sources:[f.c.business!.access],matchedCount:0,limited:false};};
+  f.set([{toolCalls:[...f.tools("prepare_customer_registration",{key:"first",name:"Ready Company"}).toolCalls,
+    ...f.tools("prepare_customer_registration",{key:"second",name:"Unavailable"}).toolCalls]},
+    f.tools("prepare_customer_registration",{key:"second",name:"Corrected Company"}),{content:"Both ready for review"}]);
+  const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.equal(bundle.drafts.length,2);assert.match(result.answer,/Ready Company/);assert.match(result.answer,/Corrected Company/);
+  assert.doesNotMatch(result.answer,/尚需补充或核对|PRIVATE_BACKEND_RESPONSE/);assert.equal(f.prompts.length,3);
+});
+
+test("a transient lookup failure retains a basic draft with an explicit unverified duplicate warning",async()=>{
+  const f=await setup("Register customer");let prepared=0;
+  f.c.business!.registration=async()=>{throw Error("PRIVATE_BACKEND_RESPONSE");};
+  f.c.business!.prepare=async form=>{prepared++;return form;};
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Unavailable"}),{content:"The current customer lookup is unavailable."}]);
+  const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.equal(prepared,1);assert.equal(bundle.drafts.length,1);assert.match(result.answer,/查重暂不可用/);
+  assert.deepEqual(readBusinessForm(bundle.drafts[0]!.text).fields,{name:"Unavailable"});
+  assert.match(result.answer,/当前尚未登记/);
+  assert.doesNotMatch(JSON.stringify(bundle),/PRIVATE_BACKEND_RESPONSE/);
+});
+
+test("customer registration preserves manual facts and cannot convert an existing-target draft to a creation",async()=>{
+  const f=await setup("Register customer");f.c.business!.registration=async()=>({records:[],sources:[f.c.business!.access],matchedCount:0,limited:false});
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Requested Company"}),{content:"Review"}]);
+  unwrap(await f.turn());let bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  unwrap(await changePrivateTask(f.c,f.task.id,{action:"business_form",revision:bundle.task.revision,key:"customer",fields:{website:"https://human.example/",name:"Human name"}}));
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Model name"}),{content:"Review preserved fields"}]);
+  unwrap(await f.turn());bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  const form=readBusinessForm(bundle.drafts[0]!.text);assert.equal(form.fields.name,"Human name");assert.equal(form.fields.website,"https://human.example/");
+  const edit=await setup("Modify customer"),target=randomUUID();edit.c.business!.registration=f.c.business!.registration;
+  edit.set([edit.tools("prepare_business_form",{key:"customer",module:"account",targetId:target,fields:{name:"Existing"}}),{content:"Review edit"}]);
+  unwrap(await edit.turn());edit.set([edit.tools("prepare_customer_registration",{key:"customer",name:"New name"}),{content:"Review original edit"}]);
+  unwrap(await edit.turn());const existing=unwrap(await readPrivateTask(edit.c,edit.task.id));assert.equal(readBusinessForm(existing.drafts[0]!.text).targetId,target);
+});
+
+test("registration tool never skips remaining company and cross-module tasks",async()=>{
+  const f=await setup("Register a customer and create its target market draft");
+  f.c.business!.registration=async()=>({records:[],sources:[f.c.business!.access],matchedCount:0,limited:false});
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Requested Company"}),
+    f.tools("prepare_business_form",{key:"market",module:"segment",fields:{name:"Target Market"}}),{content:"Two independent drafts ready"}]);
+  unwrap(await f.turn());const bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.deepEqual(bundle.drafts.map(row=>readBusinessForm(row.text).module).sort(),["account","segment"]);assert.equal(f.prompts.length,3);
+});
+
+test("registration lookup rechecks current authority and exact source version before returning any draft or existing record",async()=>{
+  for(const fault of ["access","version"] as const){
+    const f=await setup("Register company"),id=randomUUID(),ref:TaskSource={kind:"account",id,version:"v1"};f.sources.set(id,ref);
+    f.c.business!.registration=async()=>{
+      if(fault==="access")f.c.refresh=async()=>null;else f.sources.set(id,{...ref,version:"v2"});
+      return {records:[{id,name:"Company",accountNo:"ACC-1",href:`/account/${id}`}],sources:[f.c.business!.access,ref],matchedCount:1,limited:false};
+    };
+    f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Company"}),{content:"Must be withheld"}]);
+    assert.equal((await f.turn()).ok,false);const bundle=(await f.store.load({workspaceId:WS,actorSub:"alice"},f.task.id,true))!;
+    assert.equal(bundle.drafts.length,0);assert.ok(!bundle.messages.some(row=>row.content.includes("Must be withheld")));
+  }
+});
+
+test("registration tool rejects protected keys and caller-supplied scope before lookup",async()=>{
+  for(const args of [{key:"task-continuity",name:"Company"},{key:"customer",name:"Company",workspaceId:WS}]){
+    const f=await setup("Register company");f.c.business!.registration=async()=>assert.fail("boundary violation must not read customers");
+    f.set([f.tools("prepare_customer_registration",args)]);assert.equal((await f.turn()).ok,false);
+  }
+});
+
+
+test("permission and source refusals cannot be downgraded into a registration draft",async()=>{
+ for(const code of ["permission_denied","source_changed","source_unavailable","access_changed"]){
+  const f=await setup("Register customer");let prepared=0;f.c.business!.registration=async()=>{throw new Error(code);};
+  f.c.business!.prepare=async form=>{prepared++;return form;};
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Company"}),{content:"This operation cannot continue with current access."}]);
+  unwrap(await f.turn());const bundle=(await f.store.load({workspaceId:WS,actorSub:"alice"},f.task.id,true))!;
+  assert.equal(prepared,0);assert.equal(bundle.drafts.length,0);
+ }
+});

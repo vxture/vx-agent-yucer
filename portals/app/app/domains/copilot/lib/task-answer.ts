@@ -1,6 +1,7 @@
 import { XIAOYU_RESULT_TEXT as R } from "../../../(app)/lib/messages";
 import type { BusinessForm } from "./business-form";
 import { readableText } from "./form-review";
+import { UUID } from "./task-contract";
 const COMPLETION = /\u5df2(?:\u7ecf)?(?:\u6210\u529f)?(?:\u4fdd\u5b58|\u53d1\u5e03|\u63d0\u4ea4|\u521b\u5efa)|successfully (?:saved|published|submitted|created)/i;
 const AGENT_CLAIMS = [
   /(?:\u6211(?:\u4eec)?|\u5c0f\u807f|\u672c\u8f6e|\u672c\u6b21|\u8fd9\u6b21)\u5df2(?:\u7ecf)?(?:\u6210\u529f)?(?:\u4fdd\u5b58|\u53d1\u5e03|\u63d0\u4ea4|\u521b\u5efa)/,
@@ -12,7 +13,8 @@ const SUCCESS_CLAIM = /^[\s*#>-]*(?:successfully (?:saved|published|submitted|cr
 
 interface AnswerState { forms: number; verifiedReceipt: boolean; finalized?: boolean; truncated?: boolean;
   formFailures?: readonly { module: string; code: string }[];
-  preparedForms?: readonly BusinessForm[]; unavailableContext?: readonly string[] }
+  preparedForms?: readonly BusinessForm[]; unavailableContext?: readonly string[];
+  existingCustomers?: readonly {name:string;href:string}[];customerSelectionRequired?:boolean;duplicateCheckUnavailable?:boolean }
 const FORM_NAMES: Record<string, string> = { account: "\u5ba2\u6237", opportunity: "\u5546\u673a", project: "\u9879\u76ee", contract: "\u5408\u540c", instalment: "\u56de\u6b3e", visit: "\u62dc\u8bbf",
   campaign: "\u6d3b\u52a8", execution: "\u6267\u884c\u4e8b\u9879", lead: "\u9700\u6c42", segment: "\u76ee\u6807\u5e02\u573a", solution: "\u65b9\u6848", strategy: "\u6218\u7565", sales_plan: "\u9500\u552e\u8ba1\u5212" };
 function formFailureReason(failure: { module: string; code: string }) {
@@ -66,6 +68,12 @@ export function taskAnswer(answer: string, state: AnswerState) {
   }
   const prepared = preparedResult(state);
   if (prepared) answer += `\n\n${prepared}`;
+  if(state.duplicateCheckUnavailable)answer += `\n\n${R.duplicateCheckUnavailable}`;
+  const customers = state.existingCustomers?.filter(customer => customer.href.startsWith("/account/") && UUID.test(customer.href.slice(9)));
+  if(customers?.length) {
+    const links = customers.map(customer => `- [${readableText(customer.name).replace(/[\r\n[\]`*_<>\\]/g," ").trim().slice(0,200)}](${customer.href})`);
+    answer += `\n\n${state.customerSelectionRequired?R.existingCustomerChoice:R.existingCustomer}\n\n${links.join("\n")}`;
+  }
   if (state.unavailableContext?.length) answer += `\n\n${R.contextUnavailable([...new Set(state.unavailableContext)].map(name=>name==="memory"?R.memoryLabel:name==="knowledge"?R.knowledgeLabel:name).join("\u3001"))}`;
   if (state.formFailures?.length) {
     const failures = [...new Set(state.formFailures.map(failure => `${FORM_NAMES[failure.module] ?? "\u4e1a\u52a1"}\u8868\u5355\uff1a${formFailureReason(failure)}`))];

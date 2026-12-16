@@ -11712,6 +11712,9 @@ export const OFFICIAL_FEED_TEXT = {
 
 
 export const XIAOYU_RESULT_TEXT = {
+  duplicateCheckUnavailable: "已保留客户基础草稿。本轮查重暂不可用，尚未确认是否已有同名客户；保存时会再次核对，当前尚未登记。",
+  existingCustomer: "已找到已有客户，本次未重复登记。可打开原记录继续补充或修改：",
+  existingCustomerChoice: "发现多条同名客户，本次未重复登记。请先选择要处理的原记录：",
   draftLimit: "当前任务草稿已满，请先处理已准备的项目，再继续添加。",
   evidenceGap: "部分资料的来源尚未核实，可先保留已知信息，未核实的可选资料留空后补。",
   preparedItem: (module: string, name: string) => `- ${module}${name ? `「${name}」` : ""}：草稿已准备，待复核。`,

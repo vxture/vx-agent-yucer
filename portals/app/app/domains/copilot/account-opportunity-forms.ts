@@ -19,10 +19,13 @@ const requireGate = (session: AppSession, action: Parameters<typeof can>[2]) => 
 async function accountConfiguration(session: AppSession, fields: Record<string, unknown>, baseline: Record<string, unknown>) {
   requireGate(session, "account.view");
   const ctx = accountContext(session), ws = session.workspaceId;
-  const groups = await Promise.all([ctx.store.listIndustries(ws), ctx.store.listCustomerTypes(ws), ctx.store.listCustomerSizes(ws), ctx.store.listCustomerNatures(ws)]);
-  const ids = groups.map(group => group.map(row => row.id));
-  for (const [index, key] of ["industryId", "customerTypeId", "customerSizeId", "customerNatureId"].entries())
-    if (fields[key] && fields[key] !== baseline[key] && !ids[index]!.includes(String(fields[key]))) throw Error("invalid_form_configuration");
+  const selections = [
+    ["industryId", () => ctx.store.listIndustries(ws)], ["customerTypeId", () => ctx.store.listCustomerTypes(ws)],
+    ["customerSizeId", () => ctx.store.listCustomerSizes(ws)], ["customerNatureId", () => ctx.store.listCustomerNatures(ws)],
+  ] as const;
+  await Promise.all(selections.filter(([key]) => fields[key] && fields[key] !== baseline[key]).map(async ([key, load]) => {
+    if (!(await load()).some(row => row.id === fields[key])) throw new Error("invalid_form_configuration");
+  }));
 }
 async function opportunityConfiguration(session: AppSession, fields: Record<string, unknown>, baseline: Record<string, unknown>) {
   const { types, forms } = await opportunityFormConfiguration(session);

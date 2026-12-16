@@ -3,6 +3,7 @@ import { FORM_FIELDS, FORM_MODULES } from "./lib/business-form";
 export const PROJECT_FORM_ACTIONS = ["edit", "cancel", "milestone"] as const;
 export interface BusinessFormContractSelection { targetId: string; action: typeof PROJECT_FORM_ACTIONS[number] }
 export const BUSINESS_TOOLS: ToolDefinition[] = [
+  {name:"prepare_customer_registration",description:"For a new name-only customer, check current authorized duplicates and prepare a private basic draft in one call; no contract lookup needed. Existing matches return record links without a new draft. Exact requested name only; no research, guessed facts or save. For researched fields or existing-customer edits use the full form tools.",parameters:{type:"object",properties:{key:{type:"string",description:"Stable private draft key"},name:{type:"string",maxLength:200}},required:["key","name"]}},
   {name:"request_visit_analysis",description:"Generate or recover a formal visit preparation/review report from current authorized native visit data, separate from private task conversation. Review requires the exact current feedback revision when supplied. This invokes the registered analysis service, never publishes or saves chat as business knowledge. A ready report returns independently verifiable report sources; prepare a separate publish_report draft with selected blockIds to share findings.",parameters:{type:"object",properties:{visitId:{type:"string"},type:{type:"string",enum:["prepare","review"]},feedbackRevisionId:{type:"string"}},required:["visitId","type"]}},
   {
     name: "query_business",
