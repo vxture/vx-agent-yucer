@@ -100,6 +100,8 @@ const companyPlanningText = {
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
   XIAOYU_RESULT_TEXT: {
+    existingCustomer: "An existing customer was found; no duplicate was registered. Open the original record to continue:",
+    existingCustomerChoice: "Multiple customers have this name; no duplicate was registered. Choose the original record to continue:",
     draftLimit: "This task has reached its draft limit. Process the prepared items before adding more.",
     evidenceGap: "Some sources are not verified. Keep known information and leave unverified optional facts blank for later.",
     preparedItem: (module: string, name: string) => `- ${module}${name ? ` (${name})` : ""}: draft ready for review.`,

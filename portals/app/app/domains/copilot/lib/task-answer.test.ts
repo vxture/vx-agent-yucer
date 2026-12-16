@@ -61,3 +61,10 @@ test("partial outcomes name the actual prepared drafts and keep input gaps separ
   assert.match(answer,/可选资料可在登记后补充/);assert.match(answer,/未保存或发布/);
   assert.match(answer,/来源尚未核实/);assert.match(answer,/个人记忆.*检索暂不可用/);
 });
+
+
+test("existing-customer lookup returns verified links even without model acknowledgement and rejects unsafe routes",()=>{
+  const href="/account/00000000-0000-4000-a000-000000000001";
+  const answer=taskAnswer("",{forms:0,verifiedReceipt:false,existingCustomers:[{name:"Original [Company]",href},{name:"Private route",href:"//evil.example/"}],customerSelectionRequired:true});
+  assert.ok(answer.includes(href));assert.match(answer,/请先选择/);assert.doesNotMatch(answer,/evil.example|Private route|\[Company\]/);
+});

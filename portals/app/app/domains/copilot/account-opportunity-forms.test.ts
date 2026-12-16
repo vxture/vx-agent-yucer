@@ -133,3 +133,60 @@ test("preparation is read-only, refuses stale/racing sources and rechecks permis
   const other = { ...f.session, workspaceId: randomUUID() };
   await assert.rejects(writeBusinessForm(other, prepared, "save", randomUUID()), /not_found/);
 });
+
+test("name-only registration lookup examines the full authorized list and returns a compact existing-customer link",async()=>{
+  const f=fixture();
+  const fillers=Array.from({length:25},(_,i)=>({...f.customer,id:randomUUID(),name:`Other company ${i}`,accountNo:`ACC-${i+10}`}));
+  f.account.seed({accounts:[...fillers,f.customer]});
+  const lookup=await f.bindings.registration("  CUSTOMER ORIGINAL ");
+  assert.equal(lookup.matchedCount,1);assert.equal(lookup.limited,false);
+  assert.deepEqual(lookup.records,[{id:f.accountId,name:f.customer.name,accountNo:f.customer.accountNo,href:`/account/${f.accountId}`}]);
+  assert.ok(lookup.sources.some(source=>source.kind==="account"&&source.id===f.accountId));
+  assert.doesNotMatch(JSON.stringify(lookup),/Other company|employeeCount|creditCode|contacts/);
+  assert.equal((await f.bindings.registration("Customer original subsidiary")).matchedCount,0,"a similar name is not the same company");
+});
+
+test("registration lookup remains scoped, permission checked and bounded when multiple records match",async()=>{
+  const f=fixture();
+  const {scopeAccountStore}=await import("../../authz/scoped-stores");
+  const duplicates=Array.from({length:7},(_,i)=>({...f.customer,id:randomUUID(),ownerSub:"another-owner",accountNo:`ACC-DUP-${i}`}));
+  f.account.seed({accounts:[f.customer,...duplicates,{...f.customer,id:randomUUID(),workspaceId:randomUUID(),name:"SECRET FOREIGN"}]});
+  const all=await f.bindings.registration(f.customer.name);assert.equal(all.matchedCount,8);assert.equal(all.records.length,5);assert.equal(all.limited,true);
+  f.session.scope={kind:"own",sub:"owner",accountIds:[f.accountId]};
+  f.session.stores.account=()=>scopeAccountStore(f.account,f.session.scope);
+  const own=await f.bindings.registration(f.customer.name);assert.equal(own.matchedCount,1);assert.equal(own.records[0]!.id,f.accountId);
+  assert.equal((await f.bindings.registration("SECRET FOREIGN")).matchedCount,0);
+  f.session.authz.permissions=new Set();await assert.rejects(f.bindings.registration(f.customer.name),/permission_denied/);
+});
+
+test("a changed customer cannot acquire a fresh lookup version while returning an obsolete name",async()=>{
+  const f=fixture(),list=f.account.listAccounts.bind(f.account);
+  f.account.listAccounts=async(...args)=>{
+    const rows=await list(...args);
+    await f.account.updateAccount(f.session.workspaceId,f.accountId,{name:"Changed after list"});
+    return rows;
+  };
+  await assert.rejects(f.bindings.registration(f.customer.name),/source_changed/);
+});
+
+test("name-only registration leaves unknown facts empty without loading optional vocabularies",async()=>{
+  const f=fixture();
+  for(const key of ["listIndustries","listCustomerTypes","listCustomerSizes","listCustomerNatures","listMarketDivisions"] as const)
+    f.account[key]=async()=>assert.fail("an empty optional field has no vocabulary dependency");
+  assert.equal((await f.bindings.registration("Unregistered company")).matchedCount,0);
+  const form=await f.bindings.prepare(mergeForm(null,"account",null,{name:"Unregistered company"}));
+  assert.deepEqual(form.fields,{name:"Unregistered company"});assert.equal(form.targetId,null);assert.equal(form.baseVersion,null);
+});
+
+
+test("basic customer edits read only changed nonempty classification choices and still validate new selections",async()=>{
+  const f=fixture();
+  for(const key of ["listIndustries","listCustomerTypes","listCustomerSizes","listCustomerNatures"] as const)
+    f.account[key]=async()=>assert.fail("unrelated optional classification should not be read");
+  const prepared=await f.bindings.prepare(mergeForm(null,"account",f.accountId,{employeeCount:150}));
+  await writeBusinessForm(f.session,prepared,"save",randomUUID());
+  assert.equal((await f.account.getAccount(f.session.workspaceId,f.accountId))?.employeeCount,150);
+  let sizes=0;const sizeId=randomUUID();f.account.listCustomerSizes=async()=>{sizes++;return [];};
+  await assert.rejects(f.bindings.prepare(mergeForm(null,"account",f.accountId,{customerSizeId:sizeId})),/invalid_form_configuration/);
+  assert.equal(sizes,1);
+});
