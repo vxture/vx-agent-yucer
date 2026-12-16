@@ -1,3 +1,4 @@
+import { recallTerms, recallRelevance } from "./lib/recall-relevance";
 import { checkKnowledgeDependencies, checkTaskKnowledge, KnowledgeRefusal } from "./knowledge-service";
 import { createHash } from "node:crypto";
 import { can } from "../../authz/decide";
@@ -396,17 +397,6 @@ type vPatch = {
   kind?: MemoryKind;
   state?: "active" | "stopped";
 };
-function terms(text: string) {
-  const parts =
-      text.toLocaleLowerCase().match(/[a-z0-9]{2,}|[\u3400-\u9fff]{2,}/g) ?? [],
-    out = new Set<string>();
-  for (const p of parts) {
-    out.add(p);
-    if (/[\u3400-\u9fff]/.test(p))
-      for (let i = 0; i < p.length - 1; i++) out.add(p.slice(i, i + 2));
-  }
-  return [...out].slice(0, 64);
-}
 export async function recallPrivateMemories(
   ctx: TaskContext,
   b: TaskBundle,
@@ -418,7 +408,7 @@ export async function recallPrivateMemories(
   // Keep it on every recalled row for validation, but never use it to recall
   // unrelated memories merely because they were created by the same member.
   const references = b.references.filter(source => source.kind !== "access");
-  const query = terms(`${question} ${b.task.goal}`);
+  const query = recallTerms(question, b.task.goal);
   const rows = await ctx.memory.search(scope(ctx), query, references).catch(() => {
     onSearchUnavailable?.();
     return [];
@@ -427,12 +417,7 @@ export async function recallPrivateMemories(
     .filter((r) => r.state === "active")
     .map((r) => ({
       r,
-      score:
-        query.filter((t) => r.text.toLocaleLowerCase().includes(t)).length +
-        3 *
-          r.sources.filter((s) =>
-            references.some((t) => s.id === t.id && s.kind === t.kind),
-          ).length,
+      score: recallRelevance(r.text, query, r.sources, references),
     }))
     .filter((x) => x.score > 0)
     .sort(

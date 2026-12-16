@@ -584,3 +584,13 @@ test("new memory search outage is optional but previously bound memory validatio
   await f.memory.bind(f.scope,task.id,[{id:memory.id,revision:memory.revision}]);f.version(null);
   await assert.rejects(recallPrivateMemories(f.c,bundle,"budget",()=>unavailable++),/memory_source_changed/);
 });
+
+test('generic registration language cannot import old task graphs into a new customer turn',async()=>{
+ const f=fixture(),origin=await f.task();
+ for(let i=0;i<12;i++)await f.memory.create({...f.scope,requestId:randomUUID(),text:`客户资料登记需要补充，项目公司名称未知 ${i}`,kind:'inference',origin:'model',taskId:origin.id,messageIds:[],sources:[],parents:[]});
+ const task=await f.task(),bundle=unwrap(await readPrivateTask(f.c,task.id));bundle.task.goal='登记庆安制冷科技有限公司';
+ let originLoads=0;const load=f.store.load.bind(f.store);f.store.load=async(...args)=>{if(args[1]===origin.id)originLoads++;return load(...args);};
+ assert.deepEqual(await recallPrivateMemories(f.c,bundle,'请添加客户：庆安制冷科技有限公司。其他未知资料留空'),[]);
+ assert.equal(originLoads,0,'irrelevant candidates must be rejected before origin graph traversal');
+ assert.deepEqual(await f.memory.dependencies(f.scope,task.id),[]);
+});

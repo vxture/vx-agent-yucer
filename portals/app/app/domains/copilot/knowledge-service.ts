@@ -1,3 +1,4 @@
+import { recallTerms, recallRelevance } from "./lib/recall-relevance";
 import { createHash } from "node:crypto";
 import { can } from "../../authz/decide";
 import { recordAuditEvent } from "../../audit/lib/record";
@@ -381,11 +382,7 @@ export async function recallBusinessKnowledge(
   onSearchUnavailable?: () => void,
 ) {
   if (!ctx.knowledge) return [];
-  const terms =
-    (question + " " + b.task.goal)
-      .toLowerCase()
-      .match(/[a-z0-9]{2,}|[\u3400-\u9fff]{2}/g)
-      ?.slice(0, 64) ?? [];
+  const terms = recallTerms(question, b.task.goal);
   const references = b.references.filter(source => source.kind !== "access");
   // Failure to discover optional new material must not erase the task's
   // current information. Bound dependencies and selected content still pass
@@ -395,7 +392,9 @@ export async function recallBusinessKnowledge(
     return [];
   });
   const chosen: BusinessKnowledge[] = [];
-  for (const r of rows) {
+  const ranked = rows.map(r => ({ r, score: recallRelevance(`${r.title} ${r.text}`, terms, r.sources, references) }))
+    .filter(item => item.score > 0).sort((a, b) => b.score - a.score || b.r.updatedAt.getTime() - a.r.updatedAt.getTime());
+  for (const {r} of ranked) {
     if (await knowledgeUsable(ctx, r)) chosen.push(r);
     if (chosen.length === 6) break;
   }
