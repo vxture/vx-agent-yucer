@@ -1,3 +1,4 @@
+import { XIAOYU_RESULT_TEXT as R } from "../../../(app)/lib/messages";
 import type { BusinessForm } from "./business-form";
 import { readableText } from "./form-review";
 const COMPLETION = /\u5df2(?:\u7ecf)?(?:\u6210\u529f)?(?:\u4fdd\u5b58|\u53d1\u5e03|\u63d0\u4ea4|\u521b\u5efa)|successfully (?:saved|published|submitted|created)/i;
@@ -26,8 +27,8 @@ function formFailureReason(failure: { module: string; code: string }) {
     case "permission_denied": return "\u5f53\u524d\u6743\u9650\u65e0\u6cd5\u51c6\u5907\u8fd9\u9879\u8c03\u6574\uff0c\u8bf7\u8054\u7cfb\u7ba1\u7406\u5458\u6838\u5bf9\u6743\u9650\u3002";
     case "source_unavailable": return "\u5173\u8054\u8bb0\u5f55\u5f53\u524d\u65e0\u6cd5\u8bfb\u53d6\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u53ef\u8bbf\u95ee\u7684\u8bb0\u5f55\u3002";
     case "form_action_fields_mixed": return "\u8fd9\u4efd\u8868\u5355\u6df7\u7528\u4e86\u4e0d\u540c\u64cd\u4f5c\u7684\u5b57\u6bb5\uff0c\u8bf7\u62c6\u5206\u4e3a\u72ec\u7acb\u8c03\u6574\u3002";
-    case "task_draft_limit": return "当前任务草稿已满，请先处理已准备的项目，再继续添加。";
-    case "invalid_form_evidence": return "部分资料的来源尚未核实，可先保留已知信息，未核实的可选资料留空后补。";
+    case "task_draft_limit": return R.draftLimit;
+    case "invalid_form_evidence": return R.evidenceGap;
     case "invalid_form_fields": return "\u90e8\u5206\u5fc5\u586b\u5185\u5bb9\u7f3a\u5931\u6216\u683c\u5f0f\u4e0d\u6b63\u786e\uff0c\u8bf7\u6838\u5bf9\u540e\u7ee7\u7eed\u3002";
     default: return "\u8868\u5355\u6821\u9a8c\u672a\u901a\u8fc7\uff0c\u8bf7\u6838\u5bf9\u8f93\u5165\u540e\u7ee7\u7eed\u3002";
   }
@@ -37,11 +38,11 @@ function preparedResult(state: AnswerState): string {
   const names = state.preparedForms.map(form => {
     const title = form.fields.name ?? form.fields.subject ?? form.fields.title;
     const label = typeof title === "string" ? readableText(title).replace(/[\r\n\[\]`*_<>]/g, " ").trim().slice(0, 200) : "";
-    return `- ${FORM_NAMES[form.module] ?? "业务"}${label ? `「${label}」` : ""}：草稿已准备，待复核。`;
+    return R.preparedItem(FORM_NAMES[form.module] ?? "\u4e1a\u52a1", label);
   });
   const basic = state.preparedForms.some(form => form.module === "account" && !form.targetId)
-    ? "\n客户未填的可选资料可在登记后补充，不影响基础登记；主体名称仍需你核对。" : "";
-  return `可继续处理：\n\n${names.join("\n")}\n\n请在“待你确认的修改”中复核并确认保存。${basic}`;
+    ? `\n${R.basicAftercare}` : "";
+  return `${R.continueLabel}\n\n${names.join("\n")}\n\n${R.reviewAndSave}${basic}`;
 }
 function operationStatus(state: AnswerState) {
   if (state.verifiedReceipt) return "\u672c\u8f6e\u64cd\u4f5c\u6838\u9a8c\uff1a\u5df2\u8bfb\u53d6\u73b0\u6709\u6267\u884c\u56de\u6267\uff0c\u5b9e\u9645\u4fdd\u5b58\u6216\u53d1\u5e03\u72b6\u6001\u8bf7\u4ee5\u6267\u884c\u6e05\u5355\u4e3a\u51c6\u3002";
@@ -65,7 +66,7 @@ export function taskAnswer(answer: string, state: AnswerState) {
   }
   const prepared = preparedResult(state);
   if (prepared) answer += `\n\n${prepared}`;
-  if (state.unavailableContext?.length) answer += `\n\n${[...new Set(state.unavailableContext)].join("、")}本轮检索暂不可用；已继续处理当前信息，未使用未读取的资料。`;
+  if (state.unavailableContext?.length) answer += `\n\n${R.contextUnavailable([...new Set(state.unavailableContext)].map(name=>name==="memory"?R.memoryLabel:name==="knowledge"?R.knowledgeLabel:name).join("\u3001"))}`;
   if (state.formFailures?.length) {
     const failures = [...new Set(state.formFailures.map(failure => `${FORM_NAMES[failure.module] ?? "\u4e1a\u52a1"}\u8868\u5355\uff1a${formFailureReason(failure)}`))];
     answer += `\n\n\u5c1a\u9700\u8865\u5145\u6216\u6838\u5bf9\uff1a\n\n${failures.map(reason => `- ${reason}`).join("\n")}`;

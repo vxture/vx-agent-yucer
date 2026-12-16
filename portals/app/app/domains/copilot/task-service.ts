@@ -860,8 +860,8 @@ async function runPrivateTaskTurnScoped(
         checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
         const unavailableContext: string[] = [];
-        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("共享知识")));
-        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("个人记忆")));
+        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("knowledge")));
+        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("memory")));
         const judgements = now.judgementEvidence ? await now.judgementEvidence(b.references) : [];
         const continuation = await observation.measure("continuation", () => taskContinuation(now, b));
         const inheritance = readTaskInheritance(b.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
@@ -880,6 +880,8 @@ async function runPrivateTaskTurnScoped(
         const localTools=now.business ? {definitions:[...BUSINESS_TOOLS,...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
           const live=await measuredRecheck("tool_before");demand(live.business,"task_tool_denied");
           bind([live.business.access]);
+          // Protected metadata keys are not correctable business form input.
+          if(name==="prepare_business_form")demand(typeof args.key==="string"&&!isReservedTaskDraftKey(args.key)&&!args.key.startsWith("result_"),"invalid_form_fields");
           try {
             if(name==="request_business_execution"){
               demand(live.execution&&Object.keys(args).every(k=>["key","operation"].includes(k))&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.operation==="save"||args.operation==="publish"),"task_tool_denied");
@@ -915,7 +917,6 @@ async function runPrivateTaskTurnScoped(
               // Unknown modules or caller-supplied scope are boundary violations,
               // unlike correctable input on a registered form.
               demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","key","targetId","fields","fieldEvidence"].includes(key)),"task_tool_denied");
-              demand(typeof args.key === "string" && !isReservedTaskDraftKey(args.key) && !args.key.startsWith("result_"), "invalid_form_fields");
               demand(Object.keys(args).every(k=>["module","key","targetId","fields","fieldEvidence"].includes(k))&&isFormModule(args.module)&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.targetId===undefined||(typeof args.targetId==="string"&&UUID.test(args.targetId))),"invalid_form_fields");
               const stored=forms.get(args.key)??b.drafts.find(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT);
               const previous=stored?readBusinessForm(stored.text):null;
