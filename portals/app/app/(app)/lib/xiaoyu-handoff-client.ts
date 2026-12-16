@@ -28,6 +28,7 @@ export interface HandoffOutcome {
   readonly taskId: string;
   readonly steps: readonly HandoffStep[];
   readonly receipts: readonly HandoffReceipt[];
+  readonly failure?: "duplicate_customer" | "segment_unknown" | "invalid_form_configuration" | "invalid_form_fields" | "source_changed" | "permission_denied";
   readonly reason?: "invalid_selection" | "task_changed" | "in_flight" | "sync_failed" | "task_unavailable" | "proposal_changed" | "execution_unavailable";
 }
 export interface XiaoyuHandoffDeps {
@@ -109,6 +110,28 @@ function readState(value: unknown, selection: HandoffSelection): HandoffOutcome 
   return { taskId: selection.taskId, status: completed ? "completed" : steps.length ? "partial" : "unknown", steps, receipts };
 }
 
+function customerSaveBody(selection: HandoffSelection): string | null {
+  if (selection.items.length !== 1 || selection.items[0]!.form.module !== "account") return null;
+  const item = selection.items[0]!;
+  const body = JSON.stringify({ action: "native_save", key: item.key, draftId: item.draftId, module: item.form.module,
+    targetId: item.form.targetId, fields: item.form.fields, reviewedForm: item.form });
+  // Keep the shared route's actual UTF-8 limit. Larger reviewed forms use the
+  // existing proposal/grant flow, without first submitting an atomic write.
+  return new TextEncoder().encode(body).byteLength <= 32768 ? body : null;
+}
+function customerSaveReceipt(value: unknown, selection: HandoffSelection): HandoffOutcome | null {
+  if (!row(value) || value.taskId !== selection.taskId || typeof value.stepId !== "string" || !UUID.test(value.stepId)) return null;
+  const saved = readState({ steps: [{ id: value.stepId, draftId: selection.items[0]!.draftId, operation: "save", status: "succeeded" }], receipts: [value] }, selection);
+  return saved.status === "completed" ? saved : null;
+}
+function customerSaveRefusal(value: unknown, status: number): "changed" | NonNullable<HandoffOutcome["failure"]> | null {
+  if (status < 400 || status >= 500 || !row(value) || typeof value.code !== "string") return null;
+  const code = value.code.replace(/^COPILOT_EXECUTION_/, "").toLowerCase();
+  if (["native_form_changed", "form_changed", "proposal_changed"].includes(code)) return "changed";
+  return ["duplicate_customer", "segment_unknown", "invalid_form_configuration", "invalid_form_fields", "source_changed", "permission_denied"].includes(code)
+    ? code as NonNullable<HandoffOutcome["failure"]> : null;
+}
+
 /** One controller per authenticated workspace/member scope. It never publishes,
  * infers saves from model prose, or retries a mutation to discover its outcome. */
 export class XiaoyuHandoffClient {
@@ -181,6 +204,10 @@ export class XiaoyuHandoffClient {
   private async save(selection: HandoffSelection, signal: AbortSignal, current: () => boolean): Promise<HandoffOutcome> {
     try { await this.deps.sync(); } catch { return outcome(selection, "changed", "sync_failed"); }
     if (!current()) return outcome(selection, "changed", "task_changed");
+    // The existing atomic native save checks the complete reviewed snapshot
+    // under its task lock. Multi-item confirmations retain the batch protocol.
+    const customerBody = customerSaveBody(selection);
+    if (customerBody !== null) return this.saveCustomer(selection, signal, current, customerBody);
     let task: unknown;
     try { task = await this.request(`/api/copilot/tasks/${selection.taskId}`, signal); }
     catch { return this.read(selection, signal); }
@@ -199,6 +226,31 @@ export class XiaoyuHandoffClient {
       this.attempted.push(selection);
       await this.request(path, signal, { action: "grant", stepIds, confirmedIds: [...stepIds], mode: "ask_always", seconds: 900, maxActions: stepIds.length });
     } catch { /* A lost/partial response is reconciled only from persisted receipts. */ }
+    return this.read(selection, signal);
+  }
+  private async saveCustomer(selection: HandoffSelection, signal: AbortSignal, current: () => boolean, body: string): Promise<HandoffOutcome> {
+    const path = `/api/copilot/tasks/${selection.taskId}/execution`;
+    this.attempted.push(selection);
+    try {
+      signal.throwIfAborted();
+      const response = await this.deps.fetch(path, { method: "POST", cache: "no-store", signal,
+        headers: { "Content-Type": "application/json" }, body });
+      signal.throwIfAborted();
+      const value: unknown = await response.json();
+      if (!current()) return outcome(selection, "changed", "task_changed");
+      const saved = response.ok ? customerSaveReceipt(value, selection) : null;
+      if (saved) return saved;
+      // Only named transactional refusals supply failure copy. Lost, malformed
+      // and server-error responses always enter read-only receipt recovery.
+      const refusal = customerSaveRefusal(value, response.status);
+      if (refusal === "changed") return outcome(selection, "changed", "proposal_changed");
+      if (refusal) {
+        const recovered = await this.read(selection, signal);
+        if (recovered.status === "completed") return recovered;
+        if (refusal === "segment_unknown") this.attempted = this.attempted.filter(previous => !sameSelection(previous, selection));
+        return { ...recovered, status: "partial", failure: refusal };
+      }
+    } catch { /* Unknown outcomes never trigger a second write. */ }
     return this.read(selection, signal);
   }
 }

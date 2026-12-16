@@ -70,7 +70,8 @@ function TaskHandoff() {
     await client.send();
   }
   const failed = view.items.find(item => item.status === "failed" && item.lastError);
-  const failureHint = failed?.lastError && failed.lastError in E.failureReasons ? E.failureReasons[failed.lastError as keyof typeof E.failureReasons] : null;
+  const failureCode = failed?.lastError ?? execution.handoffFailure;
+  const failureHint = failureCode && failureCode in E.failureReasons ? E.failureReasons[failureCode as keyof typeof E.failureReasons] : null;
   const hint = failureHint ?? notice ?? (!view.canPrepare && view.unavailableCount > 0 ? T.recoveryHint : handoffOutcome === "changed" ? T.changed : handoffOutcome === "unknown" ? T.unknown : handoffOutcome === "partial" ? T.partial : null);
   return <>
     <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? T.completeHint : view.failedCount ? T.failedHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
@@ -100,7 +101,7 @@ function TaskHandoff() {
         <DialogHeader><DialogTitle>{T.reviewTitle(currentReview?.items.length ?? 0)}</DialogTitle><DialogDescription>{T.reviewHint}</DialogDescription></DialogHeader>
         <XiaoyuHandoffReview items={currentReview?.items ?? []} catalogs={catalogs}/>
         {reviewStale ? <Banner tone="warning" title={T.changed}/> : null}
-        {view.failedCount ? <Banner tone="danger" title={failureHint??T.failedHint}/> : null}
+        {failureHint || view.failedCount ? <Banner tone="danger" title={failureHint??T.failedHint}/> : null}
         <DialogFooter><Button size="md" variant="ghost" disabled={pending} onClick={() => setReview(null)}>{T.cancel}</Button><Button size="md" disabled={disabled || reviewStale || !currentReview || view.availability !== "ready"} onClick={async () => {
           if (!currentReview || !execution || reviewStale) return;
           const result=await execution.acceptAndSave(currentReview);

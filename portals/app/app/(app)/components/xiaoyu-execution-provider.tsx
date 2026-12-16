@@ -23,6 +23,7 @@ type Value = {
   outcome: "partial" | "unconfirmed" | null;
   selectedStep: string | null;
   handoffOutcome: HandoffOutcome["status"] | null;
+  handoffFailure: HandoffOutcome["failure"] | null;
   view: ReturnType<typeof taskFormHandoff>;
   refresh: () => Promise<void>;
   work: (action: (post: Post) => Promise<WorkResult>) => Promise<void>;
@@ -55,6 +56,7 @@ function TaskExecution({ client, state, taskId, children }: {
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Value["outcome"]>(null);
   const [handoffOutcome, setHandoffOutcome] = useState<Value["handoffOutcome"]>(null);
+  const [handoffFailure, setHandoffFailure] = useState<Value["handoffFailure"]>(null);
   const [selectedStep, setSelectedStep] = useState<string | null>(null);
   const [reading] = useState(() => new XiaoyuExecutionRead());
   const writing = useRef<AbortController | null>(null);
@@ -99,7 +101,7 @@ function TaskExecution({ client, state, taskId, children }: {
     handoff.selectTask(taskId);
     writing.current = null;
     setSnapshot(null);
-    setPending(false); setOutcome(null); setHandoffOutcome(null); setSelectedStep(null);
+    setPending(false); setOutcome(null); setHandoffOutcome(null); setHandoffFailure(null); setSelectedStep(null);
     return () => { mounted.current = false; reading.abort(); writing.current?.abort(); writePause.current?.release(); writePause.current = null; handoff.selectTask(null); };
   }, [client, handoff, reading, taskId]);
   const hasContent = !!state?.recoveryTaskId || !!state?.bundle?.drafts.some(d => d.contractVersion === "business-form/1");
@@ -181,6 +183,19 @@ function TaskExecution({ client, state, taskId, children }: {
       await finishWrite(owner);
     }
   }
+  function showCustomerReceipt(selection: HandoffSelection, result: HandoffOutcome): boolean {
+    if (!client || !taskId || !data || result.status !== "completed" || selection.items.length !== 1 || selection.items[0]!.form.module !== "account") return false;
+    const now = client.getSnapshot();
+    if (now.bundle?.task.id !== taskId || now.loading || now.revalidating) return false;
+    // The atomic response contains the durable verified receipt. Show it
+    // immediately; background readback still invalidates stale access.
+    const savedDrafts = new Set(result.steps.map(step => step.draftId));
+    const retained = data.steps.filter(step => !savedDrafts.has(step.draftId));
+    const retainedIds = new Set(retained.map(step => step.id));
+    setSnapshot({ client, taskId, revision: now.bundle.task.revision, readError: null,
+      data: { ...data, steps: [...retained, ...result.steps], receipts: [...data.receipts.filter(receipt => retainedIds.has(receipt.stepId)), ...result.receipts] } });
+    return true;
+  }
   async function acceptAndSave(selection: HandoffSelection) {
     if (!client || !taskId || writing.current || !data?.canPrepare || client.getSnapshot().busy || selection.taskId !== taskId) return;
     const owner = beginWrite();
@@ -188,21 +203,29 @@ function TaskExecution({ client, state, taskId, children }: {
     const { request, pause } = owner;
     handoff.selectTask(taskId);
     setHandoffOutcome(null);
+    setHandoffFailure(null);
+    let reconciling = false;
     try {
       const result = await handoff.acceptAndSave(selection);
       if (!mounted.current || request.signal.aborted) return;
       setHandoffOutcome(result.status);
+      setHandoffFailure(result.failure ?? null);
+      if (showCustomerReceipt(selection, result)) {
+        reconciling = true;
+        void (async () => { try { await pause.reconcile(); } finally { await finishWrite(owner); } })().catch(() => {});
+        return result;
+      }
       // A version change requires another review; never approve its replacement.
       await pause.reconcile();
       return result;
     } finally {
-      await finishWrite(owner);
+      if (!reconciling) await finishWrite(owner);
     }
   }
   const recovery = !state?.bundle || (data !== null && !data.canPrepare);
   const view = recovery ? taskFormHandoffRecovery(known.current?.taskId === taskId && known.current.client === client ? known.current.identities : [], data, readError)
     : taskFormHandoff(state?.bundle?.drafts ?? [], data, readError);
-  return <Context.Provider value={taskId ? { taskId, data, readError, pending, outcome, selectedStep, handoffOutcome, view, refresh, work, acceptAndSave } : null}>{children}</Context.Provider>;
+  return <Context.Provider value={taskId ? { taskId, data, readError, pending, outcome, selectedStep, handoffOutcome, handoffFailure, view, refresh, work, acceptAndSave } : null}>{children}</Context.Provider>;
 }
 
 export function useXiaoyuExecution() { return useContext(Context); }

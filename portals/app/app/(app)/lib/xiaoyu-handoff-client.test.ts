@@ -26,6 +26,15 @@ function fixture(items = [item()]) {
       const overridden = await hook?.(call);
       if (overridden) return overridden;
       if (call.method === "GET") return Response.json(url.endsWith("/execution") ? { steps, receipts } : task);
+      if (call.body.action === "native_save") {
+        const selected = items.find(item => item.draftId === call.body.draftId && item.key === call.body.key);
+        const draft = task.drafts.find(draft => draft.id === call.body.draftId);
+        try { assert.ok(selected && draft); assert.deepEqual(JSON.parse(draft.text), call.body.reviewedForm); }
+        catch { return Response.json({code:"COPILOT_EXECUTION_NATIVE_FORM_CHANGED"},{status:409}); }
+        const step: HandoffStep = {id:randomUUID(),draftId:selected.draftId,operation:"save",status:"pending"};
+        steps.push(step); save(step);
+        return Response.json({...receipts.at(-1)!,taskId});
+      }
       if (call.body.action === "propose") {
         const existing = steps.find(step => step.draftId === call.body.draftId && step.operation === "save");
         const step: HandoffStep = existing ?? { id: randomUUID(), draftId: String(call.body.draftId), operation: "save", status: "pending" };
@@ -79,14 +88,14 @@ test("an explicit retry recovers a pre-write market refusal without repeating a 
   const base=item("customer"),customer:HandoffReviewItem={...base,form:{...base.form,module:"account",fields:{name:"Researched customer"}}};
   const f=fixture([customer]);let grants=0;
   f.setHook(async call=>{
-    if(call.body.action!=="grant")return;
+    if(call.body.action!=="native_save")return;
     grants++;
-    if(grants===1){f.steps[0]={...f.steps[0]!,status:"failed",lastError:"segment_unknown"};return Response.json({code:"COPILOT_EXECUTION_SEGMENT_UNKNOWN"},{status:409});}
+    if(grants===1)return Response.json({code:"COPILOT_EXECUTION_SEGMENT_UNKNOWN"},{status:409});
   });
   const first=await f.client.acceptAndSave(f.selection);
-  assert.equal(first.status,"partial");assert.equal(first.steps[0]?.lastError,"segment_unknown");assert.equal(first.receipts.length,0);
+  assert.equal(first.status,"partial");assert.equal(first.failure,"segment_unknown");assert.equal(first.receipts.length,0);
   // Passive recovery may read the refusal, but cannot grant another write.
-  assert.equal((await f.client.recover(f.selection)).steps[0]?.status,"failed");assert.equal(grants,1);
+  assert.equal((await f.client.recover(f.selection)).receipts.length,0);assert.equal(grants,1);
   const retried=await f.client.acceptAndSave(f.selection);
   assert.equal(retried.status,"completed");assert.equal(retried.receipts.length,1);assert.equal(grants,2);
   assert.equal((await f.client.acceptAndSave(f.selection)).status,"completed");
@@ -96,7 +105,7 @@ test("an explicit retry recovers a pre-write market refusal without repeating a 
 test("unknown or partly saved outcomes and unrelated failures never enter registration retry",async()=>{
   for(const state of ["pending","result_unavailable","proposal_unavailable","other_failure","partial_saved","other_module"] as const){
     const base=item("customer"),customer:HandoffReviewItem={...base,form:{...base.form,module:state==="other_module"?"segment":"account",fields:{name:"Researched customer"}}};
-    const f=fixture(state==="partial_saved"?[customer,{...item("other"),form:{...customer.form,fields:{name:"Other customer"}}}]:[customer]);
+    const f=fixture([customer,{...item("other"),form:{...customer.form,fields:{name:"Other customer"}}}]);
     let grants=0;
     f.setHook(async call=>{
       if(call.body.action!=="grant")return;grants++;
@@ -329,4 +338,87 @@ test("proposal may narrow source closure but cannot alter reviewed fields or sou
     assert.equal(result.status,change === "narrow" ? "completed" : "changed");
     assert.equal(f.calls.filter(call => call.body.action === "grant").length,change === "narrow" ? 1 : 0);
   }
+});
+
+function customerItem(): HandoffReviewItem {
+  return {...item("customer"),form:{module:"account",targetId:null,baseVersion:null,fields:{name:"Basic customer"},manualFields:[],sources:[],baseline:{}}};
+}
+
+test("one reviewed customer saves with one atomic request and its durable receipt",async()=>{
+  const reviewed=customerItem(),f=fixture([reviewed]);
+  const result=await f.client.acceptAndSave(f.selection);
+  assert.equal(result.status,"completed");assert.equal(result.receipts.length,1);
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0]!.body.action,"native_save");
+  assert.deepEqual(f.calls[0]!.body.reviewedForm,reviewed.form);
+  assert.deepEqual(f.counts(),{syncs:1,refreshes:1});
+  await f.client.acceptAndSave(f.selection);
+  assert.deepEqual(f.calls.map(call=>call.method),["POST","GET"]);
+  assert.equal(f.receipts.length,1);
+});
+
+test("a customer confirmation freezes the complete snapshot before sync and refuses a changed form",async()=>{
+  for(const change of ["caller","server"] as const){
+    const reviewed=customerItem(),f=fixture([reviewed]);
+    f.setSync(async()=>{if(change==="caller")reviewed.form.fields.name="Unreviewed mutation";
+      else f.task.drafts[0]!.text=JSON.stringify({...reviewed.form,manualFields:["name"]});});
+    const result=await f.client.acceptAndSave(f.selection);
+    assert.equal(result.status,change==="caller"?"completed":"changed");
+    assert.equal(f.calls[0]!.body.reviewedForm&&((f.calls[0]!.body.reviewedForm as typeof reviewed.form).fields.name),"Basic customer");
+    assert.equal(f.receipts.length,change==="caller"?1:0);
+  }
+});
+
+test("lost or invalid atomic responses recover only from receipts, without replaying a write",async()=>{
+  for(const fault of ["lost","malformed","wrong-task","wrong-target","wrong-kind"] as const){
+    const reviewed=customerItem();reviewed.form.targetId=randomUUID();const f=fixture([reviewed]);
+    f.setHook(async call=>{
+      if(call.body.action!=="native_save")return;
+      const step:HandoffStep={id:randomUUID(),draftId:reviewed.draftId,operation:"save",status:"pending"};
+      f.steps.push(step);f.save(step);
+      if(fault==="lost")throw Error("lost_response");
+      if(fault==="malformed")return new Response("not-json");
+      const receipt={...structuredClone(f.receipts[0]!),taskId:f.selection.taskId};
+      if(fault==="wrong-task")receipt.taskId=randomUUID();
+      if(fault==="wrong-target")receipt.result.object.id=randomUUID();
+      if(fault==="wrong-kind")receipt.result.object.kind="segment";
+      return Response.json(receipt);
+    });
+    assert.equal((await f.client.acceptAndSave(f.selection)).status,"completed",fault);
+    assert.deepEqual(f.calls.map(call=>call.method),["POST","GET"],fault);
+    await f.client.acceptAndSave(f.selection);
+    assert.equal(f.calls.filter(call=>call.method==="POST").length,1,fault);
+  }
+});
+
+test("a failed read after an unknown atomic response stays unknown and exposes no receipt",async()=>{
+  const f=fixture([customerItem()]);
+  f.setHook(async call=>call.method==="POST"?new Response("unavailable",{status:503}):Response.json({code:"unavailable"},{status:503}));
+  for(let i=0;i<2;i++){const result=await f.client.acceptAndSave(f.selection);assert.equal(result.status,"unknown");assert.deepEqual(result.receipts,[]);}
+  assert.equal(f.calls.filter(call=>call.method==="POST").length,1);
+});
+
+test("named customer refusals remain visible and never render arbitrary response content",async()=>{
+  for(const code of ["DUPLICATE_CUSTOMER","INVALID_FORM_CONFIGURATION","SOURCE_CHANGED","PERMISSION_DENIED","PRIVATE_CUSTOMER_CONTENT"]){
+    const f=fixture([customerItem()]);f.setHook(async call=>call.method==="POST"?Response.json({code:`COPILOT_EXECUTION_${code}`,message:"PRIVATE_ERROR"},{status:409}):undefined);
+    const result=await f.client.acceptAndSave(f.selection);
+    assert.equal(result.failure,code==="PRIVATE_CUSTOMER_CONTENT"?undefined:code.toLowerCase());
+    assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);
+    await f.client.acceptAndSave(f.selection);assert.equal(f.calls.filter(call=>call.method==="POST").length,1);
+  }
+});
+
+test("switching tasks during atomic save discards the response and prevents an old-scope refresh",async()=>{
+  const f=fixture([customerItem()]);let deliver!:(response:Response)=>void;
+  f.setHook(async call=>call.method==="POST"?new Promise(resolve=>{deliver=resolve;}):undefined);
+  const pending=f.client.acceptAndSave(f.selection);await new Promise(resolve=>setImmediate(resolve));
+  f.client.selectTask(randomUUID());deliver(Response.json({}));
+  assert.equal((await pending).status,"changed");assert.equal(f.counts().refreshes,0);
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0]!.signal?.aborted,true);
+});
+
+test("large UTF-8 customer snapshots retain the existing reviewed batch protocol without an oversized atomic post",async()=>{
+  const reviewed=customerItem();reviewed.form.baseline={notes:"\u5ba2".repeat(12000)};
+  const f=fixture([reviewed]);assert.equal((await f.client.acceptAndSave(f.selection)).status,"completed");
+  assert.deepEqual(f.calls.map(call=>call.method),["GET","POST","POST","GET"]);
+  assert.equal(f.calls.filter(call=>call.body.action==="native_save").length,0);
 });
