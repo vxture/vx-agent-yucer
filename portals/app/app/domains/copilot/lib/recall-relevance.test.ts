@@ -27,3 +27,10 @@ test('similar alphanumeric customer names retain their full identity rather than
  assert.equal(recallRelevance('AI07验收客户20261115-01',terms,[],[]),0);
  assert.ok(recallRelevance(name,terms,[],[])>0);
 });
+
+
+test('ordinary explanation verbs do not hide the one specific knowledge topic',()=>{
+ assert.deepEqual(recallTerms('请解释MEDDIC',''),['meddic']);
+ assert.equal(recallRelevance('MEDDIC',recallTerms('Please explain MEDDIC',''),[],[]),1);
+ assert.deepEqual(recallTerms('查看庆安制冷公司的资料',''),['庆安','制冷']);
+});
