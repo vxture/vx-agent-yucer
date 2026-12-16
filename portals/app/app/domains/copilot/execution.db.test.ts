@@ -1106,8 +1106,12 @@ test("a partially prepared turn can register its valid name-only customer exactl
  assert.equal((receipt.result as BusinessReceipt).object.id,rows.rows[0].id);
 }));
 
-test("AI07 one registration command prepares a name-only draft, saves once and reuses the registered customer on repeat",{skip},()=>fixture(async f=>{
+for(const unavailable of [false,true])test(`AI07 one registration command prepares a draft, saves once and reuses the customer${unavailable?" after an unavailable preliminary lookup":""}`,{skip},()=>fixture(async f=>{
   const name="AI07 single command customer";let requests=0;
+  if(unavailable){
+    const lookup=f.ctx.task.business!.registration!;let failed=false;
+    f.ctx.task.business!.registration=async input=>{if(!failed){failed=true;throw new Error("local_lookup_unavailable");}return lookup(input);};
+  }
   const run=async(key:string)=>{
     const current=(await f.store.load(f.scope,f.record.id,true))!;
     let model=0;
@@ -1118,6 +1122,7 @@ test("AI07 one registration command prepares a name-only draft, saves once and r
     });
   };
   const first=await run("basic-customer");assert.equal(first.ok,true);if(!first.ok)return;
+  assert.equal(first.value.answer.includes("查重暂不可用"),unavailable);
   assert.equal(requests,2);let bundle=(await f.store.load(f.scope,f.record.id,true))!;
   const draft=bundle.drafts.find(row=>row.key==="basic-customer")!,form=JSON.parse(draft.text);
   assert.deepEqual(form.fields,{name});assert.equal(bundle.turns.at(-1)!.artifacts!.usage.toolRounds,1);

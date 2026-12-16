@@ -870,6 +870,7 @@ async function runPrivateTaskTurnScoped(
         const turnSources=new Map<string,TaskSource>();
         const forms=new Map<string,{key:string;text:string}>();
         const existingCustomers=new Map<string,{name:string;href:string}>();
+        const unverifiedCustomerLookups=new Set<string>();
         let customerSelectionRequired=false;
         const newFormPages=new Map<string,string>();
         let navigation:string|undefined;
@@ -903,6 +904,23 @@ async function runPrivateTaskTurnScoped(
         };
         type BusinessContext = TaskContext & {business:NonNullable<TaskContext["business"]>};
         type NativeHandler = (live:BusinessContext,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>Promise<unknown>;
+        const registrationLookup=async(live:BusinessContext,name:string)=>{
+          try { return await observation.measure("tool_work",()=>live.business.registration!(name)); }
+          catch(error) {
+            if(error instanceof TaskRefusal || error instanceof Error&&["permission_denied","source_changed","source_unavailable","access_changed"].includes(error.message))throw error;
+            // An unreadable preliminary duplicate check cannot invent a clear
+            // result. A private draft is still useful; save rechecks in-domain.
+            return null;
+          }
+        };
+        type RegistrationLookup = Awaited<ReturnType<NonNullable<BusinessContext["business"]["registration"]>>>;
+        const existingCustomerResult=(lookup:RegistrationLookup,key:string)=>{
+          unverifiedCustomerLookups.delete(key);
+          for(const record of lookup.records)existingCustomers.set(record.id,{name:record.name,href:record.href});
+          customerSelectionRequired ||= lookup.matchedCount>1;
+          return {status:lookup.matchedCount===1?"existing_customer":"customer_selection_required",
+            records:lookup.records,matchedCount:lookup.matchedCount,limited:lookup.limited,saved:false,draftPrepared:false};
+        };
         const handlers:Record<string,NativeHandler> = {
           async request_business_execution(live,args) {
             demand(live.execution&&Object.keys(args).every(k=>["key","operation"].includes(k))&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.operation==="save"||args.operation==="publish"),"task_tool_denied");
@@ -946,16 +964,15 @@ async function runPrivateTaskTurnScoped(
             const previous=stored?readBusinessForm(stored.text):null;
             demand(!previous||previous.module==="account"&&previous.targetId===null,"invalid_form_fields");
             const effective=mergeForm(previous,"account",null,{name:args.name});
-            const lookup=await observation.measure("tool_work",()=>live.business!.registration!(String(effective.fields.name)));
-            bind(lookup.sources);
-            if(lookup.matchedCount) {
+            const lookup=await registrationLookup(live,String(effective.fields.name));
+            if(lookup)bind(lookup.sources);
+            if(lookup?.matchedCount) {
               await measuredRecheck();
-              for(const record of lookup.records)existingCustomers.set(record.id,{name:record.name,href:record.href});
-              customerSelectionRequired ||= lookup.matchedCount>1;
-              return {status:lookup.matchedCount===1?"existing_customer":"customer_selection_required",
-                records:lookup.records,matchedCount:lookup.matchedCount,limited:lookup.limited,saved:false,draftPrepared:false};
+              return existingCustomerResult(lookup,args.key);
             }
-            return await preparePrivateForm(live,{module:"account",key:args.key,fields:{name:args.name}},evidence);
+            const prepared=await preparePrivateForm(live,{module:"account",key:args.key,fields:{name:args.name}},evidence);
+            if(lookup)unverifiedCustomerLookups.delete(args.key);else unverifiedCustomerLookups.add(args.key);
+            return {...prepared,duplicateCheck:lookup?"clear":"unavailable"};
           },
           async open_business_page(live,args) {
             demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
@@ -1073,7 +1090,7 @@ async function runPrivateTaskTurnScoped(
         if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,
           finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures,
           preparedForms: [...forms.values()].map(draft => readBusinessForm(draft.text)), unavailableContext,
-          existingCustomers:[...existingCustomers.values()],customerSelectionRequired });
+          existingCustomers:[...existingCustomers.values()],customerSelectionRequired,duplicateCheckUnavailable:unverifiedCustomerLookups.size>0 });
         // No model output is persisted or delivered after revocation or source
         // changes. Sources are re-read, not trusted from the old checkpoint.
         stage = "verify";

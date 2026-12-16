@@ -684,13 +684,15 @@ test("a corrected registration tool input or lookup failure preserves independen
   assert.doesNotMatch(result.answer,/尚需补充或核对|PRIVATE_BACKEND_RESPONSE/);assert.equal(f.prompts.length,3);
 });
 
-test("registration lookup failure cannot be mistaken for no duplicates or authorize a draft",async()=>{
+test("a transient lookup failure retains a basic draft with an explicit unverified duplicate warning",async()=>{
   const f=await setup("Register customer");let prepared=0;
   f.c.business!.registration=async()=>{throw Error("PRIVATE_BACKEND_RESPONSE");};
   f.c.business!.prepare=async form=>{prepared++;return form;};
   f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Unavailable"}),{content:"The current customer lookup is unavailable."}]);
   const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
-  assert.equal(prepared,0);assert.equal(bundle.drafts.length,0);assert.match(result.answer,/尚需补充或核对/);
+  assert.equal(prepared,1);assert.equal(bundle.drafts.length,1);assert.match(result.answer,/查重暂不可用/);
+  assert.deepEqual(readBusinessForm(bundle.drafts[0]!.text).fields,{name:"Unavailable"});
+  assert.match(result.answer,/当前尚未登记/);
   assert.doesNotMatch(JSON.stringify(bundle),/PRIVATE_BACKEND_RESPONSE/);
 });
 
@@ -735,4 +737,15 @@ test("registration tool rejects protected keys and caller-supplied scope before 
     const f=await setup("Register company");f.c.business!.registration=async()=>assert.fail("boundary violation must not read customers");
     f.set([f.tools("prepare_customer_registration",args)]);assert.equal((await f.turn()).ok,false);
   }
+});
+
+
+test("permission and source refusals cannot be downgraded into a registration draft",async()=>{
+ for(const code of ["permission_denied","source_changed","source_unavailable","access_changed"]){
+  const f=await setup("Register customer");let prepared=0;f.c.business!.registration=async()=>{throw new Error(code);};
+  f.c.business!.prepare=async form=>{prepared++;return form;};
+  f.set([f.tools("prepare_customer_registration",{key:"customer",name:"Company"}),{content:"This operation cannot continue with current access."}]);
+  unwrap(await f.turn());const bundle=(await f.store.load({workspaceId:WS,actorSub:"alice"},f.task.id,true))!;
+  assert.equal(prepared,0);assert.equal(bundle.drafts.length,0);
+ }
 });
