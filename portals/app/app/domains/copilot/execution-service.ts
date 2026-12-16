@@ -508,10 +508,18 @@ export async function executeConfirmedSaveBatch(ctx: ExecutionContext, taskId: s
  * values. Never dispatch the page's direct mutation as a fallback. The same
  * transaction owns proposal, grant, native service write and durable receipt. */
 export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,input:unknown) {
-  const v=body(input,["key","draftId","module","targetId","fields"]);
+  const v=body(input,["key","draftId","module","targetId","fields","reviewedForm"]);
   demand(typeof v.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(v.key)&&typeof v.draftId==="string"&&UUID.test(v.draftId)&&
     typeof v.module==="string"&&(v.targetId===null||typeof v.targetId==="string"&&UUID.test(v.targetId))&&
     v.fields&&typeof v.fields==="object"&&!Array.isArray(v.fields)&&JSON.stringify(v.fields).length<=20000,"invalid_execution_request");
+  const reviewed = v.reviewedForm === undefined ? null : readBusinessForm(JSON.stringify(v.reviewedForm));
+  if (reviewed) demand(reviewed.module === v.module && reviewed.targetId === v.targetId && digest(reviewed.fields) === digest(v.fields), "native_form_changed");
+  const checkReviewed = (form: BusinessForm, draftId: string, prepared = false) => {
+    if (!reviewed) return;
+    const { sources, ...values } = form, { sources: originalSources, ...originalValues } = reviewed;
+    demand(draftId === v.draftId && digest(values) === digest(originalValues) &&
+      (prepared ? sources.every(source => originalSources.some(original => digest(source) === digest(original))) : digest(sources) === digest(originalSources)), "native_form_changed");
+  };
   const verified = await fresh(ctx, taskId);
   // The native Save is one confirmed operation. Reuse its verified identity
   // while the transaction re-reads task rows, source versions and exact fields;
@@ -548,6 +556,7 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
         const receipt=await db.agentExecutionReceipt.findUnique({where:{stepId:step.id}});
         if(!receipt)continue;
         demand(digest(form.fields)===digest(v.fields),"native_creation_already_saved");
+        checkReviewed(form, step.draftId, true);
         const grant=await db.agentExecutionGrant.findFirst({where:{...owned,id:receipt.grantId,sessionHash:ctx.sessionHash}});
         demand(grant,"grant_unavailable");
         return {...receipt,result:await validReceipt(execution,taskId,receipt.result)};
@@ -559,6 +568,7 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
       demand(identity?.draftKey===v.key,"native_form_changed");
       const form=formOf(prior);
       demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
+      checkReviewed(form, prior.draftId, true);
       const grants=await db.agentExecutionGrant.findMany({where:{...owned,stepIds:{has:prior.id}}});
       demand(!grants.some(grant=>grant.stepIds.length>1),"native_batch_requires_review");
       const receipt=await db.agentExecutionReceipt.findUnique({where:{stepId:prior.id}});
@@ -573,7 +583,9 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
     demand(draft,"form_changed");
     const form=readBusinessForm(draft!.text);
     demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
+    checkReviewed(form, draft!.id);
     const step=prior??await proposeExecution(execution,taskId,{key:v.key,draftId:v.draftId,operation:"save"});
+    checkReviewed(formOf(step), step.draftId, true);
     const grant=await grantExecutionLocked(execution,taskId,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always",maxActions:1});
     const receipt=await executeStep(execution,taskId,{stepId:step.id,grantId:grant.id});
     demand(receipt.result.object.kind===form.module&&(!form.targetId||receipt.result.object.id===form.targetId),"execution_target_changed");

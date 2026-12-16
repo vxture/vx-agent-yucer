@@ -434,3 +434,51 @@ test("AI04 native-save HTTP validates origin, exact payload keys and current con
   const retry = await executionHttp(post(body), f.record.id, async () => f.execution);
   assert.equal((await retry.json()).id, saved.id); assert.deepEqual(await f.counts(), { markets: 1, receipts: 1 });
 }));
+
+test("AI07 reviewed customer confirmation commits one exact account and receipt through the atomic HTTP path", { skip }, () => fixture(async f => {
+  const d = await f.draft("customer-confirmation", {name:"AI07 reviewed customer"}, null, "account");
+  const input = {...d.input, reviewedForm: structuredClone(d.form)};
+  let refreshes = 0;
+  f.task.refresh = async () => {refreshes++; return f.task;};
+  const response = await executionHttp(new Request("https://yucer.example/api/copilot/tasks/execution", {method:"POST",
+    headers:{"content-type":"application/json",origin:"https://yucer.example"},body:JSON.stringify({action:"native_save",...input})}), f.record.id, async()=>f.execution);
+  assert.equal(response.status,200);
+  const receipt = await response.json();
+  assert.equal(refreshes,2,"fresh identity before the operation and at the actual write boundary");
+  assert.equal(receipt.taskId,f.record.id);assert.equal(receipt.result.operation,"save");assert.equal(receipt.result.object.kind,"account");
+  assert.equal((await getAccountStore().getAccount(f.workspaceId,receipt.result.object.id))?.name,"AI07 reviewed customer");
+  const retry = await saveNativeTaskForm(f.execution,f.record.id,input);
+  assert.equal(retry.id,receipt.id);
+  const result = (await f.admin.query("SELECT (SELECT count(*)::int FROM yucer_core.account WHERE workspace_id=$1) accounts,(SELECT count(*)::int FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1) receipts",[f.workspaceId])).rows[0];
+  assert.deepEqual(result,{accounts:1,receipts:1});
+}));
+
+test("AI07 complete review rejects changes to baseline, protected fields, evidence and source versions before a customer write", { skip }, () => fixture(async f => {
+  const d = await f.draft("customer-confirmation", {name:"Must remain reviewed"}, null, "account");
+  for(const change of ["baseline","manual","source","evidence","fields"] as const){
+    const reviewedForm = structuredClone(d.form);
+    if(change==="baseline")reviewedForm.baseline={name:"Unreviewed baseline"};
+    if(change==="manual")reviewedForm.manualFields=["name"];
+    if(change==="source")reviewedForm.sources=reviewedForm.sources.map(source=>({...source,version:"unreviewed-version"}));
+    if(change==="evidence")reviewedForm.fieldEvidence=[{field:"website",value:"https://example.com",sourceId:"read-1-1",quote:"unreviewed"}];
+    if(change==="fields")reviewedForm.fields.name="Unreviewed customer";
+    await assert.rejects(saveNativeTaskForm(f.execution,f.record.id,{...d.input,reviewedForm}),/native_form_changed/);
+    assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.workspaceId])).rows[0].n,0,change);
+    assert.equal((await f.counts()).receipts,0,change);
+  }
+}));
+
+test("AI07 reviewed customer save still rechecks write-time authority and refuses an already granted multi-item batch", { skip }, () => fixture(async f => {
+  const d = await f.draft("customer-confirmation", {name:"Never bypass authority"}, null, "account");
+  let checks=0;
+  f.task.refresh = async()=>++checks===1?f.task:{...f.task,holder:{permissions:new Set()}};
+  await assert.rejects(saveNativeTaskForm(f.execution,f.record.id,{...d.input,reviewedForm:d.form}),/permission_denied/);
+  assert.equal((await f.counts()).receipts,0);
+  f.task.refresh=async()=>f.task;
+  const other=await f.draft("other-customer",{name:"Second customer"},null,"account");
+  const steps=await Promise.all([d,other].map(form=>proposeExecution(f.execution,f.record.id,{key:form.row.key,draftId:form.row.id,operation:"save"})));
+  await grantExecution(f.execution,f.record.id,{stepIds:steps.map(step=>step.id),confirmedIds:steps.map(step=>step.id),mode:"ask_always",maxActions:2});
+  await assert.rejects(saveNativeTaskForm(f.execution,f.record.id,{...d.input,reviewedForm:d.form}),/native_batch_requires_review/);
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.workspaceId])).rows[0].n,0);
+  assert.equal((await f.counts()).receipts,0);
+}));
