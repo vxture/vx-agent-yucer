@@ -241,6 +241,8 @@ export function businessBindings(
         const rows=await Promise.all([listIndustries(ctx),listCustomerTypes(ctx),listCustomerSizes(ctx),listCustomerNatures(ctx),listMarketDivisions(ctx),listSegments({...base,store:strategy})]);
         configuration.vocabulary=Object.fromEntries(["industries","customerTypes","customerSizes","customerNatures","regions","segments"].map((k,i)=>[k,rows[i]?.ok?rows[i].value.map(row => ({ id: row.id, name: row.name })):[]]));
         configuration.owner="Current user; assignment uses the original customer service.";
+        configuration.registration = { required: ["name"], defaults: { tier: "standard", owner: "current_user" },
+          guidance: "Resolve the requested legal entity and check duplicates. Ask one focused question for an ambiguous identity or missing required facts; never substitute a similarly named company. Fill supported researched facts, leave unknown optional facts unset, preserve human edits. Stop research when enough basic facts are available; do not exhaust the budget on optional fields. Prepare the draft and queue its save review. Only a verified receipt establishes registration." };
       }
       if (module === "opportunity") {
         if (!can(session.authz, session.entitlement, "pipeline.view", "data").allowed) throw Error("permission_denied");

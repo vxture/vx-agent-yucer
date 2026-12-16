@@ -5,7 +5,8 @@
 2026-12-15，用户要求继续推进本批完成。仓库仅 `vxture/vx-agent-yucer`，基线main
 `9415f3c5e93ab68d29ee6b87c22947f8a3d0672d`；生产基线Yucer v0.1.184。
 本机候选与210项定向验证已完成，当前推进正常PR、精确提交检查、独立build和owner审批deploy。
-本批无Atlas／Platform修改，无DDL、配置、依赖或DS升级；不重开已完成AI05计量批次。
+本批无Atlas／Platform修改，无DDL、业务配置或DS升级；不重开已完成AI05计量批次。
+CI发现既有semver7.8.5的GHSA-rfgr-cjwv-66j6，追加最小7.8.6修复，仅package.json及lockfile。
 
 ## 问题与结果
 
@@ -51,3 +52,11 @@ AI00、AI01–04共54项能力以及AI05-A／B／C／D／E既有约定范围已�
 私有证据：`/Users/stonesmoker/.codex/xiaoyu-registration-20261215/`，入口`FIX-REPORT.md`、
 `FIX-RESULT.json`、`unit-results.json`、`realpg-results.json`、`browser-results.json`、`build.log`。
 本批PR／主干／镜像／生产证据在取得后追加，未完成项不得提前记通过。
+
+## PR909 首轮门与必要补正
+
+初始head84ade61a已通过build／静态／gitleaks，原门发现两项阻断：audit报告semver7.8.5的
+Medium GHSA-rfgr-cjwv-66j6，修复为7.8.6；普通回归中原有复合研究流程因通用提示词增长触发
+task_budget_exhausted。客户登记说明移至account business_form_contract的按需configuration，
+不再增加所有任务每轮系统输入；原40k预算与断言不变，受影响15项本地重跑通过。
+原失败日志保留为audit-first.log／unit-ci-first.log；最终精确head仍须完整检查，不复用旧head通过。
