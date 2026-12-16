@@ -469,3 +469,11 @@ test("optional knowledge discovery failure preserves current information but can
   f.version("changed");
   await assert.rejects(recallBusinessKnowledge(f.bob,bundle,"GIS"),/knowledge_source_changed/);
 });
+
+test('a broad storage candidate still needs subject relevance before knowledge source checks',async()=>{
+ const f=fixture(),task=await f.task(f.bob),bundle=unwrap(await readPrivateTask(f.bob,task.id));bundle.task.goal='登记庆安制冷科技有限公司';
+ const row=await f.create({title:'客户资料补充',text:'登记客户需要查询信息'});let sourceChecks=0;
+ f.knowledge.search=async()=>[row];const source=f.bob.source;f.bob.source=async o=>{sourceChecks++;return source(o);};
+ assert.deepEqual(await recallBusinessKnowledge(f.bob,bundle,'请添加庆安制冷科技有限公司'),[]);
+ assert.equal(sourceChecks,0);assert.deepEqual(await f.knowledge.dependencies({workspaceId:f.workspaceId,actorSub:'bob'},task.id),[]);
+});
