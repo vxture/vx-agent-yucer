@@ -10972,6 +10972,8 @@ export const XIAOYU_HANDOFF = {
 } as const;
 
 export const XIAOYU_EXECUTION = {
+  recordUpdated: "已保存，记录后续有更新",
+  recordUpdatedHint: "此处保留原保存结果。请打开业务记录查看最新资料。",
   failureReasons:{
     segment_unknown: "\u7ec6\u5206\u5e02\u573a\u672a\u901a\u8fc7\u6821\u9a8c\uff0c\u5ba2\u6237\u5c1a\u672a\u767b\u8bb0\u3002\u8bf7\u590d\u6838\u540e\u91cd\u8bd5\uff1b\u82e5\u4ecd\u4e0d\u53ef\u7528\uff0c\u53ef\u6e05\u7a7a\u975e\u5fc5\u586b\u7684\u7ec6\u5206\u5e02\u573a\u540e\u4fdd\u5b58\u3002",
     region_unknown: "\u6240\u5c5e\u5927\u533a\u4e0d\u53ef\u7528\uff0c\u8bf7\u91cd\u65b0\u9009\u62e9\u6216\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",

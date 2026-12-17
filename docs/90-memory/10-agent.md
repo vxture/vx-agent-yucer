@@ -1,5 +1,18 @@
 # Agent entry point
 
+## 最新检查点：v192客户编辑功能通过，继续01B效率与历史结果表达
+
+v0.1.192／f6a59eef已由stonesmoker本人批准deploy49996299660／2并成功上线，build49994509635／2。
+原QA ACC0037员工数12→13真实保存，一次确认／唯一回执91cd6e24／剩余额度0，独立详情13。
+新任务48c8ed94：发送至草稿21.697秒（4模型／3工具轮／24427tokens）；复核就绪2.143秒；
+确认至持久回执4.275秒、反馈0.393秒；前端可见回执精确时延未量到，不关闭整条E5。
+刷新入口恢复9.190秒，E3／E1未达标。旧54.333秒与此上下文不同，不计算稳定提速比例。
+新增模型4／业务保存1／新客户0，不重复写12或13。私有production-v192/acceptance.json。
+最新分支codex/customer-edit-and-historical-receipts，从核验origin/mainf6a创建，尚未发布：
+复用现有prepare_business_form缩短明确客户基础编辑的模型前置轮次；历史只读回执保留原保存版本，
+当前可访问且版本后续变化时标记recordUpdated，不恢复旧私有正文，不放宽写入／重放／continuation。
+仅Yucer，DS／依赖／DDL／工作流不变，无Platform／Atlas／费用范围。AI07-01B未结案，02下一大批，再03–08；AI06递延保持。
+
 ## 当前任务：逐项交付可用功能和效率（2026-12-16）
 
 最新覆盖下方旧检查点：v191／65f42233已由stonesmoker本人批准deploy49974232477的attempt2，

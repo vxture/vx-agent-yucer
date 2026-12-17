@@ -646,6 +646,19 @@ test("editing an existing source hides obsolete content but preserves independen
   assert.equal(state.steps[0]!.status,"succeeded");
   const phase=await continueExecution(f.ctx,task.id,receipt.id);
   assert.notEqual(phase.taskId,task.id);
+  const persisted=await f.pg.query("SELECT result FROM yucer_agent.agent_execution_receipt WHERE id=$1",[receipt.id]);
+  await f.pg.query("UPDATE yucer_gtm.market_segment SET name='Later business revision' WHERE id=$1",[result.object.id]);
+  const history=await readExecutions(f.ctx,task.id);
+  assert.equal(history.receipts.length,1);
+  assert.equal(history.steps[0]!.status,"succeeded");
+  assert.equal(history.steps[0]!.form,undefined,"changed source text remains withheld");
+  assert.equal(history.receipts[0]!.result.recordUpdated,true);
+  assert.equal(history.receipts[0]!.result.version,(receipt.result as unknown as BusinessReceipt).version,"never relabel the saved version");
+  assert.doesNotMatch(JSON.stringify(history),/Refined market|Later business revision/);
+  await assert.rejects(continueExecution(f.ctx,task.id,receipt.id),/receipt_source_changed/);
+  await assert.rejects(executeStep(f.ctx,task.id,{stepId:step.id,grantId:grant.id}),/receipt_source_changed/);
+  assert.deepEqual((await f.pg.query("SELECT result FROM yucer_agent.agent_execution_receipt WHERE id=$1",[receipt.id])).rows,persisted.rows);
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1",[task.id])).rows[0].n,1);
   const blocked={...f.ctx,task:{...f.ctx.task,refresh:async()=>({...f.ctx.task,source:async()=>null})}};
   assert.equal((await readExecutions(blocked,task.id)).receipts.length,0);
   assert.equal((await readExecutions(blocked,task.id)).steps[0]!.status,"result_unavailable");
@@ -1190,6 +1203,10 @@ for(const corrected of [false,true])test(`AI07 customer basic edit through the n
     {name:"AI07 existing customer",region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:"https://human.example/",employeeCount:10});
   assert.equal(result.ok,true);if(!result.ok)return;const customer=result.value;
   const current=(await f.store.load(f.scope,f.record.id,true))!;let requests=0;
+  if(!corrected){
+    f.ctx.task.business!.query=async()=>assert.fail("an explicit customer patch must not require preliminary general queries");
+    f.ctx.task.business!.contract=async()=>assert.fail("the current native baseline is sufficient for an explicit basic patch");
+  }
   const calls=[...(corrected?[
     {id:"mistaken-contract",name:"business_form_contract",arguments:{module:"account",targetId:customer.id}},
     {id:"contract",name:"business_form_contract",arguments:{module:"account"}},

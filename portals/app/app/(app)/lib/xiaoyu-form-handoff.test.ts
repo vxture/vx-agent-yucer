@@ -78,6 +78,19 @@ test("a new draft version cannot inherit the old save or pending authorization",
   }
 });
 
+test("an accessible historical receipt retains its update warning in recovery without reviving private fields", () => {
+  const row=draft("a"), saved=step(row,{status:"succeeded",form:undefined});
+  const historical=receipt(saved,{recordUpdated:true});
+  const view=taskFormHandoffRecovery([{key:row.key,draftId:row.id}],execution([saved],[historical],false));
+  assert.equal(view.allSaved,true);
+  assert.equal(view.items[0]?.receipt?.result.recordUpdated,true);
+  assert.equal(view.items[0]?.receipt?.result.version,"v1");
+  assert.equal(view.items[0]?.form,undefined);
+  assert.equal(view.items[0]?.title,"");
+  assert.equal(view.canPrepare,false);
+  assert.equal(taskFormHandoffRecovery([{key:row.key,draftId:row.id}],execution([saved],[historical],false),"denied").items.length,0);
+});
+
 test("revoked result access remains unavailable even if the caller still has an old receipt", () => {
   const row = draft("a"), saved = step(row, { status: "succeeded" });
   const revoked = { ...saved, status: "result_unavailable" as const };

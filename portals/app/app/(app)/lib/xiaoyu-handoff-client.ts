@@ -1,6 +1,6 @@
 import { readBusinessForm, type BusinessForm } from "../../domains/copilot/lib/business-form";
 import { isTaskObject, UUID } from "../../domains/copilot/lib/task-contract";
-import type { BusinessReceipt } from "../../domains/copilot/execution-domain";
+import type { AccessibleBusinessReceipt } from "../../domains/copilot/execution-domain";
 import { executionFailureDiagnostic } from "../../domains/copilot/lib/execution-diagnostic";
 
 export interface HandoffReviewItem {
@@ -22,7 +22,7 @@ export interface HandoffStep {
 export interface HandoffReceipt {
   readonly id: string;
   readonly stepId: string;
-  readonly result: BusinessReceipt;
+  readonly result: AccessibleBusinessReceipt;
 }
 export interface HandoffOutcome {
   readonly status: "completed" | "partial" | "unknown" | "changed";
@@ -105,7 +105,7 @@ function readState(value: unknown, selection: HandoffSelection): HandoffOutcome 
     if (typeof candidate.id !== "string" || !UUID.test(candidate.id) || !row(candidate.result) || candidate.result.operation !== "save" || !isTaskObject(candidate.result.object) || typeof candidate.result.version !== "string" || !candidate.result.version || typeof candidate.result.href !== "string" || !candidate.result.href.startsWith("/") || candidate.result.href.startsWith("//") || receipts.some(receipt => receipt.id === candidate.id || receipt.stepId === candidate.stepId)) return outcome(selection, "unknown", "execution_unavailable");
     const item = selection.items.find(item => steps.some(step => step.id === candidate.stepId && step.draftId === item.draftId))!;
     if (candidate.result.object.kind !== item.form.module || item.form.targetId !== null && candidate.result.object.id !== item.form.targetId) return outcome(selection, "unknown", "execution_unavailable");
-    receipts.push({ id: candidate.id, stepId: String(candidate.stepId), result: { object: candidate.result.object, version: candidate.result.version, href: candidate.result.href, operation: "save" } });
+    receipts.push({ id: candidate.id, stepId: String(candidate.stepId), result: { object: candidate.result.object, version: candidate.result.version, href: candidate.result.href, operation: "save", ...(candidate.result.recordUpdated === true ? {recordUpdated:true as const} : {}) } });
   }
   const completed = selection.items.every(item => steps.some(step => step.draftId === item.draftId && step.status === "succeeded" && receipts.some(receipt => receipt.stepId === step.id)));
   return { taskId: selection.taskId, status: completed ? "completed" : steps.length ? "partial" : "unknown", steps, receipts };

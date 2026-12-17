@@ -1,5 +1,5 @@
 import { readBusinessForm, type BusinessForm, type FormModule } from "../../domains/copilot/lib/business-form";
-import type { BusinessReceipt } from "../../domains/copilot/execution-domain";
+import type { AccessibleBusinessReceipt } from "../../domains/copilot/execution-domain";
 import type { TaskDraft } from "../../domains/copilot/task-store";
 
 export type FormHandoffDraft = Pick<TaskDraft, "id" | "key" | "contractVersion" | "text">;
@@ -20,7 +20,7 @@ export interface FormHandoffStep {
 export interface FormHandoffReceipt {
   readonly id: string;
   readonly stepId: string;
-  readonly result: BusinessReceipt;
+  readonly result: AccessibleBusinessReceipt;
 }
 export interface FormHandoffExecutionState {
   readonly canPrepare: boolean;
@@ -85,7 +85,8 @@ function handoffItem(draft: FormHandoffDraft, execution: FormHandoffExecutionSta
 }
 
 /** Display projection of freshly authorized drafts and execution reads. Draft
- * sync, assistant claims and old-version receipts never establish a saved item. */
+ * sync and assistant claims never establish a saved item. Historical receipts
+ * prove the original save, not the current business field values. */
 export function taskFormHandoff(
   drafts: readonly FormHandoffDraft[],
   execution: FormHandoffExecutionState | null,

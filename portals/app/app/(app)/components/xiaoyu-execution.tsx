@@ -187,7 +187,7 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
                       {"\u00b7"} {step.operation === "save" ? T.save : T.publish}
                     </span>
                     <span className="shrink-0 text-body-small text-muted-foreground">
-                      {T[step.status]}
+                      {receipt?.result.recordUpdated ? T.recordUpdated : T[step.status]}
                     </span>
                   </div>
                   {step.status==="failed" && step.lastError && step.lastError in T.failureReasons ? <p className="basis-full pl-lg text-body-small text-warning-text">{T.failureReasons[step.lastError as keyof typeof T.failureReasons]}</p> : null}
@@ -196,7 +196,7 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
                       <Button asChild size="md" variant="ghost">
                         <Link href={receipt.result.href}>{T.open}</Link>
                       </Button>
-                      <Button
+                      {receipt.result.recordUpdated ? null : <Button
                         size="md"
                         variant="secondary"
                         disabled={pending || busy || notesDirty || (!!bundle && !execution.view.allSaved)}
@@ -211,7 +211,7 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
                         }
                       >
                         {T.continue}
-                      </Button>
+                      </Button>}
                     </div>
                   ) : null}
                 </div>

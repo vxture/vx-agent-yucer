@@ -84,6 +84,18 @@ test("selection limits, duplicate keys or IDs and an unbound task never write", 
   assert.equal(f.counts().syncs, 0);
 });
 
+test("passive recovery preserves a historical save warning without submitting another write", async () => {
+  const f=fixture(), row=f.selection.items[0]!;
+  const step={id:randomUUID(),draftId:row.draftId,operation:"save" as const,status:"succeeded" as const};
+  f.steps.push(step);f.save(step);
+  Object.assign(f.receipts[0]!.result,{recordUpdated:true});
+  const result=await f.client.recover(f.selection);
+  assert.equal(result.status,"completed");
+  assert.equal(result.receipts[0]?.result.recordUpdated,true);
+  assert.ok(f.calls.every(call=>call.method==="GET"));
+  assert.equal(f.receipts.length,1);
+});
+
 test("an explicit retry recovers a pre-write market refusal without repeating a successful registration",async()=>{
   const base=item("customer"),customer:HandoffReviewItem={...base,form:{...base.form,module:"account",fields:{name:"Researched customer"}}};
   const f=fixture([customer]);let grants=0;
