@@ -98,6 +98,7 @@ const companyPlanningText = {
 };
 
 export const en: Dictionary = {
+  ...(zh as unknown as Dictionary),
   XIAOYU_ACCOUNT_FACT_TEXT: {
     subindustry: "Subindustry", industry: "Industry", tier: "Customer tier", employeeCount: "Employees",
     website: "Website", province: "Province", region: "Region",
@@ -113,7 +114,6 @@ export const en: Dictionary = {
     factLine: (label: string, value: string) => `- ${label}: ${value}`,
     open: "Open customer record", list: "View customers",
   },
-  ...(zh as unknown as Dictionary),
   XIAOYU_RESULT_TEXT: {
     duplicateCheckUnavailable: "The basic customer draft is ready. The preliminary duplicate lookup is unavailable, so an existing match is not ruled out. Saving checks again; nothing has been registered yet.",
     existingCustomer: "An existing customer was found; no duplicate was registered. Open the original record to continue:",

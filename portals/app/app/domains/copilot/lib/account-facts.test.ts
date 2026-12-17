@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { planAccountFacts, readAccountFacts } from "./account-facts";
 import type { TaskSource } from "./task-contract";
+import { en } from "../../../(app)/lib/messages.en";
 
 const id = "aa000000-0000-4000-a000-000000000010";
 const source: TaskSource = { kind: "account", id, version: "v1" };
@@ -10,6 +11,13 @@ const identity = { id, name: "示例客户", accountNo: "ACC-0037" };
 const question = '请查询客户“示例客户”（ACC-0037）当前的客户级别、主行业和细分行业，并给我客户资料入口。只读取系统现有资料，不联网、不修改。';
 const page = (row: Record<string, unknown>, refs = [access, source], truncatedPaths: string[] = []) => ({
   records: [{ record: row, source, truncatedPaths }], sources: refs, limited: false, recordState: "current",
+});
+
+test("the English facts dictionary renders its translations instead of the Chinese fallback", () => {
+  const copy = en.XIAOYU_ACCOUNT_FACT_TEXT;
+  assert.equal(copy.tiers.standard, "Standard");
+  assert.equal(copy.customerHeader("Example", "ACC-0037"), 'Customer "Example" (ACC-0037):');
+  assert.match(copy.unsupportedSubindustry, /separate subindustry field/);
 });
 
 test("a complete basic-facts question identifies explicit customer and requested fields", () => {
