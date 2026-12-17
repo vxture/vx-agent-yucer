@@ -378,6 +378,7 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
   const now = new Date();
   return {
     canPrepare,
+    completedCustomerDraftIds: customersComplete ? nativeDrafts.map(draft => draft.id) : [],
     steps: steps.map((s) => {
       let form: BusinessForm | undefined;
       if (draftIds.has(s.draftId)) {

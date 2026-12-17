@@ -1245,6 +1245,7 @@ test("completed customer recovery reads only authorized receipts; a revised unsa
   const completed=await readExecutions(f.ctx,task.id);
   assert.equal(completed.receipts[0]!.id,receipt.id);assert.equal(completed.steps[0]!.status,"succeeded");
   assert.equal(completed.canPrepare,false);assert.equal(completed.steps[0]!.form,undefined);
+  assert.deepEqual(completed.completedCustomerDraftIds,[draft.id]);
   assert.equal(privateReads,0,"a completed customer result does not need old private conversation or forms");
   assert.equal(identityReads,2,"task access and current receipt access still refresh independently");
   const next=await f.ctx.task.business!.prepare(mergeForm(null,"account",made.value.id,{employeeCount:15}));
@@ -1252,6 +1253,7 @@ test("completed customer recovery reads only authorized receipts; a revised unsa
   assert.equal(await f.store.mutate(f.scope,task.id,latest.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"customer",contractVersion:"business-form/1",text:JSON.stringify(next)}}),true);
   privateReads=0;identityReads=0;
   const pending=await readExecutions(f.ctx,task.id);
+  assert.deepEqual(pending.completedCustomerDraftIds,[],"a newer unsaved customer revision cannot inherit completed status");
   assert.equal(pending.canPrepare,true);assert.ok(privateReads>0,"a new revision must reload the private proposal context");
   assert.ok(identityReads>2);assert.equal(pending.receipts.length,1);
   assert.equal((await getAccountStore().getAccount(f.session.workspaceId,made.value.id))?.employeeCount,14,"recovery never executes the new draft");
