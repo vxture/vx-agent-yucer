@@ -235,7 +235,7 @@ test("research prepares and opens a sourced private form; human corrections surv
         },
       },
     }),
-    f.tools("open_business_page", { module: "segment", create: true }),
+    f.tools("open_business_page", { module: "segment", create: true, navigate: true }),
     { content: "successfully saved" },
   ]);
   const result = unwrap(await f.turn());
@@ -276,6 +276,18 @@ test("research prepares and opens a sourced private form; human corrections surv
   assert.equal(form.fields.priority, 2);
   assert.ok(f.prompts.some((p) => p.includes("Human corrected")));
   assert.ok(form.manualFields.includes("name"));
+});
+
+test("returning a business entry stays in the conversation; only explicit navigation changes pages",async()=>{
+  for(const navigate of [undefined,false,true]){
+    const f=await setup("Give me the current record link");
+    f.set([f.tools("open_business_page",{module:"segment",id:SEG,...(navigate===undefined?{}:{navigate})}),{content:"Here is the current record."}]);
+    const result=unwrap(await f.turn());
+    assert.equal("navigation" in result?result.navigation:undefined,navigate?`/segment/${SEG}`:undefined);
+    const tool=JSON.parse(f.prompts[1]!).messages.find((m:{role:string})=>m.role==="tool");
+    assert.match(tool.content,/\/segment\//);
+    assert.equal((await f.store.load({workspaceId:WS,actorSub:"alice"},f.task.id,true))!.drafts.length,0);
+  }
 });
 test("a source change during generation suppresses answer, forms and navigation", async () => {
   const f = await setup();

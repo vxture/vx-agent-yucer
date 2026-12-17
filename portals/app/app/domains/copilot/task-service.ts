@@ -866,10 +866,20 @@ async function runPrivateTaskTurnScoped(
         checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
         const unavailableContext: string[] = [];
-        const knowledge = await observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("knowledge")));
-        const memories = await observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("memory")));
-        const judgements = now.judgementEvidence ? await now.judgementEvidence(b.references) : [];
-        const continuation = await observation.measure("continuation", () => taskContinuation(now, b));
+        // Independent context reads need not wait for one another. Each keeps
+        // its own binding/source checks; wait for every branch before either
+        // calling the model or reporting a refusal.
+        const [known, remembered, judged, continued] = await Promise.allSettled([
+          observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("knowledge"))),
+          observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("memory"))),
+          now.judgementEvidence ? now.judgementEvidence(b.references) : Promise.resolve([]),
+          observation.measure("continuation", () => taskContinuation(now, b)),
+        ]);
+        if (known.status === "rejected") throw known.reason;
+        if (remembered.status === "rejected") throw remembered.reason;
+        if (judged.status === "rejected") throw judged.reason;
+        if (continued.status === "rejected") throw continued.reason;
+        const knowledge = known.value, memories = remembered.value, judgements = judged.value, continuation = continued.value;
         const inheritance = readTaskInheritance(b.drafts.find(draft => draft.key === TASK_INHERITANCE_KEY)?.text ?? "");
         const taskProgress = readTaskBrief(b.drafts.find(draft => draft.key === TASK_BRIEF_KEY)?.text ?? "");
         const turnSources=new Map<string,TaskSource>();
@@ -980,16 +990,18 @@ async function runPrivateTaskTurnScoped(
             return {...prepared,duplicateCheck:lookup?"clear":"unavailable"};
           },
           async open_business_page(live,args) {
-            demand(Object.keys(args).every(k=>["module","id","create"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id))),"task_tool_denied");
+            demand(Object.keys(args).every(k=>["module","id","create","navigate"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id)))&&
+              (args.navigate===undefined||typeof args.navigate==="boolean"),"task_tool_denied");
             demand(!["signal","funnel"].includes(args.module)||!args.create,"task_tool_denied");
             demand(args.module!=="funnel"||args.id===undefined,"task_tool_denied");
             const route=businessPageHref(args.module,args.id as string|undefined,{create:!!args.create});demand(route,"task_tool_denied");
             if(args.id){const source=await live.source({kind:args.module as TaskObject["kind"],id:args.id as string});demand(source,"source_unavailable");bind([source]);}
-            navigation=route;
+            let href=route;
             // Opening the just-prepared creation page must carry its private
             // draft binding. Explicit navigation to another page stays bare.
-            if (args.id === undefined) navigation = newFormPages.get(navigation) ?? navigation;
-            return {status:"navigation_ready",href:navigation,saved:false};
+            if (args.id === undefined) href = newFormPages.get(href) ?? href;
+            if (args.navigate === true) navigation=href;
+            return {status:args.navigate===true?"navigation_ready":"page_link_ready",href,saved:false};
           },
         };
         const localTools=now.business ? {definitions:[...BUSINESS_TOOLS.filter(tool=>tool.name!=="prepare_customer_registration"||!!now.business?.registration),...(now.execution?EXECUTION_TOOLS:[])],invoke:async(name:string,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>{
