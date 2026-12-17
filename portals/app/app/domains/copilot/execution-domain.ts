@@ -42,6 +42,10 @@ export interface BusinessReceipt {
   href: string;
   operation: "save" | "publish";
 }
+/** Read-time observation only; the persisted receipt retains its saved version. */
+export interface AccessibleBusinessReceipt extends BusinessReceipt {
+  recordUpdated?: true;
+}
 export function requireResult<T>(result: RuleResult<T>): T {
   if (!result.ok)
     throw Error(result.violations[0]?.code ?? "business_write_refused");

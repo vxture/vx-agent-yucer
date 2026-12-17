@@ -3,7 +3,7 @@ import { FORM_FIELDS, FORM_MODULES } from "./lib/business-form";
 export const PROJECT_FORM_ACTIONS = ["edit", "cancel", "milestone"] as const;
 export interface BusinessFormContractSelection { targetId: string; action: typeof PROJECT_FORM_ACTIONS[number] }
 export const BUSINESS_TOOLS: ToolDefinition[] = [
-  {name:"prepare_customer_registration",description:"For a new name-only customer, check current authorized duplicates and prepare a private basic draft in one call; no contract lookup needed. Existing matches return record links without a new draft. Exact requested name only; no research, guessed facts or save. For researched fields or existing-customer edits use the full form tools.",parameters:{type:"object",properties:{key:{type:"string",description:"Stable private draft key"},name:{type:"string",maxLength:200}},required:["key","name"]}},
+  {name:"prepare_customer_registration",description:"For a new name-only customer, check current authorized duplicates and prepare a private basic draft in one call; no contract lookup needed. Existing matches return record links without a new draft. Exact requested name only; no research, guessed facts or save. For researched fields use prepare_business_form with evidence. For an explicit basic edit of a known customer, call prepare_business_form directly.",parameters:{type:"object",properties:{key:{type:"string",description:"Stable private draft key"},name:{type:"string",maxLength:200}},required:["key","name"]}},
   {name:"request_visit_analysis",description:"Generate or recover a formal visit preparation/review report from current authorized native visit data, separate from private task conversation. Review requires the exact current feedback revision when supplied. This invokes the registered analysis service, never publishes or saves chat as business knowledge. A ready report returns independently verifiable report sources; prepare a separate publish_report draft with selected blockIds to share findings.",parameters:{type:"object",properties:{visitId:{type:"string"},type:{type:"string",enum:["prepare","review"]},feedbackRevisionId:{type:"string"}},required:["visitId","type"]}},
   {
     name: "query_business",
@@ -57,7 +57,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
   {
     name: "prepare_business_form",
     description:
-      "Prepare a private native form, never save or publish. Use listed fields and authorized relation UUIDs; reuse the key, preserving human edits. Put researched facts in fields. Customer website/creditCode fieldEvidence needs value and sourceId; omit quote for server extraction from one source text containing full customer name and value. A supplied quote must be exact. Public www. hosts normalize to https. Only success proves a draft exists.",
+      "Prepare a private form, never save/publish. Explicit basic customer edit with known authorized UUID: call directly with module=account, targetId and changed fields; server reads current baseline, no prior contract/capabilities reads. Fields: name,region,province,industryId,segmentId,customerTypeId,customerSizeId,customerNatureId,creditCode,website,employeeCount (integer/null). Resolve unknown targets/configured UUIDs first. Other forms need their contract. Reuse key; preserve human edits. Put researched facts in fields. Website/creditCode evidence needs value+sourceId; omit quote for server extraction from text containing full customer name and value, or supply an exact quote. Public www. hosts normalize to https. Only success proves a draft exists.",
     parameters: {
       type: "object",
       properties: {
@@ -124,5 +124,5 @@ export const formContract = (module: keyof typeof FORM_FIELDS) => ({
 
 export const EXECUTION_TOOLS: ToolDefinition[] = [
  {name:"request_business_execution",description:"Request an immutable save/publish proposal for a private native form. The server persists it for user review and task-scoped authorization; this tool does not grant or execute. Never claim saved from this result.",parameters:{type:"object",properties:{key:{type:"string"},operation:{type:"string",enum:["save","publish"]}},required:["key","operation"]}},
- {name:"read_execution_receipts",description:"Read server-verified execution receipts for this private task. Only an accessible real receipt establishes a save or publication. Do not infer success from a draft or queued proposal.",parameters:{type:"object",properties:{}}},
+ {name:"read_execution_receipts",description:"Read verified receipts for this private task. A receipt proves the original save/publication; recordUpdated means the record changed later, not that old fields remain current. Drafts and queued proposals do not prove success.",parameters:{type:"object",properties:{}}},
 ];

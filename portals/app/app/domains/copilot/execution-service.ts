@@ -23,7 +23,7 @@ import {
 import { recordAuditEvent } from "../../audit/lib/record";
 import { checkTaskMemory } from "./memory-service";
 import { checkTaskKnowledge } from "./knowledge-service";
-import type { BusinessReceipt } from "./execution-domain";
+import type { BusinessReceipt, AccessibleBusinessReceipt } from "./execution-domain";
 import { businessPageHref } from "./lib/business-route";
 import { isConfirmedSaveBatch } from "./lib/execution-batch";
 import { visitTaskOperation } from "./lib/visit-task-form";
@@ -121,6 +121,7 @@ async function validReceipt(
   ctx: ExecutionContext,
   taskId: string,
   result: unknown,
+  allowUpdated = false,
 ) {
   const live = await freshAccess(ctx, taskId),
     receipt = result as BusinessReceipt;
@@ -128,16 +129,17 @@ async function validReceipt(
     (receipt.operation === "save" || receipt.operation === "publish"), "receipt_source_changed");
   const source = await live.source(receipt.object);
   demand(
-    source && source.version === receipt.version,
+    source && (allowUpdated || source.version === receipt.version),
     "receipt_source_changed",
   );
   // Old receipts stay immutable. Derive a current registered destination only
-  // after source access/version verification; the stored receipt is untouched.
+  // after source access verification; the stored version is never relabelled.
   const year = receipt.object.kind === "sales_plan"
     ? new URL(receipt.href, "https://yucer.invalid").searchParams.get("year") : undefined;
   const href = businessPageHref(receipt.object.kind, receipt.object.id, { year });
   demand(href, "receipt_route_unavailable");
-  return { object: {kind:receipt.object.kind,id:receipt.object.id}, version: receipt.version, operation: receipt.operation, href: href! };
+  return { object: {kind:receipt.object.kind,id:receipt.object.id}, version: receipt.version, operation: receipt.operation, href: href!,
+    ...(allowUpdated && source!.version !== receipt.version ? {recordUpdated:true as const} : {}) };
 }
 /** Proposals are server-created from an existing immutable private form only.
  * The browser/model never supplies executable payloads or object versions. */
@@ -322,16 +324,16 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
     orderBy: { createdAt: "asc" },
   });
   const safe: Array<
-    Omit<(typeof receipts)[number], "result"> & { result: BusinessReceipt }
+    Omit<(typeof receipts)[number], "result"> & { result: AccessibleBusinessReceipt }
   > = [];
   for (const receipt of receipts) {
     try {
       safe.push({
         ...receipt,
-        result: await validReceipt(ctx, taskId, receipt.result),
+        result: await validReceipt(ctx, taskId, receipt.result, true),
       });
     } catch {
-      /* Withhold inaccessible or obsolete result; do not expose its title. */
+      /* Withhold inaccessible results; do not expose private titles or fields. */
     }
   }
   const steps = await db.agentExecutionStep.findMany({

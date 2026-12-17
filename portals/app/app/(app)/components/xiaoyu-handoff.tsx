@@ -31,6 +31,7 @@ function TaskHandoff() {
     try{const form=readBusinessForm(d.text);return !(form.module==="visit"&&form.fields.action==="publish_report");}catch{return true;}
   }))) return null;
   const { view, taskId, pending, handoffOutcome } = execution;
+  const recordUpdated = view.items.some(item => item.receipt?.result.recordUpdated);
   const actionBlocked = busy || loading || pending || opening || !!turnPending || notesDirty;
   const disabled = actionBlocked || (!!bundle && bundle.task.status !== "active");
   const outstanding = view.items.filter(item => item.form && ["review", "pending", "failed"].includes(item.status));
@@ -74,12 +75,12 @@ function TaskHandoff() {
   const failureHint = failureCode && failureCode in E.failureReasons ? E.failureReasons[failureCode as keyof typeof E.failureReasons] : null;
   const hint = failureHint ?? notice ?? (!view.canPrepare && view.unavailableCount > 0 ? T.recoveryHint : handoffOutcome === "changed" ? T.changed : handoffOutcome === "unknown" ? T.unknown : handoffOutcome === "partial" ? T.partial : null);
   return <>
-    <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? T.completeHint : view.failedCount ? T.failedHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
+    <XiaoyuHandoffCard title={title} subtitle={view.allSaved ? recordUpdated ? E.recordUpdatedHint : T.completeHint : view.failedCount ? T.failedHint : view.savedCount ? T.progress(view.savedCount, view.total) : T.awaitingHint}
       complete={view.allSaved} failed={view.failedCount>0} saved={view.savedCount} total={view.total} label={view.failedCount?T.failedTitle:T.label} notice={hint}
       items={view.items.map((item,index) => ({key:item.key,title:item.form?formReviewTitle(item.form,catalogs[item.key]?.labels??{},F[item.form.module]):readableText(item.title || (item.module ? F[item.module] : T.item(index+1)), catalogs[item.key]?.labels, F.referenceUnavailable),
-        saved:item.status === "saved",current:item.key === view.nextKey, status:T.status[item.status], href:item.status === "saved" ? item.receipt?.result.href : undefined,
+        saved:item.status === "saved",current:item.key === view.nextKey, status:item.receipt?.result.recordUpdated ? E.recordUpdated : T.status[item.status], href:item.status === "saved" ? item.receipt?.result.href : undefined,
         disabled:disabled || !item.form || item.status === "unavailable" || item.status === "checking",onReview:() => void openReview(item.key)}))}>
-      {view.allSaved ? <div className={styles.actions}>
+      {view.allSaved ? recordUpdated ? null : <div className={styles.actions}>
         <Button size="md" disabled={actionBlocked || !!input.trim()} onClick={() => {
           const receipt = view.items.at(-1)?.receipt;
           if (!receipt) return;
