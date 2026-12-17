@@ -656,6 +656,26 @@ test("a name-only registration checks duplicates and prepares a usable draft wit
   assert.match(result.answer,/Requested Company/);assert.match(result.answer,/待你确认的修改/);assert.match(result.answer,/未保存或发布/);
 });
 
+test("a mistaken customer contract selector can be corrected within the turn before preparing the exact edit",async()=>{
+  const f=await setup("Change the existing customer's employee count to 12; keep all other facts"),target=randomUUID();
+  let contracts=0,prepares=0;
+  f.c.business!.contract=async module=>{contracts++;assert.equal(module,"account");return {module,fields:["employeeCount"]};};
+  f.c.business!.prepare=async form=>{prepares++;assert.equal(form.targetId,target);return form;};
+  f.set([
+    f.tools("business_form_contract",{module:"account",targetId:target}),
+    f.tools("business_form_contract",{module:"account"}),
+    f.tools("prepare_business_form",{module:"account",key:"customer-edit",targetId:target,fields:{employeeCount:12}}),
+    {content:"Employee count is ready for review; not saved."},
+  ]);
+  const result=unwrap(await f.turn()),bundle=unwrap(await readPrivateTask(f.c,f.task.id));
+  assert.equal(contracts,1);assert.equal(prepares,1);assert.equal(bundle.turns[0]!.status,"succeeded");
+  assert.deepEqual(readBusinessForm(bundle.drafts[0]!.text).fields,{employeeCount:12});
+  assert.equal(readBusinessForm(bundle.drafts[0]!.text).targetId,target);
+  const correction=JSON.parse(JSON.parse(f.prompts[1]!).messages.find((message:{role:string})=>message.role==="tool").content);
+  assert.equal(correction.ok,false);assert.equal(correction.error,"invalid_form_fields");
+  assert.match(correction.guidance,/module only/);assert.match(result.answer,/待你确认的修改/);
+});
+
 test("existing and ambiguous customer matches return actionable records without a duplicate draft or save",async()=>{
   for(const count of [1,2]){
     const f=await setup("Register Requested Company"),ids=Array.from({length:count},()=>randomUUID());

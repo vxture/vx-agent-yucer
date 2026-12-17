@@ -273,18 +273,33 @@ test("exact project form-contract selection is forwarded and its target version 
   }
 });
 
-test("project form-contract selectors cannot supply workspace scope, incomplete target-action pairs or another module", async () => {
+test("malformed registered contract selectors return correctable input without reading configuration", async () => {
   for (const fields of [
     { module: "project", targetId: ACCOUNT.id }, { module: "project", action: "milestone" },
     { module: "project", targetId: "invalid", action: "milestone" }, { module: "project", targetId: ACCOUNT.id, action: "create" },
-    { module: "contract", targetId: ACCOUNT.id, action: "edit" }, { module: "project", targetId: ACCOUNT.id, action: "edit", workspaceId: OTHER },
+    { module: "contract", targetId: ACCOUNT.id, action: "edit" },
   ]) {
     const f = fixture(), t = await f.create(); let contracts = 0;
     f.c.business = { access: f.sources.get(ACCOUNT.id)!, contract: async () => { contracts++; return {}; },
       query: async () => { assert.fail("no query"); }, prepare: async () => { assert.fail("no draft"); } };
-    f.setChat(async () => ({ toolCalls: [{ id: "contract", name: "business_form_contract", arguments: fields }] }));
-    code(await runPrivateTaskTurn(f.c, t.id, { revision: t.revision, requestId: randomUUID(), question: "Read project configuration" }, f.deps), "invalid_form_fields");
+    let models=0;
+    f.setChat(async () => ++models===1 ? { toolCalls: [{ id: "contract", name: "business_form_contract", arguments: fields }] }
+      : {content:"The selector must be corrected; no configuration was read and no draft exists."});
+    const result=await runPrivateTaskTurn(f.c, t.id, { revision: t.revision, requestId: randomUUID(), question: "Read project configuration" }, f.deps);
+    assert.ok(result.ok);assert.equal(models,2);
     assert.equal(contracts, 0);
+    assert.equal(unwrap(await readPrivateTask(f.c,t.id)).drafts.length,0);
+  }
+});
+
+test("form-contract caller scope and unregistered modules remain hard boundary violations",async()=>{
+  for(const fields of [{module:"project",targetId:ACCOUNT.id,action:"edit",workspaceId:OTHER},{module:"sql"}]){
+    const f=fixture(),t=await f.create();let models=0;
+    f.c.business={access:f.sources.get(ACCOUNT.id)!,contract:async()=>assert.fail("no configuration"),
+      query:async()=>assert.fail("no query"),prepare:async()=>assert.fail("no draft")};
+    f.setChat(async()=>{models++;return {toolCalls:[{id:"contract",name:"business_form_contract",arguments:fields}]};});
+    code(await runPrivateTaskTurn(f.c,t.id,{revision:t.revision,requestId:randomUUID(),question:"Read form fields"},f.deps),"task_tool_denied");
+    assert.equal(models,1);
   }
 });
 
