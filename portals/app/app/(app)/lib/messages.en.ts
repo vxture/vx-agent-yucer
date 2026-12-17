@@ -99,6 +99,21 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  XIAOYU_ACCOUNT_FACT_TEXT: {
+    subindustry: "Subindustry", industry: "Industry", tier: "Customer tier", employeeCount: "Employees",
+    website: "Website", province: "Province", region: "Region",
+    unsupportedSubindustry: "Customer records do not yet have a separate subindustry field",
+    tiers: { standard: "Standard", key: "Key", strategic: "Strategic" },
+    unconfirmed: "Unable to confirm", unreadableIndustry: "Recorded; the name is temporarily unavailable", missing: "Not recorded",
+    incomplete: "Unable to read the complete value", headcount: (count: number) => `${count} people`,
+    missingCustomer: (name: string) => `No accessible customer exactly matches "${name}". Check the name or number.`,
+    selectCustomer: (limited: boolean) => `Select the customer to query${limited ? "; the current results are incomplete" : ""}:`,
+    unreadableCustomer: (name: string) => `Basic information for "${name}" is temporarily unavailable.`,
+    identity: (name: string, accountNo: string) => `${name} (${accountNo})`,
+    customerHeader: (name: string, accountNo: string) => `Customer "${name}" (${accountNo}):`,
+    factLine: (label: string, value: string) => `- ${label}: ${value}`,
+    open: "Open customer record", list: "View customers",
+  },
   XIAOYU_RESULT_TEXT: {
     duplicateCheckUnavailable: "The basic customer draft is ready. The preliminary duplicate lookup is unavailable, so an existing match is not ruled out. Saving checks again; nothing has been registered yet.",
     existingCustomer: "An existing customer was found; no duplicate was registered. Open the original record to continue:",
