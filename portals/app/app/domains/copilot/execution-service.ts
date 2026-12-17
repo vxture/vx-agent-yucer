@@ -340,13 +340,29 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
     where,
     orderBy: { createdAt: "asc" },
   });
+  // A completed customer form needs only its current accessible receipt. Do
+  // not reload the old private body merely to prove it cannot be edited again.
+  // Other modules (including save-then-publish) and any new draft keep the
+  // complete proposal provenance path below.
+  const latest = await db.agentTaskDraft.findMany({
+    where,
+    orderBy: { revision: "desc" },
+    distinct: ["draftKey"],
+    select: { id: true, contractVersion: true },
+  });
+  const nativeDrafts = latest.filter(draft => draft.contractVersion === BUSINESS_FORM_CONTRACT);
+  const savedCustomers = new Set(safe.filter(receipt => receipt.result.operation === "save" && receipt.result.object.kind === "account")
+    .map(receipt => steps.find(step => step.id === receipt.stepId)?.draftId));
+  const customersComplete = nativeDrafts.length > 0 && nativeDrafts.every(draft => savedCustomers.has(draft.id));
   // Pending proposal content has the original provenance closure; never return
   // it after a source changed. Receipts are checked against the new object.
   let current: Awaited<ReturnType<typeof bundle>> | undefined;
-  try {
-    current = await bundle(ctx, taskId);
-  } catch {
-    /* fail closed */
+  if (!customersComplete) {
+    try {
+      current = await bundle(ctx, taskId);
+    } catch {
+      /* fail closed */
+    }
   }
   const grants = await db.agentExecutionGrant.findMany({
     where: { ...where, sessionHash: ctx.sessionHash },
@@ -362,6 +378,7 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
   const now = new Date();
   return {
     canPrepare,
+    completedCustomerDraftIds: customersComplete ? nativeDrafts.map(draft => draft.id) : [],
     steps: steps.map((s) => {
       let form: BusinessForm | undefined;
       if (draftIds.has(s.draftId)) {

@@ -11,7 +11,7 @@ import type { AutonomyMode, OperationRisk } from "../../domains/copilot/lib/auto
 export type ExecutionStep = FormHandoffStep & { readonly risk?: OperationRisk };
 export type ExecutionReceipt = FormHandoffReceipt;
 type Grant = { id: string; stepIds: string[]; confirmedIds: string[]; mode: AutonomyMode; expiresAt: string; revokedAt: string | null; remainingActions: number };
-export type ExecutionState = { canPrepare: boolean; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
+export type ExecutionState = { canPrepare: boolean; completedCustomerDraftIds?: string[]; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
 type WorkResult = { autoSelect?: string; outcome?: "partial" } | void;
 type Post = <T>(input: object) => Promise<T>;
 type ExecutionWrite = { request: AbortController; pause: ExecutionReadPause; cancel: () => void };

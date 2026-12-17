@@ -280,7 +280,8 @@ test("recovery loading and read rejection never restore cached completion or pri
   const identity = [{ key: row.key, draftId: row.id }];
   const loading = taskFormHandoffRecovery(identity, null);
   assert.equal(loading.availability, "loading");
-  assert.equal(loading.items[0]?.status, "unavailable");
+  assert.equal(loading.items[0]?.status, "checking");
+  assert.equal(loading.unavailableCount, 0, "a pending read is not a failed save or a review refusal");
   assert.equal(loading.total, 1);
   assert.equal(loading.savedCount, 0);
   assert.equal(loading.allSaved, false);
@@ -295,4 +296,15 @@ test("recovery loading and read rejection never restore cached completion or pri
     assert.equal(view.allSaved, false);
     assert.equal(view.canPrepare, false);
   }
+});
+
+test("a fresh page recovers only server-verified current customer result identities without old titles or fields", () => {
+  const row=draft("private-customer-name"), saved=step(row,{status:"succeeded",form:undefined});
+  const state={...execution([saved],[receipt(saved,{object:{kind:"account",id:target}})],false),completedCustomerDraftIds:[row.id]};
+  const view=taskFormHandoffRecovery([],state);
+  assert.equal(view.allSaved,true);assert.equal(view.total,1);assert.equal(view.items[0]!.title,"");
+  assert.equal(view.items[0]!.form,undefined);assert.equal(view.items[0]!.receipt!.id,state.receipts[0]!.id);
+  assert.equal(view.canPrepare,false);
+  assert.equal(taskFormHandoffRecovery([],{...state,receipts:[]}).allSaved,false,"identities alone are not proof of a save");
+  assert.equal(taskFormHandoffRecovery([],state,"denied").items.length,0);
 });

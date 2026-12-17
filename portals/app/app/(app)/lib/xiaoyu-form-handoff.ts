@@ -24,6 +24,7 @@ export interface FormHandoffReceipt {
 }
 export interface FormHandoffExecutionState {
   readonly canPrepare: boolean;
+  readonly completedCustomerDraftIds?: readonly string[];
   readonly steps: readonly FormHandoffStep[];
   readonly receipts: readonly FormHandoffReceipt[];
 }
@@ -133,8 +134,13 @@ export function taskFormHandoffRecovery(
   execution: FormHandoffExecutionState | null,
   readError: FormHandoffReadError | null = null,
 ): FormHandoffView {
-  const items: FormHandoffItem[] = readError ? [] : identities.slice().sort(draftOrder).map(identity => {
+  // A fresh page has no cached queue. The server may return only the opaque
+  // current customer draft identities whose complete save receipts it verified.
+  const currentIdentities = execution?.completedCustomerDraftIds?.length
+    ? execution.completedCustomerDraftIds.map(draftId => identities.find(item => item.draftId === draftId) ?? {key:draftId,draftId}) : identities;
+  const items: FormHandoffItem[] = readError ? [] : currentIdentities.slice().sort(draftOrder).map(identity => {
     const item = { key: identity.key, draftId: identity.draftId, module: null, title: "" };
+    if (!execution) return { ...item, status: "checking" };
     const step = execution?.steps.find(row => row.draftId === identity.draftId
       && row.operation === "save" && row.status === "succeeded");
     const receipt = step && execution?.receipts.find(row => row.stepId === step.id && row.result.operation === "save");

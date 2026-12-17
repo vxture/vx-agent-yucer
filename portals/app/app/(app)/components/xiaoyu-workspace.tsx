@@ -210,13 +210,14 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   readonly controls?: ReactNode;
   readonly pageTools?: PageTools;
 }) {
-  const { XIAOYU_TEXT: T, XIAOYU_FORMS:F } = useMessages();
+  const { XIAOYU_TEXT: T, XIAOYU_FORMS:F, XIAOYU_HANDOFF:H } = useMessages();
   const { width, toggle } = useAssistantWidth();
   const panel = useAssistantVisibility();
   const s = useXiaoyu();
   const continuity = useXiaoyuContinuity();
   const { client, bundle, busy, loading, notesDirty } = s;
   const execution = useXiaoyuExecution();
+  const checkingReceipts = !!s.recoveryTaskId && execution?.view.availability === "loading";
   const executionPending = execution?.pending ?? false;
   const [showNotes, setShowNotes] = useState(false);
   const [cancel, setCancel] = useState(false);
@@ -287,7 +288,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
     <div className={styles.chatBody}>
       <AssistantTranscript key={task?.id ?? "new"} revision={bundle?.messages.length ?? 0} busy={busy}>
         {loading ? <output className="text-body text-muted-foreground">{T.loading}</output> : null}
-        {!loading && !hasMessages && !busy ? <div className={styles.greeting}>
+        {!loading && !hasMessages && !busy && !s.recoveryTaskId ? <div className={styles.greeting}>
           <AgentMark large />
           <h3 className="text-heading-3">{task ? T.readyToDiscuss : T.chatWelcome}</h3>
           <p className="max-w-prose text-body leading-relaxed text-muted-foreground">{task ? T.discussHint : T.chatWelcomeHint}</p>
@@ -302,7 +303,8 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         {full && outputKey && !busy && !s.error ? <Button variant="ghost" size="md" className="self-start" onClick={showResults}>
           <Icon name="clipboard" size="sm" />{T.viewResults}
         </Button> : null}
-        {s.error && !(execution?.view.allSaved && /SOURCE_CHANGED/i.test(s.error)) ? <Banner tone="warning" title={errorText(s.error, T)} /> : null}
+        {checkingReceipts && !execution?.view.total ? <output className="text-body-small text-muted-foreground">{H.checking}</output> : null}
+        {s.error && !((execution?.view.allSaved || checkingReceipts) && /SOURCE_CHANGED/i.test(s.error)) ? <Banner tone="warning" title={errorText(s.error, T)} /> : null}
         {failedTurn && !s.error && !s.pending ? <Banner tone="warning" title={errorText(failedTurn.errorCode ?? "MODEL_FAILED", T)} /> : null}
         {failedQuestion && !s.pending && !s.input && !frozen && !ended && !paused ? <Button size="default" variant="secondary" data-control-emphasis="primary" className="self-start"
           onClick={() => client.setInput(failedQuestion)}>{T.restoreQuestion}</Button> : null}
