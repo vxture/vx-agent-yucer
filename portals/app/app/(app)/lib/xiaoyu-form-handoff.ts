@@ -135,6 +135,7 @@ export function taskFormHandoffRecovery(
 ): FormHandoffView {
   const items: FormHandoffItem[] = readError ? [] : identities.slice().sort(draftOrder).map(identity => {
     const item = { key: identity.key, draftId: identity.draftId, module: null, title: "" };
+    if (!execution) return { ...item, status: "checking" };
     const step = execution?.steps.find(row => row.draftId === identity.draftId
       && row.operation === "save" && row.status === "succeeded");
     const receipt = step && execution?.receipts.find(row => row.stepId === step.id && row.result.operation === "save");

@@ -1227,3 +1227,34 @@ for(const corrected of [false,true])test(`AI07 customer basic edit through the n
   assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].n,1);
   assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.length,1);
 }));
+
+test("completed customer recovery reads only authorized receipts; a revised unsaved draft retains full provenance checks",{skip},()=>fixture(async f=>{
+  const {createAccount}=await import("../account/service"),{saveNativeTaskForm}=await import("./execution-service");
+  const made=await createAccount({workspaceId:f.session.workspaceId,sub:f.session.user.sub,holder:f.session.authz,entitlement:f.session.entitlement,store:getAccountStore()},
+    {name:"Recovery customer",region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:null,employeeCount:13});
+  assert.equal(made.ok,true);if(!made.ok)return;
+  const task=await f.store.create(f.scope,"Edit employee count",TASK_RULE_VERSION,[],randomUUID());
+  const prepared=await f.ctx.task.business!.prepare(mergeForm(null,"account",made.value.id,{employeeCount:14}));
+  assert.equal(await f.store.mutate(f.scope,task.id,task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"customer",contractVersion:"business-form/1",text:JSON.stringify(prepared)}}),true);
+  const draft=(await f.store.load(f.scope,task.id,true))!.drafts[0]!;
+  const receipt=await saveNativeTaskForm(f.ctx,task.id,{key:draft.key,draftId:draft.id,module:"account",targetId:made.value.id,fields:prepared.fields,reviewedForm:prepared});
+  let identityReads=0,privateReads=0;
+  const refresh=f.ctx.task.refresh,load=f.store.load.bind(f.store);
+  f.ctx.task.refresh=async()=>{identityReads++;return refresh();};
+  f.store.load=async(scope,id,content)=>{if(content)privateReads++;return load(scope,id,content);};
+  const completed=await readExecutions(f.ctx,task.id);
+  assert.equal(completed.receipts[0]!.id,receipt.id);assert.equal(completed.steps[0]!.status,"succeeded");
+  assert.equal(completed.canPrepare,false);assert.equal(completed.steps[0]!.form,undefined);
+  assert.equal(privateReads,0,"a completed customer result does not need old private conversation or forms");
+  assert.equal(identityReads,2,"task access and current receipt access still refresh independently");
+  const next=await f.ctx.task.business!.prepare(mergeForm(null,"account",made.value.id,{employeeCount:15}));
+  const latest=(await load(f.scope,task.id))!;
+  assert.equal(await f.store.mutate(f.scope,task.id,latest.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"customer",contractVersion:"business-form/1",text:JSON.stringify(next)}}),true);
+  privateReads=0;identityReads=0;
+  const pending=await readExecutions(f.ctx,task.id);
+  assert.equal(pending.canPrepare,true);assert.ok(privateReads>0,"a new revision must reload the private proposal context");
+  assert.ok(identityReads>2);assert.equal(pending.receipts.length,1);
+  assert.equal((await getAccountStore().getAccount(f.session.workspaceId,made.value.id))?.employeeCount,14,"recovery never executes the new draft");
+  assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1",[task.id])).rows[0].n,1);
+  f.ctx.task.refresh=refresh;f.store.load=load;
+}));

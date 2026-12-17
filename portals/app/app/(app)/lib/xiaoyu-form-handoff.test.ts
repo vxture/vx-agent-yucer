@@ -280,7 +280,8 @@ test("recovery loading and read rejection never restore cached completion or pri
   const identity = [{ key: row.key, draftId: row.id }];
   const loading = taskFormHandoffRecovery(identity, null);
   assert.equal(loading.availability, "loading");
-  assert.equal(loading.items[0]?.status, "unavailable");
+  assert.equal(loading.items[0]?.status, "checking");
+  assert.equal(loading.unavailableCount, 0, "a pending read is not a failed save or a review refusal");
   assert.equal(loading.total, 1);
   assert.equal(loading.savedCount, 0);
   assert.equal(loading.allSaved, false);
