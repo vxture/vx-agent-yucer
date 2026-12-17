@@ -171,6 +171,67 @@ test("ordinary task-derived memory may be recalled by its own task without recur
   assert.equal(await memoryUsable(f.c, (await original(f.scope, derived.id))!), true);
 });
 
+async function sourceBoundTaskFixture() {
+  const f = fixture(), task = await f.task();
+  const dependencies = [];
+  for (let i = 0; i < 3; i++) {
+    const item = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: `GIS market fact ${i}`,
+      kind: "fact", taskId: task.id, objects: [f.object] }));
+    dependencies.push({ id: item.id, revision: item.revision });
+  }
+  assert.equal(await f.memory.bind(f.scope, task.id, dependencies), true);
+  return { ...f, task, dependencies };
+}
+
+test("one task read reuses each boundary identity for nested origins, never its provenance results", async () => {
+  const f = await sourceBoundTaskFixture(), load = f.store.load.bind(f.store);
+  let refreshes = 0, origins = 0;
+  f.c.refresh = async () => { refreshes++; return f.c; };
+  f.store.load = async (...args) => { if (args[1] === f.task.id) origins++; return load(...args); };
+  assert.equal((await readPrivateTask(f.c, f.task.id)).ok, true);
+  assert.equal(refreshes, 2, "refresh current identity initially and before returning private content");
+  assert.ok(origins >= 8, "each pass still checks initial and final origin metadata");
+  const firstOrigins = origins;
+  assert.equal((await readPrivateTask(f.c, f.task.id)).ok, true);
+  assert.equal(refreshes, 4, "a later request starts new identity boundaries");
+  assert.equal(origins, firstOrigins * 2, "a later request re-reads all origin metadata");
+  f.version(null);
+  assert.equal((await readPrivateTask(f.c, f.task.id)).ok, false);
+});
+
+test("source-bound reads retain the final member, workspace, permission and source boundary", async () => {
+  for (const change of ["member", "workspace", "permission", "source", "memory"] as const) {
+    const f = await sourceBoundTaskFixture(); let refreshes = 0;
+    f.c.refresh = async () => {
+      if (++refreshes !== 2) return f.c;
+      if (change === "member") return { ...f.c, sub: "another-member" };
+      if (change === "workspace") return { ...f.c, workspaceId: randomUUID() };
+      if (change === "permission") return { ...f.c, holder: { permissions: new Set() } };
+      if (change === "source") return { ...f.c, source: async () => null };
+      await f.memory.change(f.scope, f.dependencies[0]!.id, f.dependencies[0]!.revision, { state: "stopped" });
+      return f.c;
+    };
+    assert.equal((await readPrivateTask(f.c, f.task.id)).ok, false, change);
+  }
+});
+
+test("nested identity reuse never crosses a model await or another task request", async () => {
+  const f = await sourceBoundTaskFixture(), bundle = unwrap(await readPrivateTask(f.c, f.task.id));
+  let models = 0, revoked = false;
+  f.c.refresh = async () => revoked ? { ...f.c, holder: { permissions: new Set() } } : f.c;
+  const result = await runPrivateTaskTurn(f.c, f.task.id, { requestId: randomUUID(), revision: bundle.task.revision,
+    question: "Explain these GIS market facts" }, { tenantId: "tenant",
+    atlasClient: { chat: async () => { models++; revoked = true; return {
+      message: { role: "assistant", content: "Must stay private after revocation" },
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 }, latencyMs: 1 };
+    } } as unknown as AtlasClient, runosClient: {} as RunosClient,
+    meter: { admit: () => ({ ok: true as const }), record: async () => "test" } });
+  assert.equal(models, 1); assert.equal(result.ok, false);
+  assert.equal((await readPrivateTask(f.c, f.task.id)).ok, false);
+  const persisted = (await f.store.load(f.scope, f.task.id, true))!;
+  assert.ok(persisted.messages.every(row => !row.content.includes("Must stay private after revocation")));
+});
+
 test("material identity is rechecked if the parent note changes during the final derived-memory read", async () => {
   const f = await inheritedMemoryFixture();
   const derived = unwrap(await createPrivateMemory(f.c, { requestId: randomUUID(), text: "Secret inherited context", kind: "inference", taskId: f.child.id }));

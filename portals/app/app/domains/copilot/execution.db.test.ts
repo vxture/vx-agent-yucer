@@ -1160,6 +1160,9 @@ for(const stopped of [false,true])test(`AI07 customer edit with source-bound mem
   }
   const beforeSave=f.ctx.task.refresh;let identityReads=0;
   f.ctx.task.refresh=async()=>{identityReads++;return beforeSave();};
+  assert.equal((await readPrivateTask(f.ctx.task,f.record.id)).ok,true);
+  assert.equal(identityReads,2,"source-bound task reads refresh at both outer boundaries, not for each nested origin");
+  identityReads=0;
   const receipt=await saveNativeTaskForm(f.ctx,f.record.id,input);f.ctx.task.refresh=beforeSave;
   assert.equal(identityReads,2,"native save refreshes once initially and once before the writer; nested origin checks keep full provenance within that current identity");
   const saved=await getAccountStore().getAccount(f.session.workspaceId,customer.id);

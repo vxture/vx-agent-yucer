@@ -2,6 +2,19 @@
 
 ## 当前任务：逐项交付可用功能和效率（2026-12-16）
 
+最新覆盖下方旧检查点：v191／65f42233已由stonesmoker本人批准deploy49974232477的attempt2，
+成功上线；原attempt1卡queued／无pending审批、无部署步骤，取消后正常全量rerun恢复本人审批。
+build49973454738／1、ZIP／OCI核验通过，Trivy原3MEDIUM无新增／0HIGHCRITICAL；main原15项同keys。
+原QA ACC0037／taskd667／原草稿3759仅employeeCount12，一次确认05:56:24.798Z，
+持久回执8ff93cc5创建05:56:33.639Z，8.841秒，UI成功上界9.028秒，反馈0.412秒；E5不达标。
+step9fd217ed、独立客户页12、回执唯一1／剩余额度0；刷新仍有查看业务记录，旧私有来源正文继续隐藏。
+生产模型新增0／新客户0／业务保存1。复核就绪观测有间隔，不能把97.827秒上界当系统耗时；
+恢复功能通过但精确时延未得，E1不记通过。草稿54.333秒依旧不达标。私有production-v191/acceptance.json。
+继续AI07-01B效率候选codex/customer-task-provenance-efficiency，从origin/main65f42233创建：
+仅在单次owned来源检查内复用该边界身份，嵌套记忆来源仍查实时版本；外层刷新不跨模型／工具／响应边界。
+真实反例：3条任务来源记忆读取，旧代码10次身份读取，候选2次；127针对性＋15并发回归、72真实PG／0跳过、4517单元通过／664条件skip／0fail、类型与88页构建通过。
+候选未发布，不宣称生产提速。01B未结案，02查询后续，再03–08；AI06原真实矩阵递延保持。
+
 最新覆盖旧检查点：v190／e54cb945已由stonesmoker本人在GitHub批准，deploy49960925443成功，
 公网health一致。PR916／精确main全六门、662真实PG通过；PR实际Sonar0问题，main原15项同keys。
 build49959634502／1回执／OCI通过；实际Trivy一个Busybox CVE关联3MEDIUM、0HIGH／CRITICAL，
