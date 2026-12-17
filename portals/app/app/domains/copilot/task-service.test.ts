@@ -124,6 +124,32 @@ function fixture() {
     charges: () => charges,
   };
 }
+
+test("independent context preparation overlaps without starting a model before all readers finish",async()=>{
+  const f=fixture(),task=await f.create();
+  f.c.memory=new InMemoryMemoryStore();f.c.knowledge=new InMemoryKnowledgeStore();
+  let release!:()=>void,started!:()=>void;const held=new Promise<void>(done=>{release=done;}),allStarted=new Promise<void>(done=>{started=done;});
+  const seen=new Set<string>();const read=async(name:string)=>{seen.add(name);if(seen.size===3)started();await held;return [];};
+  f.c.memory.search=async()=>read("memory");f.c.knowledge.search=async()=>read("knowledge");f.c.judgementEvidence=async()=>read("judgement");
+  const pending=runPrivateTaskTurn(f.c,task.id,{revision:task.revision,requestId:randomUUID(),question:"Read current customer facts"},f.deps);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const overlapped=await Promise.race([allStarted.then(()=>true),new Promise<false>(done=>{timer=setTimeout(()=>done(false),1000);})]);
+  clearTimeout(timer);assert.equal(f.calls(),0);release();
+  assert.equal((await pending).ok,true);assert.equal(overlapped,true,"all independent readers start before waiting for one another");
+});
+
+test("a context refusal waits for outstanding readers and prevents any model request",async(t)=>{
+  t.mock.method(console,"warn",()=>{});
+  const f=fixture(),task=await f.create();f.c.memory=new InMemoryMemoryStore();f.c.knowledge=new InMemoryKnowledgeStore();
+  let release!:()=>void;const held=new Promise<void>(done=>{release=done;});
+  let memoryStarted=false,finished=false;
+  f.c.memory.search=async()=>{memoryStarted=true;await held;return [];};
+  f.c.knowledge.bind=async()=>false;
+  const pending=runPrivateTaskTurn(f.c,task.id,{revision:task.revision,requestId:randomUUID(),question:"Read customer"},f.deps).then(value=>{finished=true;return value;});
+  for(let i=0;i<30&&!memoryStarted;i++)await new Promise<void>(done=>setImmediate(done));
+  assert.equal(memoryStarted,true);assert.equal(finished,false);assert.equal(f.calls(),0);release();
+  code(await pending,"knowledge_source_changed");assert.equal(f.calls(),0);
+});
 function code<T>(r: RuleResult<T>, expected: string) {
   assert.equal(r.ok, false);
   if (!r.ok) assert.equal(r.violations[0].code, expected);

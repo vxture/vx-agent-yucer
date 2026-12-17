@@ -96,10 +96,13 @@ async function freshAccess(ctx: ExecutionContext, taskId: string) {
       now.entitlement.workspace_id === now.workspaceId,
     "permission_denied",
   );
-  const metadata = await now.store.load(
-    { workspaceId: now.workspaceId, actorSub: now.sub },
-    taskId,
-  );
+  // This boundary proves ownership only. Loading the full task aggregate here
+  // repeats references, turns and checkpoints at every receipt/write check.
+  // Pending proposals still load and validate their full context in bundle().
+  const metadata = await (await getPrismaClient()).agentTask.findFirst({
+    where: { id: taskId, workspaceId: now.workspaceId, actorSub: now.sub },
+    select: { id: true },
+  });
   demand(metadata, "not_found");
   return now;
 }

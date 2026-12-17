@@ -8,7 +8,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
   {
     name: "query_business",
     description:
-      "Read current authorized Yucer records through domain services. For account/opportunity details use id+section=capabilities first, then the supported section name. Relations, contacts, original interactions, commitments, buying chain, competition, products and stage history belong to their precise parent; never transfer a contact's role or a budget between opportunities. Lists are bounded previews: follow nextOffset with identical filters. Use recordId to select one section item, and fields (dot paths/array indices) to inspect it; for one string field follow textPage.nextOffset as textOffset. Respect available/empty/unavailable/unsupported states, truncatedPaths and completeness; unknown is not zero. Current records override memory; drafts are not published facts. sales_target.analysis uses the attainment domain's live facts; submitted forecasts are separate. No SQL, table names or caller-supplied workspace scope.",
+      "Read current authorized Yucer records through domain services. Known customer basic facts: use kind=account,id and fields directly; omitted section is the main record. For other details inspect capabilities, then the relevant section. Relations, contacts, original interactions, commitments, buying chain, competition, products and stage history belong to their precise parent; never transfer a contact's role or a budget between opportunities. Lists are bounded previews: follow nextOffset with identical filters. Use recordId to select one section item, and fields (dot paths/array indices) to inspect it; for one string field follow textPage.nextOffset as textOffset. Respect available/empty/unavailable/unsupported states, truncatedPaths and completeness; unknown is not zero. Current records override memory; drafts are not published facts. sales_target.analysis uses the attainment domain's live facts; submitted forecasts are separate. No SQL, table names or caller-supplied workspace scope.",
     parameters: {
       type: "object",
       properties: {
@@ -80,7 +80,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
   {
     name: "open_business_page",
     description:
-      "Prepare a registered page link for Yucer to open after the turn. A navigation_ready result is not proof the browser already opened it. Does not submit anything.",
+      "Return a verified page link. Set navigate=true only if the person explicitly asks to open or go to the page; a request for an entry/link stays in the conversation. navigation_ready does not prove it opened. Never submits.",
     parameters: {
       type: "object",
       properties: {
@@ -90,6 +90,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
         },
         id: { type: "string" },
         create: { type: "boolean" },
+        navigate: { type: "boolean", description: "Default false: return link only. True requests navigation after this turn." },
       },
       required: ["module"],
     },
