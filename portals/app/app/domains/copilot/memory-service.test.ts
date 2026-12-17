@@ -199,6 +199,33 @@ test("one task read reuses each boundary identity for nested origins, never its 
   assert.equal((await readPrivateTask(f.c, f.task.id)).ok, false);
 });
 
+test("one recall refreshes identity at its boundaries while every origin is still reread", async () => {
+  const f=await sourceBoundTaskFixture(), bundle=(await f.store.load(f.scope,f.task.id,true))!;
+  const load=f.store.load.bind(f.store);let refreshes=0,origins=0;
+  f.c.refresh=async()=>{refreshes++;return f.c;};
+  f.store.load=async(...args)=>{if(args[1]===f.task.id)origins++;return load(...args);};
+  assert.equal((await recallPrivateMemories(f.c,bundle,"GIS market")).length,3);
+  assert.equal(refreshes,2,"initial and final identities are independent, not repeated for each nested origin");
+  const first=origins;assert.ok(first>=10,"all initial/final provenance reads remain");
+  assert.equal((await recallPrivateMemories(f.c,bundle,"GIS market")).length,3);
+  assert.equal(refreshes,4);assert.equal(origins,2*first,"no origin result is cached into a later recall");
+});
+
+test("recall final identity refuses changed member, workspace, permission, source and memory", async () => {
+  for(const change of ["member","workspace","permission","source","memory"] as const){
+    const f=await sourceBoundTaskFixture(),bundle=(await f.store.load(f.scope,f.task.id,true))!;let refreshes=0;
+    f.c.refresh=async()=>{
+      if(++refreshes!==2)return f.c;
+      if(change==="member")return {...f.c,sub:"other-member"};
+      if(change==="workspace")return {...f.c,workspaceId:randomUUID()};
+      if(change==="permission")return {...f.c,holder:{permissions:new Set()}};
+      if(change==="source")return {...f.c,source:async()=>null};
+      await f.memory.change(f.scope,f.dependencies[0]!.id,f.dependencies[0]!.revision,{state:"stopped"});return f.c;
+    };
+    await assert.rejects(recallPrivateMemories(f.c,bundle,"GIS market"),/access_changed|memory_source_changed/,change);
+  }
+});
+
 test("source-bound reads retain the final member, workspace, permission and source boundary", async () => {
   for (const change of ["member", "workspace", "permission", "source", "memory"] as const) {
     const f = await sourceBoundTaskFixture(); let refreshes = 0;

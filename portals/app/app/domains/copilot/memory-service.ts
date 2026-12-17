@@ -404,12 +404,16 @@ export async function recallPrivateMemories(
   onSearchUnavailable?: () => void,
 ) {
   if (!ctx.memory) return [];
+  const initial = await fresh(ctx);
+  // Like owned(), each read boundary uses one current identity. Nested task
+  // origins still reread their provenance; none needs another identity roundtrip.
+  const checking: TaskContext = { ...initial, refresh: async () => checking };
   // Access is a provenance constraint, not a semantic link between tasks.
   // Keep it on every recalled row for validation, but never use it to recall
   // unrelated memories merely because they were created by the same member.
   const references = b.references.filter(source => source.kind !== "access");
   const query = recallTerms(question, b.task.goal);
-  const rows = await ctx.memory.search(scope(ctx), query, references).catch(() => {
+  const rows = await initial.memory.search(scope(initial), query, references).catch(() => {
     onSearchUnavailable?.();
     return [];
   });
@@ -426,18 +430,20 @@ export async function recallPrivateMemories(
     );
   const chosen: PrivateMemory[] = [];
   for (const { r } of ranked) {
-    if (await memoryUsable(ctx, r)) chosen.push(r);
+    if (await memoryUsable(checking, r)) chosen.push(r);
     if (chosen.length === 6) break;
   }
   demand(
-    await ctx.memory.bind(
-      scope(ctx),
+    await initial.memory.bind(
+      scope(initial),
       b.task.id,
       chosen.map((r) => ({ id: r.id, revision: r.revision })),
     ),
     "memory_source_changed",
   );
-  await checkTaskMemory(await fresh(ctx), b.task.id);
+  const final = await fresh(ctx);
+  const returning: TaskContext = { ...final, refresh: async () => returning };
+  await checkTaskMemory(returning, b.task.id);
   return chosen;
 }
 export async function searchPrivateHistory(ctx: TaskContext, query: unknown) {

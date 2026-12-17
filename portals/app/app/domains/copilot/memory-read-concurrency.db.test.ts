@@ -10,7 +10,7 @@ import { EXECUTION_RULE_VERSION } from "./execution-policy";
 import { TASK_RULE_VERSION, type TaskScope, type TaskSource } from "./lib/task-contract";
 import { TASK_INHERITANCE_KEY, TASK_INHERITANCE_VERSION, readTaskInheritance, taskDraftInheritanceIdentity } from "./lib/task-inheritance";
 import { PrismaMemoryStore } from "./memory-prisma-store";
-import { checkTaskMemory } from "./memory-service";
+import { checkTaskMemory, recallPrivateMemories } from "./memory-service";
 import { MemoryReadScope } from "./lib/memory-read-scope";
 import type { PrivateMemory } from "./memory-store";
 import { PrismaCopilotStore } from "./prisma-store";
@@ -218,4 +218,39 @@ test("concurrent receipt-parent memory verification rejects a stopped transitive
       rows.map(row => ({ id: row.id, revision: row.revision })).sort((a, b) => a.id.localeCompare(b.id)));
     assert.equal((await memory.get(scope, ancestor.id))?.revision, ancestor.revision + 1);
   } finally { barrier.clear(); }
+}));
+
+
+test("service-role recall reuses each boundary identity across a derived graph without caching later reads", {skip}, async()=>fixture(async(store,memory,scope)=>{
+  const origin=await selectedOrigin(store,scope),target=await store.create(scope,"Private derived reference",TASK_RULE_VERSION,[],randomUUID());
+  const parents=await Promise.all(Array.from({length:3},()=>memory.create(memoryInput(scope,origin.id))));
+  const root=await memory.create(memoryInput(scope,origin.id,[],parents.map(row=>({id:row.id,revision:row.revision}))));
+  const bundle=(await store.load(scope,target.id,true))!,ctx=context(store,memory,scope);let identities=0;
+  ctx.refresh=async()=>{identities++;return ctx;};
+  const roles=await(await getPrismaClient()).$queryRaw<Array<{role:string}>>`SELECT current_user::text AS role`;
+  assert.equal(roles[0]!.role,"yucer_svc");
+  assert.equal((await recallPrivateMemories(ctx,bundle,"Private derived reference")).length,4);assert.equal(identities,2);
+  assert.equal((await memory.dependencies(scope,target.id)).length,4);
+  await memory.change(scope,parents[0]!.id,parents[0]!.revision,{state:"stopped"});
+  await assert.rejects(recallPrivateMemories(ctx,bundle,"Private derived reference"),/memory_source_changed/);
+  assert.equal(identities,4,"a new recall independently refreshes and detects the stopped ancestor");
+  assert.equal((await memory.get(scope,root.id))!.revision,1,"verification never rewrites a derivative");
+}));
+
+test("service-role recall refuses selected material changed at the final identity boundary", {skip}, async()=>fixture(async(store,memory,scope)=>{
+  const origin=await selectedOrigin(store,scope),target=await store.create(scope,"Private derived reference",TASK_RULE_VERSION,[],randomUUID());
+  await memory.create(memoryInput(scope,origin.id));
+  const original=(await store.load(scope,origin.id,true))!;
+  const inheritance=readTaskInheritance(original.drafts.find(row=>row.key===TASK_INHERITANCE_KEY)!.text)!;
+  const bundle=(await store.load(scope,target.id,true))!,ctx=context(store,memory,scope);let identities=0;
+  ctx.refresh=async()=>{
+    if(++identities===2){
+      const parent=(await store.load(scope,inheritance.parentTaskId))!;
+      assert.equal(await store.mutate(scope,parent.task.id,parent.task.revision,{ruleVersion:TASK_RULE_VERSION,
+        draft:{key:"notes",text:"Changed selected source",contractVersion:"private-notes/1"}}),true);
+    }
+    return ctx;
+  };
+  await assert.rejects(recallPrivateMemories(ctx,bundle,"Private derived reference"),/memory_source_changed/);
+  assert.equal(identities,2);
 }));
