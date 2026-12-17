@@ -241,7 +241,12 @@ async function owned(
   demand(UUID.test(id), "not_found");
   const meta = await ctx.store.load(scopeOf(ctx), id);
   demand(meta, "not_found");
-  await checkSources(ctx, meta);
+  // The caller owns the fresh identity at this verification boundary. Nested
+  // memory origins re-read sources and revisions with that identity instead
+  // of resolving the remote identity chain once per origin. Keep this scope
+  // inside this source check; model/tool/response boundaries still refresh ctx.
+  const checking: TaskContext = { ...ctx, refresh: async () => checking };
+  await checkSources(checking, meta);
   if (!content) return meta;
     const all = await ctx.store.load(scopeOf(ctx), id, true);
   demand(all && all.task.revision === meta.task.revision, "task_conflict");

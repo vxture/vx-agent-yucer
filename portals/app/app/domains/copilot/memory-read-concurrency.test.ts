@@ -128,9 +128,9 @@ test("two native queries retain one fresh precheck each and finish a seeded memo
   });
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.equal(queries, 2); assert.equal(modelRequests, 2);
-  assert.deepEqual(queryPrechecks, [15, 45], "each native query begins with one complete current/owned graph check");
-  assert.equal(turnRefreshes, 90, "four native pre/post checks plus final verify and complete checks remain");
-  assert.equal(clock - baseline, 189000);
+  assert.deepEqual(queryPrechecks, [1, 3], "each native query begins with one current identity and a complete owned graph check");
+  assert.equal(turnRefreshes, 6, "four native pre/post identities plus final verify and complete checks remain");
+  assert.equal(clock - baseline, 12600);
   assert.ok(clock - baseline < 240000);
   const persisted = (await f.store.load(f.scope, f.recovery.id, true))!.turns.at(-1)!.artifacts!.verification!;
   const measured = new Map(persisted.phases.map(row => [row.phase, row.count]));
@@ -167,15 +167,15 @@ test("failed native work persists only numeric verification phases and keeps pri
 test("derived memory dependency reads overlap with every detail and preview freshness check retained", async () => {
   const f = await memoryReadFixture();
   for (const [operation, id, expected] of [
-    ["detail", f.child.id, { identity: 114, memory_get: 112, store_load: 119, store_system: 126, deps_knowledge: 126, source_project: 6 }],
-    ["inheritance", f.recovery.id, { identity: 44, memory_get: 42, store_load: 49, store_system: 45, deps_knowledge: 45, source_project: 8 }],
+    ["detail", f.child.id, { identity: 2, memory_get: 112, store_load: 119, store_system: 126, deps_knowledge: 126, source_project: 6 }],
+    ["inheritance", f.recovery.id, { identity: 30, memory_get: 42, store_load: 49, store_system: 45, deps_knowledge: 45, source_project: 8 }],
   ] as const) {
     f.reset(); let observed: TaskReadObservation | undefined;
     const wave = deferred(); let arrivals = 0;
     const guard = setTimeout(() => { wave.resolve(); }, 1000);
-    f.onRefresh(async call => {
-      if (call >= 2 && call <= 5) { if (++arrivals === 4) wave.resolve(); await wave.promise; }
-      return undefined;
+    f.onMemory(async (_id, row) => {
+      if (arrivals < 4) { if (++arrivals === 4) wave.resolve(); await wave.promise; }
+      return row;
     });
     const observation = taskReadObservation(operation, { log: value => { observed = value; } }), ctx = observation.context(f.ctx);
     const result = await (operation === "detail" ? readPrivateTask(ctx, id) : previewTaskInheritance(ctx, id)).finally(() => { clearTimeout(guard); });
@@ -183,7 +183,8 @@ test("derived memory dependency reads overlap with every detail and preview fres
     assert.ok(observed);
     const counts = Object.fromEntries(observed.phases.map(row => [row.phase, row.count]));
     for (const [phase, count] of Object.entries(expected)) assert.equal(counts[phase], count, phase);
-    assert.equal(f.stats.refreshPeak, 4, "four derived memories overlap, without nested refresh fanout");
+    assert.equal(f.stats.memoryGetPeak, 4, "four derived memories still overlap independently of identity refreshes");
+    assert.ok(f.stats.refreshPeak <= 4, "nested origins do not increase identity fanout");
     assert.ok(f.stats.sourcePeak <= 16, "source IO is independently bounded inside each memory branch");
     assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
   }
@@ -238,10 +239,10 @@ test("shared parents remain rechecked while a single deep chain stays serial", a
     const f = await memoryReadFixture(0, topology);
     const result = await readPrivateTask(f.ctx, f.child.id);
     assert.equal(result.ok, true);
-    assert.equal(f.stats.refreshes, topology === "chain" ? 114 : 138, "shared initial origins are reused, every occurrence retains a final refresh");
+    assert.equal(f.stats.refreshes, 2, "both outer identities refresh; every occurrence still checks final origin metadata");
     assert.equal(f.stats.memoryGets, topology === "chain" ? 112 : 160);
-    if (topology === "chain") assert.equal(f.stats.refreshPeak, 1, "parallel roots cannot accelerate a single serial parent chain");
-    else assert.ok(f.stats.refreshPeak > 1 && f.stats.refreshPeak <= 4);
+    if (topology === "chain") assert.equal(f.stats.memoryGetPeak, 1, "parallel roots cannot accelerate a single serial parent chain");
+    else assert.ok(f.stats.memoryGetPeak > 1 && f.stats.memoryGetPeak <= 4);
     assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
   });
 });
