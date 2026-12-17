@@ -20,6 +20,7 @@ import { budgetFailureArtifacts, taskArtifacts, turnFailureArtifacts } from "./l
 import { taskVerificationObservation } from "./lib/task-verification-observation";
 import { classifyTaskFailure } from "./lib/task-failure-classify";
 import { taskAnswer } from "./lib/task-answer";
+import { planAccountFacts, readAccountFacts, accountFactsResult } from "./lib/account-facts";
 import type { TaskFailureDiagnostic } from "./lib/task-failure";
 import { can, type PermissionHolder } from "../../authz/decide";
 import type { Entitlement } from "../../entitlement/types";
@@ -865,15 +866,20 @@ async function runPrivateTaskTurnScoped(
       try {
         checkExecution(control);
         await meter.record(ctx.workspaceId, turn.userMessageId);
+        const factsPlan = now.business && !b.drafts.some(draft => draft.key === "selected-skill") ? planAccountFacts(question) : null;
+        const directFacts = factsPlan && now.business
+          ? await observation.measure("tool_work", () => readAccountFacts(factsPlan, async input => {
+            await deps.checkRun?.(); checkExecution(control); return now.business!.query(input);
+          })) : null;
         const unavailableContext: string[] = [];
         // Independent context reads need not wait for one another. Each keeps
         // its own binding/source checks; wait for every branch before either
         // calling the model or reporting a refusal.
         const [known, remembered, judged, continued] = await Promise.allSettled([
-          observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("knowledge"))),
-          observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("memory"))),
-          now.judgementEvidence ? now.judgementEvidence(b.references) : Promise.resolve([]),
-          observation.measure("continuation", () => taskContinuation(now, b)),
+          directFacts ? Promise.resolve([]) : observation.measure("knowledge_recall", () => recallBusinessKnowledge(now, b, question, () => unavailableContext.push("knowledge"))),
+          directFacts ? Promise.resolve([]) : observation.measure("memory_recall", () => recallPrivateMemories(now, b, question, () => unavailableContext.push("memory"))),
+          !directFacts && now.judgementEvidence ? now.judgementEvidence(b.references) : Promise.resolve([]),
+          directFacts ? Promise.resolve(null) : observation.measure("continuation", () => taskContinuation(now, b)),
         ]);
         if (known.status === "rejected") throw known.reason;
         if (remembered.status === "rejected") throw remembered.reason;
@@ -893,6 +899,7 @@ async function runPrivateTaskTurnScoped(
         const executionQueue=new Map<string,"save"|"publish">();
         const bind=(sources:TaskSource[])=>{for(const r of sources)demand(isTaskObject({kind:r.kind,id:r.id}),"source_unavailable");for(const r of sources){const key=`${r.kind}:${r.id}`,old=turnSources.get(key)??b.references.find(x=>x.kind===r.kind&&x.id===r.id);demand(!old||old.version===r.version,"source_changed");turnSources.set(key,r);}sourceCount=turnSources.size;demand(new Set([...b.references,...turnSources.values()].map(r=>`${r.kind}:${r.id}`)).size<=100,"task_source_limit");};
         bind(contextSources);
+        if (directFacts) bind(directFacts.sources);
         for(const object of pageContext?.selection??[]){const selected=await now.source(object);demand(selected,"source_unavailable");bind([selected]);}
         const recheck=async()=>{await deps.checkRun?.();checkExecution(control);const live=await current(ctx);await owned(live,id);for(const r of turnSources.values()){const source=await live.source(r);demand(source&&source.version===r.version,"source_changed");}await deps.checkRun?.();checkExecution(control);return live;};
         const measuredRecheck = (phase: "tool_before" | "tool_after" | "before_model" | "final_check" = "tool_after") => observation.measure(phase, recheck);
@@ -1021,11 +1028,11 @@ async function runPrivateTaskTurnScoped(
           }
         }} : undefined;
         const selectedSkill=b.drafts.find(d=>d.key==="selected-skill" && d.contractVersion==="private-notes/1")?.text;
-        const skills=selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];
-        await measuredRecheck("before_model");
-        const researchStartedAt = Date.now();
-        stage = "model";
-        const result = await observation.measure("model_tools", () => runTurn(
+        const skills=!directFacts && selectedSkill && /^[a-zA-Z0-9_.-]{1,200}$/.test(selectedSkill) ? [await new SkillLoader(deps.runosClient).load(selectedSkill,{workspaceId:ctx.workspaceId,tenantId:deps.tenantId,subjectToken:deps.subjectToken,taskId:id,sessionId:b.task.sessionId,...control})] : [];
+        if (!directFacts) await measuredRecheck("before_model");
+        const researchStartedAt = directFacts ? startedAt : Date.now();
+        stage = directFacts ? "validate" : "model";
+        const result = directFacts ? accountFactsResult(directFacts.answer) : await observation.measure("model_tools", () => runTurn(
           {
             signal: deps.signal,
             onProgress: value => { progress = value; stage = value.stage; void deps.observe?.({ phase: value.stage }); },
@@ -1103,7 +1110,7 @@ async function runPrivateTaskTurnScoped(
           },
           deps,
         ));
-        modelFinished = true;
+        modelFinished = !directFacts;
         stage = "validate";
         demand(result.answer.trim().length > 0 || result.privateFormsFinalized || forms.size > 0 || existingCustomers.size > 0, "task_model_failed");
         if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,

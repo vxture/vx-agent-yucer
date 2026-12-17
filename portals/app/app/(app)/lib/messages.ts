@@ -1,4 +1,20 @@
 import type { SignalType } from "../../domains/signal/lib/scoring";
+export const XIAOYU_ACCOUNT_FACT_TEXT = {
+  subindustry: "细分行业", industry: "主行业", tier: "客户级别", employeeCount: "员工数",
+  website: "官网", province: "所在省份", region: "区域",
+  unsupportedSubindustry: "当前客户资料尚无独立细分行业字段",
+  tiers: { standard: "普通级", key: "关键级", strategic: "战略级" },
+  unconfirmed: "暂时无法确认", unreadableIndustry: "已登记，名称暂时无法读取", missing: "未登记",
+  incomplete: "暂时无法完整读取", headcount: (count: number) => `${count} 人`,
+  missingCustomer: (name: string) => `未找到当前可访问的客户“${name}”。请核对客户名称或编号。`,
+  selectCustomer: (limited: boolean) => `请先确认要查询的客户${limited ? "，当前结果尚未完整列出" : ""}：`,
+  unreadableCustomer: (name: string) => `暂时无法读取客户“${name}”的基础资料。`,
+  identity: (name: string, accountNo: string) => `${name}（${accountNo}）`,
+  customerHeader: (name: string, accountNo: string) => `客户“${name}”（${accountNo}）：`,
+  factLine: (label: string, value: string) => `- ${label}：${value}`,
+  open: "打开客户资料", list: "查看客户清单",
+};
+
 export const WINLOSS_WORKSPACE_TEXT = {
   owner: "\u8d1f\u8d23\u4eba",
   leave: "\u590d\u76d8\u6709\u672a\u4fdd\u5b58\u4fee\u6539\uff0c\u786e\u5b9a\u79bb\u5f00\uff1f",

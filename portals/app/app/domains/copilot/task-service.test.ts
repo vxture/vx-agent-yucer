@@ -1465,3 +1465,90 @@ test("fresh task list infrastructure failures and access changes still refuse th
   const refused=await listPrivateTasks(f.c);code(refused,"access_changed");
   assert.equal(JSON.stringify(refused).includes(current.goal),false);
 });
+
+function accountFactsFixture() {
+  const f = fixture();
+  const access: TaskSource = { kind: "access", id: OTHER, version: "access-v1" };
+  f.sources.set(access.id, access);
+  const inputs: Record<string, unknown>[] = [];
+  const row = { id: ACCOUNT.id, name: "示例客户", accountNo: "ACC-0037", tier: "standard", industry: null, industryId: null };
+  f.c.business = { access, query: async input => {
+    inputs.push(input);
+    return { records: [{ record: input.id ? row : { id: row.id, name: row.name, accountNo: row.accountNo }, truncatedPaths: [] }],
+      sources: [access, f.sources.get(ACCOUNT.id)!], limited: false, recordState: "current" };
+  }, prepare: async () => { assert.fail("a fact query never prepares a form"); } };
+  const question = '请查询客户“示例客户”（ACC-0037）当前的客户级别、主行业和细分行业，并给我客户资料入口。只读取系统现有资料，不联网、不修改。';
+  return { ...f, inputs, question };
+}
+
+test("explicit customer facts use live native records with no model, new recall, draft or navigation", async () => {
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]);
+  f.c.memory = new InMemoryMemoryStore(); f.c.knowledge = new InMemoryKnowledgeStore();
+  f.c.memory.search = async () => { assert.fail("current facts do not expand private memories"); };
+  f.c.knowledge.search = async () => { assert.fail("current facts do not need shared retrieval"); };
+  const requestId = randomUUID();
+  const input = { revision: task.revision, requestId, question: f.question };
+  const result = unwrap(await runPrivateTaskTurn(f.c, task.id, input, f.deps));
+  assert.equal(f.calls(), 0); assert.equal(f.inputs.length, 2);
+  assert.match(result.answer, /客户级别：普通级/); assert.match(result.answer, /尚无独立细分行业字段/);
+  assert.doesNotMatch(result.answer, /industryId|segmentId|tierLevel/);
+  assert.ok("proposals" in result);
+  assert.equal(result.navigation, undefined); assert.deepEqual(result.proposals, []);
+  const saved = unwrap(await readPrivateTask(f.c, task.id));
+  assert.equal(saved.messages.length, 2); assert.equal(saved.turns.length, 1); assert.equal(saved.drafts.length, 0);
+  assert.equal(saved.turns[0]!.artifacts!.usage.totalTokens, 0);
+  assert.equal(saved.turns[0]!.artifacts!.usage.toolRounds, 0);
+  assert.ok(saved.references.some(ref => ref.id === ACCOUNT.id));
+  const replay = unwrap(await runPrivateTaskTurn(f.c, task.id, input, f.deps));
+  assert.equal(replay.replayed, true); assert.equal(replay.answer, result.answer);
+  assert.equal(f.inputs.length, 2); assert.equal(f.calls(), 0);
+});
+
+test("fact delivery revalidates business sources and cannot persist an answer after a concurrent edit", async t => {
+  t.mock.method(console, "warn", () => {});
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]);
+  const query = f.c.business!.query;
+  f.c.business!.query = async input => {
+    const result = await query(input);
+    if (input.id) f.sources.set(ACCOUNT.id, { ...ACCOUNT, version: "concurrent-edit" });
+    return result;
+  };
+  code(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: f.question }, f.deps), "source_changed");
+  const saved = (await f.store.load(f.scope, task.id, true))!;
+  assert.equal(saved.messages.filter(message => message.role === "assistant").length, 0);
+  assert.equal(f.calls(), 0); assert.equal(saved.drafts.length, 0);
+});
+
+test("fact queries still refuse the current task's revoked memory dependencies before reading business data", async () => {
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]);
+  f.c.memory = new InMemoryMemoryStore();
+  const memory = await f.c.memory.create({ ...f.scope, text: "private dependency", kind: "inference", origin: "user",
+    taskId: null, messageIds: [], sources: [{ ...ACCOUNT, version: "account-v1" }], parents: [], requestId: randomUUID() });
+  await f.c.memory.bind(f.scope, task.id, [{ id: memory.id, revision: memory.revision }]);
+  await f.c.memory.change(f.scope, memory.id, memory.revision, { state: "stopped" });
+  code(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: f.question }, f.deps), "memory_source_changed");
+  assert.equal(f.inputs.length, 0); assert.equal(f.calls(), 0);
+});
+
+test("facts read before membership revocation are never returned or persisted afterward", async t => {
+  t.mock.method(console, "warn", () => {});
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]);
+  const query = f.c.business!.query;
+  f.c.business!.query = async input => {
+    const result = await query(input);
+    if (input.id) f.c.refresh = async () => null;
+    return result;
+  };
+  code(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: f.question }, f.deps), "access_changed");
+  const saved = (await f.store.load(f.scope, task.id, true))!;
+  assert.equal(saved.messages.filter(message => message.role === "assistant").length, 0);
+  assert.equal(f.calls(), 0);
+});
+
+test("unrecognized extra work follows the existing model path without losing the request", async () => {
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]);
+  const question = `${f.question}另请分析合作策略。`;
+  unwrap(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question }, f.deps));
+  assert.equal(f.calls(), 1); assert.equal(f.inputs.length, 0);
+  assert.ok(f.prompts.some(prompt => prompt.includes(question)));
+});

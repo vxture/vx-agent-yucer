@@ -20,7 +20,9 @@ import { mergeForm, type BusinessForm, type FormModule } from "./lib/business-fo
 import { TASK_RULE_VERSION, type TaskObject, type TaskSource } from "./lib/task-contract";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaTaskStore } from "./task-prisma-store";
-import type { TaskContext } from "./task-service";
+import { createPrivateTask, runPrivateTaskTurn, readPrivateTask, type TaskContext } from "./task-service";
+import type { AtlasClient } from "../../agent/atlas/client";
+import type { RunosClient } from "../../agent/runos/client";
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
@@ -102,6 +104,26 @@ test("AI03 service-role baseline and same-customer opportunity details preserve 
   assert.match(textB, /Only B: knowledge assistant/); assert.doesNotMatch(textB, /Only A: equipment trial/);
   assert.match(textA, /technical/); assert.match(textB, /antagonist/);
   assert.notEqual(a.version, b.version);
+}));
+
+test("native customer facts persist and replay through service-role queries without a model or business write", { skip }, () => fixture(async f => {
+  const task = unwrap(await createPrivateTask(f.task, { requestId: randomUUID(), goal: "查询客户基础资料", targets: [] }));
+  const question = `请查询客户“${f.account.name}”（${f.account.accountNo}）当前的客户级别、主行业和细分行业，并给我客户资料入口。只读取系统现有资料，不联网、不修改。`;
+  const input = { requestId: randomUUID(), revision: task.revision, question };
+  const deps = { tenantId: "local-qa", atlasClient: { chat: async () => { assert.fail("no model for explicit current facts"); } } as unknown as AtlasClient,
+    runosClient: { discover: async () => { assert.fail("no external research"); } } as unknown as RunosClient,
+    meter: { admit: () => ({ ok: true as const }), record: async () => "local-turn" } };
+  const answer = unwrap(await runPrivateTaskTurn(f.task, task.id, input, deps));
+  assert.match(answer.answer, /客户级别：普通级/); assert.match(answer.answer, /主行业：未登记/);
+  assert.match(answer.answer, /尚无独立细分行业字段/); assert.doesNotMatch(answer.answer, /segmentId|industryId|tierLevel/);
+  const saved = unwrap(await readPrivateTask(f.task, task.id));
+  assert.equal(saved.messages.length, 2); assert.equal(saved.turns.length, 1); assert.equal(saved.drafts.length, 0);
+  assert.equal(saved.turns[0]!.artifacts!.usage.totalTokens, 0);
+  assert.equal(saved.references.find(ref => ref.kind === "account")?.id, f.account.id);
+  const replay = unwrap(await runPrivateTaskTurn(f.task, task.id, input, deps));
+  assert.equal(replay.replayed, true); assert.equal(replay.answer, answer.answer);
+  assert.equal((await getAccountStore().getAccount(f.workspaceId, f.account.id))!.employeeCount, 400);
+  assert.equal((await getAccountStore().listAccounts(f.workspaceId)).length, 2);
 }));
 
 test("AI03 account edits expose actual baseline and preserve omitted native fields with real receipts", { skip }, () => fixture(async f => {
