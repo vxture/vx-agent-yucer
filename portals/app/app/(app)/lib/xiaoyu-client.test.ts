@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<void>; open: (href: string) => void; selected?: (id:string)=>void }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1311,6 +1311,78 @@ test("passive and execution reconciliation owners never join across pause or rel
   assert.equal(f.client.getSnapshot().error, null); f.client.suspend();
 });
 
+test("ordinary chat sends the accepted composer revision without another full task read", async () => {
+  const f = await fixture({ sync: async () => false, open: () => {} });
+  await f.client.start(f.task.id); await tick();
+  const post = deferred<Response>(), before = f.calls.length;
+  f.client.setInput("Read the current customer website");
+  f.setHook(async (url, method) => method === "POST" && url.endsWith("/turn") ? post.promise : undefined);
+  const sending = f.client.send(); await tick();
+  const calls = f.calls.slice(before), turn = calls.find(call => call.url.endsWith("/turn"));
+  post.resolve(Response.json({})); await sending;
+  assert.deepEqual(calls.map(call => call.method), ["GET", "PATCH", "POST"]);
+  assert.equal(turn!.body.revision, (await f.bundle()).task.revision);
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
+  f.client.suspend();
+});
+
+test("task form sync and legacy sync still read the revision after their writes", async () => {
+  for (const result of [true, undefined]) {
+    let sync = async (): Promise<boolean | void> => result;
+    const f = await fixture({ sync: () => sync(), open: () => {} });
+    await f.client.start(f.task.id); await tick();
+    sync = async () => {
+      const current = await f.bundle();
+      assert.equal(await f.store.mutate(f.scope, f.task.id, current.task.revision, {
+        ruleVersion: TASK_RULE_VERSION, draft: {key:"form-sync",text:"Human correction"},
+      }), true);
+      return result;
+    };
+    f.client.setInput("Use the corrected form"); await f.client.send();
+    const turn = f.calls.find(call => call.url.endsWith("/turn"))!;
+    assert.equal(turn.body.revision, (await f.bundle()).task.revision);
+    assert.ok(f.client.getSnapshot().bundle!.drafts.some(draft => draft.key === "form-sync"));
+    f.client.suspend();
+  }
+});
+
+test("a turn-boundary access refusal still clears private content without retrying the question", async () => {
+  for (const [code, status] of [["COPILOT_TASK_ACCESS_DENIED",403],["COPILOT_TASK_SOURCE_CHANGED",409]] as const) {
+    const f = await fixture({sync:async()=>false,open:()=>{}}); await f.client.start(f.task.id); await tick();
+    let refused = false;
+    f.setHook(async (url, method) => {
+      if (method === "POST" && url.endsWith("/turn")) refused = true;
+      if (refused) return Response.json({code},{status});
+    });
+    f.client.setInput("Read current authorized facts"); await f.client.send();
+    const state=f.client.getSnapshot();
+    assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length,1);
+    assert.equal(state.bundle,null);assert.equal(state.input,"");assert.equal(state.pending,null);
+    assert.equal(state.busy,false);f.client.suspend();
+  }
+});
+
+test("a concurrent task revision is refused by the turn endpoint without automatic model replay", async () => {
+  const f = await fixture(); await f.client.start(f.task.id); await tick();
+  let turnRevision: unknown, currentRevision = 0;
+  f.setHook(async (url, method, body) => {
+    if (method !== "POST" || !url.endsWith("/turn")) return;
+    turnRevision = body.revision;
+    const current = await f.bundle();
+    await f.store.mutate(f.scope, f.task.id, current.task.revision, {
+      ruleVersion: TASK_RULE_VERSION, draft: {key:"other-tab",text:"A concurrent change"},
+    });
+    currentRevision = (await f.bundle()).task.revision;
+    return Response.json({code:"COPILOT_TASK_TASK_CONFLICT"},{status:409});
+  });
+  f.client.setInput("Read only"); await f.client.send();
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
+  assert.ok(Number(turnRevision) < currentRevision);
+  assert.equal(f.client.getSnapshot().bundle?.task.revision, currentRevision);
+  assert.equal(f.client.getSnapshot().pending?.question, "Read only");
+  assert.equal(f.client.getSnapshot().busy, false); f.client.suspend();
+});
+
 test("send freshness and its one model POST never join or replay a pending passive read", async () => {
   const f = await fixture(); await f.client.start(f.task.id); await tick();
   const old = deferred<Response>(), post = deferred<Response>(), bundle = await f.bundle(); let reads = 0;
@@ -1320,13 +1392,13 @@ test("send freshness and its one model POST never join or replay a pending passi
   });
   const passive = f.client.refresh(false); await tick();
   f.client.setInput("One bounded read-only question"); const sending = f.client.send(); await tick();
-  assert.equal(reads, 3, "composer persistence and send preflights each read independently of the passive owner");
+  assert.equal(reads, 2, "composer persistence reads independently; its accepted revision needs no repeated send preflight");
   await f.client.refresh(); await f.client.send();
   assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
   old.resolve(Response.json(bundle)); await passive;
   post.resolve(Response.json({})); await sending;
   assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
-  assert.equal(reads, 4, "send completion makes its fresh receipt read"); f.client.suspend();
+  assert.equal(reads, 3, "send completion makes its fresh receipt read"); f.client.suspend();
 });
 
 test("a queued passive owner invalidated before transport cannot revive a restarted lifetime", async () => {

@@ -37,6 +37,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
           const pending: Promise<void>[] = [];
           window.dispatchEvent(new CustomEvent("xiaoyu:sync-forms", {detail: pending}));
           await Promise.all(pending);
+          return pending.length > 0;
         },
         open: href => { if (visible.current === client) open(href); },
         selected,

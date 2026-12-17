@@ -134,7 +134,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<void>;open:(href:string)=>void;selected?:(id:string)=>void},
+    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -600,9 +600,10 @@ export class XiaoyuClient {
     this.update({ busy: true, generating:true, error: null });
     try {
       if (!await persisting || !current()) return;
-      await this.navigation?.sync();
+      const formSync = await this.navigation?.sync();
       if (!current() || this.stopBeforeSend) return;
       let task = this.state.bundle?.task;
+      const readAfterSync = !task || !!this.navigation && formSync !== false;
       if (!task) {
         const draft = creation ?? { requestId: crypto.randomUUID(), question, ...context };
         this.update({ creation: draft });
@@ -615,11 +616,16 @@ export class XiaoyuClient {
         this.update({ creation: null });
         this.navigation?.selected?.(task.id);
       }
-      const latest = await this.request<TaskView>(`/${task.id}`);
-      if (!current()) return;
-      this.accept(latest);
+      // Composer persistence already accepted a current server revision. Only
+      // new tasks or external form synchronization need another full read.
+      // The turn endpoint still checks current ownership, sources and revision.
+      if (readAfterSync) {
+        const latest = await this.request<TaskView>(`/${task.id}`);
+        if (!current()) return;
+        this.accept(latest);
+        task = this.state.bundle!.task;
+      }
       if (this.stopBeforeSend) return;
-      task=this.state.bundle!.task;
       const pending = { requestId: crypto.randomUUID(), question, revision: task.revision, ...context };
       const remaining = this.state.input === input && (!creation || input.trim() === question) ? "" : this.state.input;
       this.inputs.set(task.id, remaining);
