@@ -1138,18 +1138,23 @@ for(const unavailable of [false,true])test(`AI07 one registration command prepar
   assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.filter(row=>row.result.object.kind==="account").length,1);
 }));
 
-test("AI07 customer basic edit through the normal task dispatcher preserves other facts and has one durable receipt",{skip},()=>fixture(async f=>{
+for(const corrected of [false,true])test(`AI07 customer basic edit through the normal task dispatcher preserves other facts and has one durable receipt${corrected?" after correcting contract input":""}`,{skip},()=>fixture(async f=>{
   const {createAccount}=await import("../account/service"),{saveNativeTaskForm}=await import("./execution-service");
   const result=await createAccount({workspaceId:f.session.workspaceId,sub:f.session.user.sub,holder:f.session.authz,entitlement:f.session.entitlement,store:getAccountStore()},
     {name:"AI07 existing customer",region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:"https://human.example/",employeeCount:10});
   assert.equal(result.ok,true);if(!result.ok)return;const customer=result.value;
   const current=(await f.store.load(f.scope,f.record.id,true))!;let requests=0;
+  const calls=[...(corrected?[
+    {id:"mistaken-contract",name:"business_form_contract",arguments:{module:"account",targetId:customer.id}},
+    {id:"contract",name:"business_form_contract",arguments:{module:"account"}},
+  ]:[]),{id:"edit",name:"prepare_business_form",arguments:{module:"account",key:"customer-edit",targetId:customer.id,fields:{employeeCount:25}}}];
   const turn=await runPrivateTaskTurn(f.ctx.task,f.record.id,{requestId:randomUUID(),revision:current.task.revision,question:"Set this customer's employee count to 25; keep other facts"},{
     tenantId:"local-test-tenant",meter:{admit:()=>({ok:true as const}),record:async()=>"local-meter"},
-    atlasClient:{chat:async()=>({id:randomUUID(),message:requests++===0?{role:"assistant",toolCalls:[{id:"edit",name:"prepare_business_form",arguments:{module:"account",key:"customer-edit",targetId:customer.id,fields:{employeeCount:25}}}]}:{role:"assistant",content:"Review the employee-count change."},usage:{promptTokens:1,completionTokens:1,totalTokens:2},latencyMs:1})} as unknown as import("../../agent/atlas/client").AtlasClient,
+    atlasClient:{chat:async()=>{const call=calls[requests++];return {id:randomUUID(),message:call?{role:"assistant",toolCalls:[call]}:{role:"assistant",content:"Review the employee-count change."},usage:{promptTokens:1,completionTokens:1,totalTokens:2},latencyMs:1};}} as unknown as import("../../agent/atlas/client").AtlasClient,
     runosClient:{discover:async()=>[]} as unknown as import("../../agent/runos/client").RunosClient,
   });
-  assert.equal(turn.ok,true);const bundle=(await f.store.load(f.scope,f.record.id,true))!,draft=bundle.drafts.find(row=>row.key==="customer-edit")!,form=JSON.parse(draft.text);
+  assert.equal(turn.ok,true);assert.equal(requests,corrected?4:2);
+  const bundle=(await f.store.load(f.scope,f.record.id,true))!,draft=bundle.drafts.find(row=>row.key==="customer-edit")!,form=JSON.parse(draft.text);
   assert.deepEqual(form.fields,{employeeCount:25});assert.equal(form.baseline.employeeCount,10);
   const input={key:draft.key,draftId:draft.id,module:"account",targetId:customer.id,fields:form.fields,reviewedForm:form};
   const receipt=await saveNativeTaskForm(f.ctx,f.record.id,input);

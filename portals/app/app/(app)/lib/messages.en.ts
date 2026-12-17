@@ -932,6 +932,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     "sourceUnavailable": "A linked record is no longer accessible. Task content is hidden.",
     "unavailable": "Task service unavailable. Try again later.",
     "toolDenied": "This business operation is not connected yet. Nothing was saved or published.",
+    "formInputFailed": "The form could not be prepared. Your question is retained; restore it to continue. Check execution receipts for save results.",
     "modelFailed": "No valid answer was received for this request.",
     "verificationUnavailable": "Current access could not be rechecked. No answer was delivered. Try again later.",
     "persistenceFailed": "The answer could not be saved. Your question is preserved. Try again later.",

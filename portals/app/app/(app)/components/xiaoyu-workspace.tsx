@@ -51,6 +51,7 @@ function errorText(code: string, t: Copy) {
   if (/COMPLETION_FAILED/.test(code)) return t.completionFailed;
   if (/REQUEST_INTERRUPTED/i.test(code)) return t.stoppedGeneration;
   if (/MODEL_FAILED/.test(code)) return t.modelFailed;
+  if (/INVALID_FORM_FIELDS/.test(code)) return t.formInputFailed;
   if (/TOOL_DENIED/.test(code)) return t.toolDenied;
   if (/QUOTA/.test(code)) return t.quota;
   if (/RULE_CHANGED/.test(code)) return t.ruleChanged;

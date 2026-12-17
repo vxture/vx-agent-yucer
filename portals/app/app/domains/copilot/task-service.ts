@@ -944,7 +944,7 @@ async function runPrivateTaskTurnScoped(
             const report=await live.business.analyzeVisit(args,{...control,observeTransport:deps.observe ? event=>deps.observe!({...event,purpose:"visit_advice"}) : undefined},modelDeps);bind(report.sources);await measuredRecheck();return report;
           },
           async business_form_contract(live,args) {
-            demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"invalid_form_fields");
+            demand(isFormModule(args.module)&&Object.keys(args).every(key=>["module","targetId","action"].includes(key)),"task_tool_denied");
             let selection:BusinessFormContractSelection|undefined;
             if(args.targetId!==undefined||args.action!==undefined){
               demand(args.module==="project"&&typeof args.targetId==="string"&&UUID.test(args.targetId)&&
@@ -997,7 +997,9 @@ async function runPrivateTaskTurnScoped(
           demand(handler,"task_tool_denied");
           try { return await handler(live as BusinessContext,args,evidence,modelDeps); }
           catch(error) {
-            if(error instanceof TaskRefusal && !(preparing&&["invalid_form_fields","invalid_form_evidence","task_draft_limit"].includes(error.code)))throw error;
+            const contractInput=name==="business_form_contract"&&error instanceof TaskRefusal&&error.code==="invalid_form_fields";
+            if(error instanceof TaskRefusal && !contractInput && !(preparing&&["invalid_form_fields","invalid_form_evidence","task_draft_limit"].includes(error.code)))throw error;
+            if(contractInput)return {ok:false,error:"invalid_form_fields",guidance:"For non-project forms pass module only. Put the existing targetId in prepare_business_form. For a project contract pass module=project and a valid targetId plus action=edit/cancel/milestone together. No draft has been prepared."};
             return {ok:false,error:error instanceof Error&&/^[a-z_]{1,64}$/.test(error.message)?error.message:"business_tool_failed"};
           }
         }} : undefined;

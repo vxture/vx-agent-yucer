@@ -44,7 +44,7 @@ export const BUSINESS_TOOLS: ToolDefinition[] = [
   {
     name: "business_form_contract",
     description:
-      "Read native form fields before drafting. For a known project, pass targetId+action together for scoped configuration. No writes.",
+      "Read form fields: pass module only. Only project supports targetId+action. Put other targetIds in prepare_business_form. No writes.",
     parameters: {
       type: "object",
       properties: { module: { type: "string", enum: [...FORM_MODULES] },
