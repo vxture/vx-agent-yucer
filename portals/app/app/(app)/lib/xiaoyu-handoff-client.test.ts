@@ -398,10 +398,10 @@ test("a failed read after an unknown atomic response stays unknown and exposes n
 });
 
 test("named customer refusals remain visible and never render arbitrary response content",async()=>{
-  for(const code of ["DUPLICATE_CUSTOMER","INVALID_FORM_CONFIGURATION","SOURCE_CHANGED","PERMISSION_DENIED","PRIVATE_CUSTOMER_CONTENT"]){
+  for(const code of ["DUPLICATE_CUSTOMER","INVALID_FORM_CONFIGURATION","SOURCE_CHANGED","MEMORY_SOURCE_CHANGED","KNOWLEDGE_SOURCE_CHANGED","PERMISSION_DENIED","PRIVATE_CUSTOMER_CONTENT"]){
     const f=fixture([customerItem()]);f.setHook(async call=>call.method==="POST"?Response.json({code:`COPILOT_EXECUTION_${code}`,message:"PRIVATE_ERROR"},{status:409}):undefined);
     const result=await f.client.acceptAndSave(f.selection);
-    assert.equal(result.failure,code==="PRIVATE_CUSTOMER_CONTENT"?undefined:code.toLowerCase());
+    assert.equal(result.failure,code==="PRIVATE_CUSTOMER_CONTENT"?undefined:code==="MEMORY_SOURCE_CHANGED"||code==="KNOWLEDGE_SOURCE_CHANGED"?"source_changed":code.toLowerCase());
     assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);
     await f.client.acceptAndSave(f.selection);assert.equal(f.calls.filter(call=>call.method==="POST").length,1);
   }

@@ -13,7 +13,7 @@ import {
   BUSINESS_FORM_CONTRACT,
   type BusinessForm,
 } from "./lib/business-form";
-import { UUID, TASK_RULE_VERSION, type TaskObject } from "./lib/task-contract";
+import { UUID, TASK_RULE_VERSION, isTaskObject, type TaskObject } from "./lib/task-contract";
 import { isAutonomyMode, type AutonomyMode } from "./lib/autonomy";
 import {
   executionAllowed,
@@ -79,7 +79,7 @@ const scope = (ctx: ExecutionContext, taskId: string) => ({
   actorSub: ctx.task.sub,
   taskId,
 });
-async function fresh(ctx: ExecutionContext, taskId: string) {
+async function freshAccess(ctx: ExecutionContext, taskId: string) {
   demand(prismaEnabled(), "execution_persistence_required");
   demand(
     UUID.test(taskId) && /^[a-f0-9]{64}$/.test(ctx.sessionHash),
@@ -101,7 +101,12 @@ async function fresh(ctx: ExecutionContext, taskId: string) {
     taskId,
   );
   demand(metadata, "not_found");
-  // Even receipt recovery may not leak revoked private derivatives.
+  return now;
+}
+async function fresh(ctx: ExecutionContext, taskId: string) {
+  const now = await freshAccess(ctx, taskId);
+  // Pending forms retain the complete private provenance gate. A receipt has
+  // only current business object metadata, validated independently below.
   await checkTaskMemory(now, taskId);
   await checkTaskKnowledge(now, taskId);
   return now;
@@ -117,8 +122,10 @@ async function validReceipt(
   taskId: string,
   result: unknown,
 ) {
-  const live = await fresh(ctx, taskId),
+  const live = await freshAccess(ctx, taskId),
     receipt = result as BusinessReceipt;
+  demand(receipt && isTaskObject(receipt.object) && typeof receipt.version === "string" && receipt.version &&
+    (receipt.operation === "save" || receipt.operation === "publish"), "receipt_source_changed");
   const source = await live.source(receipt.object);
   demand(
     source && source.version === receipt.version,
@@ -130,7 +137,7 @@ async function validReceipt(
     ? new URL(receipt.href, "https://yucer.invalid").searchParams.get("year") : undefined;
   const href = businessPageHref(receipt.object.kind, receipt.object.id, { year });
   demand(href, "receipt_route_unavailable");
-  return { ...receipt, href: href! };
+  return { object: {kind:receipt.object.kind,id:receipt.object.id}, version: receipt.version, operation: receipt.operation, href: href! };
 }
 /** Proposals are server-created from an existing immutable private form only.
  * The browser/model never supplies executable payloads or object versions. */
@@ -307,7 +314,7 @@ export async function revokeExecution(
   return { revoked: true };
 }
 export async function readExecutions(ctx: ExecutionContext, taskId: string) {
-  await fresh(ctx, taskId);
+  await freshAccess(ctx, taskId);
   const db = await getPrismaClient(),
     where = scope(ctx, taskId);
   const receipts = await db.agentExecutionReceipt.findMany({
@@ -520,7 +527,7 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
     demand(draftId === v.draftId && digest(values) === digest(originalValues) &&
       (prepared ? sources.every(source => originalSources.some(original => digest(source) === digest(original))) : digest(sources) === digest(originalSources)), "native_form_changed");
   };
-  const verified = await fresh(ctx, taskId);
+  const verified = await freshAccess(ctx, taskId);
   // The native Save is one confirmed operation. Reuse its verified identity
   // while the transaction re-reads task rows, source versions and exact fields;
   // nested proposal/grant/execute helpers must not repeatedly call the remote
@@ -529,7 +536,9 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
   // retains its independent fresh member check before the domain write.
   const locked: TaskContext = { ...verified, refresh: async () => locked };
   const execution: ExecutionContext = { ...ctx, task: locked, write: async (form, operation, stepId) => {
-    const latest = await fresh(ctx, taskId);
+    const member = await freshAccess(ctx, taskId);
+    const writingTask: TaskContext = { ...member, refresh: async () => writingTask };
+    const latest = await fresh({ ...ctx, task: writingTask }, taskId);
     demand(can(latest.holder, latest.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
     for (const ref of form.sources) {
       const source = await latest.source(ref);
@@ -541,7 +550,8 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
     return ctx.write(form, operation, stepId);
   } };
   return withDomainTransaction(async()=>{
-    const live=await fresh(execution,taskId), db=await getPrismaClient(), owned=scope(execution,taskId);
+    await freshAccess(execution,taskId);
+    const db=await getPrismaClient(), owned=scope(execution,taskId);
     await db.$queryRaw`SELECT id FROM yucer_agent.agent_task WHERE id=${taskId}::uuid AND workspace_id=${owned.workspaceId}::uuid AND actor_sub=${owned.actorSub} FOR UPDATE`;
     await db.agentTask.updateMany({where:{id:taskId,workspaceId:owned.workspaceId,actorSub:owned.actorSub},data:{updatedAt:new Date()}});
     const supplied=await db.agentTaskDraft.findFirst({where:{...owned,id:v.draftId as string},select:{draftKey:true}});
@@ -559,7 +569,7 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
         checkReviewed(form, step.draftId, true);
         const grant=await db.agentExecutionGrant.findFirst({where:{...owned,id:receipt.grantId,sessionHash:ctx.sessionHash}});
         demand(grant,"grant_unavailable");
-        return {...receipt,result:await validReceipt(execution,taskId,receipt.result)};
+        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
       }
     }
     const prior=await db.agentExecutionStep.findFirst({where:{...owned,draftId:v.draftId as string,operation:"save"}});
@@ -575,10 +585,12 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
       if(receipt){
         const grant=grants.find(grant=>grant.id===receipt.grantId&&grant.sessionHash===ctx.sessionHash);
         demand(grant,"grant_unavailable");
-        return {...receipt,result:await validReceipt(execution,taskId,receipt.result)};
+        return {...receipt,result:await validReceipt(ctx,taskId,receipt.result)};
       }
     }
-    const b=await bundle({...execution,task:live},taskId);
+    // Replaying a committed receipt does not revive its old private context.
+    // Every pending write still validates that context before preparing a step.
+    const live=await fresh(execution,taskId), b=await bundle({...execution,task:live},taskId);
     const draft=b.drafts.find(draft=>draft.key===v.key&&draft.id===v.draftId&&draft.contractVersion===BUSINESS_FORM_CONTRACT);
     demand(draft,"form_changed");
     const form=readBusinessForm(draft!.text);

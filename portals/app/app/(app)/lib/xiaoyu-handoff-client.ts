@@ -1,6 +1,7 @@
 import { readBusinessForm, type BusinessForm } from "../../domains/copilot/lib/business-form";
 import { isTaskObject, UUID } from "../../domains/copilot/lib/task-contract";
 import type { BusinessReceipt } from "../../domains/copilot/execution-domain";
+import { executionFailureDiagnostic } from "../../domains/copilot/lib/execution-diagnostic";
 
 export interface HandoffReviewItem {
   readonly key: string;
@@ -128,6 +129,7 @@ function customerSaveRefusal(value: unknown, status: number): "changed" | NonNul
   if (status < 400 || status >= 500 || !row(value) || typeof value.code !== "string") return null;
   const code = value.code.replace(/^COPILOT_EXECUTION_/, "").toLowerCase();
   if (["native_form_changed", "form_changed", "proposal_changed"].includes(code)) return "changed";
+  if (["memory_source_changed", "knowledge_source_changed"].includes(code)) return "source_changed";
   return ["duplicate_customer", "segment_unknown", "invalid_form_configuration", "invalid_form_fields", "source_changed", "permission_denied"].includes(code)
     ? code as NonNullable<HandoffOutcome["failure"]> : null;
 }
@@ -235,6 +237,7 @@ export class XiaoyuHandoffClient {
       signal.throwIfAborted();
       const response = await this.deps.fetch(path, { method: "POST", cache: "no-store", signal,
         headers: { "Content-Type": "application/json" }, body });
+      if(!response.ok)console.warn(`[xiaoyu-execution] ${JSON.stringify(executionFailureDiagnostic(response))}`);
       signal.throwIfAborted();
       const value: unknown = await response.json();
       if (!current()) return outcome(selection, "changed", "task_changed");

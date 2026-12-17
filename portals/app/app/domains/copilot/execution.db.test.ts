@@ -1138,6 +1138,49 @@ for(const unavailable of [false,true])test(`AI07 one registration command prepar
   assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.filter(row=>row.result.object.kind==="account").length,1);
 }));
 
+for(const stopped of [false,true])test(`AI07 customer edit with source-bound memory ${stopped?"refuses a stopped dependency before saving":"commits and recovers only the current business receipt"}`,{skip},()=>fixture(async f=>{
+  const {createAccount}=await import("../account/service"),{saveNativeTaskForm}=await import("./execution-service"),{InMemoryMemoryStore}=await import("./memory-store");
+  const result=await createAccount({workspaceId:f.session.workspaceId,sub:f.session.user.sub,holder:f.session.authz,entitlement:f.session.entitlement,store:getAccountStore()},
+    {name:"Private source-bound customer",region:null,province:null,industryId:null,segmentId:null,customerTypeId:null,customerSizeId:null,customerNatureId:null,creditCode:null,website:"https://human.example/",employeeCount:10});
+  assert.equal(result.ok,true);if(!result.ok)return;const customer=result.value;
+  const source=await f.ctx.task.source({kind:"account",id:customer.id});assert.ok(source);
+  const memory=new InMemoryMemoryStore(),item=await memory.create({...f.scope,taskId:f.record.id,requestId:randomUUID(),text:"Private original customer facts",kind:"fact",origin:"user",messageIds:[],sources:[source],parents:[]});
+  f.ctx.task.memory=memory;assert.equal(await memory.bind(f.scope,f.record.id,[{id:item.id,revision:item.revision}]),true);
+  const form=await f.ctx.task.business!.prepare(mergeForm(null,"account",customer.id,{employeeCount:25}));
+  const current=(await f.store.load(f.scope,f.record.id,true))!;
+  assert.equal(await f.store.mutate(f.scope,f.record.id,current.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:"memory-customer-edit",contractVersion:"business-form/1",text:JSON.stringify(form)}}),true);
+  const draft=(await f.store.load(f.scope,f.record.id,true))!.drafts.find(row=>row.key==="memory-customer-edit")!;
+  const input={key:draft.key,draftId:draft.id,module:"account",targetId:customer.id,fields:form.fields,reviewedForm:form};
+  if(stopped){
+    assert.ok(await memory.change(f.scope,item.id,item.revision,{state:"stopped"}));
+    await assert.rejects(saveNativeTaskForm(f.ctx,f.record.id,input),/memory_source_changed/);
+    assert.equal((await getAccountStore().getAccount(f.session.workspaceId,customer.id))?.employeeCount,10);
+    assert.equal((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1",[f.session.workspaceId])).rows[0].n,0);
+    return;
+  }
+  const beforeSave=f.ctx.task.refresh;let identityReads=0;
+  f.ctx.task.refresh=async()=>{identityReads++;return beforeSave();};
+  const receipt=await saveNativeTaskForm(f.ctx,f.record.id,input);f.ctx.task.refresh=beforeSave;
+  assert.equal(identityReads,2,"native save refreshes once initially and once before the writer; nested origin checks keep full provenance within that current identity");
+  const saved=await getAccountStore().getAccount(f.session.workspaceId,customer.id);
+  assert.equal(saved?.employeeCount,25);assert.equal(saved?.website,"https://human.example/");assert.equal(saved?.name,customer.name);
+  const old=await readPrivateTask(f.ctx.task,f.record.id);assert.equal(old.ok,false,"old private task facts are not relabelled as current");
+  assert.deepEqual((await memory.get(f.scope,item.id))?.sources,[source]);
+  assert.equal((await saveNativeTaskForm(f.ctx,f.record.id,input)).id,receipt.id,"exact snapshot replay returns its original receipt");
+  const state=await readExecutions(f.ctx,f.record.id);
+  assert.equal(state.receipts.length,1);assert.equal(state.receipts[0]!.id,receipt.id);assert.equal(state.canPrepare,false);
+  assert.ok(state.steps.every(step=>!step.form));assert.doesNotMatch(JSON.stringify(state),/Private original customer facts|Private source-bound customer/);
+  const originalSource=f.ctx.task.source;f.ctx.task.source=async object=>object.kind==="account"&&object.id===customer.id?null:originalSource(object);
+  assert.equal((await readExecutions(f.ctx,f.record.id)).receipts.length,0,"lost business access still hides the receipt");
+  f.ctx.task.source=originalSource;const originalRefresh=f.ctx.task.refresh;
+  for(const identity of [{sub:"another-member"},{workspaceId:randomUUID()}]){
+    f.ctx.task.refresh=async()=>({...f.ctx.task,...identity});
+    await assert.rejects(readExecutions(f.ctx,f.record.id),/access_changed/);
+  }
+  f.ctx.task.refresh=async()=>({...f.ctx.task,holder:{permissions:new Set()}});
+  await assert.rejects(readExecutions(f.ctx,f.record.id),/permission_denied/);f.ctx.task.refresh=originalRefresh;
+}));
+
 for(const corrected of [false,true])test(`AI07 customer basic edit through the normal task dispatcher preserves other facts and has one durable receipt${corrected?" after correcting contract input":""}`,{skip},()=>fixture(async f=>{
   const {createAccount}=await import("../account/service"),{saveNativeTaskForm}=await import("./execution-service");
   const result=await createAccount({workspaceId:f.session.workspaceId,sub:f.session.user.sub,holder:f.session.authz,entitlement:f.session.entitlement,store:getAccountStore()},

@@ -2,6 +2,22 @@
 
 ## 当前任务：逐项交付可用功能和效率（2026-12-16）
 
+最新覆盖旧检查点：v190／e54cb945已由stonesmoker本人在GitHub批准，deploy49960925443成功，
+公网health一致。PR916／精确main全六门、662真实PG通过；PR实际Sonar0问题，main原15项同keys。
+build49959634502／1回执／OCI通过；实际Trivy一个Busybox CVE关联3MEDIUM、0HIGH／CRITICAL，
+按report-only如实披露；本机Docker无响应且正常重启失败，镜像本机启动未验；独立构建产物health1.173秒通过。
+原QA ACC0037、同任务d667继续普通员工数12指令，turnbbaf／requestd8c4：草稿3759、keyacc0037-employee-12，
+精确employeeCount12，54.333秒／4模型／3工具轮／24665tokens；仍慢。一次确认02:48:07.198Z后unknown，
+80.743秒时独立execution读回steps／receipts／grants均0，客户员工数仍空。禁止盲目重复写；保留原任务与复核窗口。
+本轮任务模型请求累计7，客户保存仍0；需最终读回后再记业务结果。私有production-v190/acceptance.json。
+当前分支codex/customer-edit-receipt-provenance从origin/maine54创建。新增真实PG复现：绑定客户旧版本记忆，
+合法编辑后validReceipt再次检查旧记忆导致memory_source_changed回滚。基线72项71pass1fail，修正后72pass0skip。
+仅将回执读取／原快照回执重放按当前身份和业务对象权限独立核验，仅返回对象／版本／动作／链接；
+旧任务／旧记忆正文继续失效，未执行写入保留完整私有来源门。停止记忆后新写入仍拒绝、撤销业务访问仍隐藏回执。
+补上handoff路径的现有安全诊断及已知私有来源错误提示；不输出原响应正文。候选尚未PR／上线。
+下一步精确最终候选完整检查／正常PR与main／构建／本人部署，然后原QA只读核对旧请求，必要时复核原快照保存，
+验证持久回执／业务读回／刷新，不再新建客户。AI07-01B未完成，效率未验收；02–08后续，AI06真实矩阵延期。
+
 最新覆盖下方旧检查点：用户本人批准Yucer v0.1.189，deploy49885536988于12-16 17:35 PST成功；
 build49883807672／1，精确mainaf34b35e、主机2health及公网提交一致。v188原未批准run已取消合并。
 生产原QA ACC-0037同名查重PASSED：任务d667a0ac，17.991秒／2模型／1工具轮／8887tokens，
