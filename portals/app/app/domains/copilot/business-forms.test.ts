@@ -194,7 +194,7 @@ test("a compound first question reads Runos evidence and prepares a bound native
   assert.equal(b.task.goal, question);
   assert.deepEqual(steps, ["find", "load", "fetch"]);
   assert.equal(f.discoveryCount(), 0);
-  assert.equal("navigation" in result ? result.navigation : undefined, `/copilot?task=${f.task.id}`);
+  assert.equal("navigation" in result ? result.navigation : undefined, undefined);
   assert.equal(b.drafts.length, 1);
   assert.equal(readBusinessForm(b.drafts[0]!.text).fields.name, "Permit software users");
   assert.deepEqual(b.turns[0]!.artifacts!.research[0]!.links, ["https://example.org/market"]);
@@ -509,7 +509,7 @@ test("one task collects independently editable module forms without claiming a s
     {content:"Two private drafts await review."},
   ]);
   const result=unwrap(await f.turn());
-  assert.equal("navigation" in result?result.navigation:null,`/copilot?task=${f.task.id}`);
+  assert.equal("navigation" in result?result.navigation:undefined,undefined);
   const bundle=unwrap(await readPrivateTask(f.c,f.task.id));
   assert.deepEqual(bundle.drafts.map(d=>readBusinessForm(d.text).module).sort(),["account","segment"]);
   assert.equal(bundle.capabilities.save,false);
@@ -849,4 +849,21 @@ test("completed public research enriches the same customer and survives a later 
   assert.equal(bundle.turns[0]!.artifacts!.research[0]!.callId, "fixture-search-receipt");
   assert.equal(bundle.turns[0]!.artifacts!.calls.length, 1);
   assert.doesNotMatch(JSON.stringify(bundle), /UNFINISHED_EXTRA_ANALYSIS/);
+});
+
+test("turn response and same-key replay include the freshly verified persisted draft view without unsolicited navigation", async () => {
+  const f = await setup("增加 西安中策测绘，具体资料你查询");
+  f.c.business!.registration = async () => ({ records: [], sources: [f.c.business!.access], matchedCount: 0, limited: false });
+  f.set([f.tools("prepare_customer_registration", { key: "company", name: "西安中策测绘" }), { content: "Basic draft prepared; research still needs identity confirmation." }]);
+  const input = { revision: f.task.revision, requestId: randomUUID(), question: f.task.goal };
+  const first = unwrap(await runPrivateTaskTurn(f.c, f.task.id, input, f.deps));
+  assert.equal("navigation" in first ? first.navigation : undefined, undefined);
+  assert.equal(first.view.task.id, f.task.id); assert.equal(first.view.task.workspaceId, WS);
+  assert.equal(first.view.task.actorSub, "alice"); assert.equal(first.view.turns.at(-1)?.requestId, input.requestId);
+  assert.equal(first.view.turns.at(-1)?.status, "succeeded");
+  assert.ok(first.view.messages.some(message => message.role === "assistant" && message.content === first.answer));
+  assert.ok(first.view.drafts.some(draft => draft.key === "company" && readBusinessForm(draft.text).fields.name === "西安中策测绘"));
+  const replay = unwrap(await runPrivateTaskTurn(f.c, f.task.id, input, f.deps));
+  assert.equal(replay.replayed, true); assert.equal(replay.view.task.revision, first.view.task.revision);
+  assert.equal(replay.view.drafts[0]?.id, first.view.drafts[0]?.id); assert.equal(f.prompts.length, 2);
 });
