@@ -1,5 +1,5 @@
 import type { TaskRun } from "../../domains/copilot/lib/task-run";
-import type { TaskBundle, TaskRecord } from "../../domains/copilot/task-store";
+import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
 
@@ -276,13 +276,19 @@ export class XiaoyuClient {
       try {
         for (let round = 0; round < 5; round++) {
           const text = this.state.input;
-          const latest = await this.request<TaskView>(`/${id}`);
-          if (this.selectedId !== id) return false;
-          const next = await this.request<TaskView>(`/${id}`, "PATCH", {
-            action: "notes", revision: latest.task.revision, key: COMPOSER_DRAFT_KEY, text, contractVersion: "private-notes/1",
+          const latest = this.state.bundle;
+          if (!latest || latest.task.id !== id) return false;
+          const saved = await this.request<{ taskId: string; revision: number; updatedAt: string; draft: TaskDraft }>(`/${id}`, "PATCH", {
+            action: "input", revision: latest.task.revision, text,
           });
           if (this.selectedId !== id) return false;
-          this.accept(next, true);
+          if (saved.taskId !== id || saved.revision !== latest.task.revision + 1 || !saved.draft || saved.draft.revision !== saved.revision || saved.draft.key !== COMPOSER_DRAFT_KEY ||
+            saved.draft.text !== text || saved.draft.contractVersion !== "private-notes/1") throw new Error("input_acknowledgement_invalid");
+          // This acknowledgement carries no replacement private content. Merge
+          // it only into the exact local revision that submitted the input.
+          if (this.state.bundle?.task.revision !== latest.task.revision) throw new Error("input_revision_changed");
+          this.accept({ ...latest, task: { ...latest.task, revision: saved.revision, updatedAt: new Date(saved.updatedAt) },
+            drafts: [...latest.drafts.filter(draft => draft.key !== COMPOSER_DRAFT_KEY), saved.draft] }, true);
           if (this.state.input === text) return true;
         }
         return false;

@@ -23,6 +23,7 @@ import {
 } from "./lib/task-contract";
 import {
   changePrivateTask,
+  savePrivateTaskInput,
   createPrivateTask,
   listPrivateTasks,
   readPrivateTask,
@@ -1551,4 +1552,43 @@ test("unrecognized extra work follows the existing model path without losing the
   unwrap(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question }, f.deps));
   assert.equal(f.calls(), 1); assert.equal(f.inputs.length, 0);
   assert.ok(f.prompts.some(prompt => prompt.includes(question)));
+});
+
+test("composer acknowledgement saves only the caller input and cannot disclose stale derived task content", async () => {
+  const f = fixture(), task = await f.create([ACCOUNT]);
+  await f.store.mutate(f.scope, task.id, task.revision, {ruleVersion:TASK_RULE_VERSION,
+    draft:{key:"notes",text:"PRIVATE_DERIVED_OLD_NOTE",contractVersion:"private-notes/1"}});
+  f.sources.set(ACCOUNT.id, {...ACCOUNT,version:"changed"});
+  let sourceReads=0;
+  f.c.source=async()=>{sourceReads++;throw new Error("must not read derived source for a user's own input");};
+  const saved=unwrap(await savePrivateTaskInput(f.c,task.id,{action:"input",revision:task.revision+1,text:"My unsent question"}));
+  assert.equal(saved.taskId,task.id);assert.equal(saved.revision,task.revision+2);
+  assert.equal(saved.draft.key,"conversation-input");assert.equal(saved.draft.text,"My unsent question");
+  assert.deepEqual(Object.keys(saved).sort(),["draft","revision","taskId","updatedAt"]);
+  assert.equal(JSON.stringify(saved).includes("PRIVATE_DERIVED_OLD_NOTE"),false);assert.equal(sourceReads,0);
+  f.c.source=async()=>({...ACCOUNT,version:"changed"});
+  code(await readPrivateTask(f.c,task.id),"source_changed");
+  code(await runPrivateTaskTurn(f.c,task.id,{requestId:randomUUID(),revision:saved.revision,question:"Read private history"},f.deps),"source_changed");
+  assert.equal(f.calls(),0);
+});
+
+test("composer writes retain current membership, owner scope, fixed input schema and exact revision", async () => {
+  const f=fixture(),task=await f.create();
+  const input={action:"input",revision:task.revision,text:"My draft"};
+  for(const extra of [{key:"notes"},{references:[]},{workspaceId:OTHER},{contractVersion:"business-form/1"}])
+    code(await savePrivateTaskInput(f.c,task.id,{...input,...extra}),"invalid_task_request");
+  code(await savePrivateTaskInput({...f.c,sub:"bob",refresh:async()=>({...f.c,sub:"bob"})},task.id,input),"not_found");
+  const saved=unwrap(await savePrivateTaskInput(f.c,task.id,input));
+  code(await savePrivateTaskInput(f.c,task.id,input),"task_conflict");
+  f.c.refresh=async()=>null;
+  code(await savePrivateTaskInput(f.c,task.id,{...input,revision:saved.revision}),"access_changed");
+  assert.equal((await f.store.load(f.scope,task.id,true))!.drafts.length,1);
+});
+
+test("a revoked composer response never returns old private content and cannot acquire a turn lease", async () => {
+  const f=fixture(),task=await f.create();
+  let refreshes=0;f.c.refresh=async()=>++refreshes===3?null:f.c;
+  code(await savePrivateTaskInput(f.c,task.id,{action:"input",revision:task.revision,text:"Own input"}),"access_changed");
+  const release=await f.sessions.acquireSessionTurn(WS,task.sessionId);assert.ok(release);await release();
+  assert.equal(f.calls(),0);
 });

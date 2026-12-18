@@ -15,8 +15,11 @@ async function fixture(navigation?: { sync: () => Promise<boolean | void>; open:
     const override=await hook?.(url,method,body,init?.signal??undefined);if(override)return override;
     if(method==="POST"&&url.endsWith("/tasks"))return Response.json(task);
     if(method==="PATCH"){
-      await store.mutate(scope,task.id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,...(body.action==="notes"?{draft:{key:String(body.key),text:String(body.text)}}:{})});
-      return Response.json(await bundle());
+      const changed = await store.mutate(scope,task.id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,...(["notes","input"].includes(String(body.action))?{draft:{key:body.action==="input"?COMPOSER_DRAFT_KEY:String(body.key),text:String(body.text)}}:{})});
+      if (!changed) return Response.json({code:"COPILOT_TASK_TASK_CONFLICT"},{status:409});
+      const next = await bundle();
+      return Response.json(body.action === "input" ? {taskId:task.id,revision:next.task.revision,updatedAt:next.task.updatedAt,
+        draft:next.drafts.find(draft=>draft.key===COMPOSER_DRAFT_KEY)} : next);
     }
     return Response.json(url.endsWith("/tasks")?await store.list(scope):await bundle());
   },id=>pointers.push(id),navigation);
@@ -471,8 +474,12 @@ test("send freezes the clicked task, question, page and focus before private inp
   f.client.setPageContext(page); f.client.setFocus({ mode: "manual", object: { kind: "account", id: first } });
   f.client.setInput("Analyze the first account");
   const response = deferred<Response>(), entered = deferred<void>(); let held = false;
-  f.setHook(async (url, method) => {
-    if (!held && method === "GET" && url.endsWith(f.task.id)) { held = true; entered.resolve(); return response.promise; }
+  f.setHook(async (url, method, body) => {
+    if (!held && method === "PATCH" && body.action === "input" && url.endsWith(f.task.id)) {
+      held = true; entered.resolve();
+      await f.store.mutate(f.scope,f.task.id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,draft:{key:COMPOSER_DRAFT_KEY,text:String(body.text)}});
+      return response.promise;
+    }
   });
   const sending = f.client.send();
   assert.equal(f.client.getSnapshot().busy, true);
@@ -482,7 +489,8 @@ test("send freezes the clicked task, question, page and focus before private inp
   f.client.setPageContext(routePageContext(`/account/${second}`)); f.client.setFocus({ mode: "none" });
   f.client.setInput("Keep this later unsent text");
   await Promise.all([f.client.send(), f.client.select(otherTask), f.client.newTask()]);
-  response.resolve(Response.json(await f.bundle())); await sending;
+  const saved = await f.bundle(); response.resolve(Response.json({taskId:f.task.id,revision:saved.task.revision,updatedAt:saved.task.updatedAt,
+    draft:saved.drafts.find(draft=>draft.key===COMPOSER_DRAFT_KEY)})); await sending;
   const turns = f.calls.filter(call => call.method === "POST" && call.url.endsWith("/turn"));
   assert.equal(turns.length, 1); assert.equal(turns[0]!.url, `/api/copilot/tasks/${f.task.id}/turn`);
   assert.equal(turns[0]!.body.question, "Analyze the first account");
@@ -1320,10 +1328,33 @@ test("ordinary chat sends the accepted composer revision without another full ta
   const sending = f.client.send(); await tick();
   const calls = f.calls.slice(before), turn = calls.find(call => call.url.endsWith("/turn"));
   post.resolve(Response.json({})); await sending;
-  assert.deepEqual(calls.map(call => call.method), ["GET", "PATCH", "POST"]);
+  assert.deepEqual(calls.map(call => call.method), ["PATCH", "POST"]);
   assert.equal(turn!.body.revision, (await f.bundle()).task.revision);
   assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
   f.client.suspend();
+});
+
+test("saving unsubmitted input does not wait for or request a full private task graph", async () => {
+  const f=await fixture();await f.client.start(f.task.id);await tick();
+  const before=f.calls.length;
+  f.setHook(async(url,method)=>{if(method==="GET"&&url.endsWith(f.task.id))assert.fail("input acknowledgement must not read history");});
+  f.client.setInput("Keep this customer question");
+  assert.equal(await f.client.persistInput(),true);
+  const calls=f.calls.slice(before);
+  assert.equal(calls.length,1);assert.equal(calls[0]!.method,"PATCH");
+  assert.deepEqual(Object.keys(calls[0]!.body).sort(),["action","revision","text"]);
+  assert.equal(calls[0]!.body.action,"input");
+  assert.equal(f.client.getSnapshot().inputDirty,false);assert.equal(f.client.getSnapshot().input,"Keep this customer question");
+  assert.equal(f.client.getSnapshot().bundle?.messages.length,0);f.client.suspend();
+});
+
+test("an invalid input acknowledgement preserves dirty text and never dispatches the question", async () => {
+  const f=await fixture();await f.client.start(f.task.id);await tick();
+  f.setHook(async(_url,method)=>method==="PATCH"?Response.json({taskId:f.task.id,revision:f.task.revision+1,
+    draft:{key:"notes",text:"foreign draft",revision:f.task.revision+1,contractVersion:"private-notes/1"}}):undefined);
+  f.client.setInput("Do not lose this question");await f.client.send();
+  assert.equal(f.client.getSnapshot().input,"Do not lose this question");assert.equal(f.client.getSnapshot().inputDirty,true);
+  assert.equal(f.calls.filter(call=>call.url.endsWith("/turn")).length,0);f.client.suspend();
 });
 
 test("task form sync and legacy sync still read the revision after their writes", async () => {
@@ -1392,13 +1423,13 @@ test("send freshness and its one model POST never join or replay a pending passi
   });
   const passive = f.client.refresh(false); await tick();
   f.client.setInput("One bounded read-only question"); const sending = f.client.send(); await tick();
-  assert.equal(reads, 2, "composer persistence reads independently; its accepted revision needs no repeated send preflight");
+  assert.equal(reads, 1, "input persistence acknowledges only its own write; no full task read blocks the turn");
   await f.client.refresh(); await f.client.send();
   assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
   old.resolve(Response.json(bundle)); await passive;
   post.resolve(Response.json({})); await sending;
   assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1);
-  assert.equal(reads, 3, "send completion makes its fresh receipt read"); f.client.suspend();
+  assert.equal(reads, 2, "send completion makes its fresh receipt read"); f.client.suspend();
 });
 
 test("a queued passive owner invalidated before transport cannot revive a restarted lifetime", async () => {

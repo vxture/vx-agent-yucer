@@ -20,7 +20,7 @@ import { mergeForm, type BusinessForm, type FormModule } from "./lib/business-fo
 import { TASK_RULE_VERSION, type TaskObject, type TaskSource } from "./lib/task-contract";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaTaskStore } from "./task-prisma-store";
-import { createPrivateTask, runPrivateTaskTurn, readPrivateTask, type TaskContext } from "./task-service";
+import { createPrivateTask, runPrivateTaskTurn, readPrivateTask, savePrivateTaskInput, type TaskContext } from "./task-service";
 import type { AtlasClient } from "../../agent/atlas/client";
 import type { RunosClient } from "../../agent/runos/client";
 
@@ -124,6 +124,17 @@ test("native customer facts persist and replay through service-role queries with
   assert.equal(replay.replayed, true); assert.equal(replay.answer, answer.answer);
   assert.equal((await getAccountStore().getAccount(f.workspaceId, f.account.id))!.employeeCount, 400);
   assert.equal((await getAccountStore().listAccounts(f.workspaceId)).length, 2);
+}));
+
+test("service-role composer saves exact user input without returning derived data or altering business records", {skip}, () => fixture(async f => {
+  const task=unwrap(await createPrivateTask(f.task,{requestId:randomUUID(),goal:"Composer input",targets:[]}));
+  const result=unwrap(await savePrivateTaskInput(f.task,task.id,{action:"input",revision:task.revision,text:"Query the current customer"}));
+  assert.equal(result.revision,task.revision+1);assert.equal(result.draft.text,"Query the current customer");
+  assert.equal(result.draft.key,"conversation-input");assert.deepEqual(Object.keys(result).sort(),["draft","revision","taskId","updatedAt"]);
+  assert.equal((await readPrivateTask(f.task,task.id)).ok,true);
+  const conflict=await savePrivateTaskInput(f.task,task.id,{action:"input",revision:task.revision,text:"Stale overwrite"});
+  assert.equal(conflict.ok,false);
+  assert.equal((await getAccountStore().getAccount(f.workspaceId,f.account.id))!.employeeCount,400);
 }));
 
 test("AI03 account edits expose actual baseline and preserve omitted native fields with real receipts", { skip }, () => fixture(async f => {
