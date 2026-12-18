@@ -30,15 +30,15 @@ async function fixture() {
   return { ctx, scope, store, memory, origin, target, create, bind, get, counts: () => ({ refreshes, memoryReads }) };
 }
 
-test("one verification shares only the first origin check while every expanded node keeps its final fresh check", async () => {
+test("one verification checks each graph node and distinct origin initially and freshly at delivery", async () => {
   const f = await fixture(), leaf = await f.create(), left = await f.create([leaf]), right = await f.create([leaf]);
   const root = await f.create([left, right]); await f.bind([root]);
   const observation = taskVerificationObservation();
   await observation.run(() => checkTaskMemory(f.ctx, f.target.id));
-  assert.deepEqual(f.counts(), { refreshes: 6, memoryReads: 10 }, "one initial origin plus five unchanged final checks and ten memory reads");
-  assert.deepEqual(observation.snapshot().memoryOrigins, { passes: 1, occurrences: 5, unique: 1, shared: 4, finalChecks: 5 });
+  assert.deepEqual(f.counts(), { refreshes: 2, memoryReads: 8 }, "one origin checked in both phases; four unique memories read in both phases");
+  assert.deepEqual(observation.snapshot().memoryOrigins, { passes: 1, occurrences: 4, unique: 1, shared: 3, finalChecks: 1 });
   await checkTaskMemory(f.ctx, f.target.id);
-  assert.deepEqual(f.counts(), { refreshes: 12, memoryReads: 20 }, "a separate invocation repeats its initial and every final check");
+  assert.deepEqual(f.counts(), { refreshes: 4, memoryReads: 16 }, "a separate invocation repeats both phases without cached authority");
 });
 
 test("a later boundary rechecks the origin after its business provenance changes", async () => {
@@ -49,14 +49,14 @@ test("a later boundary rechecks the origin after its business provenance changes
   await assert.rejects(checkTaskMemory(f.ctx, f.target.id), /memory_source_changed/);
 });
 
-test("concurrent roots share an in-flight non-recursive initial origin check and still perform independent final checks", { timeout: 3000 }, async () => {
+test("concurrent roots retain fresh initial and final origin phases without repeated identical origins", { timeout: 3000 }, async () => {
   const f = await fixture(), rows = await Promise.all(Array.from({ length: 4 }, () => f.create())); await f.bind(rows);
   const entered = deferred(), held = deferred(), original = f.ctx.refresh; let checks = 0;
   f.ctx.refresh = async () => { if (++checks === 1) { entered.resolve(); await held.promise; } return original(); };
   const operation = checkTaskMemory(f.ctx, f.target.id);
   await entered.promise; await tick(); const initialChecks = checks;
   held.resolve(); await operation;
-  assert.equal(initialChecks, 1); assert.equal(checks, 5); assert.equal(f.counts().memoryReads, 8);
+  assert.equal(initialChecks, 1); assert.equal(checks, 2); assert.equal(f.counts().memoryReads, 8);
 });
 
 test("standalone owner reads and distinct origin tasks retain all initial and final checks", async () => {

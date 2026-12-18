@@ -1505,6 +1505,27 @@ test("explicit customer facts use live native records with no model, new recall,
   assert.equal(f.inputs.length, 2); assert.equal(f.calls(), 0);
 });
 
+test("a customer fact request verifies a shared memory graph at all four fresh boundaries without a model", async () => {
+  const f = accountFactsFixture(), task = await f.create([ACCOUNT]), memory = new InMemoryMemoryStore();
+  f.c.memory = memory;
+  const add = (parents: Array<{ id: string; revision: number }> = []) => memory.create({ ...f.scope, requestId: randomUUID(),
+    taskId: null, text: "Private prior reference", kind: "inference", origin: "user", messageIds: [], sources: [f.sources.get(ACCOUNT.id)!], parents });
+  const leaf = await add(), left = await add([{ id: leaf.id, revision: 1 }]), right = await add([{ id: leaf.id, revision: 1 }]);
+  const root = await add([left, right].map(row => ({ id: row.id, revision: row.revision })));
+  await memory.bind(f.scope, task.id, [root, left, right].map(row => ({ id: row.id, revision: row.revision })));
+  const counts = new Map<string, number>(), get = memory.get.bind(memory);
+  memory.get = async (...args) => { counts.set(args[1], (counts.get(args[1]) ?? 0) + 1); return get(...args); };
+  memory.search = async () => { assert.fail("current facts never expand new private memories"); };
+  const result = unwrap(await runPrivateTaskTurn(f.c, task.id, { revision: task.revision, requestId: randomUUID(), question: f.question }, f.deps));
+  assert.match(result.answer, /客户级别：普通级/); assert.equal(f.calls(), 0); assert.equal(f.inputs.length, 2);
+  assert.equal(counts.size, 4);
+  assert.deepEqual([...counts.values()], [8, 8, 8, 8], "four independent task checks, each with initial and final live node reads");
+  const saved = (await f.store.load(f.scope, task.id, true))!;
+  assert.equal(saved.turns[0]!.artifacts!.usage.totalTokens, 0); assert.equal(saved.drafts.length, 0);
+  await memory.change(f.scope, leaf.id, leaf.revision, { state: "stopped" });
+  code(await readPrivateTask(f.c, task.id), "memory_source_changed");
+});
+
 test("fact delivery revalidates business sources and cannot persist an answer after a concurrent edit", async t => {
   t.mock.method(console, "warn", () => {});
   const f = accountFactsFixture(), task = await f.create([ACCOUNT]);

@@ -234,15 +234,14 @@ test("receipt lineage memory batches retain ordered refusal and drain siblings b
   assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
 });
 
-test("shared parents remain rechecked while a single deep chain stays serial", async t => {
+test("shared parents retain fresh final reads while independent final row checks stay bounded", async t => {
   for (const topology of ["chain", "diamond"] as const) await t.test(topology, async () => {
     const f = await memoryReadFixture(0, topology);
     const result = await readPrivateTask(f.ctx, f.child.id);
     assert.equal(result.ok, true);
-    assert.equal(f.stats.refreshes, 2, "both outer identities refresh; every occurrence still checks final origin metadata");
-    assert.equal(f.stats.memoryGets, topology === "chain" ? 112 : 160);
-    if (topology === "chain") assert.equal(f.stats.memoryGetPeak, 1, "parallel roots cannot accelerate a single serial parent chain");
-    else assert.ok(f.stats.memoryGetPeak > 1 && f.stats.memoryGetPeak <= 4);
+    assert.equal(f.stats.refreshes, 2, "both outer identities refresh; each graph has fresh initial and final origin phases");
+    assert.equal(f.stats.memoryGets, 112, "a shared parent is not repeatedly expanded, and every graph node is re-read at delivery");
+    assert.ok(f.stats.memoryGetPeak > 1 && f.stats.memoryGetPeak <= 4, "metadata discovery follows dependencies; final row reads can overlap");
     assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
   });
 });
