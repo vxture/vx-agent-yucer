@@ -115,6 +115,7 @@ export const en: Dictionary = {
     open: "Open customer record", list: "View customers",
   },
   XIAOYU_RESULT_TEXT: {
+    partialReferences: "Some reference material was read and retained in Research sources and usage. This analysis is incomplete; existing drafts are unchanged, and no business record was saved or published.",
     duplicateCheckUnavailable: "The basic customer draft is ready. The preliminary duplicate lookup is unavailable, so an existing match is not ruled out. Saving checks again; nothing has been registered yet.",
     existingCustomer: "An existing customer was found; no duplicate was registered. Open the original record to continue:",
     existingCustomerChoice: "Multiple customers have this name; no duplicate was registered. Choose the original record to continue:",

@@ -867,3 +867,46 @@ test("turn response and same-key replay include the freshly verified persisted d
   assert.equal(replay.replayed, true); assert.equal(replay.view.task.revision, first.view.task.revision);
   assert.equal(replay.view.drafts[0]?.id, first.view.drafts[0]?.id); assert.equal(f.prompts.length, 2);
 });
+
+test("research continuation of an existing draft delivers a grounded identity question, preserves the draft and rechecks current sources", async () => {
+  for (const changed of [false, true]) {
+    const f = await setup("继续当前客户登记，查明候选主体并让我确认，不要改名或保存");
+    f.set([f.tools("prepare_business_form", { module: "account", key: "company", fields: { name: "西安中策测绘" } }), { content: "Basic draft ready" }]);
+    unwrap(await f.turn()); const original = unwrap(await readPrivateTask(f.c, f.task.id)).drafts.find(row => row.key === "company")!;
+    const capabilityId = "fixture.research";
+    const capability: DiscoveredCapability = { capability_id: capabilityId, title: "Company research", summary: "Read company sources", use_when: "Research", avoid_when: "Writes", provider: "fixture", primitive_type: "connector", admission_tier: "official",
+      operations: [{ operation: "search", description: "Search", risk_level: "read", interaction_mode: "sync" }] };
+    f.deps.runosClient.discoverPage = async () => ({ capabilities: [capability], total: 1 });
+    f.deps.runosClient.resolve = async () => ({ ...capability, state: "stable", version: "1.0.0", contract: { summary: "Public source", useWhen: "Company", avoidWhen: "Writes", operations: [{ operation: "search", description: "Search", riskLevel: "read", interactionMode: "sync", inputSchema: { type: "object", properties: { query: { type: "string" } } }, outputSchema: {}, idempotent: true }] } });
+    let searches = 0, models = 0;
+    f.deps.runosClient.invoke = async () => { searches++; return { content: [{ type: "text", text: "Title: 中策资讯科技集团有限公司\nURL: https://example.org/company\n" + "公开测试资料。".repeat(900) }], meta: { call_id: "continued-public-read", version_resolved: "1.0.0" } }; };
+    f.c.business!.prepare = async () => assert.fail("continuing research must preserve the old private draft");
+    f.set([
+      f.tools(FIND_CAPABILITIES, { query: "company research", primitive_type: "connector" }),
+      f.tools(LOAD_CAPABILITY, { capability_id: capabilityId }),
+      f.tools(toolNameFor(capabilityId, "search"), { query: "西安中策测绘" }),
+      { content: "已读取公开来源，中策资讯科技集团有限公司 [read-3-1] 是候选。请确认是否为你要登记的主体？原名称草稿不变。" },
+    ]);
+    const chat = f.deps.atlasClient.chat.bind(f.deps.atlasClient);
+    f.deps.atlasClient.chat = async (...args) => {
+      models++; const result = await chat(...args), tokens = [5000, 5000, 18000, 2000][models - 1]!;
+      if (models === 4 && changed) f.sources.set(ACCESS, { ...f.c.business!.access, version: "permissions-v2" });
+      return { ...result, usage: { promptTokens: tokens - 100, completionTokens: 100, totalTokens: tokens } };
+    };
+    const prior = (await f.store.load({ workspaceId: WS, actorSub: "alice" }, f.task.id, true))!;
+    const input = { revision: prior.task.revision, requestId: randomUUID(), question: f.task.goal };
+    const result = await runPrivateTaskTurn(f.c, f.task.id, input, f.deps);
+    const bundle = (await f.store.load({ workspaceId: WS, actorSub: "alice" }, f.task.id, true))!;
+    assert.equal(searches, 1); assert.equal(models, 4);
+    assert.equal(bundle.drafts.find(row => row.key === "company")?.text, original.text);
+    assert.equal(bundle.drafts.find(row => row.key === "company")?.id, original.id);
+    if (changed) { assert.equal(result.ok, false); assert.equal(bundle.turns.at(-1)?.status, "failed"); continue; }
+    const value = unwrap(result);
+    assert.equal(value.incomplete, true); assert.match(value.answer, /请确认是否为你要登记的主体/);
+    assert.match(value.answer, /中策资讯科技集团有限公司/);
+    assert.equal(value.view.turns.at(-1)?.status, "succeeded");
+    assert.equal(bundle.turns.at(-1)?.artifacts?.research[0]?.callId, "continued-public-read");
+    const replay = unwrap(await runPrivateTaskTurn(f.c, f.task.id, input, f.deps));
+    assert.equal(replay.replayed, true); assert.equal(models, 4); assert.equal(replay.view.drafts.find(row => row.key === "company")?.id, original.id);
+  }
+});

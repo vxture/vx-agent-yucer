@@ -54,8 +54,8 @@ export class BusinessReadContext {
   tokens(messages: readonly ChatMessage[]) {
     return [...this.receipts.keys()].reduce((n, i) => n + estimateTokens(messages[i]!.content), 0);
   }
-  prepare(messages: ChatMessage[], tools: ToolDefinition[] | undefined, remaining: number, outputTokens: number, completionTool?: ToolDefinition, hasPreparedForms = false) {
-    if (!this.size && !completionTool && !hasPreparedForms) return tools;
+  prepare(messages: ChatMessage[], tools: ToolDefinition[] | undefined, remaining: number, outputTokens: number, completionTool?: ToolDefinition, reserveAnswer = false) {
+    if (!this.size && !completionTool && !reserveAnswer) return tools;
     const before = measureTurnInput(messages, tools);
     const fixed = before.messageTokens - this.tokens(messages) + before.schemaTokens;
     const allowance = Math.min(6000, Math.max(512, Math.floor((remaining - fixed - outputTokens) / 2)));
