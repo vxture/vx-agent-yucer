@@ -132,7 +132,7 @@ test("parallel observed derived-memory reads retain one actual transaction and r
       assert.equal(barrier.entered(), 4); assert.equal(peak, 4); assert.equal(active, 0); assert.equal(checked, 8);
       const response = await observer.finish(Response.json({ ok: true }), "success", true);
       const counts = new Map<string, number>((await response.json()).readDiagnostics.phases.map((phase: { phase: string; count: number }) => [phase.phase, phase.count]));
-      assert.equal(counts.get("memory_get"), 8); assert.equal(counts.get("identity"), 5, "one shared initial origin and four fresh final checks");
+      assert.equal(counts.get("memory_get"), 8); assert.equal(counts.get("identity"), 2, "the shared origin is freshly checked initially and after all parent reads");
       throw Error("rollback temporary parallel closure");
     }), /rollback temporary parallel closure/);
     assert.equal(active, 0);
@@ -253,4 +253,34 @@ test("service-role recall refuses selected material changed at the final identit
   };
   await assert.rejects(recallPrivateMemories(ctx,bundle,"Private derived reference"),/memory_source_changed/);
   assert.equal(identities,2);
+}));
+
+test("service-role shared dependency DAG has two live reads per unique node and rechecks later calls", { skip, timeout: 30000 }, async () => fixture(async (store, memory, scope) => {
+  const origin = await selectedOrigin(store, scope), target = await store.create(scope, "Shared graph", TASK_RULE_VERSION, [], randomUUID());
+  const leaf = await memory.create(memoryInput(scope, origin.id));
+  const rows: PrivateMemory[] = [leaf]; let level = [leaf];
+  for (let depth = 0; depth < 2; depth++) {
+    const parents = level.map(row => ({ id: row.id, revision: row.revision }));
+    level = [];
+    for (let width = 0; width < 4; width++) level.push(await memory.create(memoryInput(scope, origin.id, [], parents)));
+    rows.push(...level);
+  }
+  const root = await memory.create(memoryInput(scope, origin.id, [], level.map(row => ({ id: row.id, revision: row.revision }))));
+  rows.push(root); await memory.bind(scope, target.id, [{ id: root.id, revision: root.revision }]);
+  const counts = new Map<string, number>();
+  const observed = new Proxy(memory, { get(original, key) {
+    if (key === "get") return async (...args: Parameters<PrismaMemoryStore["get"]>) => {
+      counts.set(args[1], (counts.get(args[1]) ?? 0) + 1); return original.get(...args);
+    };
+    const value = Reflect.get(original, key, original); return typeof value === "function" ? value.bind(original) : value;
+  } });
+  const ctx = context(store, observed, scope);
+  await checkTaskMemory(ctx, target.id);
+  assert.equal(counts.size, rows.length);
+  assert.ok([...counts.values()].every(count => count === 2), "sharing preserves initial and final current rows, without expanding every path");
+  const roles = await (await getPrismaClient()).$queryRaw<Array<{ role: string }>>`SELECT current_user::text AS role`;
+  assert.equal(roles[0]?.role, "yucer_svc");
+  await memory.change(scope, leaf.id, leaf.revision, { state: "stopped" });
+  await assert.rejects(checkTaskMemory(ctx, target.id), /memory_source_changed/);
+  assert.equal((await memory.get(scope, root.id))!.revision, 1, "a refusal never rewrites derivative provenance");
 }));

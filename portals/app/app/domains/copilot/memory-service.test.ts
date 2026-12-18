@@ -190,7 +190,7 @@ test("one task read reuses each boundary identity for nested origins, never its 
   f.store.load = async (...args) => { if (args[1] === f.task.id) origins++; return load(...args); };
   assert.equal((await readPrivateTask(f.c, f.task.id)).ok, true);
   assert.equal(refreshes, 2, "refresh current identity initially and before returning private content");
-  assert.ok(origins >= 8, "each pass still checks initial and final origin metadata");
+  assert.equal(origins, 7, "two outer graph checks retain both origin phases plus the task metadata and content reads");
   const firstOrigins = origins;
   assert.equal((await readPrivateTask(f.c, f.task.id)).ok, true);
   assert.equal(refreshes, 4, "a later request starts new identity boundaries");
@@ -206,7 +206,7 @@ test("one recall refreshes identity at its boundaries while every origin is stil
   f.store.load=async(...args)=>{if(args[1]===f.task.id)origins++;return load(...args);};
   assert.equal((await recallPrivateMemories(f.c,bundle,"GIS market")).length,3);
   assert.equal(refreshes,2,"initial and final identities are independent, not repeated for each nested origin");
-  const first=origins;assert.ok(first>=10,"all initial/final provenance reads remain");
+  const first=origins;assert.equal(first,8,"three standalone candidates keep both origin checks, followed by both graph delivery phases");
   assert.equal((await recallPrivateMemories(f.c,bundle,"GIS market")).length,3);
   assert.equal(refreshes,4);assert.equal(origins,2*first,"no origin result is cached into a later recall");
 });

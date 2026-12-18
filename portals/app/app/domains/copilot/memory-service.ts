@@ -10,6 +10,7 @@ import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import { MemoryReadScope, readMemoryParents } from "./lib/memory-read-scope";
 import { recordMemoryOriginChecks } from "./lib/task-verification-observation";
+import { memoryRevisionMatches, readMemoryDependencyGraph } from "./lib/memory-dependency-graph";
 import type { TaskBundle } from "./task-store";
 import type { TurnDeps } from "./turn-service";
 import {
@@ -159,25 +160,44 @@ async function usableMemory(
 }
 export async function checkMemoryDependencies(ctx: TaskContext, dependencies: readonly MemoryDependency[], readScope = new MemoryReadScope(),
   refuse: () => never = () => { throw new MemoryRefusal("memory_source_changed"); }): Promise<void> {
-  // Only the first non-recursive origin check is shared within this invocation.
-  // Every expanded node retains its own final fresh origin check. No memory
-  // result, final check or authority is reused by another invocation/boundary.
-  const initial = new Map<string, Promise<boolean>>();
   let occurrences = 0, shared = 0, finalChecks = 0;
-  const initialOrigin = (context: TaskContext, taskId: string) => {
-    occurrences++;
-    let check = initial.get(taskId);
-    if (!check) { check = verifyOrigin(context, taskId); initial.set(taskId, check); }
-    else shared++;
-    return check;
-  };
-  const finalOrigin = (context: TaskContext, taskId: string) => { finalChecks++; return verifyOrigin(context, taskId); };
+  const origins = new Set<string>();
   try {
-    await readScope.roots(dependencies, async d => {
-      const r = await ctx.memory?.get(scope(ctx), d.id);
-      if (r?.revision !== d.revision || !await usableMemory(ctx, r, new Set(), false, readScope, initialOrigin, finalOrigin)) refuse();
+    const rows = await readMemoryDependencyGraph(ctx.memory, scope(ctx), dependencies, readScope, refuse);
+    for (const row of rows) if (row.taskId) { occurrences++; origins.add(row.taskId); }
+    shared = occurrences - origins.size;
+    const provenance = memoryGraphProvenance(rows);
+    const boundary = async (final: boolean) => {
+      await readScope.roots(provenance.sources, async source => {
+        if (!await validSources(ctx, [source])) refuse();
+      });
+      try { await checkKnowledgeDependencies(ctx, provenance.knowledge); }
+      catch (error) { if (error instanceof KnowledgeRefusal) refuse(); throw error; }
+      await readScope.roots([...origins], async taskId => {
+        if (final) finalChecks++;
+        if (!await verifyOrigin(ctx, taskId)) refuse();
+      });
+    };
+    await boundary(false);
+    // Final reads start only after the complete graph's initial checks finish.
+    // A previously checked root/ancestor can be stopped while another loads.
+    await readScope.roots(rows, async row => {
+      const live = await ctx.memory?.get(scope(ctx), row.id);
+      if (!memoryRevisionMatches(scope(ctx), live ?? null, row)) refuse();
     });
-  } finally { recordMemoryOriginChecks({ occurrences, unique: initial.size, shared, finalChecks }); }
+    // Distinct origins are freshly checked after all parent reads. A shared
+    // origin still has both phases; no final result crosses this invocation.
+    await boundary(true);
+  } finally { recordMemoryOriginChecks({ occurrences, unique: origins.size, shared, finalChecks }); }
+}
+
+function memoryGraphProvenance(rows: readonly PrivateMemory[]) {
+  const sources = new Map<string, TaskSource>(), knowledge = new Map<string, MemoryDependency>();
+  for (const row of rows) {
+    for (const source of row.sources) sources.set(JSON.stringify([source.kind, source.id, source.version]), source);
+    for (const dependency of row.knowledgeSources ?? []) knowledge.set(JSON.stringify([dependency.id, dependency.revision]), dependency);
+  }
+  return { sources: [...sources.values()], knowledge: [...knowledge.values()] };
 }
 export async function checkTaskMemory(
   ctx: TaskContext,
