@@ -108,7 +108,7 @@ function TaskExecution({ client, state, taskId, children }: {
   const refreshOnBundle = useEffectEvent(() => {
     if (hasContent && !writing.current && !state?.busy) void refresh(false);
   });
-  useEffect(() => { refreshOnBundle(); }, [state?.bundle, state?.recoveryTaskId]);
+  useEffect(() => { refreshOnBundle(); }, [state?.bundle, state?.recoveryTaskId, state?.busy]);
   useEffect(() => {
     if (!hasContent || !client) return;
     const check = () => { if (document.visibilityState === "visible" && !writing.current && !client.getSnapshot().busy) void refresh(false); };

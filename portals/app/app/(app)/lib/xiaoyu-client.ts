@@ -604,6 +604,7 @@ export class XiaoyuClient {
     const persisting = this.persistInput();
     this.mutationEpoch++;
     this.update({ busy: true, generating:true, error: null });
+    let delivered = false;
     try {
       if (!await persisting || !current()) return;
       const formSync = await this.navigation?.sync();
@@ -636,15 +637,25 @@ export class XiaoyuClient {
       const remaining = this.state.input === input && (!creation || input.trim() === question) ? "" : this.state.input;
       this.inputs.set(task.id, remaining);
       this.update({ pending, input: remaining, inputDirty: remaining !== "" });
-      const result=await this.request<{navigation?:string;replayed?:boolean}>(`/${task.id}/turn`, "POST", pending);
+      const result=await this.request<{navigation?:string;replayed?:boolean;view?:TaskView}>(`/${task.id}/turn`, "POST", pending);
       if (!current()) return;
+      const view = result.view;
+      if (view?.task?.id === task.id && view.task.workspaceId === task.workspaceId && view.task.actorSub === task.actorSub &&
+        Array.isArray(view.turns) && Array.isArray(view.messages) && view.turns.some(turn => turn.requestId === pending.requestId &&
+          turn.status === "succeeded" && view.messages.some(message => message.id === turn.assistantMessageId && message.role === "assistant"))) {
+        this.accept(view, true);
+        delivered = this.state.bundle?.turns.some(turn => turn.requestId === pending.requestId && turn.status === "succeeded") ?? false;
+      }
       if(!result.replayed&&result.navigation&&/^\/(copilot|segment|strategy|solution|planning|account|pipeline|catalog|campaign|lead|signal|funnel)(\/|\?|$)/.test(result.navigation))this.navigation?.open(result.navigation);
       this.update({ pending: null });
     } catch (error) { if (current()) this.fail(error); }
     finally {
       if (lifetime === this.lifetime && this.active) {
-        this.update({ busy: false, generating:false, loading: false, stopping: undefined });
-        await this.refresh();
+        // Keep the previous failed turn hidden until the current result is
+        // accepted. New servers return the already verified persisted view;
+        // legacy/lost responses reconcile read-only while holding this lock.
+        if (!delivered) await this.readCurrent(true, this.backgroundReadEpoch);
+        if (lifetime === this.lifetime && this.active) this.update({ busy: false, generating:false, loading: false, stopping: undefined });
       }
     }
   }

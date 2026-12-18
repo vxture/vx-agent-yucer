@@ -481,6 +481,15 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
     if (businessContext.completing) {
       checkBudget();
       privateFormsFinalized = true;
+      if (!correctingAnswer && readEvidence.length && [...privateFormFailures.values()].some(failure =>
+        failure.module === "account" && failure.code === "invalid_form_evidence")) {
+        // A source/entity mismatch needs one useful identity question, not a
+        // silent empty acknowledgement. No more tools or business writes.
+        correctingAnswer = true;
+        reviewedFallback = "";
+        messages.push({ role: "user", content: "Customer source validation failed. Any previously prepared basic draft is unchanged. Make no tool calls. If the verified sources name a different company, cite that candidate and ask one focused question whether it is the intended entity. Do not infer that different names are aliases or silently rename the draft. Explain missing optional facts concisely. Nothing was saved or published." });
+        continue;
+      }
       // Never pay for another model round merely to acknowledge a private
       // form. The domain caller derives its status from actual prepared forms.
       answer = reply.content ?? "";

@@ -1298,6 +1298,9 @@ test("research token exhaustion leaves a real customer draft that can be confirm
   const prepared = (await f.store.load(f.scope, f.record.id, true))!;
   assert.equal(prepared.turns.at(-1)!.status, "succeeded");
   const draft = prepared.drafts.find(row => row.key === "researched_customer")!; assert.ok(draft);
+  assert.equal(result.value.view.drafts.find(row => row.key === draft.key)?.id, draft.id);
+  assert.equal(result.value.view.turns.at(-1)?.status, "succeeded");
+  assert.equal(result.value.view.task.workspaceId, f.session.workspaceId);
   assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].count, "0");
   const step = await proposeExecution(f.ctx, f.record.id, { key: draft.key, draftId: draft.id, operation: "save" });
   const grant = await grantExecution(f.ctx, f.record.id, { stepIds: [step.id], confirmedIds: [step.id], mode: "ask_always" });

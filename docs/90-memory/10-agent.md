@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：v201线上部分改善，追加即时结果与主体说明（2026-12-18）
+
+生产201／c419b655已owner批准run50281182746上线，主机2health／公网／镜像一致。
+原task e4f2190b只追加1次：click11:17:28.803Z→persist45.512Z=16.709秒，4模型21199tokens，
+exa真实研究1次；成功保留原名称客户草稿f8f055cd／key xian_zhongce_survey／rev9，0业务写入。
+17.446秒UI仍露出旧失败；GET为succeeded，刷新才见答复和确认面板。未完成验收，不能重发同一问题凑样本。
+候选主体中策资讯科技集团有限公司已集中询问用户；未回答不得改名或挪用资料。
+当前分支codex/customer-live-result-and-identity基于origin/main c419b655：POST随原最终核验返回持久view，
+客户端匹配scope/request后先接受再解锁、旧响应只读恢复；准备表单不自动导航；确认面板随busy结束同步；
+来源校验失败最多一次无工具说明主体差异。314定向、65真实PG（0skip）、普通全量4576pass/672DBskip及types/88页构建通过；未发布。
+不触碰Platform／Atlas／费用／DS，不重复已存ACC0037／38。证据customer-live-result、release-v201。
+
 ## 当前：用户原公司研究登记失败，Yucer本机修正（2026-12-18）
 
 原task e4f2190b的两次“增加西安中策测绘，具体信息你来查询”均token预算失败，

@@ -845,6 +845,7 @@ async function runPrivateTaskTurnScoped(
         incomplete: old.artifacts?.usage.truncated ?? false,
         replayed: true,
         ruleVersion: TASK_RULE_VERSION,
+        view: publicBundle(b, !!now.business, !!now.execution),
       };
     };
     const previous = replay();
@@ -954,9 +955,9 @@ async function runPrivateTaskTurnScoped(
           demand(b.drafts.length+forms.size<20||!!stored,"task_draft_limit");
           forms.set(args.key,{key:args.key,text:JSON.stringify(prepared)});
           formCount = forms.size;
-          navigation=`/copilot?${new URLSearchParams({task:id})}`;
-          if (prepared.targetId === null) newFormPages.set(formHref(prepared,id,args.key).split("?", 1)[0]!, navigation);
-          return {status:"private_form_prepared",key:args.key,fields:prepared.fields,protectedFields:prepared.manualFields,href:navigation,saved:false,published:false};
+          const href=`/copilot?${new URLSearchParams({task:id})}`;
+          if (prepared.targetId === null) newFormPages.set(formHref(prepared,id,args.key).split("?", 1)[0]!, href);
+          return {status:"private_form_prepared",key:args.key,fields:prepared.fields,protectedFields:prepared.manualFields,href,saved:false,published:false};
         };
         type BusinessContext = TaskContext & {business:NonNullable<TaskContext["business"]>};
         type NativeHandler = (live:BusinessContext,args:Record<string,unknown>,evidence:readonly import("../../agent/orchestrator/turn").ReadEvidence[],modelDeps?:Pick<TurnDeps,"atlasClient"|"runosClient">)=>Promise<unknown>;
@@ -1171,7 +1172,8 @@ async function runPrivateTaskTurnScoped(
           "task_conflict",
         );
         stage = "complete";
-        await owned(await current(ctx), id);
+        const completedContext = await current(ctx);
+        const completed = await owned(completedContext, id, true);
         const proposals=[];
         for(const [key,operation] of executionQueue){
           try{proposals.push({key,operation,state:"waiting_authorization",proposal:await (await current(ctx)).execution?.propose(id,key,operation)});}
@@ -1198,6 +1200,7 @@ async function runPrivateTaskTurnScoped(
           incomplete:result.truncated,
           replayed: false,
           ruleVersion: TASK_RULE_VERSION,
+          view: publicBundle(completed, !!completedContext.business, !!completedContext.execution),
         };
       } catch (e) {
         const observations = failureObservations(e, deps.signal, deadlineAt);

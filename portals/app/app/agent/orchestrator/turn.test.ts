@@ -1483,3 +1483,23 @@ test("failed preparation and legacy callers never qualify for partial private-fo
     }, h), error => error instanceof TurnBudgetError && error.usage.reason === "tool_calls");
   }
 });
+
+test("source mismatch in bounded customer completion gets one tool-free identity question with no invented alias", async () => {
+  const { BUSINESS_TOOLS, formContract } = await import("../../domains/copilot/business-tools");
+  const h = harness({ capabilities: [cap()], replies: [
+    { toolCalls: [{ id: "contract", name: "business_form_contract", arguments: { module: "account" } }, { id: "search", name: toolNameFor("acme.crm", "lookup"), arguments: { query: "西安中策测绘" } }] },
+    { toolCalls: [{ id: "enrich", name: "prepare_business_form", arguments: { module: "account", key: "company", fields: { name: "西安中策测绘", website: "https://candidate.example/" } } }] },
+    { content: "公开来源指向中策资讯科技集团有限公司 [read-1-1]。这是你要登记的公司吗？原名称草稿已保留，尚未登记。" },
+  ], invoke: async () => ({ content: [{ type: "text", text: "中策资讯科技集团有限公司 官网 https://candidate.example/" }], meta: { call_id: "public-source" } }) });
+  const chat = h.atlasClient.chat.bind(h.atlasClient); const natives: string[] = [];
+  h.atlasClient.chat = async (...args) => { const result = await chat(...args); return { ...result, usage: { promptTokens: h.calls.length === 1 ? 31500 : 1000, completionTokens: 500, totalTokens: h.calls.length === 1 ? 32000 : 1500 } }; };
+  const result = await runTurn({ ...BASE, question: "增加 西安中策测绘，具体信息你查询", readOnlyTools: true,
+    localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async name => {
+      natives.push(name); return name === "business_form_contract" ? formContract("account") : { ok: false, error: "invalid_form_evidence" };
+    } }, totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+  }, h);
+  assert.equal(h.calls.length, 3); assert.equal(h.calls[2]!.tools, undefined);
+  assert.match(result.answer, /中策资讯科技集团有限公司/); assert.match(result.answer, /这是你要登记的公司吗/);
+  assert.equal(result.privateFormsFinalized, true); assert.equal(result.readEvidence.length, 1);
+  assert.deepEqual(natives, ["business_form_contract", "prepare_business_form"]); assert.ok(result.totalTokens < 40000);
+});

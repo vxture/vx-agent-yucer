@@ -1524,3 +1524,65 @@ test("rejecting a stale terminal observation does not stop checks of a still run
  f.setHook(async(url,method,body)=>{if(url.endsWith("/turn")&&method==="POST"){requestId=String(body.requestId);entered.resolve();return reply.promise;}if(url.includes("/run?")){reads++;if(reads===1)return stale.promise;return Response.json({requestId,status:"interrupted",sequence:5,turnId:null,finishedAt:new Date().toISOString(),events,upstream:{available:true,value:{transportAttemptId:attempt,state:"running",sequence:3,events:[]}}});}});
  f.client.setInput("Read only");const sending=f.client.send();await entered.promise;const old=f.client.observeRun();assert.equal(await f.client.observeRun(),false);stale.resolve(Response.json({requestId,status:"interrupted",sequence:4,turnId:null,finishedAt:new Date().toISOString(),events}));assert.equal(await old,false);reply.resolve(Response.json({}));await sending;f.client.suspend();
 });
+
+test("a verified completed turn displays its persisted draft before unlock without another full read or old failure flash", async () => {
+  const f = await fixture({ sync: async () => false, open: () => assert.fail("preparing a draft must not navigate") });
+  const old = await f.store.beginTurn(f.scope, f.task.id, f.task.revision, crypto.randomUUID(), "Old attempt", "old-hash", TASK_RULE_VERSION);
+  await f.store.finishTurn(f.scope, f.task.id, old!.id, { errorCode: "task_budget_exhausted" });
+  await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+  const unlocked: TaskView[] = []; let started = false;
+  const unsubscribe = f.client.subscribe(() => { const s = f.client.getSnapshot(); started ||= s.busy; if (started && !s.busy && s.bundle) unlocked.push(s.bundle); });
+  f.setHook(async (url, method, body) => {
+    if (method !== "POST" || !url.endsWith("/turn")) return;
+    const task = (await f.bundle()).task;
+    const turn = await f.store.beginTurn(f.scope, task.id, task.revision, String(body.requestId), String(body.question), "new-hash", TASK_RULE_VERSION);
+    await f.store.finishTurn(f.scope, task.id, turn!.id, { answer: "Customer draft ready; review and save", tokens: 20,
+      forms: [{ key: "company", text: JSON.stringify({ module: "account", fields: { name: "Requested Company" } }) }] });
+    return Response.json({ view: await f.bundle(), incomplete: true });
+  });
+  f.client.setInput("Register Requested Company"); unlocked.length = 0;
+  await f.client.send(); unsubscribe();
+  const state = f.client.getSnapshot();
+  assert.equal(state.busy, false); assert.equal(state.pending, null); assert.equal(state.error, null);
+  assert.ok(state.bundle?.drafts.some(draft => draft.key === "company"));
+  assert.equal(state.bundle?.turns.at(-1)?.status, "succeeded");
+  assert.equal(f.calls.slice(before).filter(call => call.method === "GET" && call.url.endsWith(f.task.id)).length, 0);
+  assert.ok(unlocked.length); assert.ok(unlocked.every(view => view.turns.at(-1)?.status === "succeeded"));
+  f.client.suspend();
+});
+
+test("legacy turn completion stays locked while its read-only result reconciliation replaces the old failed turn", async () => {
+  const f = await fixture({ sync: async () => false, open: () => {} }); await f.client.start(f.task.id); await tick();
+  const reading = deferred<Response>(), entered = deferred<void>();
+  f.setHook(async (url, method) => {
+    if (method === "POST" && url.endsWith("/turn")) return Response.json({});
+    if (method === "GET" && url.endsWith(f.task.id)) { entered.resolve(); return reading.promise; }
+  });
+  f.client.setInput("Read current facts"); const sending = f.client.send(); await entered.promise;
+  assert.equal(f.client.getSnapshot().busy, true); assert.equal(f.client.getSnapshot().generating, true);
+  reading.resolve(Response.json(await f.bundle())); await sending;
+  assert.equal(f.client.getSnapshot().busy, false);
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn")).length, 1); f.client.suspend();
+});
+
+test("a completion view for another identity or request cannot replace the selected task", async () => {
+  for (const boundary of ["task", "actor", "workspace", "request"] as const) {
+    const f = await fixture({ sync: async () => false, open: () => {} }); await f.client.start(f.task.id); await tick();
+    const before = f.calls.length;
+    f.setHook(async (url, method, body) => {
+      if (method !== "POST" || !url.endsWith("/turn")) return;
+      const view = await f.bundle();
+      view.turns = [{ id: crypto.randomUUID(), requestId: boundary === "request" ? crypto.randomUUID() : String(body.requestId), questionHash: "hash", ruleVersion: TASK_RULE_VERSION,
+        status: "succeeded", userMessageId: crypto.randomUUID(), assistantMessageId: "foreign-message", errorCode: null }];
+      view.messages = [{ id: "foreign-message", seq: 10, role: "assistant", content: "FOREIGN_RESPONSE", createdAt: new Date() }];
+      if (boundary === "task") view.task.id = crypto.randomUUID();
+      if (boundary === "actor") view.task.actorSub = "other-actor";
+      if (boundary === "workspace") view.task.workspaceId = "other-workspace";
+      return Response.json({ view });
+    });
+    f.client.setInput("Read only"); await f.client.send();
+    assert.doesNotMatch(JSON.stringify(f.client.getSnapshot()), /FOREIGN_RESPONSE/);
+    assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
+    assert.equal(f.calls.slice(before).filter(call => call.method === "GET" && call.url.endsWith(f.task.id)).length, 1); f.client.suspend();
+  }
+});
