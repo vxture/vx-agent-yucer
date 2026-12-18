@@ -1,5 +1,23 @@
 # Agent entry point
 
+## 最新：v200上线，原任务功能通过但效率未达标（2026-12-18 PST）
+
+owner已批准Yucer200；deploy50262869778／1完成success，审批API只读确认stonesmoker本人approved，代理批准0。
+build50261827990／1／50a20b981f9740e3048a6bb64064a25f93eae654；主机pull manifestc7565330与正式镜像一致，2health及公网version200／sha50a20b98／buildTime08:59:55Z通过。
+PR927／精确main原六门及CodeQL通过，PR实际SonarOK91.6%／dup0／2CODE_SMELL（S1994CRITICAL、S2681MAJOR）保留；main原15BUG/VULN同keys历史ERROR保留。
+PR真库671（531+140）0skip；本机135target／75真库／4566pass+671条件DBskip／types／88页通过；正式镜像Docker29.10.1内网非root无凭据／scheduler off／2health及清理通过，Trivy12项3HIGH较199新增0。
+只发送一次原task eafbf828／QA ACC0037同范围查询：send09:26:03.042Z→answer09:26:18.883Z为15.841秒，反馈470ms。
+输入18.633秒仍禁用、18.670秒恢复可操作；新答复首见精确时间未得，51.936秒观测上界含间隔，绝不当系统时延。
+request1e87c968-54e3-4956-8dbd-8b10357b567b／turnd12bc385-527a-447d-9fdf-9d2ff2c322be／revision22。
+普通级／行业未登记／独立细分行业未支持／入口正确，功能PASS；0models／tokens／research／newbusinessdrafts／businesswrites／customers。
+E2未过；核验wall14469ms／pre_begin两次10231／tool104／final3822；passes87shared27unique42final42occurrences69，计时包含嵌套不相加。
+恢复首次fill因disabled失败，约4.9秒工具仍报告禁用，14.618秒ready上界含观察间隔，E1未过，不重新测量凑样本。
+额外一次现有readDiagnostics=1只读GET成功4623ms：context544／identity2×sum1101／storeload87sum1247／record168sum175／system142sum371／memoryget92sum148／receipt14sum45／source_account54sum1839。多个阶段包含并发，不求和。
+剩余是重复聚合元数据与继承／回执装配，下一源码候选尚未实施；可分析锁前metadata与锁内来源核验数据需要，不缓存跨边界权限，不静默清旧依赖。
+本轮只同步200验收至189／00index／本记忆，相关docs不再次发应用。QA员工14／ACC0038已保存，不重复写入。浏览器168保留结果，诊断186／187已关，147／169保留。
+00完成；01B／02及07恢复效率开放；03–08余项待验；AI06真实身份／beta递延。无新子代理，无Platform／Atlas／费用／DS／依赖／DDL／工作流改动。
+证据私有production-v200/acceptance.json、read-diagnostics.json及release-v200/deploy-final.log／owner-approval.json。以下候选及199记录为历史。
+
 ## 当前：来源图核验候选，业务逻辑与技术方案同步（2026-12-18）
 
 owner要求继续完成优化，并深入分析业务逻辑和技术方案。清单PR926／head8d0f1e6a的六门、CodeQL及实际SonarOK／0新增问题通过，
