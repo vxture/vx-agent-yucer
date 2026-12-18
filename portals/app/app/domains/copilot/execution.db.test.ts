@@ -1275,3 +1275,38 @@ test("narrow execution ownership reads reject another member or workspace before
   assert.deepEqual((await f.pg.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1",[f.record.id])).rows,before.rows);
   assert.equal((await readExecutions(f.ctx,f.record.id)).receipts[0]!.id,first.id);
 }));
+
+test("research token exhaustion leaves a real customer draft that can be confirmed and saved exactly once", { skip }, () => fixture(async f => {
+  const current = (await f.store.load(f.scope, f.record.id, true))!;
+  let requests = 0;
+  const result = await runPrivateTaskTurn(f.ctx.task, f.record.id, {
+    requestId: randomUUID(), revision: current.task.revision, question: "增加 西安中策测绘，这个客户，具体信息你来查询",
+  }, {
+    tenantId: "local-test-tenant", meter: { admit: () => ({ ok: true as const }), record: async () => "local-meter" },
+    atlasClient: { chat: async () => {
+      requests++;
+      return { id: randomUUID(), latencyMs: 1,
+        message: requests === 1 ? { role: "assistant", toolCalls: [{ id: "basic", name: "prepare_customer_registration", arguments: { key: "researched_customer", name: "西安中策测绘" } }] }
+          : { role: "assistant", content: "UNFINISHED_MODEL_RESPONSE" },
+        usage: { promptTokens: requests === 1 ? 1 : 40000, completionTokens: 1, totalTokens: requests === 1 ? 2 : 40001 } };
+    } } as unknown as import("../../agent/atlas/client").AtlasClient,
+    runosClient: {} as import("../../agent/runos/client").RunosClient,
+  });
+  assert.equal(result.ok, true); if (!result.ok) return;
+  assert.equal(result.value.incomplete, true); assert.match(result.value.answer, /资料查询尚未全部完成/);
+  assert.doesNotMatch(result.value.answer, /UNFINISHED_MODEL_RESPONSE/); assert.equal(requests, 2);
+  const prepared = (await f.store.load(f.scope, f.record.id, true))!;
+  assert.equal(prepared.turns.at(-1)!.status, "succeeded");
+  const draft = prepared.drafts.find(row => row.key === "researched_customer")!; assert.ok(draft);
+  assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].count, "0");
+  const step = await proposeExecution(f.ctx, f.record.id, { key: draft.key, draftId: draft.id, operation: "save" });
+  const grant = await grantExecution(f.ctx, f.record.id, { stepIds: [step.id], confirmedIds: [step.id], mode: "ask_always" });
+  const input = { stepId: step.id, grantId: grant.id }, receipt = await executeStep(f.ctx, f.record.id, input);
+  assert.equal((await executeStep(f.ctx, f.record.id, input)).id, receipt.id);
+  const rows = await f.pg.query("SELECT id,name,industry_id,website,credit_code,owner_sub FROM yucer_core.account WHERE workspace_id=$1", [f.session.workspaceId]);
+  assert.equal(rows.rows.length, 1); assert.equal(rows.rows[0].name, "西安中策测绘");
+  for (const key of ["industry_id", "website", "credit_code"]) assert.equal(rows.rows[0][key], null);
+  assert.equal(rows.rows[0].owner_sub, f.session.user.sub);
+  assert.equal((receipt.result as BusinessReceipt).object.id, rows.rows[0].id);
+  assert.equal((await readExecutions(f.ctx, f.record.id)).receipts.filter(row => row.stepId === step.id).length, 1);
+}));

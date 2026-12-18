@@ -44,7 +44,7 @@ export interface TurnInput {
   /** Server-owned numeric trace only; never receives messages or tool data. */
   onProgress?: (progress: TurnProgress) => void;
   localTools?: {definitions: import("../atlas/types").ToolDefinition[]; invoke:(name:string,args:Record<string,unknown>,evidence:readonly ReadEvidence[],nestedDeps?:TurnDeps)=>Promise<unknown>;
-    /** Server opt-in only; permits one private form batch, never execution. */
+    /** Server opt-in for bounded private-form completion and partial delivery; never execution. */
     finishPrivateForms?: boolean};
   beforeTool?:(name:string)=>Promise<void>;
   totalBudget?: {deadlineMs:number;maxTokens:number;maxCalls:number};
@@ -112,7 +112,7 @@ export interface TurnResult {
   /** Capabilities withheld from direct call because they change something. */
   proposalOnlyCapabilities: string[];
   toolRounds: number;
-  /** True when the loop stopped on the round limit rather than on an answer. */
+  /** True when remaining work was stopped or reserved to finish within the turn budget. */
   truncated: boolean;
   /**
    * Summed across every Atlas chat call this turn made (the initial call, each
@@ -246,6 +246,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
   const businessContext = new BusinessReadContext();
   const formContracts = new Set<string>();
   let privateFormsFinalized = false;
+  const preparedForms = new Set<string>();
   const privateFormFailures = new Map<string, { module: string; code: string }>();
   const modelUsage: ModelUsage[] = [];
   const progress = (stage: TurnProgress["stage"]) => input.onProgress?.({ stage,
@@ -326,7 +327,8 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       const completionTool = prepare && modules.length ? { ...prepare, parameters: { ...prepare.parameters,
         properties: { ...(prepare.parameters.properties as Record<string, unknown>), module: { type: "string", enum: modules } },
       } } : undefined;
-      tools = businessContext.prepare(messages, tools, input.totalBudget.maxTokens - totalTokens, profileSettings(profile).maxTokens, completionTool);
+      tools = businessContext.prepare(messages, tools, input.totalBudget.maxTokens - totalTokens, profileSettings(profile).maxTokens, completionTool,
+        !!input.localTools?.finishPrivateForms && preparedForms.size > 0);
       truncated ||= businessContext.finalizing;
     }
     let limits: { timeoutMs?: number; maxTokens?: number } = {};
@@ -369,7 +371,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
   let correctingAnswer = false;
   let reviewedFallback: string | undefined;
 
-  for (;;) {
+  try { for (;;) {
     let res;
     try {
       res = await callModel(noTools || correctingAnswer ? undefined : surface.definitions);
@@ -457,12 +459,11 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       toolCalls++;
       progress("tool");
       const outcome = await handleToolCall(call, surface, input, deps, proposals, pinnedVersions, `read-${rounds}-${readEvidence.length + 1}`,readEvidence,nestedDeps);
-      checkBudget();
       if (outcome.formContract) formContracts.add(outcome.formContract);
       if (outcome.privateForm) {
         const { module, key, code } = outcome.privateForm, identity = `${module}:${key}`;
         if (code) privateFormFailures.set(identity, { module, code });
-        else privateFormFailures.delete(identity);
+        else { privateFormFailures.delete(identity); preparedForms.add(identity); }
       }
       if (outcome.invocation) invocations.push(outcome.invocation);
       if (outcome.evidence) readEvidence.push(outcome.evidence);
@@ -475,6 +476,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
         name: call.name,
         content: outcome.content,
       });
+      checkBudget();
     }
     if (businessContext.completing) {
       checkBudget();
@@ -484,6 +486,17 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
       answer = reply.content ?? "";
       break;
     }
+  } } catch (error) {
+    // A metering limit stops further work; it does not undo a successfully
+    // validated private draft. The task caller still rechecks every current
+    // permission/source and persists the forms atomically with this result.
+    // Aborts, deadlines and all other failures keep their existing refusal path.
+    checkExecution(input.atlas);
+    if (!(error instanceof TurnBudgetError) || error.usage.reason === "deadline" ||
+      !input.localTools?.finishPrivateForms || preparedForms.size === 0) throw error;
+    truncated = true;
+    privateFormsFinalized = true;
+    answer = ""; // Discard unfinished model claims; report actual forms in-domain.
   }
 
   return {

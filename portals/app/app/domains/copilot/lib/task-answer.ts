@@ -79,6 +79,7 @@ export function taskAnswer(answer: string, state: AnswerState) {
     const failures = [...new Set(state.formFailures.map(failure => `${FORM_NAMES[failure.module] ?? "\u4e1a\u52a1"}\u8868\u5355\uff1a${formFailureReason(failure)}`))];
     answer += `\n\n\u5c1a\u9700\u8865\u5145\u6216\u6838\u5bf9\uff1a\n\n${failures.map(reason => `- ${reason}`).join("\n")}`;
   }
-  if (state.truncated) answer += "\n\n\u672c\u8f6e\u5df2\u6536\u655b\u540e\u7eed\u67e5\u8be2\uff0c\u4ee5\u4e0a\u7ed3\u8bba\u4ec5\u8986\u76d6\u5df2\u6838\u5bf9\u4fe1\u606f\uff1b\u672a\u8bfb\u53d6\u7684\u5185\u5bb9\u4e0e\u7f3a\u5931\u5b57\u6bb5\u4ecd\u9700\u8865\u5145\u3002";
+  if (state.truncated && state.forms) answer += "\n\n已保留可用草稿。资料查询尚未全部完成，未核实的内容留空；可先复核并保存已准备的内容，之后继续补充。";
+  else if (state.truncated) answer += "\n\n\u672c\u8f6e\u5df2\u6536\u655b\u540e\u7eed\u67e5\u8be2\uff0c\u4ee5\u4e0a\u7ed3\u8bba\u4ec5\u8986\u76d6\u5df2\u6838\u5bf9\u4fe1\u606f\uff1b\u672a\u8bfb\u53d6\u7684\u5185\u5bb9\u4e0e\u7f3a\u5931\u5b57\u6bb5\u4ecd\u9700\u8865\u5145\u3002";
   return answer;
 }
