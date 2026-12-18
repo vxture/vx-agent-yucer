@@ -781,3 +781,72 @@ test("permission and source refusals cannot be downgraded into a registration dr
   assert.equal(prepared,0);assert.equal(bundle.drafts.length,0);
  }
 });
+
+test("research token exhaustion keeps the exact prepared customer for readback and replay, with fresh source and access checks", async () => {
+  for (const boundary of ["valid", "source-changed", "access-revoked"] as const) {
+    const f = await setup("增加 西安中策测绘，这个客户，具体信息你来查询");
+    f.c.business!.registration = async () => ({ records: [], sources: [f.c.business!.access], matchedCount: 0, limited: false });
+    let models = 0;
+    f.deps.atlasClient.chat = async () => {
+      models++;
+      if (models > 1) {
+        if (boundary === "source-changed") f.sources.set(ACCESS, { ...f.c.business!.access, version: "permissions-v2" });
+        if (boundary === "access-revoked") f.c.refresh = async () => null;
+      }
+      return { id: randomUUID(), modelCode: "fixture", latencyMs: 1,
+        message: models === 1 ? { role: "assistant", content: "", ...f.tools("prepare_customer_registration", { key: "company", name: "西安中策测绘" }) }
+          : { role: "assistant", content: "I successfully created the company. PRIVATE_UNFINISHED_RESPONSE" },
+        usage: { promptTokens: models === 1 ? 1 : 40000, completionTokens: 1, totalTokens: models === 1 ? 2 : 40001 } };
+    };
+    const input = { revision: f.task.revision, requestId: randomUUID(), question: f.task.goal };
+    const result = await runPrivateTaskTurn(f.c, f.task.id, input, f.deps);
+    const stored = (await f.store.load({ workspaceId: WS, actorSub: "alice" }, f.task.id, true))!;
+    assert.equal(models, 2); assert.doesNotMatch(JSON.stringify(stored), /PRIVATE_UNFINISHED_RESPONSE/);
+    if (boundary !== "valid") {
+      assert.equal(result.ok, false); assert.equal(stored.drafts.length, 0);
+      assert.equal(stored.turns[0]!.status, "failed"); continue;
+    }
+    const value = unwrap(result);
+    assert.equal(value.incomplete, true); assert.match(value.answer, /西安中策测绘/);
+    assert.match(value.answer, /待你确认的修改/); assert.match(value.answer, /资料查询尚未全部完成/);
+    assert.match(value.answer, /未保存或发布业务记录/);
+    assert.equal(stored.turns[0]!.status, "succeeded");
+    assert.equal(stored.turns[0]!.artifacts!.usage.totalTokens, 40003);
+    assert.deepEqual(readBusinessForm(stored.drafts[0]!.text).fields, { name: "西安中策测绘" });
+    const replay = unwrap(await runPrivateTaskTurn(f.c, f.task.id, input, f.deps));
+    assert.equal(replay.replayed, true); assert.equal(replay.incomplete, true); assert.equal(models, 2);
+    assert.equal(unwrap(await readPrivateTask(f.c, f.task.id)).drafts.length, 1);
+  }
+});
+
+test("completed public research enriches the same customer and survives a later token stop with its real source receipt", async () => {
+  const f = await setup("增加 西安中策测绘，这个客户，具体信息你来查询"), capabilityId = "fixture.public-search";
+  f.c.business!.registration = async () => ({ records: [], sources: [f.c.business!.access], matchedCount: 0, limited: false });
+  const capability: DiscoveredCapability = { capability_id: capabilityId, title: "Fixture public search", primitive_type: "connector", provider: "fixture", admission_tier: "official",
+    summary: "Search published company facts", use_when: "Company research", avoid_when: "Business writes", operations: [{ operation: "search", description: "Search", interaction_mode: "sync", risk_level: "read" }] };
+  f.deps.runosClient.discoverPage = async () => ({ capabilities: [capability], total: 1 });
+  f.deps.runosClient.resolve = async () => ({ ...capability, version: "1.0.0", state: "stable", contract: { summary: "Fixture company research", useWhen: "Company lookup", avoidWhen: "Writes", operations: [{ operation: "search", description: "Search", interactionMode: "sync", riskLevel: "read", inputSchema: { type: "object", properties: { query: { type: "string" } } }, outputSchema: {}, idempotent: true }] } });
+  let searches = 0;
+  f.deps.runosClient.invoke = async () => { searches++; return { content: [{ type: "text", text: "Synthetic test reference: 西安中策测绘 官网 https://survey.example/" }], meta: { call_id: "fixture-search-receipt", version_resolved: "1.0.0" } }; };
+  f.set([
+    { toolCalls: [...f.tools("prepare_customer_registration", { key: "company", name: "西安中策测绘" }).toolCalls, ...f.tools(FIND_CAPABILITIES, { query: "public company search", primitive_type: "connector" }).toolCalls] },
+    f.tools(LOAD_CAPABILITY, { capability_id: capabilityId }),
+    f.tools(toolNameFor(capabilityId, "search"), { query: "西安中策测绘" }),
+    f.tools("prepare_business_form", { module: "account", key: "company", fields: { website: "https://survey.example/" }, fieldEvidence: [{ field: "website", value: "https://survey.example/", sourceId: "read-3-1" }] }),
+    { content: "UNFINISHED_EXTRA_ANALYSIS" },
+  ]);
+  const chat = f.deps.atlasClient.chat.bind(f.deps.atlasClient); let models = 0;
+  f.deps.atlasClient.chat = async (...args) => {
+    models++; const result = await chat(...args);
+    return models < 5 ? result : { ...result, usage: { promptTokens: 40000, completionTokens: 1, totalTokens: 40001 } };
+  };
+  const result = unwrap(await f.turn()), bundle = unwrap(await readPrivateTask(f.c, f.task.id));
+  assert.equal(searches, 1); assert.equal(models, 5); assert.equal(result.incomplete, true);
+  assert.equal(bundle.drafts.length, 1);
+  const form = readBusinessForm(bundle.drafts[0]!.text);
+  assert.deepEqual(form.fields, { name: "西安中策测绘", website: "https://survey.example/" });
+  assert.equal(form.fieldEvidence?.[0]!.sourceId, "read-3-1");
+  assert.equal(bundle.turns[0]!.artifacts!.research[0]!.callId, "fixture-search-receipt");
+  assert.equal(bundle.turns[0]!.artifacts!.calls.length, 1);
+  assert.doesNotMatch(JSON.stringify(bundle), /UNFINISHED_EXTRA_ANALYSIS/);
+});

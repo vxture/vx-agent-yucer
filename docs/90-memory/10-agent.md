@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：用户原公司研究登记失败，Yucer本机修正（2026-12-18）
+
+原task e4f2190b的两次“增加西安中策测绘，具体信息你来查询”均token预算失败，
+5模型／6工具、约17秒，formCount1却未持久化；这不是后续诊断登录过期导致。
+PR928 docs已正常合入f749b056；当前codex/customer-research-partial-result从该origin/main创建。
+候选先基础查重草稿再研究同key，成功私有草稿触发收尾预留，token／工具上限保留部分结果，
+最终完整权限／来源核验及确认保存不变；deadline／abort／revocation不降级。
+180定向、65真实PG18.6服务角色、普通全量4570pass/672DBskip及新增研究用例通过，types/88页构建通过；CI待完成。生产仍200，原案例尚未验收。
+不扩展Atlas／Platform／费用，不重建已存ACC0037/38；详见workplan189末节和私有customer-research-partial目录。
+
 ## 最新：v200上线，原任务功能通过但效率未达标（2026-12-18 PST）
 
 owner已批准Yucer200；deploy50262869778／1完成success，审批API只读确认stonesmoker本人approved，代理批准0。

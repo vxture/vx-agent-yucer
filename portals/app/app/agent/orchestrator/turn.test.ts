@@ -1420,3 +1420,66 @@ test("nested chat and route lookup inherit the parent's absolute cancellation de
     assert.equal(signal?.aborted, true); assert.equal(h.calls.length, 1);
   }
 });
+
+test("prepared customer research reserves its final answer without a second form contract", async () => {
+  const { BUSINESS_TOOLS } = await import("../../domains/copilot/business-tools");
+  const h = harness({ replies: [
+    { toolCalls: [{ id: "basic", name: "prepare_customer_registration", arguments: { key: "company", name: "西安中策测绘" } }] },
+    { content: "Public details are not verified yet; review the basic customer." },
+  ] });
+  const chat = h.atlasClient.chat.bind(h.atlasClient);
+  h.atlasClient.chat = async (...args) => {
+    const result = await chat(...args);
+    return { ...result, usage: { promptTokens: h.calls.length === 1 ? 29000 : 2000, completionTokens: 200, totalTokens: h.calls.length === 1 ? 29200 : 2200 } };
+  };
+  const result = await runTurn({ ...BASE, question: "增加 西安中策测绘，这个客户，具体信息你来查询", readOnlyTools: true, deferCapabilities: true,
+    localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async name => {
+      assert.equal(name, "prepare_customer_registration"); return { status: "private_form_prepared" };
+    } }, totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+  }, h);
+  assert.equal(h.calls.length, 2); assert.equal(h.calls[1]!.tools, undefined);
+  assert.equal(result.truncated, true); assert.match(result.answer, /not verified/);
+  assert.equal(result.totalTokens, 31400); assert.equal(result.readEvidence.length, 0);
+});
+
+test("unexpected token or tool-call limits preserve actual private drafts without dispatching pending calls", async () => {
+  const { BUSINESS_TOOLS } = await import("../../domains/copilot/business-tools");
+  for (const reason of ["tokens", "tool_calls"] as const) {
+    const h = harness({ replies: [
+      { toolCalls: [{ id: "basic", name: "prepare_customer_registration", arguments: { key: "company", name: "西安中策测绘" } },
+        ...(reason === "tool_calls" ? [{ id: "pending", name: "query_business", arguments: { kind: "account" } }] : [])] },
+      { content: "I successfully created every customer. UNFINISHED_MODEL_CLAIM" },
+    ] });
+    if (reason === "tokens") {
+      const chat = h.atlasClient.chat.bind(h.atlasClient);
+      h.atlasClient.chat = async (...args) => {
+        const result = await chat(...args);
+        return h.calls.length === 1 ? result : { ...result, usage: { promptTokens: 40000, completionTokens: 10, totalTokens: 40010 } };
+      };
+    }
+    const names: string[] = [];
+    const result = await runTurn({ ...BASE, question: "Research and register company", readOnlyTools: true, deferCapabilities: true,
+      localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async name => { names.push(name); return { status: "private_form_prepared" }; } },
+      totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: reason === "tool_calls" ? 1 : 64 },
+    }, h);
+    assert.deepEqual(names, ["prepare_customer_registration"]);
+    assert.equal(h.calls.length, reason === "tokens" ? 2 : 1);
+    assert.equal(result.privateFormsFinalized, true); assert.equal(result.truncated, true);
+    assert.equal(result.answer, ""); assert.equal(result.invocations.length, 0);
+    assert.equal(result.totalTokens, reason === "tokens" ? 40012 : 2);
+  }
+});
+
+test("failed preparation and legacy callers never qualify for partial private-form completion", async () => {
+  const { BUSINESS_TOOLS } = await import("../../domains/copilot/business-tools");
+  for (const finishPrivateForms of [false, true]) {
+    const h = harness({ replies: [{ toolCalls: [
+      { id: "attempt", name: "prepare_customer_registration", arguments: { key: "customer", name: "Company" } },
+      { id: "pending", name: "query_business", arguments: { kind: "account" } },
+    ] }] });
+    await assert.rejects(runTurn({ ...BASE, question: "Register", readOnlyTools: true, deferCapabilities: true,
+      localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms, invoke: async () => finishPrivateForms ? { ok: false, error: "invalid_form_fields" } : { status: "private_form_prepared" } },
+      totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 1 },
+    }, h), error => error instanceof TurnBudgetError && error.usage.reason === "tool_calls");
+  }
+});
