@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
+import { COMPOSER_DRAFT_KEY } from "../../domains/copilot/lib/page-context";
 import { XiaoyuClient, type TaskView } from "./xiaoyu-client";
 import { XiaoyuConversationSessions, type XiaoyuConversationSessionDeps } from "./xiaoyu-conversation-sessions";
 import { conversationRoute, conversationSelectionHref, withoutConversationTask } from "./xiaoyu-conversation-route";
@@ -32,7 +33,9 @@ async function fixture() {
         }
         const id = url.split("/")[4]!;
         if (method === "PATCH") {
-          await store.mutate(scope,id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,draft:{key:String(body.key),text:String(body.text),contractVersion:"private-notes/1"}});
+          const changed=await store.mutate(scope,id,Number(body.revision),{ruleVersion:TASK_RULE_VERSION,draft:{key:body.action==="input"?COMPOSER_DRAFT_KEY:String(body.key),text:String(body.text),contractVersion:"private-notes/1"}});
+          if(!changed)return Response.json({code:"COPILOT_TASK_TASK_CONFLICT"},{status:409});
+          if(body.action==="input"){const saved=await bundle(id);return Response.json({taskId:id,revision:saved.task.revision,updatedAt:saved.task.updatedAt,draft:saved.drafts.find(d=>d.key===COMPOSER_DRAFT_KEY)});}
         }
         return Response.json(await bundle(id));
       },remember,{sync:async()=>{},open,selected});

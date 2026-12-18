@@ -1,5 +1,6 @@
 import {
   changePrivateTask,
+  savePrivateTaskInput,
 } from "../../../../domains/copilot/task-service";
 import { errorResponse } from "../../../../platform/envelope";
 import { taskRequestContext } from "../context";
@@ -26,6 +27,8 @@ export async function PATCH(request: Request, route: Route): Promise<Response> {
         "COPILOT_TASK_ACCESS_DENIED",
         "task access refused",
       );
+    if (body && typeof body === "object" && "action" in body && body.action === "input")
+      return taskResponse(await savePrivateTaskInput(access.context, (await route.params).taskId, body));
     return taskResponse(
       await changePrivateTask(
         access.context,

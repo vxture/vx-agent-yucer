@@ -13,7 +13,7 @@ import { buildTaskContinuationContext, isReservedTaskDraftKey, TaskContinuityErr
 import { readSourceBatches } from "./lib/source-read-batches";
 import { SkillLoader } from "../../agent/runos/skills";
 import { BUSINESS_TOOLS, EXECUTION_TOOLS, formContract, PROJECT_FORM_ACTIONS, type BusinessFormContractSelection } from "./business-tools";
-import { isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } from "./lib/page-context";
+import { COMPOSER_DRAFT_KEY, isTaskFocus, isTaskPageContext, type TaskPageContext, type TaskFocus } from "./lib/page-context";
 import { BUSINESS_FORM_CONTRACT, isFormModule, mergeForm, readBusinessForm, formHref, type BusinessForm } from "./lib/business-form";
 import { createHash } from "node:crypto";
 import { budgetFailureArtifacts, taskArtifacts, turnFailureArtifacts } from "./lib/task-artifacts";
@@ -754,6 +754,40 @@ export async function changePrivateTask(
     } finally {
       await release();
     }
+  });
+}
+
+/** A member's unsubmitted input is not derived task content. This fixed write
+ * returns only the submitted draft acknowledgement, never history, materials,
+ * business data or authority. Sending and reading still use full provenance. */
+export async function savePrivateTaskInput(ctx: TaskContext, id: string, input: unknown) {
+  return guarded(ctx, "input", async () => {
+    const value = body(input, ["action", "revision", "text"]);
+    demand(value.action === "input" && UUID.test(id) && Number.isSafeInteger(value.revision) &&
+      typeof value.text === "string" && value.text.length <= 10000, "invalid_draft");
+    let now = await current(ctx);
+    const record = await now.store.record(scopeOf(now), id);
+    demand(record, "not_found");
+    demand(record.revision === value.revision, "task_conflict");
+    demand(record.status === "active" || record.status === "paused", "task_finished");
+    demand(record.ruleVersion === TASK_RULE_VERSION, "rule_changed");
+    demand(taskToolAllowed({ tool: "draft.notes", ...scopeOf(now), ruleVersion: TASK_RULE_VERSION }, scopeOf(ctx)), "task_tool_denied");
+    const release = await now.sessions.acquireSessionTurn(now.workspaceId, record.sessionId);
+    demand(release, "turn_in_progress");
+    try {
+      now = await current(ctx);
+      const content = await now.store.load(scopeOf(now), id, true);
+      demand(content && content.task.revision === value.revision, "task_conflict");
+      demand(content.drafts.some(draft => draft.key === COMPOSER_DRAFT_KEY) || content.drafts.length < 20, "task_draft_limit");
+      demand(await now.store.mutate(scopeOf(now), id, record.revision, { ruleVersion: TASK_RULE_VERSION,
+        draft: { key: COMPOSER_DRAFT_KEY, text: value.text, contractVersion: "private-notes/1" } }), "task_conflict");
+      now = await current(ctx);
+      const saved = await now.store.load(scopeOf(now), id, true);
+      demand(saved && saved.task.revision === record.revision + 1, "task_conflict");
+      const draft = saved.drafts.find(row => row.key === COMPOSER_DRAFT_KEY);
+      demand(draft && draft.text === value.text && draft.contractVersion === "private-notes/1", "task_conflict");
+      return { taskId: id, revision: saved.task.revision, updatedAt: saved.task.updatedAt, draft };
+    } finally { await release(); }
   });
 }
 

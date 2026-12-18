@@ -1,5 +1,22 @@
 # Agent entry point
 
+## 最新：198功能通过但90秒仍慢，继续输入确认提速（2026-12-17 PST）
+
+生产v0.1.198／1640295d，stonesmoker本人批准deploy50113846435／1成功；build50112536648／1。
+正式manifest9ad44aa3与主机pull一致，2health及公网版本通过。PR924／精确main六门、CodeQL通过，真实PG669（531+138）0skip／fail；
+普通4557pass/664条件DBskip，PRSonarOK89.3%/dup0，6维护提示；main原15BUG/VULN同keys，原3中危无新增。
+同task eafbf828／QA ACC0037查询功能通过：普通级、主行业未登记、细分行业独立字段未支持，正确入口，无技术字段。
+send06:17:31.944Z→answer06:19:02.071Z，90.127秒；反馈455ms，0模型／0tokens／0研究／草稿／业务写入／新客户。
+turn7d9d3775／request557be64c，内部turn7.884秒不能替代点击90秒。verification wall23954ms/pre_begin15923/tool95/final7475；
+447passes／249occurrences。刷新24.881s上界含观察间隔，E1/E2均未过；不要再重复该生产样本。
+当前分支codex/customer-composer-send-efficiency从已核验origin/main1640295d创建，仅Yucer。
+输入草稿保存从GET+PATCH完整历史改为固定input动作，仅返回自己输入的确认及版本；当前身份/工作空间/owner/锁/CAS/20草稿上限保留。
+原任务来源失效仍阻止读历史和发模型；用户自己的未发输入可以保留，不返回旧正文、材料、业务数据或权限。
+237定向、74真实PG/0skip、88页构建/类型及完整单元4557pass/670条件DBskip通过，完整原CI仍待；当前候选未发布。未知结果不重发模型，既有图开销仍需优化实测。
+原QA员工14、ACC0038已登记，不重复保存。浏览器168保留198查询结果，诊断184已关；164/147/169原任务保留。
+00完成；01B/02开放，03–08后续，AI06原真实矩阵递延；无Platform/Atlas/费用/DS/依赖/DDL/工作流改动，无新增子代理。
+私有production-v198/acceptance.json及customer-composer-ack/。
+
 ## 最新：197上线但验收未过，继续基础事实直接查询（2026-12-17）
 
 生产v0.1.197／85f8bf83，stonesmoker本人批准deploy50086769715／1成功，build50081200178／1；
