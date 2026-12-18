@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { XIAOYU_RESULT_TEXT } from "../../(app)/lib/messages";
 import type { AtlasClient, AtlasContext } from "../atlas/client";
 import type { ChatMessage, ChatResponse, ToolCall, ToolDefinition } from "../atlas/types";
 import { profileSettings, type CallProfile } from "../atlas/profiles";
@@ -328,7 +329,7 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
         properties: { ...(prepare.parameters.properties as Record<string, unknown>), module: { type: "string", enum: modules } },
       } } : undefined;
       tools = businessContext.prepare(messages, tools, input.totalBudget.maxTokens - totalTokens, profileSettings(profile).maxTokens, completionTool,
-        !!input.localTools?.finishPrivateForms && preparedForms.size > 0);
+        !!input.localTools?.finishPrivateForms && (preparedForms.size > 0 || !!input.prompt.task?.businessForms?.length));
       truncated ||= businessContext.finalizing;
     }
     let limits: { timeoutMs?: number; maxTokens?: number } = {};
@@ -502,10 +503,13 @@ async function runScopedTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResu
     // Aborts, deadlines and all other failures keep their existing refusal path.
     checkExecution(input.atlas);
     if (!(error instanceof TurnBudgetError) || error.usage.reason === "deadline" ||
-      !input.localTools?.finishPrivateForms || preparedForms.size === 0) throw error;
+      !input.localTools?.finishPrivateForms || (preparedForms.size === 0 && readEvidence.length === 0)) throw error;
     truncated = true;
-    privateFormsFinalized = true;
-    answer = ""; // Discard unfinished model claims; report actual forms in-domain.
+    privateFormsFinalized = preparedForms.size > 0;
+    // Only executed read receipts survive, never an unfinished model claim.
+    // A continuation may have no newly prepared form; its existing draft is
+    // untouched and its actual sources still provide a useful partial result.
+    answer = preparedForms.size ? "" : XIAOYU_RESULT_TEXT.partialReferences;
   }
 
   return {

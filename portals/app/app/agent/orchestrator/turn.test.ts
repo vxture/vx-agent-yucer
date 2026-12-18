@@ -1503,3 +1503,43 @@ test("source mismatch in bounded customer completion gets one tool-free identity
   assert.equal(result.privateFormsFinalized, true); assert.equal(result.readEvidence.length, 1);
   assert.deepEqual(natives, ["business_form_contract", "prepare_business_form"]); assert.ok(result.totalTokens < 40000);
 });
+
+test("research-only continuation reserves its grounded answer without a new CRM read, form contract or prepared form", async () => {
+  const { BUSINESS_TOOLS } = await import("../../domains/copilot/business-tools");
+  const web = cap({ capability_id: "public.search", operations: [{ operation: "lookup", description: "Find company", risk_level: "read", interaction_mode: "sync" }] });
+  const h = harness({ capabilities: [web], replies: [
+    { toolCalls: [{ id: "find", name: FIND_CAPABILITIES, arguments: { query: "company research", primitive_type: "connector" } }] },
+    { toolCalls: [{ id: "load", name: LOAD_CAPABILITY, arguments: { capability_id: web.capability_id } }] },
+    { toolCalls: [{ id: "read", name: toolNameFor(web.capability_id, "lookup"), arguments: { query: "西安中策测绘" } }] },
+    { content: "公开来源指向中策资讯科技集团有限公司 [read-3-1]。这是你要登记的主体吗？原名称草稿保留。" },
+  ], invoke: async () => ({ content: [{ type: "text", text: "中策资讯科技集团有限公司 官网 http://www.zcgis.com/。公开资料。".repeat(180) }], meta: { call_id: "executed-search", version_resolved: "1.0.0" } }) });
+  const chat = h.atlasClient.chat.bind(h.atlasClient);
+  h.atlasClient.chat = async (...args) => { const result = await chat(...args); const tokens = [5000, 5000, 18000, 2000][h.calls.length - 1]!;
+    return { ...result, usage: { promptTokens: tokens - 100, completionTokens: 100, totalTokens: tokens } }; };
+  const result = await runTurn({ ...BASE, prompt: { ...BASE.prompt, task: { id: "task_1", targets: [], page: null, businessTools: true, businessForms: [{ key: "company", module: "account", targetId: null, fields: { name: "西安中策测绘" } }] } },
+    question: "Continue research for the existing private customer; ask which legal entity, do not modify or save", readOnlyTools: true, deferCapabilities: true,
+    localTools: { definitions: BUSINESS_TOOLS, finishPrivateForms: true, invoke: async () => assert.fail("research continuation must not need a native read or form preparation") },
+    totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+  }, h);
+  assert.equal(h.calls.length, 4); assert.equal(h.calls[3]!.tools, undefined);
+  assert.equal(result.truncated, true); assert.equal(result.privateFormsFinalized, undefined);
+  assert.equal(result.totalTokens, 30000); assert.match(result.answer, /这是你要登记的主体吗/);
+  assert.equal(result.readEvidence[0]?.callId, "executed-search"); assert.equal(h.invoked.length, 1);
+});
+
+test("unexpected token exhaustion after actual public research retains receipts without inventing a new form or unfinished analysis", async () => {
+  const h = harness({ capabilities: [cap()], replies: [
+    { toolCalls: [{ id: "read", name: toolNameFor("acme.crm", "lookup"), arguments: { query: "company" } }] },
+    { content: "UNFINISHED_MODEL_CLAIM" },
+  ], invoke: async () => ({ content: [{ type: "text", text: "Candidate Company, source https://candidate.example/" }], meta: { call_id: "partial-research" } }) });
+  const chat = h.atlasClient.chat.bind(h.atlasClient);
+  h.atlasClient.chat = async (...args) => { const result = await chat(...args); return h.calls.length === 1 ? result : { ...result, usage: { promptTokens: 40000, completionTokens: 1, totalTokens: 40001 } }; };
+  const result = await runTurn({ ...BASE, question: "Continue company research", readOnlyTools: true,
+    localTools: { definitions: [], finishPrivateForms: true, invoke: async () => assert.fail("no private form") },
+    totalBudget: { deadlineMs: 240000, maxTokens: 40000, maxCalls: 64 },
+  }, h);
+  assert.equal(result.truncated, true); assert.equal(result.privateFormsFinalized, undefined);
+  assert.equal(result.readEvidence[0]?.callId, "partial-research"); assert.equal(result.invocations.length, 1);
+  assert.doesNotMatch(result.answer, /UNFINISHED_MODEL_CLAIM/); assert.match(result.answer, /来源已保留/);
+  assert.equal(h.calls.length, 2); assert.equal(result.totalTokens, 40003);
+});

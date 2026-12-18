@@ -1313,3 +1313,47 @@ test("research token exhaustion leaves a real customer draft that can be confirm
   assert.equal((receipt.result as BusinessReceipt).object.id, rows.rows[0].id);
   assert.equal((await readExecutions(f.ctx, f.record.id)).receipts.filter(row => row.stepId === step.id).length, 1);
 }));
+
+test("continuing public research preserves the existing customer draft and can still confirm-save it once", { skip }, () => fixture(async f => {
+  const { FIND_CAPABILITIES, LOAD_CAPABILITY, toolNameFor } = await import("../../agent/orchestrator/tools");
+  let current = (await f.store.load(f.scope, f.record.id, true))!;
+  const form = await f.ctx.task.business!.prepare(mergeForm(null, "account", null, { name: "西安中策测绘" }));
+  assert.equal(await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION, draft: { key: "continued_customer", contractVersion: "business-form/1", text: JSON.stringify(form) } }), true);
+  current = (await f.store.load(f.scope, f.record.id, true))!;
+  const original = current.drafts.find(row => row.key === "continued_customer")!;
+  const capabilityId = "fixture.company-research";
+  const replies = [
+    { role: "assistant", content: "", toolCalls: [{ id: "find", name: FIND_CAPABILITIES, arguments: { query: "company research", primitive_type: "connector" } }] },
+    { role: "assistant", content: "", toolCalls: [{ id: "load", name: LOAD_CAPABILITY, arguments: { capability_id: capabilityId } }] },
+    { role: "assistant", content: "", toolCalls: [{ id: "read", name: toolNameFor(capabilityId, "search"), arguments: { query: "西安中策测绘" } }] },
+    { role: "assistant", content: "候选为中策资讯科技集团有限公司 [read-3-1]。请确认是否为登记主体，原名称草稿保留。" },
+  ];
+  let models = 0, searches = 0;
+  const result = await runPrivateTaskTurn(f.ctx.task, f.record.id, { requestId: randomUUID(), revision: current.task.revision, question: "继续现有客户资料研究，列出候选主体让我确认，保留原草稿，不要保存" }, {
+    tenantId: "local-test-tenant", meter: { admit: () => ({ ok: true as const }), record: async () => "local-meter" },
+    atlasClient: { chat: async (_profile: unknown, request: { tools?: unknown }) => {
+      const message = replies[models]!, tokens = [5000, 5000, 18000, 2000][models]!; models++;
+      if (models === 4) assert.equal(request.tools, undefined);
+      return { id: randomUUID(), modelCode: "fixture", message, latencyMs: 1, usage: { promptTokens: tokens - 100, completionTokens: 100, totalTokens: tokens } };
+    } } as unknown as import("../../agent/atlas/client").AtlasClient,
+    runosClient: {
+      discoverPage: async () => ({ capabilities: [{ capability_id: capabilityId, title: "Company search", summary: "Public references", use_when: "Company", avoid_when: "Writes", primitive_type: "connector", provider: "fixture", admission_tier: "official", operations: [{ operation: "search", description: "Search", risk_level: "read", interaction_mode: "sync" }] }], total: 1 }),
+      resolve: async () => ({ capability_id: capabilityId, title: "Company search", primitive_type: "connector", version: "1.0.0", state: "stable", contract: { summary: "Company", useWhen: "Research", avoidWhen: "Writes", operations: [{ operation: "search", description: "Search", riskLevel: "read", interactionMode: "sync", inputSchema: { type: "object", properties: { query: { type: "string" } } }, outputSchema: {}, idempotent: true }] } }),
+      invoke: async () => { searches++; return { content: [{ type: "text", text: "Title: 中策资讯科技集团有限公司\nURL: https://example.org/company\n" + "公开测试资料。".repeat(900) }], meta: { call_id: "continued-realpg-source", version_resolved: "1.0.0" } }; },
+    } as unknown as import("../../agent/runos/client").RunosClient,
+  });
+  assert.equal(result.ok, true); if (!result.ok) return;
+  assert.equal(models, 4); assert.equal(searches, 1); assert.equal(result.value.incomplete, true);
+  assert.match(result.value.answer, /请确认是否为登记主体/);
+  const draft = result.value.view.drafts.find(row => row.key === original.key)!;
+  assert.equal(draft.id, original.id); assert.equal(draft.text, original.text);
+  assert.equal(result.value.view.turns.at(-1)?.artifacts?.research[0]?.callId, "continued-realpg-source");
+  assert.equal((await f.pg.query("SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1", [f.session.workspaceId])).rows[0].count, "0");
+  const step = await proposeExecution(f.ctx, f.record.id, { key: draft.key, draftId: draft.id, operation: "save" });
+  const grant = await grantExecution(f.ctx, f.record.id, { stepIds: [step.id], confirmedIds: [step.id], mode: "ask_always" });
+  const input = { stepId: step.id, grantId: grant.id }, receipt = await executeStep(f.ctx, f.record.id, input);
+  assert.equal((await executeStep(f.ctx, f.record.id, input)).id, receipt.id);
+  const rows = await f.pg.query("SELECT id,name FROM yucer_core.account WHERE workspace_id=$1", [f.session.workspaceId]);
+  assert.equal(rows.rows.length, 1); assert.equal(rows.rows[0].name, "西安中策测绘");
+  assert.equal((receipt.result as BusinessReceipt).object.id, rows.rows[0].id);
+}));

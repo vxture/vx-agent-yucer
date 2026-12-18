@@ -11731,6 +11731,7 @@ export const OFFICIAL_FEED_TEXT = {
 
 
 export const XIAOYU_RESULT_TEXT = {
+  partialReferences: "已读取部分参考资料，来源已保留，可在“研究来源与用量”中查看。本轮未完成全部分析；已有草稿保持不变，未保存或发布业务记录。",
   duplicateCheckUnavailable: "已保留客户基础草稿。本轮查重暂不可用，尚未确认是否已有同名客户；保存时会再次核对，当前尚未登记。",
   existingCustomer: "已找到已有客户，本次未重复登记。可打开原记录继续补充或修改：",
   existingCustomerChoice: "发现多条同名客户，本次未重复登记。请先选择要处理的原记录：",

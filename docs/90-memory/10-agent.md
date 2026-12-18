@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：v202已上线，原续接预算失败，补齐已有草稿收尾（2026-12-18）
+
+owner stonesmoker批准run50295182548，生产202／4cdbbe39。只追加原task e4f2190b续接1次，
+request09efd797／turnf8f4dd94，click16:25:36.223Z→failed16:26:19.854Z为43.631秒，
+4模型／29355tokens／6工具；无本轮新表单，旧草稿f8f055cd/rev9保留，0业务写入。
+183.713秒UI观察含采样空档，不冒充处理耗时。主体问题未答，部署批准不算选择正式公司。
+分支codex/research-continuation-budget基于origin/main4cdbbe39，候选把既有表单也计入收尾预留；
+token／工具上限保留实际查询回执，不传未完成模型结论；最终检查、超时／取消／撤权拒绝不变。
+196定向／66真实PG18.6服务角色0skip通过，v202行为下新回归先复现失败；普通4578pass/673DBskip，文案存放1fail已字典归位后定向验证通过。types/88页构建通过，最终字典版构建中，未发布。
+证据research-continuation/；IAB当前browser2，原task tab2，diagtab3已关，无takeover pending。
+不扩Atlas/Platform/费用/DS，不重建ACC0037/38，最终原案例尚未通过。
+
 ## 当前：v201线上部分改善，追加即时结果与主体说明（2026-12-18）
 
 生产201／c419b655已owner批准run50281182746上线，主机2health／公网／镜像一致。
