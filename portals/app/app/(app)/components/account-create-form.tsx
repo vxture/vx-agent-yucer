@@ -175,6 +175,8 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     customerTypeId: named("customerTypes", values.customerTypeId), customerSizeId: named("customerSizes", values.customerSizeId), customerNatureId: named("customerNatures", values.customerNatureId) };
   const tierLabel = tier === "strategic" ? POSITION_TEXT.tierStrategic : tier === "key" ? POSITION_TEXT.tierKey : POSITION_TEXT.tierStandard;
   const reviewLabel=taskReview?T.confirmDraftTitle:T.reviewSubmit;
+  const confirmLabel=taskReview?T.confirmDraftSubmit:T.confirmSubmit;
+  const recovering=saveContext==="native"&&xyForm.nativePending;
   const adjustmentValue = (adjustment: RegistrationAdjustment, value: string) => {
     const choices = { region: "regions", industryId: "industries", segmentId: "segments", customerTypeId: "customerTypes", customerSizeId: "customerSizes", customerNatureId: "customerNatures" } as const;
     return adjustment.field in choices ? named(choices[adjustment.field as keyof typeof choices], value) : value;
@@ -231,7 +233,8 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
       </div>
     </Card>
     <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={taskReview?T.confirmDraftTitle:T.confirmTitle}
-      submitLabel={taskReview?T.confirmDraftSubmit:T.confirmSubmit} cancelLabel={T.confirmEdit} submitting={saving} onSubmit={event => { event.preventDefault(); submit(); }}>
+      submitLabel={recovering?T.checkSaveSubmit:confirmLabel} cancelLabel={T.confirmEdit} submitting={saving}
+      footerNote={taskReview?T.confirmDraftHelp:T.confirmHelp} onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="flex flex-col gap-md" data-registration-confirm>
         <AccountSaveFeedback failure={saveFailure}/>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-lg gap-y-sm">
@@ -245,7 +248,6 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
             <div key={key} className="contents"><dt className="text-body-small text-muted-foreground">{labels[key]}</dt><dd className="text-body">{operating[key] || T.notProvided}</dd></div>) : null}
           <dt className="text-body-small text-muted-foreground">{B.accountNo}</dt><dd className="text-body">{T.numberAuto}</dd>
         </dl>
-        <p className="text-body-small text-muted-foreground">{taskReview?T.confirmDraftHelp:T.confirmHelp}</p>
       </div>
     </DialogForm>
   </div>;
