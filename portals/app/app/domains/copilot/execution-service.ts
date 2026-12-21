@@ -7,7 +7,7 @@ import {
   prismaEnabled,
   withDomainTransaction,
 } from "../../lib/db";
-import { readPrivateTask, type TaskContext } from "./task-service";
+import { readPrivateTask, verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import {
   readBusinessForm,
   BUSINESS_FORM_CONTRACT,
@@ -114,11 +114,14 @@ async function fresh(ctx: ExecutionContext, taskId: string) {
   await checkTaskKnowledge(now, taskId);
   return now;
 }
-async function bundle(ctx: ExecutionContext, taskId: string) {
-  const result = await readPrivateTask(await fresh(ctx, taskId), taskId);
+async function verifiedTaskBundle(task: TaskContext, taskId: string) {
+  const result = await readPrivateTask(task, taskId);
   if (!result.ok) throw Error(result.violations[0]?.code ?? "task_unavailable");
   demand(result.value.task.ruleVersion === TASK_RULE_VERSION, "rule_changed");
   return result.value;
+}
+async function bundle(ctx: ExecutionContext, taskId: string) {
+  return verifiedTaskBundle(await fresh(ctx, taskId), taskId);
 }
 async function validReceipt(
   ctx: ExecutionContext,
@@ -170,10 +173,12 @@ export async function proposeExecution(
   );
   demand(row, "form_changed");
   if (!row) throw Error("form_changed");
-  const form = readBusinessForm(row.text);
-  demand(form.module!=="visit"||visitTaskOperation(form.fields)===v.operation,"operation_not_registered");
+  return prepareExecutionProposal(ctx, taskId, row.id, readBusinessForm(row.text), v.operation as "save" | "publish", live);
+}
+async function prepareExecutionProposal(ctx: ExecutionContext, taskId: string, draftId: string, form: BusinessForm, operation: "save" | "publish", live: TaskContext) {
+  demand(form.module!=="visit"||visitTaskOperation(form.fields)===operation,"operation_not_registered");
   demand(
-    v.operation !== "publish" ||
+    operation !== "publish" ||
       (["strategy", "sales_plan"].includes(form.module)||form.module==="visit"&&visitTaskOperation(form.fields)==="publish"),
     "operation_not_registered",
   );
@@ -186,15 +191,15 @@ export async function proposeExecution(
     where: {
       taskId_draftId_operation: {
         taskId,
-        draftId: row.id,
-        operation: v.operation as string,
+        draftId,
+        operation,
       },
     },
     update: {},
     create: {
       ...owned,
-      draftId: row.id,
-      operation: v.operation as string,
+      draftId,
+      operation,
       payload: json(prepared),
       payloadHash: digest(json(prepared)),
       ruleVersion: EXECUTION_RULE_VERSION,
@@ -560,7 +565,11 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
   const execution: ExecutionContext = { ...ctx, task: locked, write: async (form, operation, stepId) => {
     const member = await freshAccess(ctx, taskId);
     const writingTask: TaskContext = { ...member, refresh: async () => writingTask };
-    const latest = await fresh({ ...ctx, task: writingTask }, taskId);
+    // Recheck the complete provenance at the actual write boundary without
+    // rebuilding the analysis body or repeating proposal/grant dispatch.
+    const checked = await verifyPrivateTaskSources(writingTask, taskId);
+    if (!checked.ok) throw Error(checked.violations[0]?.code ?? "source_changed");
+    const latest = writingTask;
     demand(can(latest.holder, latest.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
     for (const ref of form.sources) {
       const source = await latest.source(ref);
@@ -612,18 +621,31 @@ export async function saveNativeTaskForm(ctx:ExecutionContext,taskId:string,inpu
     }
     // Replaying a committed receipt does not revive its old private context.
     // Every pending write still validates that context before preparing a step.
-    const live=await fresh(execution,taskId), b=await bundle({...execution,task:live},taskId);
+    const live = locked, b = await verifiedTaskBundle(live, taskId);
+    demand(b.task.status === "active", "task_not_active");
     const draft=b.drafts.find(draft=>draft.key===v.key&&draft.id===v.draftId&&draft.contractVersion===BUSINESS_FORM_CONTRACT);
     demand(draft,"form_changed");
     const form=readBusinessForm(draft!.text);
     demand(form.module===v.module&&form.targetId===v.targetId&&digest(form.fields)===digest(v.fields),"native_form_changed");
     checkReviewed(form, draft!.id);
-    const step=prior??await proposeExecution(execution,taskId,{key:v.key,draftId:v.draftId,operation:"save"});
+    // One confirmed native save already owns the task lock and verified form.
+    // Reuse the core validators instead of re-entering the public proposal,
+    // grant, batch and execute routes with another full analysis read each time.
+    const step = prior ?? await prepareExecutionProposal(execution, taskId, draft!.id, form, "save", live);
     checkReviewed(formOf(step), step.draftId, true);
-    const grant=await grantExecutionLocked(execution,taskId,{stepIds:[step.id],confirmedIds:[step.id],mode:"ask_always",maxActions:1});
-    const receipt=await executeStep(execution,taskId,{stepId:step.id,grantId:grant.id});
-    demand(receipt.result.object.kind===form.module&&(!form.targetId||receipt.result.object.id===form.targetId),"execution_target_changed");
-    return receipt;
+    demand(can(live.holder, live.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
+    const grant = await db.agentExecutionGrant.create({ data: {
+      ...owned, sessionHash: ctx.sessionHash, stepIds: [step.id], confirmedIds: [step.id],
+      mode: "ask_always", maxActions: 1, ruleVersion: EXECUTION_RULE_VERSION,
+      expiresAt: new Date(Date.now() + 900000),
+    } });
+    const prepared = await validateStep(step, grant, b, live, 0);
+    const receipt = await writeReceipt(execution, taskId, step, grant.id, prepared.form, prepared.operation, live);
+    const result = await validReceipt(execution, taskId, receipt.result);
+    demand(result.object.kind===form.module&&(!form.targetId||result.object.id===form.targetId),"execution_target_changed");
+    await recordAuditEvent({ workspaceId: owned.workspaceId, actorId: owned.actorSub, objectType: "xiaoyu_execution",
+      objectId: receipt.id, taskId, action: EXECUTION_RULE_VERSION, outcome: "success" });
+    return { ...receipt, result };
   });
 }
 
