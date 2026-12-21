@@ -688,6 +688,10 @@ async function handleToolCall(
     const receipt = result && typeof result === "object" ? result as Record<string, unknown> : null;
     return { content:JSON.stringify(result), ...(call.name === "query_business" ? { businessReceipt: { query: args, result } } : {}),
       ...(call.name === "business_form_contract" && typeof args.module === "string" && receipt?.module === args.module && receipt.version === "business-form/1" && receipt.ok !== false ? { formContract: args.module } : {}),
+      ...(call.name === "prepare_customer_registration" && receipt?.status === "private_form_prepared" && receipt.ok !== false &&
+        receipt.contract && typeof receipt.contract === "object" &&
+        (receipt.contract as Record<string, unknown>).module === "account" && (receipt.contract as Record<string, unknown>).version === "business-form/1"
+        ? { formContract: "account" } : {}),
       ...((call.name === "prepare_business_form" && typeof args.module === "string" || call.name === "prepare_customer_registration" && (receipt?.status === "private_form_prepared" || receipt?.ok === false)) && typeof args.key === "string" ? {
         privateForm: { module: call.name === "prepare_customer_registration" ? "account" : String(args.module), key: args.key, ...(receipt?.status === "private_form_prepared" && receipt.ok !== false ? {} : {
           code: typeof receipt?.error === "string" && /^[a-z_]{1,64}$/.test(receipt.error) ? receipt.error : "business_tool_failed",

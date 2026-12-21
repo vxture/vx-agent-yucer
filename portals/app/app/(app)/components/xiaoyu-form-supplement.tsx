@@ -53,7 +53,7 @@ export function XiaoyuFormSupplement({taskId,formKey,form,catalog,disabled}:{tas
     return()=>{stale=true;};
   },[form.module,accountId,contactsRetry]);
   const id=useId();
-  const binding=useXiaoyuForm(form.module,form.targetId,values,fields=>setValues(previous=>mergeFormFields(previous,fields)),{taskId,key:formKey,publishContext:false});
+  const binding=useXiaoyuForm(form.module,form.targetId,values,fields=>setValues(previous=>mergeFormFields(previous,fields)),{taskId,key:formKey,publishContext:false,draftId});
   const unavailable=binding.state==="error";
   const locked=disabled||busy||saving||binding.state==="loading"||binding.state==="off";
   const label=(path:string)=>T.labels[path.split(".").at(-1) as keyof typeof T.labels]??T.fields;

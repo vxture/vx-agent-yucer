@@ -12,19 +12,20 @@ function render(error:unknown,locale:"en-US"|"zh-CN"="en-US",context:AccountSave
   return renderToStaticMarkup(h(MessagesProvider,{locale,children:h(AccountSaveFeedback,{failure:accountSaveFailure(error,context,pending)})}));
 }
 
-test("registration failure feedback renders a persistent alert and safe optional details in both languages", () => {
+test("registration transport failures show a warning and next action without technical diagnostics in both languages", () => {
   for(const locale of ["en-US","zh-CN"] as const){
     const html=render(new NativeSaveFailure("unknown",{stage:"http",status:503,code:"COPILOT_EXECUTION_EXECUTION_UNAVAILABLE"}),locale);
     const nodes:Array<{tag:string;attrs:Record<string,string>}> = [];
     const parser=new Parser({onopentag(tag,attrs){nodes.push({tag,attrs});}});
     parser.write(html);parser.end();
     assert.ok(nodes.some(node=>node.attrs.role==="alert"&&node.attrs["data-registration-save-feedback"]==="unknown"));
-    assert.ok(nodes.some(node=>node.tag==="details"&&!("open" in node.attrs)));
-    assert.ok(nodes.some(node=>node.tag==="code"&&"data-native-save-diagnostic" in node.attrs));
+    assert.ok(!nodes.some(node=>node.tag==="details"||node.tag==="code"));
+    assert.match(html,/bg-warning-muted/);
+    assert.doesNotMatch(html,/bg-success-muted|bg-destructive-muted/);
     const text=ssrText(html);
-    assert.match(text,locale==="en-US"?/Registration result unverified/:/\u767b\u8bb0\u7ed3\u679c\u5c1a\u672a\u6838\u5b9e/);
-    assert.match(text,locale==="en-US"?/Keep this page/:/\u8bf7\u4fdd\u6301\u5f53\u524d\u9875\u9762/);
-    assert.match(text,/"stage":"http","status":503,"code":"COPILOT_EXECUTION_EXECUTION_UNAVAILABLE"/);
+    assert.match(text,locale==="en-US"?/Registration result needs checking/:/\u767b\u8bb0\u7ed3\u679c\u5f85\u6838\u5bf9/);
+    assert.match(text,locale==="en-US"?/Check and complete registration/:/\u6838\u5bf9\u5e76\u5b8c\u6210\u767b\u8bb0/);
+    assert.doesNotMatch(text,/"stage"|"status"|"code"|COPILOT_EXECUTION|503/);
     assert.doesNotMatch(html,/data-radix-toast|duration=/);
   }
 });
@@ -33,7 +34,7 @@ test("only an unknown native request with a retained snapshot offers original-re
   for(const locale of ["en-US","zh-CN"] as const){
     const typed=new NativeSaveFailure("unknown",{stage:"http",status:503,code:"COPILOT_EXECUTION_EXECUTION_UNAVAILABLE"});
     for(const text of [ssrText(render(typed,locale)),ssrText(render(Error("native_save_unknown"),locale,"native",true))])
-      assert.match(text,locale==="en-US"?/check the original request/:/\u6838\u9a8c\u539f\u8bf7\u6c42/);
+      assert.match(text,locale==="en-US"?/continue the same request/:/\u7ee7\u7eed\u672c\u6b21\u767b\u8bb0/);
     for(const context of ["ordinary","native"] as const){
       const text=ssrText(render(Error("unexpected"),locale,context));
       assert.doesNotMatch(text,locale==="en-US"?/check the original request|confirm again/:/\u6838\u9a8c\u539f\u8bf7\u6c42|\u518d\u6b21\u786e\u8ba4/);
@@ -59,14 +60,16 @@ test("task-review sync and refresh failures describe drafts without business rec
 test("registration rejection and unknown errors never display raw exceptions or unlisted diagnostics", () => {
   const secret="PRIVATE_CUSTOMER_ID_TOKEN_URL_BODY";
   const rejected=render(new NativeSaveFailure("refused",{stage:"http",status:409,code:"COPILOT_EXECUTION_NATIVE_FORM_CHANGED"}));
-  assert.match(ssrText(rejected),/Registration request refused/);
-  assert.doesNotMatch(ssrText(rejected),/Registration result unverified/);
+  assert.match(ssrText(rejected),/Registration incomplete/);
+  assert.doesNotMatch(ssrText(rejected),/Registration result needs checking/);
   const raw=render(Object.assign(Error(secret),{body:secret,url:secret,diagnostic:{stage:"http",status:503,code:secret}}));
-  assert.match(ssrText(raw),/Registration result unverified/);
+  assert.match(ssrText(raw),/Registration result needs checking/);
   assert.doesNotMatch(raw,new RegExp(secret));
   assert.doesNotMatch(raw,/data-native-save-diagnostic/);
   const injected=render(new NativeSaveFailure("unknown",{stage:"http",status:503,code:secret,body:secret} as never));
   assert.doesNotMatch(injected,new RegExp(secret));
-  assert.match(ssrText(injected),/"code":"unknown"/);
+  assert.doesNotMatch(ssrText(injected),/"code"|"stage"|503/);
+  assert.match(rejected,/bg-destructive-muted/);
+  assert.doesNotMatch(rejected,/bg-warning-muted|bg-success-muted/);
   assert.equal(renderToStaticMarkup(h(MessagesProvider,{locale:"en-US",children:h(AccountSaveFeedback,{failure:null})})),"");
 });

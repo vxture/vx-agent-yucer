@@ -2,7 +2,7 @@
 
 import { Banner } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
-import { NativeSaveFailure, nativeSaveDiagnosticText, nativeSaveFeedback, type NativeSaveFeedback } from "../lib/xiaoyu-native-save";
+import { NativeSaveFailure, nativeSaveFeedback, type NativeSaveFeedback } from "../lib/xiaoyu-native-save";
 
 export type AccountSaveContext = "native"|"ordinary"|"draft";
 export type AccountSaveFailure = NativeSaveFeedback & { context:AccountSaveContext;detail?:string;checkOriginal?:boolean };
@@ -24,13 +24,8 @@ export function AccountSaveFeedback({failure}:{readonly failure:AccountSaveFailu
   const help=draft?(unknown?T.draftUnknownHelp:T.draftRefusedHelp):unknown?
     failure.context==="native"&&failure.checkOriginal?T.saveUnknownHelp:T.ordinaryUnknownHelp:
     failure.context==="native"?T.saveRefusedHelp:T.ordinaryRefusedHelp;
-  const diagnostic=failure.context==="native"&&failure.diagnostic?nativeSaveDiagnosticText(failure.diagnostic):undefined;
   return <div className="flex flex-col gap-sm" data-registration-save-feedback={failure.kind} data-save-context={failure.context} role="alert">
     <Banner tone={unknown?"warning":"danger"} title={title}
       description={<>{failure.detail?<p>{failure.detail}</p>:null}<p>{help}</p></>}/>
-    {diagnostic?<details className="text-body-small text-muted-foreground">
-      <summary className="cursor-pointer">{T.saveDiagnostic}</summary>
-      <code className="block break-all pt-xs" data-native-save-diagnostic>{diagnostic}</code>
-    </details>:null}
   </div>;
 }

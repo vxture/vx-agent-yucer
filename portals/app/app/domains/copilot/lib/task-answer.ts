@@ -57,6 +57,10 @@ function operationStatus(state: AnswerState) {
  * record-state wording gets an authoritative status, not a blanket rewrite.
  * This is presentation defence, never authorization or an execution receipt. */
 export function taskAnswer(answer: string, state: AnswerState) {
+  // A budget-closing model reply may describe an enrichment it never sent to
+  // the preparation tool. Report the actual private forms in this case; their
+  // fields remain visible in the review, and research receipts stay available.
+  if (state.truncated && state.preparedForms?.length && !state.formFailures?.length) answer = "";
   const needsStatus = state.finalized || !!state.preparedForms?.length || !!state.formFailures?.length || COMPLETION.test(answer) || agentClaim(answer);
   if (needsStatus) {
     // Clause boundaries preserve the rest of a paragraph, Markdown tables,

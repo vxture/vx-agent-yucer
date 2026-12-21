@@ -68,3 +68,22 @@ test("existing-customer lookup returns verified links even without model acknowl
   const answer=taskAnswer("",{forms:0,verifiedReceipt:false,existingCustomers:[{name:"Original [Company]",href},{name:"Private route",href:"//evil.example/"}],customerSelectionRequired:true});
   assert.ok(answer.includes(href));assert.match(answer,/请先选择/);assert.doesNotMatch(answer,/evil.example|Private route|\[Company\]/);
 });
+
+test("budget-limited preparation cannot claim fields that are absent from the actual draft", async () => {
+  const { mergeForm } = await import("./business-form");
+  const answer = taskAnswer("Draft updated: website https://invented.example/ and credit code GUESSED_CODE are filled.", {
+    forms: 1, verifiedReceipt: false, truncated: true, preparedForms: [mergeForm(null, "account", null, { name: "Confirmed Company" })],
+  });
+  assert.match(answer, /Confirmed Company/); assert.doesNotMatch(answer, /invented\.example|GUESSED_CODE|website.*filled/);
+});
+
+test("a verified source mismatch still delivers the focused entity question alongside its retained basic draft", async () => {
+  const { mergeForm } = await import("./business-form");
+  const question = "Sources name Candidate Company. Is this the intended legal entity?";
+  const answer = taskAnswer(question, { forms: 1, verifiedReceipt: false, truncated: true,
+    preparedForms: [mergeForm(null, "account", null, { name: "Original shorthand" })],
+    formFailures: [{ module: "account", code: "invalid_form_evidence" }],
+  });
+  assert.match(answer, /Candidate Company/); assert.ok(answer.includes("Is this the intended legal entity?"));
+  assert.match(answer, /Original shorthand/);
+});

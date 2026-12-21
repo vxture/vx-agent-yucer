@@ -208,7 +208,11 @@ async function resolveAppSessionUncached(fresh = false): Promise<AppSession | nu
   // it against the dev-session workspace would rebuild the demo org tree
   // with codes `seedDemoPlacements()` can no longer find. See
   // `ensureStartupPreset`'s own comment for the rest of the reasoning.
-  await ensureStartupPreset(workspaceId, user.sub, authz, entitlement);
+  // Workspace initialization belongs to ordinary entry. A fresh authority
+  // check must not repeat planning reads/writes while a task holds its own
+  // transaction. Identity, entitlement, local permissions and data scope are
+  // still resolved afresh above and below this boundary.
+  if (!fresh) await ensureStartupPreset(workspaceId, user.sub, authz, entitlement);
   await ensurePlanningDemoData(workspaceId, {
     sub: user.sub, name: user.displayName ?? "",
   });
