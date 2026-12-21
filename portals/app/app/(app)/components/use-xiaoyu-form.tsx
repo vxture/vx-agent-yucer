@@ -16,6 +16,7 @@ import { UUID } from "../../domains/copilot/lib/task-contract";
 import { useOptionalXiaoyuClient } from "./xiaoyu-provider";
 import { XiaoyuNativeSave,NATIVE_SAVE_EVENT,type NativeSaveEvent,type NativeSaveReceipt } from "../lib/xiaoyu-native-save";
 import { nativeFormValuesSnapshot } from "../lib/xiaoyu-native-form-snapshot";
+import { refreshTaskFormFields } from "../lib/xiaoyu-form-refresh";
 type Binding = { taskId: string; key: string; revision: number };
 const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -24,7 +25,7 @@ export function useXiaoyuForm(
   targetId: string | null,
   values: FormFields,
   apply: (fields: FormFields) => void,
-  explicit?: {taskId:string;key:string;publishContext?:boolean},
+  explicit?: {taskId:string;key:string;publishContext?:boolean;draftId?:string},
 ) {
   const client = useOptionalXiaoyuClient();
   const review = useTaskFormReview();
@@ -35,6 +36,7 @@ export function useXiaoyuForm(
   current.current = { values, apply };
   const baseline = useRef<FormFields>({}),
     binding = useRef<Binding | null>(null),
+    initialized = useRef<Binding | null>(null),
     generation = useRef(0),
     inflight = useRef<Promise<void> | null>(null);
   const [state, setState] = useState<
@@ -54,6 +56,7 @@ export function useXiaoyuForm(
   }, [client, module, targetId, fieldNames, state, publishContext]);
   useEffect(() => {
     const id = ++generation.current;
+    const previousBinding = initialized.current, previousBaseline = structuredClone(baseline.current);
     binding.current = null;
     if (
       !taskId ||
@@ -61,6 +64,7 @@ export function useXiaoyuForm(
       !key ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(key)
     ) {
+      initialized.current = null;
       setState("off");
       return;
     }
@@ -85,8 +89,18 @@ export function useXiaoyuForm(
           (d) => d.key === key && d.contractVersion === "business-form/1",
         );
         if (!row) throw Error();
+        if (explicit?.draftId && row.id !== explicit.draftId) throw Error();
         const form = readBusinessForm(row.text);
         if (form.module !== module || form.targetId !== targetId) throw Error();
+        if (inTask && previousBinding?.taskId === taskId && previousBinding.key === key) {
+          const next = refreshTaskFormFields(current.current.values, previousBaseline, mergeFormFields(form.baseline ?? {}, form.fields));
+          baseline.current = next.baseline;
+          binding.current = { taskId, key, revision: b.task.revision };
+          initialized.current = binding.current;
+          current.current.apply(next.patch);
+          setState(next.dirty ? "dirty" : "ready");
+          return;
+        }
         const patch = Object.fromEntries(
           Object.entries(form.fields).filter(([k]) =>
             equal(current.current.values[k], before[k]),
@@ -94,6 +108,7 @@ export function useXiaoyuForm(
         );
         baseline.current = mergeFormFields(before, patch);
         binding.current = { taskId, key, revision: b.task.revision };
+        initialized.current = binding.current;
         current.current.apply(patch);
         setState("ready");
       })
@@ -105,7 +120,7 @@ export function useXiaoyuForm(
       binding.current = null;
       abort.abort();
     };
-  }, [module, targetId, taskId, key, reload, client, inTask]);
+  }, [module, targetId, taskId, key, reload, client, inTask, explicit?.draftId]);
   const sync = useCallback(async () => {
     if(nativeSave.current?.snapshot)throw Error("native_save_unknown");
     // Drain edits made while the preceding request was in flight before allowing

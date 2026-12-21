@@ -1029,7 +1029,10 @@ async function runPrivateTaskTurnScoped(
             }
             const prepared=await preparePrivateForm(live,{module:"account",key:args.key,fields:{name:args.name}},evidence);
             if(lookup)unverifiedCustomerLookups.delete(args.key);else unverifiedCustomerLookups.add(args.key);
-            return {...prepared,duplicateCheck:lookup?"clear":"unavailable"};
+            // Supply the original account contract with the successful basic
+            // draft. Research can then finish by preparing sourced fields in
+            // the same bounded turn, without another contract-discovery round.
+            return {...prepared,duplicateCheck:lookup?"clear":"unavailable",contract:formContract("account")};
           },
           async open_business_page(live,args) {
             demand(Object.keys(args).every(k=>["module","id","create","navigate"].includes(k))&&typeof args.module==="string"&&(args.id===undefined||(typeof args.id==="string"&&UUID.test(args.id)))&&

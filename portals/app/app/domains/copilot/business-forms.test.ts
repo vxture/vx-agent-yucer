@@ -910,3 +910,33 @@ test("research continuation of an existing draft delivers a grounded identity qu
     assert.equal(replay.replayed, true); assert.equal(models, 4); assert.equal(replay.view.drafts.find(row => row.key === "company")?.id, original.id);
   }
 });
+
+test("basic customer registration leaves a bounded preparation call for researched fields, not just a claimed update", async () => {
+  const f = await setup("Register Confirmed Company and research its website and credit code"), capabilityId = "fixture.customer-search";
+  f.c.business!.registration = async () => ({ records: [], sources: [f.c.business!.access], matchedCount: 0, limited: false });
+  const capability: DiscoveredCapability = { capability_id: capabilityId, title: "Company search", primitive_type: "connector", provider: "fixture", admission_tier: "official",
+    summary: "Company sources", use_when: "Company research", avoid_when: "Writes", operations: [{ operation: "search", description: "Search", interaction_mode: "sync", risk_level: "read" }] };
+  f.deps.runosClient.discoverPage = async () => ({ capabilities: [capability], total: 1 });
+  f.deps.runosClient.resolve = async () => ({ ...capability, version: "1.0.0", state: "stable", contract: { summary: "Company", useWhen: "Research", avoidWhen: "Writes", operations: [{ operation: "search", description: "Search", interactionMode: "sync", riskLevel: "read", inputSchema: { type: "object", properties: { query: { type: "string" } } }, outputSchema: {}, idempotent: true }] } });
+  f.deps.runosClient.invoke = async () => ({ content: [{ type: "text", text: "Confirmed Company website https://confirmed.example/ creditCode 91610131634021401M" }], meta: { call_id: "executed-customer-search", version_resolved: "1.0.0" } });
+  f.set([
+    { toolCalls: [...f.tools("prepare_customer_registration", { key: "company", name: "Confirmed Company" }).toolCalls, ...f.tools(FIND_CAPABILITIES, { query: "company research", primitive_type: "connector" }).toolCalls] },
+    f.tools(LOAD_CAPABILITY, { capability_id: capabilityId }),
+    f.tools(toolNameFor(capabilityId, "search"), { query: "Confirmed Company" }),
+    f.tools("prepare_business_form", { module: "account", key: "company", fields: {}, fieldEvidence: [
+      { field: "website", value: "https://confirmed.example/", sourceId: "read-3-1" },
+      { field: "creditCode", value: "91610131634021401M", sourceId: "read-3-1" },
+    ] }),
+  ]);
+  const chat = f.deps.atlasClient.chat.bind(f.deps.atlasClient); let models = 0;
+  f.deps.atlasClient.chat = async (...args) => {
+    const result = await chat(...args), tokens = [6000, 6000, 16000, 3000][models++]!;
+    if (models === 4) assert.deepEqual(args[1].tools?.map(tool => tool.name), ["prepare_business_form"]);
+    return { ...result, usage: { promptTokens: tokens - 100, completionTokens: 100, totalTokens: tokens } };
+  };
+  const result = unwrap(await f.turn()), forms = result.view.drafts.filter(row => row.contractVersion === "business-form/1");
+  assert.equal(models, 4); assert.equal(result.incomplete, true); assert.equal(forms.length, 1);
+  const form = readBusinessForm(forms[0]!.text);
+  assert.deepEqual(form.fields, { name: "Confirmed Company", website: "https://confirmed.example/", creditCode: "91610131634021401M" });
+  assert.equal(form.fieldEvidence?.length, 2); assert.equal(result.view.turns.at(-1)?.artifacts?.research[0]?.callId, "executed-customer-search");
+});

@@ -1,5 +1,25 @@
 # Agent entry point
 
+## 当前：v203上线，真实研究通过但补填与保存失败（2026-12-20 PST）
+
+owner批准deploy50352452598成功，生产203／b02588ed，build50351287100／1；完整主机manifest8defd469、
+2health及公网身份通过。精确PR931／main六门及CodeQL、普通4584pass/668条件DBskip、真实PG673（531+142）0skip通过。
+原task e4f2190b：只追加研究1次，request9e47bbcb／turn4acba3ca，90.603秒／4模型27832tokens／Exa2次，
+新结果无需刷新直接显示，110.957秒首观测含采样间隔；E4未过。用户已明确选择中策资讯科技集团有限公司，主体问题不再待答。
+再追加补填1次，requestfe72c2fb／turn43558ecc，101.718秒／4模型26668tokens，查询成功1、抓取失败1。
+模型声称三项已填，实际rev18草稿仅名称；输入仍旧名，功能FAIL。代理已告知用户并在可见原表单人工补正官网／信用代码，不能记AI补填通过。
+协作栏一次确认01:52:47.692Z，现有console安全诊断native_save／503／P2028／27777ms，correlation cbfca6c7；事务超限回滚。
+原生绑定表单一次确认01:59:05.594Z及同一不可变请求恢复一次02:04:05.611Z仍503；不继续重试。最新只读steps/receipts/grants均0，客户未登记。
+browser2原task tab2保留；tab8原生表单内存保留unknown提交快照，不能刷新／关闭／跳走；其他诊断tab5/6/7/9已关，无takeover pending。
+显式工作区ai05d-yucer-reconciliation/yucer，新分支codex/customer-203-production-acceptance从精确origin/main b02588ed创建。
+候选：基础登记返回原account契约，收尾保留真实prepare；预算结束时不传未落实的字段表；接收新草稿只更新未人工编辑字段；
+fresh身份核验不再初始化销售区域，当前身份/订阅/本地角色/数据范围均重读，25秒事务上限不变，实际P2028是否解决待验。
+新增两项回归先在203行为下失败；159相关及66真实PG18.6服务角色0skip、类型及最终88页构建通过。
+首次全量4584pass/673条件DBskip，新主体确认用例1项整句空格断言失败，已纠正并定向通过；最终全量待原CI，不将首次全量称通过。
+本机离线安装误触共享node_modules，已按主检出原锁恢复395缓存依赖及Prisma，主检出Git干净；当前任务已隔离冻结依赖目录。
+原案例功能及效率未结案，01B-07已追加；不重复ACC0037员工14／ACC0038，不扩Platform/Atlas/费用/DS/依赖/DDL/工作流，不新增子代理。
+私有证据production-v203、release-v203、customer-transaction-and-enrichment；research-continuation/CONTINUATION.md保留详细接续。
+
 ## 当前：v202已上线，原续接预算失败，补齐已有草稿收尾（2026-12-18）
 
 owner stonesmoker批准run50295182548，生产202／4cdbbe39。只追加原task e4f2190b续接1次，
