@@ -61,7 +61,7 @@ jobs:
       - name: Validate registry secrets
         shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
           ALIYUN_ACR_USERNAME: ${{ secrets.ALIYUN_ACR_USERNAME }}
           ALIYUN_ACR_PASSWORD: ${{ secrets.ALIYUN_ACR_PASSWORD }}
         run: |
@@ -229,8 +229,8 @@ jobs:
           sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # @vxture/* needs a PAT (GITHUB_TOKEN lacks read_package for the
-          # separate packages repo). The PAT rides a BuildKit secret (mounted at
+          # Use this job's short-lived package token with package read access
+          # granted to this repository. It rides a BuildKit secret (mounted at
           # /run/secrets in the Dockerfile deps stage), NOT a build-arg (a
           # build-arg would persist into the exported mode=max gha cache).
           build-args: |
@@ -240,7 +240,7 @@ jobs:
             BUILD_TIME=${{ steps.prov.outputs.build_time }}
             DEPLOY_STAGE=${{ steps.prov.outputs.deploy_stage }}
           secrets: |
-            node_auth_token=${{ secrets.NODE_AUTH_TOKEN }}
+            node_auth_token=${{ github.token }}
           tags: |
             ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.image_tag }}
             ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.ref_tag }}
