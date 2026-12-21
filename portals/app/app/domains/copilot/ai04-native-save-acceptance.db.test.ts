@@ -100,6 +100,29 @@ test("AI04 native page save uses the service role and commits one exact business
   assert.equal(grant.session_hash, f.execution.sessionHash); assert.equal(grant.actor_sub, f.sub);
 }));
 
+test("AI07 basic customer save reads the analysis body once and recovers the same customer without reading it again", { skip }, () => fixture(async f => {
+  const d = await f.draft("summary-customer", { name: "AI07 customer from a short summary" }, null, "account");
+  for (let index = 0; index < 6; index++) {
+    const current = (await f.store.load(f.scope, f.record.id))!;
+    assert.equal(await f.store.mutate(f.scope, f.record.id, current.task.revision, { ruleVersion: TASK_RULE_VERSION,
+      draft: { key: `research_${index}`, contractVersion: "private-notes/1", text: "Previous company research. ".repeat(100) } }), true);
+  }
+  const load = f.store.load.bind(f.store);
+  let contentReads = 0;
+  f.store.load = async (scope, id, content = false) => {
+    if (content) contentReads++;
+    return load(scope, id, content);
+  };
+  const receipt = await saveNativeTaskForm(f.execution, f.record.id, d.input);
+  assert.equal((await getAccountStore().getAccount(f.workspaceId, receipt.result.object.id))?.name, d.form.fields.name);
+  assert.equal(contentReads, 1, "one confirmation must not reload the full research body for proposal, grant and execution separately");
+  const replayed = await saveNativeTaskForm(f.execution, f.record.id, structuredClone(d.input));
+  assert.equal(replayed.id, receipt.id);
+  assert.equal(contentReads, 1, "receipt recovery needs the saved customer, not another analysis-body read");
+  const counts = (await f.admin.query("SELECT (SELECT count(*)::int FROM yucer_core.account WHERE workspace_id=$1) accounts,(SELECT count(*)::int FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1) receipts", [f.workspaceId])).rows[0];
+  assert.deepEqual(counts, { accounts: 1, receipts: 1 });
+}));
+
 test("AI05 native account creation accepts the complete nullable original-page fields and commits its receipt atomically", { skip }, () => fixture(async f => {
   const fields = { name: "AI05 exact native account", tier: "standard", region: null, province: null,
     industryId: null, segmentId: null, customerTypeId: null, customerSizeId: null, customerNatureId: null,

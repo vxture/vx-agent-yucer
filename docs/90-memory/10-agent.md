@@ -1,5 +1,26 @@
 # Agent entry point
 
+## 当前：v204已上线，原客户仍未保存；单次原生保存候选（2026-12-20 PST）
+
+执行工作区显式ai05d-yucer-reconciliation/yucer，不使用旧chat cwd。
+owner本人批准deploy50730070429／1成功；build50729147316／1／b4a176bc，manifest8db5238d，
+实际主机两health及独立公网身份一致，正式镜像本机隔离启动／清理通过，扫描12项3HIGH较203新增0。
+PR938／精确main原六门及CodeQL通过，普通4590pass／668条件DBskip、真实PG673零跳过；
+PR Sonar OK97.1%／dup0及两项非阻断维护提示，main同15keys历史ERROR保持。
+原task e4f2190b／key xian_zhongce_survey在204仅实际确认一次，UTC06:14:17.813→警告49.821，32.008秒。
+最新只读steps／grants／receipts／completedDrafts均空，客户未登记；警告正文被工具遮罩，不宣称本次实证P2028。
+三项字段为此前代理人工补正，不能记AI补填通过。当前新增模型0，不继续盲目重试。
+browser2 tab2原task，tab8同绑定原生表单保留未知提交快照，不能刷新／关闭／跳走；助手drawer已关，无takeover pending。
+当前分支codex/customer-direct-native-save来自精确origin/main b4a176bc，仅Yucer代码和文档候选未提交。
+本机实证旧原生单保存完整正文load四次；新回归先红4!=1。候选复用核心准备／校验／写回执，正文一次，
+写前verifyPrivateTaskSources查完整来源但不重建正文；实时身份与注册原域writer独立身份检查保留，事务25秒不增。
+44定向／93真实PG18.6服务角色零失败跳过及types／88页构建通过；精确候选原CI待完成，当前自查不记独审。
+runner suites已补入ai04-native-save，93包含新回归；最初66通过不包含此文件，不能冒称新回归通过。
+用户再次明确未知可选资料留空，交给用户在同表单手动选择补充，具备条件即可确认保存；产品契约37已同步。
+不扩Platform／Atlas／费用／DS／依赖／DDL／工作流，不重复ACC0037员工14及ACC0038，不新增子代理。
+AI07-00完成；01B-04／06／07与02／07效率继续，03–08待验，AI06真实身份／beta矩阵递延。
+证据production-v204、release-v204、customer-direct-native-save；原案例功能及效率未结案。
+
 ## 当前：v203上线，真实研究通过但补填与保存失败（2026-12-20 PST）
 
 owner批准deploy50352452598成功，生产203／b02588ed，build50351287100／1；完整主机manifest8defd469、
