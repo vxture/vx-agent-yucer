@@ -47,3 +47,18 @@ test("a lookup timeout aborts its transport and returns partial without another 
   t.mock.timers.tick(3001);
   assert.equal(await pending, null); assert.equal(signal?.aborted, true);
 });
+
+
+test("an existing website uses one registered page read and accepts its JSON text result", async () => {
+  let calls = 0;
+  const client = {
+    discover: async () => [{ capability_id: "page", primitive_type: "connector", title: "Webpage retrieval", summary: "Read company information", operations: [{ operation: "fetch", risk_level: "read" }] }],
+    resolve: async () => ({ capability_id: "page", version: "1.0.0", contract: { operations: [{ operation: "fetch", riskLevel: "read", interactionMode: "sync", inputSchema: { properties: { urls: {}, includeText: {} }, required: ["urls"] } }] } }),
+    invoke: async (input: { arguments: Record<string, unknown> }) => {
+      calls++; assert.deepEqual(input.arguments.urls, ["https://acme.example/"]); assert.equal(input.arguments.includeText, true);
+      return { content: [{ type: "text", text: JSON.stringify({ url: "https://acme.example", title: "Acme", text: "Official company profile" }) }], meta: {} };
+    },
+  } as unknown as RunosClient;
+  const reference = await lookupCompany(client, "Acme", "https://acme.example", { workspaceId: "workspace", tenantId: "tenant", taskId: "task" });
+  assert.equal(calls, 1); assert.equal(reference?.url, "https://acme.example/"); assert.match(reference!.text, /Official company profile/);
+});
