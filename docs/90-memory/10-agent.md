@@ -1,5 +1,23 @@
 # Agent entry point
 
+## 当前：v206上线，选项仍超时；业务来源重复读取候选（2026-12-21 PST）
+
+owner本人已批准deploy50998499585／1成功，v206／cba6f37d于UTC2026-12-22 07:23上线。
+build50997340537／1、实际主机manifest b938d025、两health及独立公网version／buildTime一致；
+精确镜像及隔离启动／清理通过，Trivy较205新增0，真实PG531＋144共675通过零跳过。
+PR940实际SonarOK95.9%／dup0，1MINOR S6582；main原15BUG／VULN同keys历史ERROR，无新增。
+仅发布成功，客户六项仍4/6：原ACC0040不重复；C01及C06开放。本轮生产模型／业务写入0。
+原子任务154651f9恢复，catalog仍失败。原GET forms可返回rev4及13行业／34省份，非词表缺失。
+只读readDiagnostics实测wall17262ms、163taskload／312record／202system／168memoryget，
+业务来源客户108／商机48／项目72重复读取；inclusive时序不能相加。
+当前源修正分支codex/customer-source-read-efficiency从精确origin/main cba6f37d创建，未提交／发布。
+候选同一记忆provenance阶段按精确TaskContext合并相同来源，被复用的源在组装结束后重新读取；
+初始／最终阶段各有独立实例，身份refresh得到不同context不复用；无跨工具／请求权限缓存。
+本机七来源任务重复业务读取14→4，旧行为红例保留；最后origin组装期间撤权仍拒绝。
+最终177项相关回归、42项真实PG18.6服务角色通过零跳过，构建／精确CI继续；首轮完整4598通过零失败但最终独立来源分支改动由相关回归覆盖，远端仍需全量。禁止仅增加30秒超时。
+IAB2 tab8原客户、tab19原子任务保留；临时21forms／22diagnostics已关闭；无takeover pending，浏览器活动已完成。
+原公司三人工值不计AI补全；子草稿省份未查实、不保存。证据production-v206、release-v206。
+
 ## 当前：原客户ACC-0040已登记，六项4/6；补全效率仍失败（2026-12-21 PST）
 
 以下旧待登录／0/6状态已被本节覆盖。原账号已恢复，无manual takeover pending。

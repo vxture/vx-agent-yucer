@@ -93,3 +93,48 @@ test("sharing a non-recursive origin check cannot legalize cyclic memory parents
   f.memory.get = async (...args) => { const row = await original(...args); return row?.id === a.id ? { ...row, parents: [{ id: b.id, revision: b.revision }] } : row; };
   await assert.rejects(checkTaskMemory(f.ctx, f.target.id), /memory_source_changed/);
 });
+
+
+test("shared business provenance across distinct origins is read once then freshly at each memory boundary", async () => {
+  const f = await fixture(), source = { kind: "account" as const, id: randomUUID(), version: "current" };
+  const origins = [f.origin, ...await Promise.all(Array.from({ length: 6 }, () =>
+    f.store.create(f.scope, "Another origin", TASK_RULE_VERSION, [], randomUUID())))];
+  for (const origin of origins) await f.store.mutate(f.scope, origin.id, origin.revision,
+    { ruleVersion: TASK_RULE_VERSION, references: [{ ...source, role: "context" }] });
+  let reads = 0;
+  f.ctx.source = async () => { reads++; return { ...source }; };
+  await f.bind(await Promise.all(origins.map(origin => f.create([], origin.id))));
+  await checkTaskMemory(f.ctx, f.target.id);
+  assert.equal(reads, 4, "seven origins share each initial read and each post-assembly recheck; both phases run");
+  await checkTaskMemory(f.ctx, f.target.id);
+  assert.equal(reads, 8, "a new verification never reuses the previous pass");
+});
+
+test("source revocation while the last origin assembles still refuses after an earlier shared success", async () => {
+  const f = await fixture(), source = { kind: "project" as const, id: randomUUID(), version: "current" };
+  const last = await f.store.create(f.scope, "Last origin", TASK_RULE_VERSION, [{ ...source, role: "context" }], randomUUID());
+  await f.store.mutate(f.scope, f.origin.id, f.origin.revision,
+    { ruleVersion: TASK_RULE_VERSION, references: [{ ...source, role: "context" }] });
+  await f.bind([await f.create(), await f.create([], last.id)]);
+  let available = true, assemblies = 0;
+  f.ctx.source = async () => available ? { ...source } : null;
+  const system = f.store.systemDrafts.bind(f.store);
+  f.store.systemDrafts = async (scope, id) => {
+    const result = await system(scope, id);
+    if (id === last.id && ++assemblies === 2) available = false;
+    return result;
+  };
+  await assert.rejects(checkTaskMemory(f.ctx, f.target.id), /memory_source_changed/);
+  assert.equal(assemblies, 2, "the revocation happens during the final origin phase, not the first check");
+});
+
+
+test("one simple origin retains its original two source reads without extra assembly work", async () => {
+  const f = await fixture(), source = { kind: "account" as const, id: randomUUID(), version: "current" };
+  await f.store.mutate(f.scope, f.origin.id, f.origin.revision,
+    { ruleVersion: TASK_RULE_VERSION, references: [{ ...source, role: "context" }] });
+  await f.bind([await f.create()]);
+  let reads = 0; f.ctx.source = async () => { reads++; return { ...source }; };
+  await checkTaskMemory(f.ctx, f.target.id);
+  assert.equal(reads, 2);
+});
