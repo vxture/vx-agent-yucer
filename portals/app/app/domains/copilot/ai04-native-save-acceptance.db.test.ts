@@ -585,3 +585,39 @@ test("AI07 reviewed customer save still rechecks write-time authority and refuse
   assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_core.account WHERE workspace_id=$1",[f.workspaceId])).rows[0].n,0);
   assert.equal((await f.counts()).receipts,0);
 }));
+
+
+test("the minimal customer workflow persists one sourced draft and creates a customer through the original service role", { skip }, () => fixture(async f => {
+  const { prepareCustomerDraft } = await import("../account/customer-draft-service");
+  const { createAccount } = await import("../account/service");
+  const { REGISTRATION_DRAFT_FIELDS } = await import("../account/lib/registration-draft");
+  const values = Object.fromEntries(REGISTRATION_DRAFT_FIELDS.map(key => [key, ""])) as import("../account/lib/registration-draft").RegistrationDraftValues;
+  const ctx = { workspaceId: f.workspaceId, sub: f.sub, holder: f.session.authz, entitlement: f.session.entitlement, store: getAccountStore() };
+  const sessions = new PrismaCopilotStore();
+  sessions.listMessages = async () => assert.fail("unrelated history must not be loaded");
+  let modelCalls = 0, sourceCalls = 0;
+  const result = await prepareCustomerDraft(ctx, { text: "Add a customer Minimal Acme and find its details", values }, {
+    tenantId: "minimal-qa-tenant", locale: "en-US", copilotStore: sessions,
+    atlasClient: { chat: async () => { modelCalls++; return { message: { role: "assistant", content: JSON.stringify({ fields: { website: "https://acme.example", employeeCount: 42 } }) }, usage: { totalTokens: 50 } }; } } as unknown as AtlasClient,
+    runosClient: {
+      discover: async () => [{ capability_id: "company-registry", primitive_type: "connector", title: "Company registry", summary: "Official company information", operations: [{ operation: "search", risk_level: "read" }] }],
+      resolve: async () => ({ capability_id: "company-registry", version: "1.0.0", contract: { operations: [{ operation: "search", riskLevel: "read", interactionMode: "sync", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } }] } }),
+      invoke: async () => { sourceCalls++; return { structured: { results: [{ url: "https://acme.example/about", text: "Minimal Acme official website,42 employees" }] }, content: [], meta: { result_kind: "executed" } }; },
+    } as unknown as RunosClient,
+  });
+  assert.equal(result.ok, true); if (!result.ok) return;
+  assert.equal(modelCalls, 1); assert.equal(sourceCalls, 1);
+  assert.equal((await getAccountStore().listAccounts(f.workspaceId)).length, 0);
+  const persisted = await f.admin.query("SELECT role,content FROM yucer_agent.agent_message WHERE workspace_id=$1 AND session_id=$2 ORDER BY seq", [f.workspaceId, result.sessionId]);
+  assert.equal(persisted.rows.length, 2);
+  assert.equal(JSON.parse(persisted.rows[1].content).source, "https://acme.example/about");
+  const made = await createAccount(ctx, { name: result.patch.name!, website: "https://human.example/", employeeCount: 73,
+    region: null, province: null, industryId: null, segmentId: null, customerTypeId: null, customerSizeId: null, customerNatureId: null, creditCode: null });
+  assert.equal(made.ok, true); if (!made.ok) return;
+  const read = await new PrismaAccountStore().getAccount(f.workspaceId, made.value.id);
+  assert.equal(read?.name, "Minimal Acme"); assert.match(read!.accountNo, /^ACC-/);
+  assert.equal(read?.ownerSub, f.sub); assert.equal(read?.website, "https://human.example/");
+  assert.equal(read?.employeeCount, 73); assert.equal(read?.industryId, null); assert.equal(read?.province, null);
+  assert.equal(await new PrismaAccountStore().getAccount(randomUUID(), made.value.id), null);
+  assert.equal((await getAccountStore().listAccounts(f.workspaceId)).length, 1);
+}));

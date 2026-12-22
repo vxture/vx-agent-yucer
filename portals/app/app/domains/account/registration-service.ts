@@ -16,7 +16,7 @@ export type RegistrationAssistResult =
   | { ok: true; sessionId: string; patch: Partial<RegistrationDraftValues>; message: string; sources: RegistrationSource[]; adjustments: RegistrationAdjustment[]; similar: { id: string; name: string; accountNo: string }[]; hierarchy: RegistrationHierarchyResult }
   | { ok: false; error: string; sessionId?: string; recovery?: { sessionId: string; messageId: string } };
 
-export interface RegistrationAssistInput { text: string; sessionId?: string; retryMessageId?: string; values: RegistrationDraftValues; manualFields?: readonly RegistrationField[]; hierarchy?: {parentId?:string|null;childIds?:readonly string[]} }
+export interface RegistrationAssistInput { text: string; mode?: "create" | "edit"; sessionId?: string; retryMessageId?: string; values: RegistrationDraftValues; manualFields?: readonly RegistrationField[]; hierarchy?: {parentId?:string|null;childIds?:readonly string[]} }
 export interface RegistrationAssistDeps {
   tenantId: string | null;
   /** Resolved by the server session, using the shared Atlas OBO flow. */

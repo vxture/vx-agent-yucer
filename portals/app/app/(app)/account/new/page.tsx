@@ -15,7 +15,6 @@ import {
 import { listSegments } from "../../../domains/strategy/service";
 import { getStrategyStore } from "../../../domains/shared/registry";
 import { AccountCreateForm } from "../../components/account-create-form";
-import { assistAccountRegistration } from "./assist-action";
 import { createAccountAction } from "../actions";
 
 // 新建客户 (owner, 2026-09-23: 独立页面全字段表单). Before this page the product
@@ -56,10 +55,10 @@ export default async function NewAccountPage({ searchParams }: { searchParams: P
     <ViewLayout>
       <PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={ACCOUNT_BASICS_TEXT.createCrumb} />
       <AccountCreateForm
+        draftScope={`${session.workspaceId}:${session.user.sub}`}
         initialTier={initialTier}
         accounts={accounts.ok ? accounts.value.map(({id,name,accountNo,parentId})=>({id,name,accountNo,parentId})) : null}
         canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed}
-        onAssist={assistAccountRegistration}
         vocab={{
           regions: opts(regions),
           industries: opts(industries),

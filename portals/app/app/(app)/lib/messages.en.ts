@@ -5360,6 +5360,18 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     titleTemplate: "{verb} {target}?",
   },
   ACCOUNT_REGISTRATION_TEXT: {
+  quickReadyEdit: "Details are ready to edit and save.",
+  quickFill: "Fill details",
+  quickHint: "Enter a company name or a short request. Missing details can stay empty.",
+  quickPending: "Filling details. You can keep editing or create the customer now.",
+  quickPendingEdit: "Filling details. You can keep editing or save now.",
+  quickReady: "Details are ready to edit and create.",
+  quickPartial: "Your current details are kept. You can add the rest later.",
+  quickCreate: "Create customer",
+  quickExtra: "More settings (optional)",
+  quickPlaceholder: "For example: add Acme and look up its basic details",
+  quickSource: "Source",
+
   researchSource: (index: number) => `Source ${index}`,
   assistBegin: "Fill draft",
   dockPlaceholder: "Add customer details or tell me what to change",

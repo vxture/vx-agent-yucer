@@ -2,6 +2,7 @@ import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
+import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
 
 export type TaskView = TaskBundle & {
   currentRuleVersion: string;
@@ -134,7 +135,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void},
+    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -588,6 +589,17 @@ export class XiaoyuClient {
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
   async send() {
+    const account = this.state.pageContext?.object;
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty &&
+      account?.kind === "account" && isCustomerBasicsRequest(this.state.input) && this.navigation?.editCustomer?.(account.id, this.state.input.trim())) {
+      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
+    }
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty &&
+      isCustomerCreation(this.state.input) && this.navigation?.createCustomer?.(this.state.input.trim())) {
+      this.inputs.set(this.selectedId ?? "new", "");
+      this.update({ input: "", inputDirty: false, error: null });
+      return;
+    }
     if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.notesDirty || !this.state.input.trim()) return;
     // A turn belongs to what the person submitted, not to whichever page is
     // visible after draft persistence, form sync or task creation completes.

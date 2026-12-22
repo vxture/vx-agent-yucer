@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1585,4 +1585,27 @@ test("a completion view for another identity or request cannot replace the selec
     assert.equal(f.client.getSnapshot().bundle?.task.id, f.task.id);
     assert.equal(f.calls.slice(before).filter(call => call.method === "GET" && call.url.endsWith(f.task.id)).length, 1); f.client.suspend();
   }
+});
+
+
+test("explicit customer creation leaves the generic task untouched and opens one editable native form", async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => { assert.fail("customer creation needs no old form synchronization"); }, open: () => {}, createCustomer: text => { opened.push(text); return true; } });
+  await f.client.start(f.task.id); await tick();
+  const before = f.calls.length;
+  f.client.setInput("Add a customer Acme and look up its details");
+  await f.client.send(); await f.client.send();
+  assert.deepEqual(opened, ["Add a customer Acme and look up its details"]);
+  assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+  assert.equal(f.client.getSnapshot().busy, false); f.client.suspend();
+});
+
+
+test("current customer enrichment goes straight to its editor without reading the task graph", async () => {
+  const opened: {id:string;text:string}[] = [];
+  const f = await fixture({ sync: async () => { assert.fail("no unrelated form synchronization"); }, open: () => {}, editCustomer: (id,text) => { opened.push({id,text}); return true; } });
+  await f.client.start(f.task.id); await tick();
+  const id=crypto.randomUUID(); f.client.setPageContext(routePageContext(`/account/${id}`));
+  const before=f.calls.length;f.client.setInput("Complete this customer details");await f.client.send();
+  assert.deepEqual(opened,[{id,text:"Complete this customer details"}]);assert.equal(f.calls.length,before);f.client.suspend();
 });
