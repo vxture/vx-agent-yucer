@@ -5,7 +5,9 @@ import { useTaskFormReview } from "./xiaoyu-form-review";
 import { useSessionSurfaceReady } from "./session-surface";
 import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { readCustomerCreation, clearCustomerCreation, requestCustomerDraft } from "../lib/customer-creation";
+import { mergeCustomerSuggestions } from "../../domains/account/lib/customer-draft";
 import { useRouter,useSearchParams } from "next/navigation";
 import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 import { accountSaveFailure, AccountSaveFeedback, type AccountSaveFailure, type AccountSaveContext } from "./account-save-feedback";
@@ -18,7 +20,7 @@ import { AccountOperatingFields } from "./account-operating-fields";
 import { operatingValues, operatingPlan, operatingError } from "../lib/account-plan-form";
 import { defaultPeriod } from "../lib/periods";
 import type { AccountPlanDraft, AccountTier } from "../../domains/account/store";
-import { REGISTRATION_FIELDS, type RegistrationDraftValues, type RegistrationAdjustment, type RegistrationField } from "../../domains/account/lib/registration-draft";
+import { REGISTRATION_FIELDS, similarRegistrations, type RegistrationDraftValues, type RegistrationAdjustment, type RegistrationField } from "../../domains/account/lib/registration-draft";
 import { FORM_ENTRY_CLASS } from "./form-page";
 import { DialogForm } from "./dialog-form";
 import { ViewHeader } from "./business-controls";
@@ -30,12 +32,13 @@ import { explainModelPlaneError } from "../lib/model-plane-error";
 import { AccountFields, toAccountFieldValues, toAccountPatch, type AccountFieldVocab, type AccountPatchShape } from "./account-fields";
 
 /** One shared form: an assistant fills a draft, and a person confirms the save. */
-export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssist, initialTier = "standard" }: {
+export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = requestCustomerDraft, canAssist, draftScope = "", initialTier = "standard" }: {
   readonly accounts:readonly RegistrationAccountOption[]|null;
   readonly initialTier?: AccountTier;
   readonly vocab: AccountFieldVocab;
   readonly canAssist: boolean;
-  readonly onAssist: (input: RegistrationAssistInput) => Promise<RegistrationAssistResult>;
+  readonly draftScope?: string;
+  readonly onAssist?: (input: RegistrationAssistInput, signal?: AbortSignal) => Promise<RegistrationAssistResult>;
   readonly onCreate: (input: AccountPatchShape & RegistrationHierarchy & { tier?: AccountTier; plan?: AccountPlanDraft }) => Promise<{ ok: true; id: string } | { ok: false; error: string }>;
 }) {
   const { ACCOUNT_BASICS_TEXT: B, ACCOUNT_REGISTRATION_TEXT: T, ACCOUNT_ERROR, ACCOUNT_PARENT_TEXT:P, POSITION_TEXT, COPILOT_TEXT } = useMessages();
@@ -66,20 +69,24 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const [thread, setThread] = useState<string>();
   const [recovery, setRecovery] = useState<{ sessionId: string; messageId: string; text: string }>();
   const [messages, setMessages] = useState<readonly RegistrationMessage[]>([]);
-  const [changed, setChanged] = useState<readonly string[]>([]);
   const [adjustments, setAdjustments] = useState<readonly RegistrationAdjustment[]>([]);
   const [similar, setSimilar] = useState<readonly { id: string; name: string; accountNo: string }[]>([]);
+  const similarAccounts = [...similar, ...similarRegistrations(values.name, accounts ?? [])].filter((account, index, rows) => rows.findIndex(row => row.id === account.id) === index);
   const [error, setError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [saveFailure,setSaveFailure]=useState<AccountSaveFailure|null>(null);
-  const busy = saving || assisting || !sessionReady;
+  const busy = saving || !sessionReady;
   const submitting = useRef(false);
   const assistInFlight = useRef(false);
-  const hasFilled = useRef(false);
+  const assistAbort = useRef<AbortController | null>(null);
+  const assistRun = useRef(0);
+  const suggestionEdits = useRef<Set<RegistrationField> | null>(null);
+  const seedApplied = useRef<string | null>(null);
+  const mounted = useRef(true);
   const manualFields = useRef(new Set<RegistrationField>());
   const updateValues = (next: typeof values) => {
     const edited = REGISTRATION_FIELDS.filter(key => next[key] !== values[key]);
-    if (hasFilled.current) edited.forEach(key => manualFields.current.add(key));
+    edited.forEach(key => { manualFields.current.add(key); suggestionEdits.current?.add(key); });
     setAdjustments(previous => previous.filter(adjustment => !edited.some(key => key === adjustment.field)));
     setValues(next);
   };
@@ -87,16 +94,20 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     contactCadenceDays: POSITION_TEXT.cadenceContact, execCadenceDays: POSITION_TEXT.cadenceExec };
   const current = (): RegistrationDraftValues => ({ ...values, tier, period: operating.period, targetAmount: operating.targetAmount,
     contactCadenceDays: operating.contactCadenceDays, execCadenceDays: operating.execCadenceDays });
-  const assist = () => {
-    if (busy || assistInFlight.current || !text.trim() || text.length > 4000) return;
+  const assist = (initialText?: string, initialValues?: RegistrationDraftValues) => {
+    const question = (initialText ?? text).trim();
+    if (busy || assistInFlight.current || !question || question.length > 4000) return;
     assistInFlight.current = true;
-    const question = text.trim();
+    const run = ++assistRun.current, controller = new AbortController();
+    assistAbort.current = controller;
+    const edits = new Set<RegistrationField>();
+    suggestionEdits.current = edits;
     setError(undefined);
-    setChanged([]);
     const retry = recovery?.text === question ? recovery : undefined;
     startAssist(async () => {
       try {
-        const result = await onAssist({ text: question, values: current(), manualFields: [...manualFields.current], hierarchy:{parentId:hierarchy.parentId||null,childIds:hierarchy.childIds}, sessionId: retry?.sessionId ?? thread, retryMessageId: retry?.messageId });
+        const result = await onAssist({ text: question, values: initialValues ?? current(), manualFields: [...manualFields.current], hierarchy:{parentId:hierarchy.parentId||null,childIds:hierarchy.childIds}, sessionId: retry?.sessionId ?? thread, retryMessageId: retry?.messageId }, controller.signal);
+        if (run !== assistRun.current || controller.signal.aborted) return;
         if (!result.ok) {
           if (result.sessionId) setThread(result.sessionId);
           setRecovery(result.recovery ? { ...result.recovery, text: question } : undefined);
@@ -105,15 +116,13 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
           return;
         }
         const { patch } = result;
-        hasFilled.current = true;
         setAdjustments(result.adjustments);
         setRelationResult(result.hierarchy);
         setHierarchy(previous=>({
           parentId:previous.parentId||result.hierarchy.parent?.id||"",
           childIds:[...new Set([...previous.childIds,...result.hierarchy.children.map(a=>a.id)])],
         }));
-        const basics = Object.fromEntries(REGISTRATION_FIELDS.filter(key => patch[key] !== undefined).map(key => [key, patch[key]]));
-        setValues(previous => ({ ...previous, ...basics }));
+        setValues(previous => mergeCustomerSuggestions(previous, patch, edits));
         if (patch.tier === "strategic" || patch.tier === "key" || patch.tier === "standard") setTier(patch.tier);
         setOperating(previous => ({ ...previous,
           enabled: previous.enabled || ["period", "targetAmount", "contactCadenceDays", "execCadenceDays"].some(key => key in patch),
@@ -121,16 +130,30 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
           ...(patch.contactCadenceDays ? { contactCadenceDays: patch.contactCadenceDays } : {}), ...(patch.execCadenceDays ? { execCadenceDays: patch.execCadenceDays } : {}),
         }));
         setMessages(previous => [...previous, { role: "user", text: question }, { role: "assistant", text: result.message, sources: result.sources }]);
-        setChanged([
-          ...Object.keys(patch).map(key => labels[key as keyof typeof labels] as string).filter(Boolean),
-          ...(result.hierarchy.parent ? [P.field] : []),
-          ...(result.hierarchy.children.length ? [P.addChildField] : []),
-        ]);
-        setSimilar(result.similar.filter(a=>a.id!==result.hierarchy.existing?.account.id)); setThread(result.sessionId); setRecovery(undefined); setText("");
-      } catch { setError(explainModelPlaneError("turn_failed", COPILOT_TEXT)); }
-      finally { assistInFlight.current = false; }
+        setSimilar(result.similar.filter(a=>a.id!==result.hierarchy.existing?.account.id)); setThread(result.sessionId); setRecovery(undefined);
+        setText(latest => latest.trim() === question ? "" : latest);
+      } catch { if (run === assistRun.current && !controller.signal.aborted) setError(T.quickPartial); }
+      finally { if (run === assistRun.current) { assistInFlight.current = false; suggestionEdits.current = null; } }
     });
   };
+  useEffect(() => {
+    const id = params.get("start");
+    if (!draftScope || !id || seedApplied.current === id) return;
+    const seed = readCustomerCreation(draftScope, id);
+    if (!seed) return;
+    seedApplied.current = id;
+    const initial = { ...current(), name: values.name || seed.name };
+    setValues(previous => ({ ...previous, name: previous.name || seed.name }));
+    setText(seed.text);
+    if (canAssist) assist(seed.text, initial);
+  }, [draftScope, params, canAssist]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => { if (!mounted.current) { assistRun.current++; assistAbort.current?.abort(); } });
+    };
+  }, []);
   const hierarchyInput=():RegistrationHierarchy=>({
     parentId:hierarchy.parentId||null,
     childLinks:hierarchy.childIds.map(accountId=>({accountId,expectedParentId:accounts?.find(a=>a.id===accountId)?.parentId ?? null})),
@@ -152,10 +175,15 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     const invalid = hierarchyError() ?? operatingError(tier, operating);
     if (invalid) { toast({ tone: "danger", title: ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied }); return; }
     if (!values.name.trim()) return;
+    if (saveContext === "ordinary") { submit(); return; }
     setConfirm(true);
   };
   const submit = () => {
     if (!sessionReady || submitting.current) return;
+    assistRun.current++;
+    assistAbort.current?.abort();
+    assistInFlight.current = false;
+    suggestionEdits.current = null;
     submitting.current = true;
     startSave(async () => {
       setSaveFailure(null);
@@ -167,6 +195,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
         if(receipt){router.push(receipt.result.href);router.refresh();return;}
         const r = await onCreate({ ...toAccountPatch(values), ...hierarchyInput(), tier, plan: operatingPlan(tier, operating) });
         if (!r.ok) { setSaveFailure({kind:"refused",context:"ordinary",detail:ACCOUNT_ERROR[r.error] ?? ACCOUNT_ERROR.denied}); return; }
+        clearCustomerCreation(draftScope, params.get("start"));
         router.push(`/account/${r.id}`); router.refresh();
       } catch (error) { setSaveFailure(accountSaveFailure(error,saveContext,xyForm.nativePending)); }
       finally { submitting.current = false; }
@@ -177,7 +206,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const display = { ...values, region: named("regions", values.region), industryId: named("industries", values.industryId), segmentId: named("segments", values.segmentId),
     customerTypeId: named("customerTypes", values.customerTypeId), customerSizeId: named("customerSizes", values.customerSizeId), customerNatureId: named("customerNatures", values.customerNatureId) };
   const tierLabel = tier === "strategic" ? POSITION_TEXT.tierStrategic : tier === "key" ? POSITION_TEXT.tierKey : POSITION_TEXT.tierStandard;
-  const reviewLabel=taskReview?T.confirmDraftTitle:T.reviewSubmit;
+  const reviewLabel=taskReview?T.confirmDraftTitle:saveContext === "ordinary" ? T.quickCreate : T.reviewSubmit;
   const confirmLabel=taskReview?T.confirmDraftSubmit:T.confirmSubmit;
   const recovering=saveContext==="native"&&xyForm.nativePending;
   const adjustmentValue = (adjustment: RegistrationAdjustment, value: string) => {
@@ -209,27 +238,33 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
             : proposal.status==="conflict"?<Button type="button" size="md" variant="secondary" disabled={busy} onClick={()=>selectProposal(proposal,proposal.candidates[0]!.id)}>{T.confirmRelation}</Button>:null}
         </div>)}
       </div>:null}
-      {similar.length ? <div className="flex flex-wrap items-center gap-sm text-body-small" role="status"><span className="text-muted-foreground">{T.assistSimilar}</span>
-        {similar.map(account => <Link key={account.id} target="_blank" rel="noopener noreferrer" className="text-primary-text transition-colors hover:text-primary" href={`/account/${account.id}`}>{account.name} {account.accountNo}</Link>)}
+      {similarAccounts.length ? <div className="flex flex-wrap items-center gap-sm text-body-small" role="status"><span className="text-muted-foreground">{T.assistSimilar}</span>
+        {similarAccounts.map(account => <Link key={account.id} target="_blank" rel="noopener noreferrer" className="text-primary-text transition-colors hover:text-primary" href={`/account/${account.id}`}>{account.name} {account.accountNo}</Link>)}
       </div> : null}
   </>;
   const assistantProps = {
     canAssist, busy, assisting, messages, text, error,
-    status: assisting ? T.assistPending : changed.length ? `${T.assistUpdated} ${changed.join(" / ")}` : messages.length ? T.assistNoChanges : "",
-    customerName: values.name, customerTierLabel: tierLabel, onTextChange: setText, onSend: assist, onReview: review, relations,
+    status: assisting ? T.quickPending : "",
+    customerName: values.name, customerTierLabel: tierLabel, onTextChange: setText, onSend: () => assist(), onReview: review, relations,
   };
   return <div className={`flex min-w-0 flex-col gap-lg ${FORM_ENTRY_CLASS}`} data-business-form data-account-registration>
     <ViewHeader icon="user-plus" title={B.createTitle} help={T.createHelp}
       pageActions={{ primary: <PageActionButton intent="primary" disabled={busy || !values.name.trim()} onClick={review}>{reviewLabel}</PageActionButton> }} />
     <XiaoyuFormNotice binding={xyForm}/>
-    {!taskReview ? <AccountRegistrationAssistant {...assistantProps} compact={!!assistantSlot} /> : null}
+    {!taskReview && !assistantSlot ? <AccountRegistrationAssistant {...assistantProps} /> : null}
     {assistantSlot && !taskReview ? createPortal(<AccountRegistrationAssistant {...assistantProps} dock />, assistantSlot) : null}
     <Card className="flex w-full flex-col gap-lg p-lg">
       <AccountFields values={values} onChange={updateValues} vocab={vocab} pending={busy} accountNo={null} />
+      <AccountSaveFeedback failure={saveFailure}/>
       <Separator />
+      <details open={initialTier === "strategic" || undefined}>
+      <summary className="cursor-pointer text-label-medium">{T.quickExtra}</summary>
+      <div className="mt-md flex flex-col gap-lg">
       <AccountHierarchyFields accounts={accounts} value={hierarchy} onChange={setHierarchy} disabled={busy}/>
       <Separator />
       <AccountOperatingFields tier={tier} onTierChange={setTier} values={operating} onChange={setOperating} disabled={busy} />
+      </div>
+      </details>
       <div className="flex justify-end gap-sm border-t border-dashed border-border pt-lg">
         <Button size="default" variant="secondary" disabled={busy} onClick={() => router.push("/account")}>{B.createCancel}</Button>
         <Button size="default" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{reviewLabel}</Button>

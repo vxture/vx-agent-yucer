@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { requestCustomerDraft, readCustomerEnrichment } from "../lib/customer-creation";
+import { mergeCustomerSuggestions } from "../../domains/account/lib/customer-draft";
+import { REGISTRATION_DRAFT_FIELDS, REGISTRATION_FIELDS, type RegistrationDraftValues, type RegistrationField } from "../../domains/account/lib/registration-draft";
+import { AccountRegistrationAssistant, type RegistrationMessage } from "./account-registration-assistant";
 import { Button, Drawer, Separator, useToast } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import {
@@ -43,6 +48,8 @@ const CONTACTS_ANCHOR = "account-basics-contacts";
 export type { VocabOption };
 
 export interface AccountBasicsFormProps {
+  readonly canAssist?: boolean;
+  readonly draftScope?: string;
   readonly accountId: string;
   readonly accountNo: string;
   readonly name: string;
@@ -126,10 +133,21 @@ export function AccountBasicsForm({
   orgRelations,
   contactManagement,
   focus,
+  canAssist = false,
+  draftScope = "",
 }: AccountBasicsFormProps) {
-  const { ACCOUNT_BASICS_TEXT, ACCOUNT_ERROR, DS_LABELS } = useMessages();
+  const { ACCOUNT_BASICS_TEXT, ACCOUNT_ERROR, DS_LABELS, ACCOUNT_REGISTRATION_TEXT: T } = useMessages();
   const { toast } = useToast();
   const [pending, start] = useTransition();
+  const params = useSearchParams();
+  const [assistText, setAssistText] = useState("");
+  const [assisting, setAssisting] = useState(false);
+  const [messages, setMessages] = useState<readonly RegistrationMessage[]>([]);
+  const assistRequest = useRef<AbortController | null>(null);
+  const assistGeneration = useRef(0);
+  const requestEdits = useRef<Set<RegistrationField> | null>(null);
+  const seeded = useRef<string | null>(null);
+  const mounted = useRef(true);
 
   // Opened from the contacts panel's 编辑: bring 联系人管理 into view once the
   // drawer has rendered it.
@@ -145,21 +163,65 @@ export function AccountBasicsForm({
       customerSizeId, customerNatureId, creditCode, website, employeeCount,
     });
   const [values, setValues] = useState<AccountFieldValues>(current);
+  const updateValues = (next: AccountFieldValues) => {
+    REGISTRATION_FIELDS.filter(key => next[key] !== values[key]).forEach(key => requestEdits.current?.add(key));
+    setValues(next);
+  };
+  const assist = async (initialText?: string, initialValues?: AccountFieldValues) => {
+    const text = (initialText ?? assistText).trim();
+    if (!canAssist || pending || assisting || !text) return;
+    const controller = new AbortController(), generation = ++assistGeneration.current;
+    assistRequest.current = controller;
+    const edits = new Set<RegistrationField>(); requestEdits.current = edits;
+    const snapshot = initialValues ?? values;
+    setAssisting(true);
+    try {
+      const result = await requestCustomerDraft({ text, mode: "edit",
+        values: { ...Object.fromEntries(REGISTRATION_DRAFT_FIELDS.map(key => [key, ""])), ...snapshot } as RegistrationDraftValues,
+        manualFields: REGISTRATION_FIELDS.filter(key => !!snapshot[key].trim()),
+      }, controller.signal);
+      if (generation !== assistGeneration.current || controller.signal.aborted) return;
+      if (result.ok) {
+        setValues(previous => mergeCustomerSuggestions(previous, result.patch, edits));
+        setMessages(previous => [...previous, { role: "user", text }, { role: "assistant", text: result.message, sources: result.sources }]);
+      } else setMessages(previous => [...previous, { role: "assistant", text: T.quickPartial }]);
+      setAssistText(latest => latest.trim() === text ? "" : latest);
+    } catch { if (generation === assistGeneration.current && !controller.signal.aborted) setMessages(previous => [...previous, { role: "assistant", text: T.quickPartial }]); }
+    finally { if (generation === assistGeneration.current) { setAssisting(false); requestEdits.current = null; } }
+  };
 
   // Reset to the current record every time the drawer opens, same as the old
   // openDrawer() did on click - just triggered by the controlling prop now
   // (owner, 2026-09-20: 死死记住设计文件 - the trigger moved to
   // account-header-menu.tsx's shared "···" menu).
   useEffect(() => {
-    if (!open) return;
+    if (!open) { assistGeneration.current++; assistRequest.current?.abort(); setAssisting(false); return; }
     setValues(current());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  useEffect(() => {
+    const id = params.get("start");
+    if (!open || !canAssist || !id || seeded.current === id) return;
+    const seed = readCustomerEnrichment(draftScope, accountId, id);
+    if (!seed) return;
+    seeded.current = id;
+    setAssistText(seed.text);
+    void assist(seed.text, current());
+  }, [open, canAssist, params, draftScope, accountId]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => { if (!mounted.current) { assistGeneration.current++; assistRequest.current?.abort(); } });
+    };
+  }, []);
 
   if (!canWrite) return null;
 
   const submit = () =>
     start(async () => {
+      assistGeneration.current++; assistRequest.current?.abort(); setAssisting(false);
       const r = await onSave(accountId, toAccountPatch(values));
       if (!r.ok) {
         toast({ tone: "danger", title: ACCOUNT_ERROR[r.error ?? "denied"] ?? r.error ?? "" });
@@ -189,9 +251,12 @@ export function AccountBasicsForm({
       }
     >
         <div className="gap-lg flex flex-col">
+          {canAssist ? <AccountRegistrationAssistant canAssist busy={pending} assisting={assisting} messages={messages}
+            text={assistText} customerName={values.name} customerTierLabel="" status={assisting ? T.quickPending : ""}
+            onTextChange={setAssistText} onSend={() => void assist()} onReview={submit} relations={null} /> : null}
           <AccountFields
             values={values}
-            onChange={setValues}
+            onChange={updateValues}
             vocab={{ regions, industries, segments, customerTypes, customerSizes, customerNatures }}
             pending={pending}
             accountNo={accountNo}

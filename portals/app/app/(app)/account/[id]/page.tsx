@@ -1400,6 +1400,8 @@ export default async function AccountDetailPage({
               basics={{
                 accountId: id,
                 accountNo: account.accountNo,
+                draftScope: `${session.workspaceId}:${session.user.sub}`,
+                canAssist: canWrite && can(session.authz, session.entitlement, "copilot.ask", "ui").allowed,
                 name: account.name,
                 region: account.regionId ?? account.region,
                 province: account.province,

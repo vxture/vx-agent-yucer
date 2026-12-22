@@ -1,5 +1,7 @@
 "use client";
 
+import { stageCustomerCreation, stageCustomerEnrichment } from "../lib/customer-creation";
+
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { XiaoyuClient, pointerKey, workspaceHref, type XiaoyuState } from "../lib/xiaoyu-client";
@@ -38,6 +40,16 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
           window.dispatchEvent(new CustomEvent("xiaoyu:sync-forms", {detail: pending}));
           await Promise.all(pending);
           return pending.length > 0;
+        },
+        createCustomer: text => {
+          if (visible.current !== client) return false;
+          router.push(stageCustomerCreation(`${workspaceId}:${actorSub}`, text));
+          return true;
+        },
+        editCustomer: (id, text) => {
+          if (visible.current !== client) return false;
+          router.push(stageCustomerEnrichment(`${workspaceId}:${actorSub}`, id, text));
+          return true;
         },
         open: href => { if (visible.current === client) open(href); },
         selected,

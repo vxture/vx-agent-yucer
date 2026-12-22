@@ -1,0 +1,22 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isCustomerCreation, customerNameFromInput, mergeCustomerSuggestions } from "./customer-draft";
+import { REGISTRATION_FIELDS } from "./registration-draft";
+
+test("single customer creation enters the native workflow while questions, refusals and multiple actions remain intact", () => {
+  for (const text of ["\u589e\u52a0 \u897f\u5b89\u4e2d\u7b56\u6d4b\u7ed8\uff0c\u8fd9\u4e2a\u5ba2\u6237\uff0c\u5177\u4f53\u4fe1\u606f\u4f60\u6765\u67e5\u8be2", "Add a customer Acme", "\u7ed9\u6211\u6dfb\u52a0\u4e00\u4e2a\u5ba2\u6237\u3002\u516c\u53f8\uff1a\u5e86\u5b89\u5236\u51b7\u79d1\u6280\u6709\u9650\u516c\u53f8"]) assert.equal(isCustomerCreation(text), true, text);
+  for (const text of ["\u5982\u4f55\u521b\u5efa\u5ba2\u6237", "\u4e0d\u8981\u521b\u5efa\u5ba2\u6237", "Create a customer and create a deal", "\u65b0\u5efa\u5ba2\u6237\u5e76\u521b\u5efa\u5546\u673a", "Analyze Acme", "do not add a customer"]) assert.equal(isCustomerCreation(text), false, text);
+});
+
+test("the initial editable name comes directly from the submitted name or company clause", () => {
+  assert.equal(customerNameFromInput("Add a customer Acme and look up its details"), "Acme");
+  assert.equal(customerNameFromInput("\u589e\u52a0 \u897f\u5b89\u4e2d\u7b56\u6d4b\u7ed8\uff0c\u8fd9\u4e2a\u5ba2\u6237\uff0c\u5177\u4f53\u4fe1\u606f\u4f60\u6765\u67e5\u8be2"), "\u897f\u5b89\u4e2d\u7b56\u6d4b\u7ed8");
+  assert.equal(customerNameFromInput("\u7ed9\u6211\u6dfb\u52a0\u4e00\u4e2a\u5ba2\u6237\u3002\u516c\u53f8\uff1a\u5e86\u5b89\u5236\u51b7\u79d1\u6280\u6709\u9650\u516c\u53f8"), "\u5e86\u5b89\u5236\u51b7\u79d1\u6280\u6709\u9650\u516c\u53f8");
+  assert.equal(customerNameFromInput("\u6dfb\u52a0\u4e00\u4e2a\u5ba2\u6237"), "");
+});
+
+test("late enrichment cannot replace a field the person edited while the request was running", () => {
+  const current = { ...Object.fromEntries(REGISTRATION_FIELDS.map(key => [key, ""])), name: "Acme", website: "https://human.example" } as Record<typeof REGISTRATION_FIELDS[number], string>;
+  const merged = mergeCustomerSuggestions(current, { website: "https://model.example", employeeCount: "42" }, new Set(["website"]));
+  assert.equal(merged.website, "https://human.example"); assert.equal(merged.employeeCount, "42"); assert.equal(merged.name, "Acme");
+});
