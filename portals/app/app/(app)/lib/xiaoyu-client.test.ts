@@ -1588,16 +1588,21 @@ test("a completion view for another identity or request cannot replace the selec
 });
 
 
-test("explicit customer creation leaves the generic task untouched and opens one editable native form", async () => {
-  const opened: string[] = [];
-  const f = await fixture({ sync: async () => { assert.fail("customer creation needs no old form synchronization"); }, open: () => {}, createCustomer: text => { opened.push(text); return true; } });
-  await f.client.start(f.task.id); await tick();
-  const before = f.calls.length;
-  f.client.setInput("Add a customer Acme and look up its details");
-  await f.client.send(); await f.client.send();
-  assert.deepEqual(opened, ["Add a customer Acme and look up its details"]);
-  assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
-  assert.equal(f.client.getSnapshot().busy, false); f.client.suspend();
+test("explicit customer creation leaves the generic task untouched from the list or an existing customer", async () => {
+  for (const path of ["/account", `/account/${crypto.randomUUID()}`]) {
+    const opened: string[] = [];
+    const f = await fixture({ sync: async () => assert.fail("customer creation needs no old form synchronization"), open: () => {},
+      createCustomer: text => { opened.push(text); return true; }, editCustomer: () => assert.fail("new customer intent must never edit the current customer") });
+    try {
+      await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path));
+      const before = f.calls.length;
+      f.client.setInput("Add a customer Acme and complete its details");
+      await f.client.send(); await f.client.send();
+      assert.deepEqual(opened, ["Add a customer Acme and complete its details"]);
+      assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+      assert.equal(f.client.getSnapshot().busy, false);
+    } finally { f.client.suspend(); }
+  }
 });
 
 

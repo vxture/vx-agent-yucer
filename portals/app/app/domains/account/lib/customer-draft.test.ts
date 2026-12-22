@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCustomerCreation, customerNameFromInput, mergeCustomerSuggestions, customerSuggestionPatch } from "./customer-draft";
+import { isCustomerCreation, isCustomerBasicsRequest, customerNameFromInput, mergeCustomerSuggestions, customerSuggestionPatch } from "./customer-draft";
 import { REGISTRATION_FIELDS, REGISTRATION_DRAFT_FIELDS, type RegistrationDraftValues, type RegistrationVocab } from "./registration-draft";
 
 test("single customer creation enters the native workflow while questions, refusals and multiple actions remain intact", () => {
@@ -41,4 +41,12 @@ test("malformed or invalid individual values never damage other customer fields"
     { field: "ownerSub", value: "other" }, { field: "province", value: false },
   ] }), values, vocab, "Acme", []);
   assert.deepEqual(patch, { name: "Acme" });
+});
+
+
+test("new customer intent and how-to questions cannot reuse the current customer's editor", () => {
+  for (const text of ["Add a customer Acme and complete its details", "\u6dfb\u52a0Acme\u5ba2\u6237\u5e76\u8865\u5168\u8d44\u6599", "How to complete this customer details?", "Complete Acme company details", "\u5982\u4f55\u8865\u5168\u5ba2\u6237\u8d44\u6599"])
+    assert.equal(isCustomerBasicsRequest(text), false, text);
+  assert.equal(isCustomerBasicsRequest("Complete this customer details"), true);
+  assert.equal(isCustomerBasicsRequest("\u8865\u5168\u5f53\u524d\u5ba2\u6237\u8d44\u6599"), true);
 });

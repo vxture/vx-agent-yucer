@@ -17,7 +17,9 @@ PR943最终head54fe239a六门／CodeQL／实际Sonar通过，覆盖83.6%／dup0�
 精确main CI51046171062继续；未tag／构建／部署，生产207及六项4/6保持。
 当前补丁分支codex/customer-inline-name从e48fcab2创建，commit f015c872，仅补创建页对话框名称同步预填，不等查询。
 16项回归／types通过；实际DS受控预览561ms观察名称／创建可用、459ms到保存回调，模拟15秒补全，确认0，无真实写入。
-临时customer-inline-preview和dev4060已清理，tab25关闭，无takeover pending。补丁原CI／合并后统一208发布待做。
+临时customer-inline-preview和dev4060已清理，tab25关闭，无takeover pending。
+PR944又复现详情页新建并补全误入当前编辑，创建意图优先／明确当前才走快速编辑，提问／其他对象保留原流程。
+实际client回归先红后绿，最终129相关／types通过；精确新head原CI／合并后统一208发布待做。
 仅Yucer业务／测试／文档，无跨仓、费用、DS／依赖／DDL／工作流改动、无新子代理；自查不记独审。
 后续完成原CI／精确main／构建镜像验证，生产仍由owner本人审批，再少量原客户补全验收。
 
