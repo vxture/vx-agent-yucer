@@ -14,12 +14,12 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
   const pathname = usePathname();
   const { pageToolsRequest } = useAssistantVisibility();
   const pageAssist = usePageAssistantAvailable();
-  const [selectedPage, setSelectedPage] = useState<string | null>(null);
-  // A new route always returns to the shared task. The legacy page assistant
-  // stays mounted, retaining its portal/draft without a second active input.
+  const [selectedPage, setSelectedPage] = useState<string | null>(() => pathname === "/account/new" ? pathname : null);
+  // Customer creation owns its short conversation. Other routes keep the
+  // shared task; both panes stay mounted so switching preserves the draft.
   const pageActive = selectedPage === pathname;
   useEffect(() => {
-    setSelectedPage(pageToolsRequest?.path === pathname ? pathname : null);
+    setSelectedPage(pathname === "/account/new" || pageToolsRequest?.path === pathname ? pathname : null);
   }, [pageToolsRequest, pathname]);
   return <AssistantPanel {...frame}>
     <div className={pageActive ? "hidden" : "flex min-h-0 flex-1 flex-col"} hidden={pageActive} inert={pageActive}>
@@ -32,7 +32,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
         <span className="ml-auto"><AssistantPanelControls {...frame} /></span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-hidden px-md pb-md">
-        {pathname !== "/lead" ? <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p> : null}
+        {pathname !== "/lead" && pathname !== "/account/new" ? <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p> : null}
         {children}
       </div>
     </div>
