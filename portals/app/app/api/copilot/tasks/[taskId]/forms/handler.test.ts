@@ -116,3 +116,34 @@ test("preview refuses stale stored form sources even when those refs are absent 
   const result = await formReviewPreviewHttp(f.request({ ...f.input, draftId: draft.id }), f.t.id, async () => f, async () => { loaded++; return {}; });
   assert.equal(result.status, 409); assert.equal(loaded, 0);
 });
+
+test("review catalog reads private content once and keeps fresh checks on both sides of the lookup", async () => {
+  const f = await fixture(), load = f.store.load.bind(f.store);
+  let contentReads = 0, identityReads = 0, lookupIdentityReads = 0, loaded = false;
+  f.store.load = async (scope, id, content) => {
+    if (content) contentReads++;
+    return load(scope, id, content);
+  };
+  f.context.refresh = async () => { identityReads++; return f.context; };
+  const response = await formReviewHttp(f.t.id, async () => f, async (_session, bundle) => {
+    loaded = true;
+    lookupIdentityReads = identityReads;
+    assert.equal(bundle.task.id, f.t.id);
+    return { customer: { labels: { name: "Current company" }, options: {} } };
+  });
+  assert.equal(response.status, 200); assert.equal(loaded, true);
+  assert.equal(contentReads, 1); assert.equal(identityReads, 2); assert.equal(lookupIdentityReads, 1);
+  assert.equal((await response.json()).catalogs.customer.labels.name, "Current company");
+});
+
+test("a source revoked during choice lookup suppresses all catalog labels", async () => {
+  const f = await fixture(), source = { kind: "account" as const, id: crypto.randomUUID(), version: "v1" };
+  await f.store.mutate(f.scope, f.t.id, f.t.revision, { ruleVersion: "xiaoyu/1", references: [{ ...source, role: "target" }] });
+  let available = true;
+  f.context.source = async () => available ? source : null;
+  const response = await formReviewHttp(f.t.id, async () => f, async () => {
+    available = false;
+    return { customer: { labels: { private: "Hidden company" }, options: {} } };
+  });
+  assert.equal(response.status, 404); assert.doesNotMatch(await response.text(), /Hidden company/);
+});

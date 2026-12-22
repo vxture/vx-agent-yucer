@@ -36,7 +36,7 @@ test("native continuation loads immutable database receipts, recovers legacy chi
   const execution: ExecutionContext = { task, sessionHash: createHash("sha256").update("ai02-local-login").digest("hex"),
     write: (...args) => writeBusinessForm(session, ...args) };
   const continuity: TaskContinuityContext = { workspaceId, sub, store, source, continuity: {
-    checkDependencies: async id => { await checkTaskMemory(task, id); await checkTaskKnowledge(task, id); },
+    checkDependencies: async ids => { for (const id of ids) { await checkTaskMemory(task, id); await checkTaskKnowledge(task, id); } },
     readReceipts: async ids => {
       const db = await getPrismaClient();
       const rows = await db.agentExecutionReceipt.findMany({ where: { ...scope, id: { in: [...ids] } } });

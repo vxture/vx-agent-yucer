@@ -9,6 +9,10 @@ import type { AppSession } from "../../(app)/lib/session";
 import { businessBindings } from "../../api/copilot/tasks/business";
 import { readTaskSource } from "../../api/copilot/tasks/context";
 import { executionHttp } from "../../api/copilot/tasks/[taskId]/execution/handler";
+import type { AtlasClient } from "../../agent/atlas/client";
+import type { ChatResponse } from "../../agent/atlas/types";
+import type { RunosClient } from "../../agent/runos/client";
+import { FIND_CAPABILITIES, LOAD_CAPABILITY, toolNameFor } from "../../agent/orchestrator/tools";
 import { PERM_CODES } from "../../authz/catalog";
 import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
 import { getPrismaClient, inDomainTransaction, withDomainTransaction } from "../../lib/db";
@@ -17,12 +21,12 @@ import { getAccountStore, getPipelineStore, getSignalStore, getStrategyStore } f
 import { unwrap } from "../shared/result";
 import { upsertSegment } from "../strategy/service";
 import { writeBusinessForm } from "./execution-domain";
-import { executeStep, grantExecution, proposeExecution, saveNativeTaskForm, type ExecutionContext } from "./execution-service";
-import { mergeForm, type FormModule } from "./lib/business-form";
+import { executeStep, grantExecution, proposeExecution, readExecutions, saveNativeTaskForm, type ExecutionContext } from "./execution-service";
+import { mergeForm, readBusinessForm, type FormModule } from "./lib/business-form";
 import { TASK_RULE_VERSION, type TaskObject } from "./lib/task-contract";
 import { PrismaCopilotStore } from "./prisma-store";
 import { PrismaTaskStore } from "./task-prisma-store";
-import { changePrivateTask, type TaskContext } from "./task-service";
+import { changePrivateTask, runPrivateTaskTurn, type TaskContext } from "./task-service";
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 // Next evaluates the same server source in independent page/route graphs.
@@ -121,6 +125,82 @@ test("AI07 basic customer save reads the analysis body once and recovers the sam
   assert.equal(contentReads, 1, "receipt recovery needs the saved customer, not another analysis-body read");
   const counts = (await f.admin.query("SELECT (SELECT count(*)::int FROM yucer_core.account WHERE workspace_id=$1) accounts,(SELECT count(*)::int FROM yucer_agent.agent_execution_receipt WHERE workspace_id=$1) receipts", [f.workspaceId])).rows[0];
   assert.deepEqual(counts, { accounts: 1, receipts: 1 });
+}));
+
+test("AI07 customer acceptance joins sourced enrichment, human correction, native confirmation and independent recovery", { skip }, () => fixture(async f => {
+  const name = "Customer acceptance company", key = "customer_acceptance", capabilityId = "fixture.customer-acceptance";
+  const tool = (id: string, name: string, args: object) => ({ id, name, arguments: JSON.stringify(args) });
+  const replies: Partial<ChatResponse["message"]>[] = [
+    { toolCalls: [tool("basic", "prepare_customer_registration", { key, name }),
+      tool("find", FIND_CAPABILITIES, { query: "company research", primitive_type: "connector" })] },
+    { toolCalls: [tool("load", LOAD_CAPABILITY, { capability_id: capabilityId })] },
+    { toolCalls: [tool("search", toolNameFor(capabilityId, "search"), { query: name })] },
+    { toolCalls: [tool("fill", "prepare_business_form", { module: "account", key, fields: {}, fieldEvidence: [
+      { field: "website", value: "https://research.example/", sourceId: "read-3-1" },
+      { field: "creditCode", value: "91610131634021401M", sourceId: "read-3-1" },
+    ] })] },
+    { content: "Customer draft is ready for review. Unknown optional fields remain empty; no business record has been saved." },
+  ];
+  const quote = `${name}\nwebsite https://research.example/\ncreditCode 91610131634021401M`;
+  let models = 0, searches = 0;
+  const result = unwrap(await runPrivateTaskTurn(f.task, f.record.id, {
+    requestId: randomUUID(), revision: f.record.revision, question: `Register ${name}; research its basic information. Leave unknown optional fields empty for me to complete.`,
+  }, {
+    tenantId: "local-customer-acceptance", meter: { admit: () => ({ ok: true as const }), record: async () => "local-meter" },
+    atlasClient: { chat: async () => {
+      const message = replies[models++]; assert.ok(message, "the prepared customer must not enter another model loop");
+      return { id: randomUUID(), message: { role: "assistant", ...message }, latencyMs: 1,
+        usage: { promptTokens: 100, completionTokens: 50, totalTokens: 150 } };
+    } } as unknown as AtlasClient,
+    runosClient: {
+      discoverPage: async () => ({ capabilities: [{ capability_id: capabilityId, title: "Company search", summary: "Public company facts",
+        use_when: "Company research", avoid_when: "Writes", primitive_type: "connector", provider: "fixture", admission_tier: "official",
+        operations: [{ operation: "search", description: "Search", risk_level: "read", interaction_mode: "sync" }] }], total: 1 }),
+      resolve: async () => ({ capability_id: capabilityId, title: "Company search", primitive_type: "connector", state: "stable", version: "1.0.0",
+        contract: { summary: "Company facts", useWhen: "Research", avoidWhen: "Writes", operations: [{ operation: "search", description: "Search",
+          riskLevel: "read", interactionMode: "sync", inputSchema: { type: "object", properties: { query: { type: "string" } } }, outputSchema: {}, idempotent: true }] } }),
+      invoke: async () => { searches++; return { content: [{ type: "text", text: quote }],
+        meta: { call_id: "local-customer-facts", version_resolved: "1.0.0" } }; },
+    } as unknown as RunosClient,
+  }));
+  assert.equal(models, 5); assert.equal(searches, 1);
+  const researched = result.view.drafts.find(row => row.key === key)!;
+  const facts = readBusinessForm(researched.text);
+  assert.deepEqual(facts.fields, { name, website: "https://research.example/", creditCode: "91610131634021401M" });
+  assert.equal(facts.fieldEvidence?.length, 2);
+  assert.ok(facts.fieldEvidence?.every(evidence => quote.includes(evidence.quote)));
+  assert.equal(result.view.turns.at(-1)?.artifacts?.research[0]?.callId, "local-customer-facts");
+  const independent = new PrismaAccountStore();
+  assert.equal((await independent.listAccounts(f.workspaceId)).length, 0, "research prepares a draft, not a customer");
+
+  const revised = unwrap(await changePrivateTask(f.task, f.record.id, { action: "business_form", revision: result.view.task.revision,
+    key, fields: { website: "https://human-confirmed.example/", employeeCount: 73 } }));
+  const reviewedDraft = revised.drafts.find(row => row.key === key)!, reviewed = readBusinessForm(reviewedDraft.text);
+  assert.ok(reviewed.manualFields.includes("website") && reviewed.manualFields.includes("employeeCount"));
+  assert.equal(reviewed.fields.creditCode, facts.fields.creditCode);
+  const request = { action: "native_save", key, draftId: reviewedDraft.id, module: "account", targetId: null,
+    fields: reviewed.fields, reviewedForm: reviewed };
+  let writes = 0;
+  const execution = { ...f.execution, write: async (...args: Parameters<ExecutionContext["write"]>) => {
+    writes++; return f.execution.write(...args);
+  } };
+  const confirm = (ctx: ExecutionContext) => executionHttp(new Request("https://yucer.example/api/copilot/tasks/execution", { method: "POST",
+    headers: { "content-type": "application/json", origin: "https://yucer.example" }, body: JSON.stringify(request) }), f.record.id, async () => ctx);
+  const response = await confirm(execution); assert.equal(response.status, 200);
+  const receipt = await response.json(), saved = await independent.getAccount(f.workspaceId, receipt.result.object.id);
+  assert.ok(saved); assert.equal(saved.name, name); assert.match(saved.accountNo, /^ACC-\d+$/); assert.equal(saved.ownerSub, f.sub);
+  assert.equal(saved.website, reviewed.fields.website); assert.equal(saved.creditCode, facts.fields.creditCode); assert.equal(saved.employeeCount, 73);
+  for (const field of ["industryId", "segmentId", "customerTypeId", "customerSizeId", "customerNatureId", "province", "region"] as const)
+    assert.equal(saved[field], null, field);
+
+  const reloaded: TaskContext = { ...f.task, store: new PrismaTaskStore(), sessions: new PrismaCopilotStore(), refresh: async () => reloaded };
+  const resumed = { ...execution, task: reloaded }, state = await readExecutions(resumed, f.record.id);
+  assert.equal(state.receipts.length, 1); assert.equal(state.receipts[0]!.id, receipt.id);
+  assert.deepEqual(state.completedCustomerDraftIds, [reviewedDraft.id]);
+  assert.ok(state.steps.every(step => step.status === "succeeded"));
+  const recovered = await confirm(resumed); assert.equal(recovered.status, 200); assert.equal((await recovered.json()).id, receipt.id);
+  assert.equal(writes, 1); assert.equal((await independent.listAccounts(f.workspaceId)).length, 1);
+  assert.equal((await f.admin.query("SELECT count(*)::int n FROM yucer_agent.agent_execution_receipt WHERE task_id=$1", [f.record.id])).rows[0].n, 1);
 }));
 
 test("AI05 native account creation accepts the complete nullable original-page fields and commits its receipt atomically", { skip }, () => fixture(async f => {

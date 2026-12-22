@@ -36,7 +36,7 @@ async function fixture(count = 1) {
   };
   const ctx: TaskContinuityContext = { workspaceId, sub, store,
     source: async object => sources.get(`${object.kind}:${object.id}`) ?? null,
-    continuity: { readReceipts: async () => receipts, checkDependencies: async id => { dependencyChecks.push(id); } } };
+    continuity: { readReceipts: async () => receipts, checkDependencies: async ids => { dependencyChecks.push(...ids); } } };
   const bundle = (await store.load(scope, child.id, true))!;
   return { ctx, store, scope, parent, child, bundle, receipts, results, dependency, sources, parentContentReads, dependencyChecks };
 }
@@ -136,7 +136,7 @@ test("omitted parent dependencies, changed business sources and revoked receipt 
 
 test("revoked parent memory or knowledge dependencies refuse before returning private parent goal", async () => {
   const f = await fixture();
-  f.ctx.continuity!.checkDependencies = async id => { if (id === f.parent.id) throw new TaskContinuityError("source_unavailable"); };
+  f.ctx.continuity!.checkDependencies = async ids => { if (ids.includes(f.parent.id)) throw new TaskContinuityError("source_unavailable"); };
   await assert.rejects(buildTaskContinuationContext(f.ctx, f.bundle), refused("source_unavailable"));
   assert.equal(f.parentContentReads.length, 0);
 });
@@ -159,7 +159,7 @@ test("a source or dependency revoked during assembly refuses rather than returni
   });
   await t.test("parent dependency", async () => {
     const f = await fixture(); let checks = 0;
-    f.ctx.continuity!.checkDependencies = async id => { if (id === f.parent.id && ++checks === 2) throw new TaskContinuityError("source_unavailable"); };
+    f.ctx.continuity!.checkDependencies = async ids => { if (ids.includes(f.parent.id) && ++checks === 2) throw new TaskContinuityError("source_unavailable"); };
     await assert.rejects(buildTaskContinuationContext(f.ctx, f.bundle), refused("source_unavailable"));
   });
 });

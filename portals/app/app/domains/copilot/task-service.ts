@@ -1,5 +1,6 @@
 import { watchTaskRun, TaskStopRequested, type RunEventInput } from "./lib/task-run";
 import { applyAccountEvidence } from "./lib/form-evidence";
+import type { FormReviewCatalog } from "./lib/form-review";
 import { businessPageHref } from "./lib/business-route";
 import { checkExecution, ExecutionDeadlineError } from "../../agent/deadline";
 import { AtlasError } from "../../agent/atlas/errors";
@@ -204,8 +205,8 @@ function inheritanceRefs(manifest: TaskInheritance): Omit<TaskReference, "refere
 }
 async function taskContinuation(ctx: TaskContext, b: TaskBundle) {
   return buildTaskContinuationContext({ ...ctx, continuity: ctx.continuity ? { ...ctx.continuity,
-    checkDependencies: async taskId => {
-      const dependencies = await collectTaskLineageDependencies(ctx, taskId);
+    checkDependencies: async taskIds => {
+      const dependencies = await collectTaskLineageDependencies(ctx, taskIds);
       await checkKnowledgeDependencies(ctx, dependencies.knowledgeSources);
       await checkMemoryDependencies(ctx, dependencies.parents, undefined, () => { throw new TaskRefusal("memory_source_changed"); });
     },
@@ -391,6 +392,20 @@ export async function readPrivateTask(ctx: TaskContext, id: string) {
     const fresh = await owned(await current(ctx), id);
     demand(bundle.task.revision === fresh.task.revision, "task_conflict");
     return publicBundle(bundle,!!ctx.business,!!ctx.execution, labels);
+  });
+}
+
+/** Resolve review choices between the original initial and final source gates.
+ * Loading two complete task responses around this read-only projection would
+ * perform four gates and load the private conversation twice. */
+export async function readPrivateTaskFormCatalogs(ctx: TaskContext, id: string,
+  load: (bundle: TaskBundle) => Promise<Record<string, FormReviewCatalog>>) {
+  return guarded(ctx, "form_catalogs", async () => {
+    const bundle = await owned(await current(ctx), id, true);
+    const catalogs = await load(bundle);
+    const fresh = await owned(await current(ctx), id);
+    demand(bundle.task.revision === fresh.task.revision, "task_conflict");
+    return { revision: bundle.task.revision, catalogs };
   });
 }
 

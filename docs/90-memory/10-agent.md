@@ -1,5 +1,83 @@
 # Agent entry point
 
+## 当前：原客户ACC-0040已登记，六项4/6；补全效率仍失败（2026-12-21 PST）
+
+以下旧待登录／0/6状态已被本节覆盖。原账号已恢复，无manual takeover pending。
+生产v205／0bd0d883，原task e4f2190b／key xian_zhongce_survey保存确认一次成功，
+客户中策资讯科技集团有限公司ACC-0040／be6974af-2361-4c53-a306-d7d20c03eb85，
+回执605d8e18-7155-473d-b31d-9b061d7b5f7f；独立清单1/40及详情、原任务刷新1/1一致。
+可选空值允许、原三人工值保持、无重复写入，C02–C05生产通过。确认至回执9.893秒超5秒，C06不通过。
+不要重复创建ACC0037／0038／0040。原三项人工补正不计AI补全成功。
+从原成功回执继续下一步得到子task154651f9-ccd0-46c4-92b9-a98e031b4546，仅一次真实AI请求，
+补现有客户省份／行业，不保存。134.269秒／4模型29988tokens／截断，实际草稿7b8e7033仅省份陕西省，
+无外部研究回执、无fieldEvidence、无行业；选项加载失败，未保存未查实提案。C01／C06继续开放。
+性能证据memory_recall21.129秒、continuation16.244秒、每次核验约8秒、memoryOrigins1070passes；
+inclusive阶段不能相加。正在定位同一续接边界重复依赖读取，不以增timeout或削弱来源检查解决。
+工作区ai05d-yucer-reconciliation/yucer，分支codex/customer-v205-production-acceptance，
+PR940 head2d0dabd5原六门／CodeQL／实际PR SonarOK，未合并。无new_coverage条件，不称100%。
+原客户detail tab8保留；子任务tab19有未保存省份草稿；无新takeover，浏览器活动已完成。
+证据私有production-v205/original-customer-save-success.json、continued-ai-enrichment-failure.json及台账。
+AI07-00完成，01B C01／C06和02／07效率开放，03–08其余待验，AI06真实身份／beta矩阵仍递延。
+本轮追加续接初末边界联合依赖核验、复核选项单正文投影（初末各一次完整校验）、研究与直接编辑指引区分。
+182相关回归、38真实PG18.6服务角色零跳过、types及最终88页build通过；源接入3项及docs／pins／envelope／data检查通过。
+旧选项HTTP基线正文2!=1红例已复现，候选1次正文／2身份边界；撤权／并发更正拒绝保留。
+这只是本机候选，不提前记生产C01／C06通过；证据customer-continuation-catalog/。精确新head需原CI／Sonar。
+无新子代理、跨仓、费用、DS升级、DDL。
+
+## 当前：下一版本追加客户登录恢复交互修正（2026-12-21 PST）
+
+用户要求完成验证结案、下一个版本客户管理好用；未以此假定已恢复账号。工作区仍ai05d-yucer-reconciliation/yucer。
+PR940 head88281820原六门／CodeQL／Sonar已通过，但未合并；本轮追加实际C06修正，最终head须重跑原检查。
+已在真实SessionBoundary＋AccountCreateForm＋DS DialogForm临时本机预览复现：失效时body portal仍开，
+重新检查按钮中心被遮挡。新增仅供页面交互的SessionSurface上下文，客户确认open受ready控制，原confirm及字段不清空，
+恢复同一身份自动回到原复核、仍手动确认保存；不自动提交，服务端规则及换身份／空间重载不改。
+本机复验dialog失效时0、恢复入口无遮挡、原三字段返回、继续修改员工73可复核，写入0；30相关回归及types／最终88页构建通过。
+临时customer-session-preview已从repo删除，4060进程61936已停止，正式88页build session12944已成功。
+生产tab8原表单未刷新。tab15仍未登录，正常入口新挑战后requestUserTakeover(authentication)并markHandoff，
+当前manual takeover pending：等待用户完成并返回前不做CUA、不发browser-complete。临时tab16已关闭。
+原客户生产模型／保存仍0，本案例六项生产0/6、01B未结案。不能把此前人工三项当AI补填成功。
+当前分支codex/customer-v205-production-acceptance，基于88281820，本候选新增3应用文件及文档，精确最终head原CI待完成。
+因已追加实际产品修正，PR940要改写标题／描述，正常应用发布后验收；不要沿用早期“不需要应用发布”结论。
+证据customer-session-recovery/baseline.json、ui-verification.json及targeted.tap。DS锁定及跨仓／费用／DDL边界保持。
+
+## 当前：六项本机串联验收通过，生产仍待原账号登录（2026-12-21 PST）
+
+用户明确按C01–C06验收和修正。再次返回浏览器只读确认tab15仍正常登录表单，tab8仍等待恢复登录、
+同一unknown快照与三字段保持。未点保存；通过正常/auth/login为tab15更新挑战后再次requestUserTakeover(authentication)。
+当前manual takeover pending，等待用户完成并返回前不做CUA、不发browser-complete；tab8／15已标记handoff。
+新增ai04-native-save真实PG单例，模拟5次模型／1次查询，实际持久带来源草稿→人工改官网和员工数→
+原生executionHttp确认→独立PrismaAccountStore读回编号／负责人／可选NULL→新任务store恢复→同请求唯一回执。
+27既有＋1新例共28pass／0skip，单例962.460ms为本机测试耗时，不冒充生产效率或真实厂商AI补全。
+types通过，未改应用保存源码。PR940六项清单OPEN，现准备追加串联回归和下述最小依赖修复。
+原audit现报mysql2 3.24.4／GHSA-f763-mv98-7rv9 HIGH，固定修复3.25.0；pnpm在独立/private/tmp工作区
+生成最小lock，连带lru.min／sql-escaper及移除named-placeholders，未通过共用node_modules安装。
+根overridemysql2@<3.25.0=3.25.0；DS17.1.0／14.1.0／6.0.0解析不动，不放宽audit。实际新headCI待运行。
+当前工作分支codex/customer-v205-production-acceptance，基于2298726e；不要扩Platform／Atlas／费用／DDL／DS。
+本次生产模型／保存0，原六项生产0/6、01B仍开放；AI07-00完成，其余状态保持；证据customer-six-local-acceptance/。
+
+## 当前：v205上线，原表单保留，待原账号登录验收（2026-12-21 PST）
+
+执行ai05d-yucer-reconciliation/yucer，分支codex/customer-v205-production-acceptance从最新origin/main0bd0d883创建。
+PR939精确head4a8b041a／main0bd0d883树82f02466一致，原六门及CodeQL通过，普通4590pass／669条件DBskip，
+真实PG531管理员＋143服务角色共674全通过零跳过；PR实际SonarOK98.2%／dup0，保留1MINOR S7723；
+main精确分析f068c215仍原15BUG／VULN同keys历史ERROR，新增0。自查不是独审，无新子代理。
+build50749081693／1回执、匿名OCI及正式镜像本机隔离启动／清理通过，扫描12／3HIGH较204新增0。
+owner本人批准deploy50749998042／1于2026-12-21 19:16PST上线成功，实际主机manifest
+a5d9a859073fe2307ade4dfb84db4e434da828f83bf17298449a3aa41a6e7a54、两health及公网205／0bd0d883一致。
+原task e4f2190b／key xian_zhongce_survey未发送新保存或模型。tab8旧未知提交快照仍在，三字段可见；
+页面显示等待恢复登录，单独新tab15正常Accounts登录页已requestUserTakeover(authentication)，目前manual takeover pending。
+等待用户返回前禁止CUA调用、禁止browser-complete。原tab2／8／15已markHandoff，tab8不可刷新／关闭／跳走。
+原客户仍未确认登记，不能把205上线记为业务通过；字段此前人工补正不能记AI补填通过。
+用户恢复原账号Stone Smoker／Ruyin Studio／default workspace后，先只读GET执行结果，再恢复同一绑定提交，不无绑定新建。
+真实回执与独立客户读回后才记保存通过；不重复ACC0037员工14／ACC0038。未知可选资料留空由人补充。
+AI07-00完成，01B-04／06／07、02查询／07恢复效率及03–08余项开放；AI06真实身份／beta矩阵递延。
+仅Yucer，无Platform／Atlas／费用／DS／依赖／DDL／工作流改动。证据release-v205、customer-direct-native-save／NEXT.md。
+用户本次要求六项可用／好用验收并跟踪达成，已加189文首C01–C06：实际AI补全、可选留空／人工补正、
+一次确认真实保存、独立业务读回、刷新恢复不重复、交互及E0／1／3／4／5效率；当前本案例整体0／6。
+生产新样本未取得不记通过，人工填入三项不当AI成功。本轮再次async确认原账号登录是否完成，
+manual takeover仍待用户明确返回，不使用CUA抢回；同时整理本机／PG／生产证据，不重复无变化测试。
+六项私有跟踪位置production-v205/customer-acceptance.json，原批01B开放，不另起通用建设批次。
+
 ## 当前：v204已上线，原客户仍未保存；单次原生保存候选（2026-12-20 PST）
 
 执行工作区显式ai05d-yucer-reconciliation/yucer，不使用旧chat cwd。

@@ -167,7 +167,7 @@ test("failed native work persists only numeric verification phases and keeps pri
 test("derived memory dependency reads overlap with every detail and preview freshness check retained", async () => {
   const f = await memoryReadFixture();
   for (const [operation, id, expected] of [
-    ["detail", f.child.id, { identity: 2, memory_get: 112, store_load: 119, store_system: 126, deps_knowledge: 126, source_project: 6 }],
+    ["detail", f.child.id, { identity: 2, memory_get: 56, store_load: 63, store_system: 66, deps_knowledge: 66, source_project: 6 }],
     ["inheritance", f.recovery.id, { identity: 30, memory_get: 42, store_load: 49, store_system: 45, deps_knowledge: 45, source_project: 8 }],
   ] as const) {
     f.reset(); let observed: TaskReadObservation | undefined;
@@ -182,7 +182,7 @@ test("derived memory dependency reads overlap with every detail and preview fres
     assert.equal(result.ok, true); await observation.finish(Response.json(result), "success");
     assert.ok(observed);
     const counts = Object.fromEntries(observed.phases.map(row => [row.phase, row.count]));
-    for (const [phase, count] of Object.entries(expected)) assert.equal(counts[phase], count, phase);
+    for (const [phase, count] of Object.entries(expected)) assert.equal(counts[phase], count, JSON.stringify(counts));
     assert.equal(f.stats.memoryGetPeak, 4, "four derived memories still overlap independently of identity refreshes");
     assert.ok(f.stats.refreshPeak <= 4, "nested origins do not increase identity fanout");
     assert.ok(f.stats.sourcePeak <= 16, "source IO is independently bounded inside each memory branch");
@@ -240,7 +240,7 @@ test("shared parents retain fresh final reads while independent final row checks
     const result = await readPrivateTask(f.ctx, f.child.id);
     assert.equal(result.ok, true);
     assert.equal(f.stats.refreshes, 2, "both outer identities refresh; each graph has fresh initial and final origin phases");
-    assert.equal(f.stats.memoryGets, 112, "a shared parent is not repeatedly expanded, and every graph node is re-read at delivery");
+    assert.equal(f.stats.memoryGets, 56, "a shared parent is not repeatedly expanded, and every graph node is re-read at delivery");
     assert.ok(f.stats.memoryGetPeak > 1 && f.stats.memoryGetPeak <= 4, "metadata discovery follows dependencies; final row reads can overlap");
     assert.deepEqual([f.stats.refreshActive, f.stats.memoryGetActive, f.stats.sourceActive], [0, 0, 0]);
   });
