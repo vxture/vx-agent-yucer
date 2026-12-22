@@ -1,6 +1,28 @@
 # Agent entry point
 
-## 当前：v206上线，选项仍超时；业务来源重复读取候选（2026-12-21 PST）
+## 当前：v207已上线，选项可编辑；真实AI补全仍失败，六项4/6（2026-12-22 PST）
+
+本节覆盖下方旧版本／候选／登录状态。执行工作区显式ai05d-yucer-reconciliation/yucer，不使用旧chat cwd。
+owner本人批准deploy51011725566／1，00:59:52PST完成success；v207／5f3fd3db，build51010373205／1。
+实际主机manifest0c8ee6d1、两health200及独立公网version／SHA／buildTime一致，精确镜像隔离启动／清理通过。
+PR941正常合入main5f3fd3db；原六门／CodeQL通过，普通4604pass／670条件DBskip，真实PG531＋144=675零跳过。
+PR实际SonarOK88.9%／dup0／新增问题0；main仍原15同keys历史ERROR，Trivy较206新增0。
+原子任务154651f9选项本次能加载，13行业、字段可编辑，原人工值保留。首次可编辑47.191秒含采样空档，非精确就绪耗时。
+只追加一次真实AI补现有ACC0040省份／主行业，不保存不新建。request4d211d34／turn877e3a0c，
+UTC09:03:08.485→09:04:27.596共79.111秒，3模型／3工具轮／21940tokens、预算截断。
+技术succeeded但业务失败：research／calls空、无新增或修订草稿，旧7b8e7033 rev4省份提案未变，无新来源、行业未填。
+可见未生成表单／来源尚未核实。invalid_form_evidence对应提示，但失败参数未存，确切原因不作已证实结论。
+独立刷新原ACC0040详情仍保留人工名称／官网／信用代码、负责人；省份／行业／员工数空，未保存旧未核实省份。
+本轮1逻辑AI请求／3上游调用，0业务提交／新增客户。原回执605d8e18及C02–C05通过证据保持，C01／C06开放，仍4/6。
+只读诊断wall18.721秒，199load／456record／262system／180memoryget；客户84／商机24／项目24。
+额外AI轮已改变依赖集，不声称总读耗时较206改善；AI核验memory_recall25.701秒，inclusive阶段不能相加。
+AI07-00完成；01B未结案，02／07效率及03–08其余开放；AI06真实身份／beta矩阵递延。
+后续聚焦真实查询→带来源字段草稿和端到端效率；可选未知留空、保留人工现值，不重复ACC0037／0038／0040。
+本轮验证无源码改动／新子代理／跨仓／费用／DS升级／依赖／DDL／工作流。不为文档收尾再发应用版本。
+证据私有production-v207/acceptance.json、release-v207/deployment-verification.json及production-v205/customer-acceptance.json。
+IAB2 tab8原客户、tab19原子任务保留；临时23诊断已关闭；无takeover pending，浏览器活动已完成。
+
+## 历史：v206上线，选项仍超时；业务来源重复读取候选（2026-12-21 PST）
 
 owner本人已批准deploy50998499585／1成功，v206／cba6f37d于UTC2026-12-22 07:23上线。
 build50997340537／1、实际主机manifest b938d025、两health及独立公网version／buildTime一致；
