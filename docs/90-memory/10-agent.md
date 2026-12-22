@@ -1,5 +1,21 @@
 # Agent entry point
 
+## 当前：下一版本追加客户登录恢复交互修正（2026-12-21 PST）
+
+用户要求完成验证结案、下一个版本客户管理好用；未以此假定已恢复账号。工作区仍ai05d-yucer-reconciliation/yucer。
+PR940 head88281820原六门／CodeQL／Sonar已通过，但未合并；本轮追加实际C06修正，最终head须重跑原检查。
+已在真实SessionBoundary＋AccountCreateForm＋DS DialogForm临时本机预览复现：失效时body portal仍开，
+重新检查按钮中心被遮挡。新增仅供页面交互的SessionSurface上下文，客户确认open受ready控制，原confirm及字段不清空，
+恢复同一身份自动回到原复核、仍手动确认保存；不自动提交，服务端规则及换身份／空间重载不改。
+本机复验dialog失效时0、恢复入口无遮挡、原三字段返回、继续修改员工73可复核，写入0；30相关回归及types／最终88页构建通过。
+临时customer-session-preview已从repo删除，4060进程61936已停止，正式88页build session12944已成功。
+生产tab8原表单未刷新。tab15仍未登录，正常入口新挑战后requestUserTakeover(authentication)并markHandoff，
+当前manual takeover pending：等待用户完成并返回前不做CUA、不发browser-complete。临时tab16已关闭。
+原客户生产模型／保存仍0，本案例六项生产0/6、01B未结案。不能把此前人工三项当AI补填成功。
+当前分支codex/customer-v205-production-acceptance，基于88281820，本候选新增3应用文件及文档，精确最终head原CI待完成。
+因已追加实际产品修正，PR940要改写标题／描述，正常应用发布后验收；不要沿用早期“不需要应用发布”结论。
+证据customer-session-recovery/baseline.json、ui-verification.json及targeted.tap。DS锁定及跨仓／费用／DDL边界保持。
+
 ## 当前：六项本机串联验收通过，生产仍待原账号登录（2026-12-21 PST）
 
 用户明确按C01–C06验收和修正。再次返回浏览器只读确认tab15仍正常登录表单，tab8仍等待恢复登录、

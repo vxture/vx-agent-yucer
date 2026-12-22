@@ -2,6 +2,7 @@
 
 import { useXiaoyuForm, XiaoyuFormNotice } from "./use-xiaoyu-form";
 import { useTaskFormReview } from "./xiaoyu-form-review";
+import { useSessionSurfaceReady } from "./session-surface";
 import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
@@ -39,6 +40,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
 }) {
   const { ACCOUNT_BASICS_TEXT: B, ACCOUNT_REGISTRATION_TEXT: T, ACCOUNT_ERROR, ACCOUNT_PARENT_TEXT:P, POSITION_TEXT, COPILOT_TEXT } = useMessages();
   const taskReview=useTaskFormReview();
+  const sessionReady = useSessionSurfaceReady();
   const assistantSlot = usePageAssistantSlot();
   const router = useRouter();
   const params=useSearchParams();
@@ -70,7 +72,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
   const [error, setError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [saveFailure,setSaveFailure]=useState<AccountSaveFailure|null>(null);
-  const busy = saving || assisting;
+  const busy = saving || assisting || !sessionReady;
   const submitting = useRef(false);
   const assistInFlight = useRef(false);
   const hasFilled = useRef(false);
@@ -146,13 +148,14 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
     setHierarchy(next);setRelationResult(previous=>previous?{...previous,proposals:previous.proposals.filter(p=>p!==proposal)}:previous);
   };
   const review = () => {
+    if (!sessionReady) return;
     const invalid = hierarchyError() ?? operatingError(tier, operating);
     if (invalid) { toast({ tone: "danger", title: ACCOUNT_ERROR[invalid] ?? ACCOUNT_ERROR.denied }); return; }
     if (!values.name.trim()) return;
     setConfirm(true);
   };
   const submit = () => {
-    if (submitting.current) return;
+    if (!sessionReady || submitting.current) return;
     submitting.current = true;
     startSave(async () => {
       setSaveFailure(null);
@@ -232,7 +235,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist, canAssi
         <Button size="default" className="text-body" disabled={busy || !values.name.trim()} onClick={review}>{reviewLabel}</Button>
       </div>
     </Card>
-    <DialogForm open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }} title={taskReview?T.confirmDraftTitle:T.confirmTitle}
+    <DialogForm open={confirm && sessionReady} onOpenChange={open => { if (sessionReady && !saving) setConfirm(open); }} title={taskReview?T.confirmDraftTitle:T.confirmTitle}
       submitLabel={recovering?T.checkSaveSubmit:confirmLabel} cancelLabel={T.confirmEdit} submitting={saving}
       footerNote={taskReview?T.confirmDraftHelp:T.confirmHelp} onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="flex flex-col gap-md" data-registration-confirm>

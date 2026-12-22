@@ -7,6 +7,7 @@ import { sessionIdentityKey, type SessionIdentity } from "../lib/session-identit
 import { sessionProbeDecision } from "../lib/session-probe";
 import { SignIn } from "./sign-in";
 import { SessionUnavailable, SessionUpdating } from "./session-unavailable";
+import { SessionSurface } from "./session-surface";
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -112,8 +113,8 @@ export function SessionBoundary({ identity, enabled, initialAccess = "ready", ac
   if (state === "reloading") return <SessionUpdating />;
   if (state === "ended" && initialAccess !== "ready") return <SignIn />;
   const suspended = state !== "ready";
-  return <>
+  return <SessionSurface ready={!suspended}>
     <div style={{ display: suspended ? "none" : "contents" }} aria-hidden={suspended || undefined} inert={suspended || undefined}>{children}</div>
     {suspended && <SessionUnavailable preserveWork={initialAccess === "ready"} retry={() => check(true, true)} />}
-  </>;
+  </SessionSurface>;
 }
