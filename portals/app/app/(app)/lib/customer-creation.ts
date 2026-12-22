@@ -34,7 +34,13 @@ export function readCustomerEnrichment(scope: string, accountId: string, id: str
 }
 
 export async function requestCustomerDraft(input: RegistrationAssistInput, signal?: AbortSignal): Promise<RegistrationAssistResult> {
-  const response = await fetch("/api/account/registration", { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  if (!response.ok) return { ok: false, error: response.status === 401 || response.status === 403 ? "not_authenticated" : "turn_failed" };
-  return response.json() as Promise<RegistrationAssistResult>;
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal?.reason);
+  if (signal?.aborted) abort(); else signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch("/api/account/registration", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
+    if (!response.ok) return { ok: false, error: response.status === 401 || response.status === 403 ? "not_authenticated" : "turn_failed" };
+    return await response.json() as RegistrationAssistResult;
+  } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
 }
