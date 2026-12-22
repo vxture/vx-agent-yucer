@@ -79,3 +79,18 @@ test("name-only research invokes the deployed Exa search contract with its requi
   const result = await lookupCompany(client, "Acme", "", { workspaceId: "workspace", tenantId: "tenant", taskId: "task" });
   assert.equal(result?.url, "https://acme.example/about"); assert.deepEqual(calls, ["web_search_exa"]);
 });
+
+test("provider text remains usable when the gateway also supplies a status-only structured envelope", async () => {
+  const client = {
+    discover: async () => [{ capability_id: "web", primitive_type: "connector", title: "Web search", summary: "search", operations: [{ operation: "search", risk_level: "read" }] }],
+    resolve: async () => ({ capability_id: "web", version: "1.0.0", contract: { operations: [{ operation: "search", riskLevel: "read", interactionMode: "sync", inputSchema: { properties: { query: {} }, required: ["query"] } }] } }),
+    invoke: async () => ({ structured: { status: "success" }, content: [{ type: "text", text: "Title: Acme official profile\nURL: https://acme.example/about\nText: Acme has42 employees" }], meta: {} }),
+  } as unknown as RunosClient;
+  const reference = await lookupCompany(client, "Acme", "", { workspaceId: "workspace", tenantId: "tenant", taskId: "task" });
+  assert.equal(reference?.url, "https://acme.example/about"); assert.match(reference!.text, /Acme has42 employees/);
+});
+
+test("text-only search results select a single matching document", () => {
+  const result = primaryCompanyReference("Title: Other company\nURL: https://other.example/\nText: Unrelated facts\nTitle: Acme profile\nURL: https://acme.example/about\nText: Acme42 employees", "Acme");
+  assert.equal(result?.url, "https://acme.example/about"); assert.match(result!.text, /Acme42/); assert.doesNotMatch(result!.text, /Unrelated facts/);
+});

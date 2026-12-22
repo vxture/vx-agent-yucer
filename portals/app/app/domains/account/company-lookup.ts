@@ -30,9 +30,20 @@ export function needsCompanyLookup(text: string, company: string): boolean {
   return text.trim() === company.trim() || /\u67e5|\u641c|\u8865\u5168|\u5b8c\u5584|\u6536\u96c6|\u8d44\u6599|\u4fe1\u606f|\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|look\s*up|research|enrich|find|complete|details|\b(?:add|create|register)\b/i.test(text);
 }
 
+function textCompanyReference(value: string, company: string): CompanyReference | null {
+  const documents = value.slice(0, 10000).split(/(?=^Title:\s)/m).flatMap(text => {
+    const found = /https?:\/\/[^\s<>"`]+/.exec(text)?.[0].replace(/[)\],.;]+$/, "");
+    const url = publicSourceUrl(found ?? "");
+    return url ? [{ url, text: text.trim().slice(0, 10000) }] : [];
+  });
+  if (documents.length) return primaryCompanyReference({ results: documents }, company);
+  return value.trim() ? { text: value.slice(0, 10000) } : null;
+}
+
 /** Choose one actual document from a search response. A search result list is
  * not a request to research every URL or to verify the same fields repeatedly. */
 export function primaryCompanyReference(value: unknown, company: string): CompanyReference | null {
+  if (typeof value === "string") return textCompanyReference(value, company);
   const pages: CompanyReference[] = [];
   const visit = (row: unknown, depth: number) => {
     if (depth > 5 || pages.length >= 12) return;
@@ -56,7 +67,7 @@ export function primaryCompanyReference(value: unknown, company: string): Compan
   if (object(value) && [value.companyName, value.company_name, value.name].some(v => typeof v === "string" && v.trim())) {
     return { text: JSON.stringify(value).slice(0, 10000) };
   }
-  return typeof value === "string" && value.trim() ? { text: value.slice(0, 10000) } : null;
+  return null;
 }
 
 function chosenCapability(rows: DiscoveredCapability[], hasUrl: boolean) {
@@ -85,12 +96,12 @@ export async function lookupCompany(client: RunosClient, company: string, websit
       if (!args) continue;
       const result = await client.invoke({ capability_id: contract.capability_id, version: contract.version, operation: operation.operation, arguments: args }, control);
       if (result.meta.result_kind === "distributed") return null;
-      let data = result.structured;
-      if (data === undefined) {
-        const text = result.content.find(row => row.type === "text" && typeof row.text === "string")?.text;
-        if (!text) return null;
-        try { data = JSON.parse(text); } catch { data = text; }
-      }
+      const structured = primaryCompanyReference(result.structured, company);
+      if (structured) return structured;
+      const text = result.content.filter(row => row.type === "text" && typeof row.text === "string").map(row => row.text).join("\n");
+      if (!text) return null;
+      let data: unknown;
+      try { data = JSON.parse(text); } catch { data = text; }
       return primaryCompanyReference(data, company);
     }
     return null;
