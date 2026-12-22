@@ -1,5 +1,20 @@
 # Agent entry point
 
+## 当前：六项本机串联验收通过，生产仍待原账号登录（2026-12-21 PST）
+
+用户明确按C01–C06验收和修正。再次返回浏览器只读确认tab15仍正常登录表单，tab8仍等待恢复登录、
+同一unknown快照与三字段保持。未点保存；通过正常/auth/login为tab15更新挑战后再次requestUserTakeover(authentication)。
+当前manual takeover pending，等待用户完成并返回前不做CUA、不发browser-complete；tab8／15已标记handoff。
+新增ai04-native-save真实PG单例，模拟5次模型／1次查询，实际持久带来源草稿→人工改官网和员工数→
+原生executionHttp确认→独立PrismaAccountStore读回编号／负责人／可选NULL→新任务store恢复→同请求唯一回执。
+27既有＋1新例共28pass／0skip，单例962.460ms为本机测试耗时，不冒充生产效率或真实厂商AI补全。
+types通过，未改应用保存源码。PR940六项清单OPEN，现准备追加串联回归和下述最小依赖修复。
+原audit现报mysql2 3.24.4／GHSA-f763-mv98-7rv9 HIGH，固定修复3.25.0；pnpm在独立/private/tmp工作区
+生成最小lock，连带lru.min／sql-escaper及移除named-placeholders，未通过共用node_modules安装。
+根overridemysql2@<3.25.0=3.25.0；DS17.1.0／14.1.0／6.0.0解析不动，不放宽audit。实际新headCI待运行。
+当前工作分支codex/customer-v205-production-acceptance，基于2298726e；不要扩Platform／Atlas／费用／DDL／DS。
+本次生产模型／保存0，原六项生产0/6、01B仍开放；AI07-00完成，其余状态保持；证据customer-six-local-acceptance/。
+
 ## 当前：v205上线，原表单保留，待原账号登录验收（2026-12-21 PST）
 
 执行ai05d-yucer-reconciliation/yucer，分支codex/customer-v205-production-acceptance从最新origin/main0bd0d883创建。
