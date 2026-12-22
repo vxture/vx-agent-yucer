@@ -9,6 +9,7 @@ import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { verifyPrivateTaskSources, type TaskContext } from "./task-service";
 import { collectTaskLineageDependencies, TaskLineageDependencyError } from "./task-lineage-dependencies";
 import { MemoryReadScope, readMemoryParents } from "./lib/memory-read-scope";
+import { sourceReadPass } from "./lib/source-read-pass";
 import { recordMemoryOriginChecks } from "./lib/task-verification-observation";
 import { memoryRevisionMatches, readMemoryDependencyGraph } from "./lib/memory-dependency-graph";
 import type { TaskBundle } from "./task-store";
@@ -168,15 +169,20 @@ export async function checkMemoryDependencies(ctx: TaskContext, dependencies: re
     shared = occurrences - origins.size;
     const provenance = memoryGraphProvenance(rows);
     const boundary = async (final: boolean) => {
+      const pass = origins.size > 1 ? sourceReadPass(ctx, refuse) : null;
+      const checking = pass?.context ?? ctx;
       await readScope.roots(provenance.sources, async source => {
-        if (!await validSources(ctx, [source])) refuse();
+        if (!await validSources(checking, [source])) refuse();
       });
-      try { await checkKnowledgeDependencies(ctx, provenance.knowledge); }
+      try { await checkKnowledgeDependencies(checking, provenance.knowledge); }
       catch (error) { if (error instanceof KnowledgeRefusal) refuse(); throw error; }
       await readScope.roots([...origins], async taskId => {
         if (final) finalChecks++;
-        if (!await verifyOrigin(ctx, taskId)) refuse();
+        if (!await verifyOrigin(checking, taskId)) refuse();
       });
+      // A source can change while another origin is loading. Re-read every
+      // observed source after all origin work, using the original scoped port.
+      await pass?.verify();
     };
     await boundary(false);
     // Final reads start only after the complete graph's initial checks finish.

@@ -129,10 +129,11 @@ test("shared raw feedback is deduplicated and requires all scopes even in an unf
   assert.equal((await f.fieldStore.lastContactAt(WS,f.customer.id))?.toISOString(),"2026-01-01T06:00:00.000Z");
 });
 
-test("opportunity visit lists filter real plan and feedback scope before the entry preview limit",async()=>{
+test("opportunity visit lists filter real plan and feedback scope before the entry preview limit",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:new Date("2026-12-01T00:00:00.000Z")});
   class OrderedStore extends InMemoryVisitStore {
     sequence=0;
-    override create(row:VisitRecord){return super.create({...row,createdAt:new Date(Date.UTC(2026,11,1)+this.sequence++*1000)});}
+    override create(row:VisitRecord){const timestamp=new Date(Date.UTC(2026,11,1)+this.sequence++*1000);return super.create({...row,createdAt:timestamp,updatedAt:timestamp});}
   }
   const f=await fixture(new OrderedStore());
   const target=unwrap(await createVisit(f.ctx,{requestId:randomUUID(),accountId:f.customer.id,subject:"Earlier shared meeting",plan:f.plan}));
