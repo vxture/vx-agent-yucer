@@ -1,5 +1,28 @@
 # Agent entry point
 
+## 当前：v205上线，原表单保留，待原账号登录验收（2026-12-21 PST）
+
+执行ai05d-yucer-reconciliation/yucer，分支codex/customer-v205-production-acceptance从最新origin/main0bd0d883创建。
+PR939精确head4a8b041a／main0bd0d883树82f02466一致，原六门及CodeQL通过，普通4590pass／669条件DBskip，
+真实PG531管理员＋143服务角色共674全通过零跳过；PR实际SonarOK98.2%／dup0，保留1MINOR S7723；
+main精确分析f068c215仍原15BUG／VULN同keys历史ERROR，新增0。自查不是独审，无新子代理。
+build50749081693／1回执、匿名OCI及正式镜像本机隔离启动／清理通过，扫描12／3HIGH较204新增0。
+owner本人批准deploy50749998042／1于2026-12-21 19:16PST上线成功，实际主机manifest
+a5d9a859073fe2307ade4dfb84db4e434da828f83bf17298449a3aa41a6e7a54、两health及公网205／0bd0d883一致。
+原task e4f2190b／key xian_zhongce_survey未发送新保存或模型。tab8旧未知提交快照仍在，三字段可见；
+页面显示等待恢复登录，单独新tab15正常Accounts登录页已requestUserTakeover(authentication)，目前manual takeover pending。
+等待用户返回前禁止CUA调用、禁止browser-complete。原tab2／8／15已markHandoff，tab8不可刷新／关闭／跳走。
+原客户仍未确认登记，不能把205上线记为业务通过；字段此前人工补正不能记AI补填通过。
+用户恢复原账号Stone Smoker／Ruyin Studio／default workspace后，先只读GET执行结果，再恢复同一绑定提交，不无绑定新建。
+真实回执与独立客户读回后才记保存通过；不重复ACC0037员工14／ACC0038。未知可选资料留空由人补充。
+AI07-00完成，01B-04／06／07、02查询／07恢复效率及03–08余项开放；AI06真实身份／beta矩阵递延。
+仅Yucer，无Platform／Atlas／费用／DS／依赖／DDL／工作流改动。证据release-v205、customer-direct-native-save／NEXT.md。
+用户本次要求六项可用／好用验收并跟踪达成，已加189文首C01–C06：实际AI补全、可选留空／人工补正、
+一次确认真实保存、独立业务读回、刷新恢复不重复、交互及E0／1／3／4／5效率；当前本案例整体0／6。
+生产新样本未取得不记通过，人工填入三项不当AI成功。本轮再次async确认原账号登录是否完成，
+manual takeover仍待用户明确返回，不使用CUA抢回；同时整理本机／PG／生产证据，不重复无变化测试。
+六项私有跟踪位置production-v205/customer-acceptance.json，原批01B开放，不另起通用建设批次。
+
 ## 当前：v204已上线，原客户仍未保存；单次原生保存候选（2026-12-20 PST）
 
 执行工作区显式ai05d-yucer-reconciliation/yucer，不使用旧chat cwd。
