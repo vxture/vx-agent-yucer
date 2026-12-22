@@ -7,7 +7,7 @@ import { PageActionButton } from "./page-header-actions";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { readCustomerCreation, clearCustomerCreation, requestCustomerDraft } from "../lib/customer-creation";
-import { mergeCustomerSuggestions } from "../../domains/account/lib/customer-draft";
+import { customerNameFromInput, mergeCustomerSuggestions } from "../../domains/account/lib/customer-draft";
 import { useRouter,useSearchParams } from "next/navigation";
 import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 import { accountSaveFailure, AccountSaveFeedback, type AccountSaveFailure, type AccountSaveContext } from "./account-save-feedback";
@@ -98,6 +98,9 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
     const question = (initialText ?? text).trim();
     if (busy || assistInFlight.current || !question || question.length > 4000) return;
     assistInFlight.current = true;
+    const snapshot = { ...(initialValues ?? current()) };
+    if (!snapshot.name) snapshot.name = customerNameFromInput(question);
+    if (snapshot.name) setValues(previous => previous.name ? previous : { ...previous, name: snapshot.name });
     const run = ++assistRun.current, controller = new AbortController();
     assistAbort.current = controller;
     const edits = new Set<RegistrationField>();
@@ -106,7 +109,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
     const retry = recovery?.text === question ? recovery : undefined;
     startAssist(async () => {
       try {
-        const result = await onAssist({ text: question, values: initialValues ?? current(), manualFields: [...manualFields.current], hierarchy:{parentId:hierarchy.parentId||null,childIds:hierarchy.childIds}, sessionId: retry?.sessionId ?? thread, retryMessageId: retry?.messageId }, controller.signal);
+        const result = await onAssist({ text: question, values: snapshot, manualFields: [...manualFields.current], hierarchy:{parentId:hierarchy.parentId||null,childIds:hierarchy.childIds}, sessionId: retry?.sessionId ?? thread, retryMessageId: retry?.messageId }, controller.signal);
         if (run !== assistRun.current || controller.signal.aborted) return;
         if (!result.ok) {
           if (result.sessionId) setThread(result.sessionId);
