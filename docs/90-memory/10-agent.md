@@ -1,5 +1,29 @@
 # Agent entry point
 
+## 当前：原客户ACC-0040已登记，六项4/6；补全效率仍失败（2026-12-21 PST）
+
+以下旧待登录／0/6状态已被本节覆盖。原账号已恢复，无manual takeover pending。
+生产v205／0bd0d883，原task e4f2190b／key xian_zhongce_survey保存确认一次成功，
+客户中策资讯科技集团有限公司ACC-0040／be6974af-2361-4c53-a306-d7d20c03eb85，
+回执605d8e18-7155-473d-b31d-9b061d7b5f7f；独立清单1/40及详情、原任务刷新1/1一致。
+可选空值允许、原三人工值保持、无重复写入，C02–C05生产通过。确认至回执9.893秒超5秒，C06不通过。
+不要重复创建ACC0037／0038／0040。原三项人工补正不计AI补全成功。
+从原成功回执继续下一步得到子task154651f9-ccd0-46c4-92b9-a98e031b4546，仅一次真实AI请求，
+补现有客户省份／行业，不保存。134.269秒／4模型29988tokens／截断，实际草稿7b8e7033仅省份陕西省，
+无外部研究回执、无fieldEvidence、无行业；选项加载失败，未保存未查实提案。C01／C06继续开放。
+性能证据memory_recall21.129秒、continuation16.244秒、每次核验约8秒、memoryOrigins1070passes；
+inclusive阶段不能相加。正在定位同一续接边界重复依赖读取，不以增timeout或削弱来源检查解决。
+工作区ai05d-yucer-reconciliation/yucer，分支codex/customer-v205-production-acceptance，
+PR940 head2d0dabd5原六门／CodeQL／实际PR SonarOK，未合并。无new_coverage条件，不称100%。
+原客户detail tab8保留；子任务tab19有未保存省份草稿；无新takeover，浏览器活动已完成。
+证据私有production-v205/original-customer-save-success.json、continued-ai-enrichment-failure.json及台账。
+AI07-00完成，01B C01／C06和02／07效率开放，03–08其余待验，AI06真实身份／beta矩阵仍递延。
+本轮追加续接初末边界联合依赖核验、复核选项单正文投影（初末各一次完整校验）、研究与直接编辑指引区分。
+182相关回归、38真实PG18.6服务角色零跳过、types及最终88页build通过；源接入3项及docs／pins／envelope／data检查通过。
+旧选项HTTP基线正文2!=1红例已复现，候选1次正文／2身份边界；撤权／并发更正拒绝保留。
+这只是本机候选，不提前记生产C01／C06通过；证据customer-continuation-catalog/。精确新head需原CI／Sonar。
+无新子代理、跨仓、费用、DS升级、DDL。
+
 ## 当前：下一版本追加客户登录恢复交互修正（2026-12-21 PST）
 
 用户要求完成验证结案、下一个版本客户管理好用；未以此假定已恢复账号。工作区仍ai05d-yucer-reconciliation/yucer。

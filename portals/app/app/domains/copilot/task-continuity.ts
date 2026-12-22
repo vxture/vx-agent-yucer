@@ -26,7 +26,7 @@ export interface ContinuationReceipt {
 }
 export interface TaskContinuationPort {
   readReceipts: (ids: readonly string[]) => Promise<readonly ContinuationReceipt[]>;
-  checkDependencies: (taskId: string) => Promise<void>;
+  checkDependencies: (taskIds: readonly string[]) => Promise<void>;
 }
 export interface TaskContinuityContext {
   workspaceId: string;
@@ -120,8 +120,8 @@ export async function buildTaskContinuationContext(
   demand(!sameId(locator.sourceTaskId, bundle.task.id));
   demand(typeof bundle.task.requestId === "string" && sameId(bundle.task.requestId, continuationRequestId(locator.sourceTaskId, locator.receiptIds)), "task_continuity_identity_changed");
   const port = ctx.continuity;
-  await port.checkDependencies(bundle.task.id);
-  await port.checkDependencies(locator.sourceTaskId);
+  const dependencyTasks = [bundle.task.id, locator.sourceTaskId];
+  await port.checkDependencies(dependencyTasks);
   const scope = { workspaceId: ctx.workspaceId, actorSub: ctx.sub };
   // Load metadata only. A saved target legitimately obsoletes the parent's
   // old versions; that never authorizes replaying its historical body.
@@ -168,8 +168,7 @@ export async function buildTaskContinuationContext(
       receiptId: receipt.id, sourceTaskId: parent.task.id, object: { ...result.object }, operation: result.operation, approvedForNextSteps: false });
   }
   // Dependency revocation during receipt assembly refuses the whole context.
-  await port.checkDependencies(locator.sourceTaskId);
-  await port.checkDependencies(bundle.task.id);
+  await port.checkDependencies(dependencyTasks);
   await readSourceBatches(bundle.references, async ref => {
     const current = await ctx.source({ kind: ref.kind, id: ref.id });
     demand(current && keyOf(current) === keyOf(ref) && current.version === ref.version, "source_changed");

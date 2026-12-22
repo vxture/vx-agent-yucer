@@ -100,3 +100,42 @@ test("foreign owner/workspace, cycles and excessive ancestry fail closed", async
   }) } });
   await assert.rejects(collectTaskLineageDependencies(f.ctx, parent.id), (error: unknown) => error instanceof TaskLineageDependencyError && error.code === "invalid_task_inheritance");
 });
+
+test("receipt child and parent share one dependency traversal per boundary, with a fresh final traversal", async () => {
+  const f = fixture(), ancestor = await f.create(), parent = await f.child(ancestor.id);
+  const dependency = { id: randomUUID(), revision: 2 };
+  f.memory.set(ancestor.id, [dependency]);
+  const child = await f.store.createSeeded(f.scope, "After save", TASK_RULE_VERSION, [], randomUUID(), { drafts: [
+    { key: TASK_CONTINUITY_KEY, text: JSON.stringify({ version: TASK_CONTINUITY_VERSION, sourceTaskId: parent.id, receiptIds: [randomUUID()] }) },
+  ] });
+  const record = f.store.record.bind(f.store), reads = new Map<string, number>();
+  f.store.record = async (scope, id) => { reads.set(id, (reads.get(id) ?? 0) + 1); return record(scope, id); };
+  const roots = [child.id, parent.id];
+  assert.deepEqual((await collectTaskLineageDependencies(f.ctx, roots)).parents, [dependency]);
+  assert.deepEqual(reads, new Map([[child.id, 3], [parent.id, 3], [ancestor.id, 3]]));
+  // A later boundary rereads all nodes and sees newly changed dependencies.
+  f.memory.set(ancestor.id, [{ ...dependency, revision: 3 }]);
+  assert.deepEqual((await collectTaskLineageDependencies(f.ctx, roots)).parents, [{ ...dependency, revision: 3 }]);
+  assert.deepEqual(reads, new Map([[child.id, 6], [parent.id, 6], [ancestor.id, 6]]));
+});
+
+test("independent continuation roots retain conflicting dependency and foreign owner checks", async () => {
+  const f = fixture(), first = await f.create(), second = await f.create(), id = randomUUID();
+  f.memory.set(first.id, [{ id, revision: 1 }]); f.memory.set(second.id, [{ id, revision: 2 }]);
+  await assert.rejects(collectTaskLineageDependencies(f.ctx, [first.id, second.id]), (error: unknown) =>
+    error instanceof TaskLineageDependencyError && error.code === "memory_source_changed");
+  await assert.rejects(collectTaskLineageDependencies({ ...f.ctx, sub: "bob" }, [first.id, second.id]), (error: unknown) =>
+    error instanceof TaskLineageDependencyError && error.code === "inheritance_unavailable");
+});
+
+test("a later dependency root cannot hide an earlier root revision change", async () => {
+  const f = fixture(), first = await f.create(), second = await f.create();
+  const read = f.ctx.knowledge.dependencies;
+  f.ctx.knowledge.dependencies = async (scope, id) => {
+    if (id === second.id) await f.store.mutate(f.scope, first.id, first.revision,
+      { ruleVersion: TASK_RULE_VERSION, draft: { key: "notes", text: "Concurrent correction" } });
+    return read(scope, id);
+  };
+  await assert.rejects(collectTaskLineageDependencies(f.ctx, [first.id, second.id]), (error: unknown) =>
+    error instanceof TaskLineageDependencyError && error.code === "task_conflict");
+});

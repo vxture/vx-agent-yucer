@@ -19,13 +19,13 @@ interface LineageContext {
 /** Call only after the task's server provenance gate succeeds. This collects
  * immutable dependency identities, not permission or historical text. Receipt
  * continuations intentionally do not revalidate obsolete business versions. */
-export async function collectTaskLineageDependencies(ctx: LineageContext, taskId: string): Promise<{
+export async function collectTaskLineageDependencies(ctx: LineageContext, taskIds: string | readonly string[]): Promise<{
   parents: MemoryDependency[];
   knowledgeSources: MemoryDependency[];
 }> {
   const scope = { workspaceId: ctx.workspaceId, actorSub: ctx.sub };
   const memories = new Map<string, number>(), knowledge = new Map<string, number>();
-  const visited = new Set<string>();
+  const visited = new Set<string>(), revisions = new Map<string, number>();
   function merge(target: Map<string, number>, items: MemoryDependency[], code: string) {
     for (const item of items) {
       if (!Number.isSafeInteger(item.revision) || item.revision <= 0 ||
@@ -53,8 +53,16 @@ export async function collectTaskLineageDependencies(ctx: LineageContext, taskId
     const live = await ctx.store.record(scope, id);
     if (!live || live.revision !== task.revision) throw new TaskLineageDependencyError("task_conflict");
     visited.add(id);
+    revisions.set(id, task.revision);
   }
-  await visit(taskId, new Set());
+  // Child and receipt parent may share the complete ancestry. Traverse their
+  // immutable union once in this boundary; callers repeat the whole check at
+  // the final boundary instead of sharing permission results across awaits.
+  for (const taskId of typeof taskIds === "string" ? [taskIds] : taskIds) await visit(taskId, new Set());
+  if (typeof taskIds !== "string") for (const [id, revision] of revisions) {
+    const live = await ctx.store.record(scope, id);
+    if (!live || live.revision !== revision) throw new TaskLineageDependencyError("task_conflict");
+  }
   const entries = (items: Map<string, number>) => [...items].sort(([a], [b]) => a.localeCompare(b, "en")).map(([id, revision]) => ({ id, revision }));
   return { parents: entries(memories), knowledgeSources: entries(knowledge) };
 }

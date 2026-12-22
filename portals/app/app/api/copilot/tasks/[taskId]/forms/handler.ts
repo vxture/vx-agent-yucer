@@ -1,4 +1,4 @@
-import { readPrivateTask, type TaskContext } from "../../../../../domains/copilot/task-service";
+import { readPrivateTask, readPrivateTaskFormCatalogs, type TaskContext } from "../../../../../domains/copilot/task-service";
 import type { AppSession } from "../../../../../(app)/lib/session";
 import { errorResponse } from "../../../../../platform/envelope";
 import { privateRequest, readTaskBody, taskResponse } from "../../http";
@@ -14,13 +14,9 @@ export async function formReviewHttp(taskId: string, resolve: Resolver, load = f
   try {
     const access = await resolve();
     if (!access) return errorResponse(403, "COPILOT_TASK_ACCESS_DENIED", "task access refused");
-    const result = await readPrivateTask(access.context, taskId);
+    const result = await readPrivateTaskFormCatalogs(access.context, taskId, bundle => load(access.session, bundle));
     if (!result.ok) return taskResponse(result);
-    const catalogs = await load(access.session, result.value);
-    const current = await readPrivateTask(access.context, taskId);
-    if (!current.ok) return taskResponse(current);
-    if (current.value.task.revision !== result.value.task.revision) return errorResponse(409, "COPILOT_TASK_CONFLICT", "task changed");
-    return Response.json({ revision: result.value.task.revision, catalogs }, { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json(result.value, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return errorResponse(503, "COPILOT_TASK_UNAVAILABLE", "form review unavailable"); }
 }
 function previewRefusal(error: unknown): Response {
