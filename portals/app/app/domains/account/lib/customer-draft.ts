@@ -11,7 +11,8 @@ export function isCustomerCreation(text: string): boolean {
 }
 
 export function isCustomerBasicsRequest(text: string): boolean {
-  return !isCustomerCreation(text) && /\u5f53\u524d|\u8fd9\u4e2a|\u8fd9\u5bb6|\u672c\u5ba2\u6237|\u6b64\u5ba2\u6237|\b(?:this|current)\b/i.test(text) && text.length <= 4000 && !/\u5206\u6790|\u8bc4\u4f30|\u5386\u53f2|\u7b56\u7565|\u5546\u673a|\u62dc\u8bbf|\u5408\u540c|\u8054\u7cfb\u4eba|\u5220\u9664|\u5f52\u6863|\u4e0d\u8981|\u4e0d\u7528|\u5982\u4f55|\u600e\u4e48|\bhow (?:do|to)\b|\banaly|\bdelete|\barchive|\bdon't\b|\bdo not\b/i.test(text) &&
+  if (/\u5982\u4f55|\u600e\u4e48|\bhow (?:do|to)\b/i.test(text)) return false;
+  return !isCustomerCreation(text) && /\u5f53\u524d|\u8fd9\u4e2a|\u8fd9\u5bb6|\u672c\u5ba2\u6237|\u6b64\u5ba2\u6237|\b(?:this|current)\b/i.test(text) && text.length <= 4000 && !/\u5206\u6790|\u8bc4\u4f30|\u5386\u53f2|\u7b56\u7565|\u5546\u673a|\u62dc\u8bbf|\u5408\u540c|\u8054\u7cfb\u4eba|\u5220\u9664|\u5f52\u6863|\u4e0d\u8981|\u4e0d\u7528|\banaly|\bdelete|\barchive|\bdon't\b|\bdo not\b/i.test(text) &&
     /\u8865\u5168|\u5b8c\u5584|\u8865\u5145|\u4fee\u6539|\u66f4\u65b0|\u8c03\u6574|\u6539\u6210|\u6539\u4e3a|\u586b\u5165|\b(?:enrich|update|edit|complete|fill|change)\b/i.test(text) &&
     /\u5ba2\u6237|\u516c\u53f8|\u8d44\u6599|\u4fe1\u606f|\u5b98\u7f51|\u7f51\u5740|\u7701\u4efd|\u884c\u4e1a|\u4eba\u6570|\u5458\u5de5|\u4fe1\u7528\u4ee3\u7801|\b(?:customer|company|details|website|province|industry|employees)\b/i.test(text);
 }
