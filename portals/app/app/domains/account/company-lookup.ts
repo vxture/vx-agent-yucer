@@ -15,6 +15,7 @@ function argumentsFor(operation: OperationContract, query: string, url?: string)
   let supplied = false;
   for (const key of Object.keys(properties)) {
     if (["query", "q", "keyword", "keywords", "searchQuery", "companyName", "company_name", "name"].includes(key)) { args[key] = query; supplied = true; }
+    else if (key === "objective") args[key] = `Find official or registry facts for ${query}: company name, website, registration code, province, industry and employee size. Exclude unrelated companies.`;
     else if (url && ["url", "urls", "website"].includes(key)) { args[key] = key === "urls" ? [url] : url; supplied = true; }
     else if (["limit", "numResults", "max_results", "pageSize"].includes(key)) args[key] = 3;
     else if (["includeText", "include_text"].includes(key)) args[key] = true;
