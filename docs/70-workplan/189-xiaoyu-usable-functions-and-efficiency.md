@@ -39,6 +39,9 @@ owner本人批准deploy50998499585／1，实际主机manifest b938d025b7e6a6fa61
 七个来源任务共享同一业务对象的旧行为14次读取，候选4次（初始／最终各首次＋组装后读取）；
 旧版红例、最终177项相关回归通过；新身份Context单独读取，最终来源核对有界并等待已启动工作完成。
 单一来源保持原有两次读取，避免为简单路径增加工作。最终真实PG42项通过、零跳过，88页构建及类型通过；精确CI继续。候选只在Yucer，不扩跨仓、费用、DDL、DS或工作流。
+PR941首轮普通CI出现一项既有拜访测试偶发失败：生产按updatedAt倒序，OrderedStore夹具只设createdAt，
+同毫秒时目标记录误落在前5条。冻结Date在旧夹具稳定复现，夹具同时赋值createdAt／updatedAt后回归；
+只改测试，不改拜访业务排序或权限。失败日志保留，新head须重跑原全量CI。
 证据为私有production-v206/read-and-catalog-acceptance.json、source-pass-baseline-red.tap及release-v206/。
 
 ## 客户业务六项验收及达成跟踪（2026-12-21）
