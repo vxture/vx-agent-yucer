@@ -252,7 +252,7 @@ export function AccountBasicsForm({
     >
         <div className="gap-lg flex flex-col">
           {canAssist ? <AccountRegistrationAssistant canAssist busy={pending} assisting={assisting} messages={messages}
-            text={assistText} customerName={values.name} customerTierLabel="" status={assisting ? T.quickPending : ""}
+            text={assistText} customerName={values.name} customerTierLabel="" status={assisting ? T.quickPendingEdit : ""}
             onTextChange={setAssistText} onSend={() => void assist()} onReview={submit} relations={null} /> : null}
           <AccountFields
             values={values}

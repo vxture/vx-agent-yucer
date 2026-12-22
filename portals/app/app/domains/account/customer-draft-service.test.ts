@@ -115,3 +115,12 @@ test("foreign sessions, missing permission, tenant and quota refuse before any r
   ] as const) assert.equal((await prepareCustomerDraft(ctx, input, deps)).ok, false);
   assert.equal(f.calls.length, 0);
 });
+
+
+test("an explicit supplied-value edit needs no lookup and reports its ready-to-save result", async () => {
+  const f = fixture(); f.answer('{"fields":{"employeeCount":73}}');
+  const r = await prepareCustomerDraft(f.ctx, { text: "Change the employee count to73", mode: "edit", values: { ...values, name: "Acme" } }, f.deps);
+  assert.equal(r.ok, true); if (!r.ok) return;
+  assert.equal(r.patch.employeeCount, "73"); assert.deepEqual(f.calls, ["meter", "model"]);
+  assert.equal(r.sources.length, 0); assert.equal(r.message, "\u8d44\u6599\u5df2\u6574\u7406\uff0c\u53ef\u4fee\u6539\u540e\u4fdd\u5b58\u3002");
+});

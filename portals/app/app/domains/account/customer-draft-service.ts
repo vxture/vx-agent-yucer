@@ -72,7 +72,7 @@ export async function prepareCustomerDraft(ctx: AccountContext, input: Registrat
       }, { ...context, applicationId: thread.id, requestId: asked.id || randomUUID(), featureId: "copilot.chat", businessId: asked.id });
       tokens = result.usage.totalTokens;
       if (!result.message.toolCalls?.length) patch = { ...patch, ...customerSuggestionPatch(result.message.content, { ...current, ...patch }, vocab, input.text, manual as RegistrationField[]) };
-      partial = !reference || !Object.keys(patch).some(key => key !== "name");
+      partial = !Object.keys(patch).some(key => key !== "name");
       if (patch.province && !patch.region && !manual.includes("region") && regions.ok) {
         const matches = regions.value.filter(region => region.scope === "china" && region.members.some(member => member.key === patch.province));
         if (matches.length === 1) patch.region = matches[0]!.id;
