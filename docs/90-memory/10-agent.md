@@ -1,5 +1,37 @@
 # Agent entry point
 
+## 当前：v211联系人基本创建生产通过，精确保存计时待补（2026-12-23 PST）
+
+覆盖下面登录待恢复／生产未验状态。执行ai05d-yucer-reconciliation/yucer，分支codex/contact-v211-production-acceptance，基线main0a8b3512；四文档本地结果待正常PR。
+原StoneSmoker／RuyinStudio／defaultworkspace登录已恢复，1次专用真实整理填入测试负责人／功能验收部门；
+人工在途姓名更正和清空邮箱保留；普通／页面填写切换保留草稿和会话。原QA客户ACC0037联系人0→1。
+最终“QA211人工修正保留（非真实人员）”，person2dd98d2a-07ef-4a52-baf8-578f7d63906e，手机／邮箱／微信空，在职。
+独立tab刷新唯一1位、原生编辑全字段读回一致，读回取消0保存。不得重建该QA联系人／既有客户／QA线索LEAD00013。
+CT01–05代表样本通过；CT06部分，保存成功但未取得连续完成计时，不宣称5秒达标／失败或P95；完整六项不能记全通过。
+入口2.489秒、字面填写0.569秒、反馈并手改0.494秒均含工具开销；AI完成观察12.221秒含跨采样空档，不作推理耗时／8秒封顶证据。
+窄屏499x886助手覆盖表单，首次save语义点击落输入框，独立读回0；收起浮层后一次实际提交成功。
+共2点击尝试，已存记录1，不冒充单次总点击／2写入；URLwait采样边界过后才见成功，无精确save耗时。
+1专用整理提交，无通用task，无追加模型重试；供应商调用数不另查，无Atlas／Platform／费用。
+基本创建生产已跑通2/11（线索＋联系人）；严格六项线索1、联系人5pass＋1partial，9未实施、0/3完整轮，2候补。
+下一产品登记；CT06后续真实使用补样，不为闭指标重复创建。原客户5/6与AI06延期保持。生产仍v211，health同SHA一致。
+证据production-v211/acceptance.json／report.md，部署release-v211/deployment-verification.json。IAB2tab37已保留QA客户结果，38关闭，无takeover pending。
+当前只做四文档正常提交／PR／CI／合并，不新增应用tag或DBinit；无新子代理。
+
+
+## 当前：v211已上线，联系人生产验收待原登录（2026-12-23 PST）
+
+此节覆盖下面“尚未发布”状态。执行ai05d-yucer-reconciliation/yucer，分支codex/contact-v211-production-acceptance从fetch精确main0a8b3512创建。
+PR949最终d8e916六门／CodeQL／实际SonarOK93.5%覆盖、dup2.4%，正常squash0a8b35123e45f18a0b3fefbcc50d673a772b1bbf。
+精确main原门通过，实际Sonar历史15同keyERROR、新阻断0；独立build51278939073／1、正式镜像和隔离启动／清理通过。
+owner本人批准deploy51280124516／1并部署success；主机与独立health version211／SHA0a8b3512／buildTime2026-12-23T07:44:35Z一致。
+manifest890106d9e445820f464e584a856be18b766733341f0f3db7625b5c600a3bbccd，Trivy12/3HIGH新增0，无DDL／依赖／DS／工作流／跨仓。
+原业务登录过期，IAB2tab37已从account正常登录到Accounts，待手工恢复StoneSmoker／RuyinStudio／defaultworkspace；不取凭据。
+本次生产模型0／写入0，CT01–06仍未验；11核心项仍生产通过1、已上线待验1、未实施9，完整轮0/3，2候补保持。
+恢复后只建明确QA联系人1位，使用已核实原QA客户；先验证输入可编辑／缺项／补全中人工修改／停止／保存与独立读回，记录连续操作耗时。
+不重建ACC0038／0040／QA线索LEAD00013，不用health记业务成功；联系人通过再产品。证据release-v211/deployment-verification.json。
+当前四文档仅本地登记部署结果，生产业务结果后再正常PR；不需额外应用部署／DBinit。无新增子代理。
+
+
 ## 当前：三轮清单与联系人最简创建（2026-12-22 PST，本机候选）
 
 本节覆盖下方“联系人尚未开始”。工作区显式ai05d-yucer-reconciliation/yucer，分支codex/contact-fast-creation。
