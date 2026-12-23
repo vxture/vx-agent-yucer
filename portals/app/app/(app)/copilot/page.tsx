@@ -21,6 +21,13 @@ export default async function CopilotPage({ searchParams }: { readonly searchPar
     if (query.scope === "mine" || query.scope === "all") next.set("scope", query.scope);
     redirect(`/copilot/today${next.size ? `?${next}` : ""}`);
   }
+  // Existing preparation/task links remain intact; an ordinary new visit starts light.
+  if (route === "visit" && query.visit === "new" && !query.task && !query.form && !query.ask) {
+    const next = new URLSearchParams();
+    if (query.account) next.set("account", query.account);
+    if (query.opportunity) next.set("opportunity", query.opportunity);
+    redirect(`/account/visit/new${next.size ? `?${next}` : ""}`);
+  }
   if (route === "visit" && query.visit) {
     const session=await resolveAppSession();
     if(!session)return null;

@@ -41,7 +41,7 @@ const COPY = {
 function targets(props: DealWorkspaceActionProps) {
   const account = encodeURIComponent(props.accountId), opportunity = encodeURIComponent(props.opportunityId);
   return {
-    visit: `/copilot?visit=new&account=${account}&opportunity=${opportunity}`,
+    visit: `/account/visit/new?account=${account}&opportunity=${opportunity}`,
     customer: `/account/${account}`,
     ask: `/copilot?opportunity=${opportunity}`,
     rehearse: `/copilot?opportunity=${opportunity}&mode=rehearsal`,

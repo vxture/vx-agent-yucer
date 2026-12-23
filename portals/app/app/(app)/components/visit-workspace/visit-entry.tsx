@@ -50,7 +50,12 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
   const options = reads.key === key ? reads.options : loading;
   const publications = reads.key === key ? reads.publications : loading;
   const href = (visitId: string) => {
-    const query = new URLSearchParams({ visit: visitId, account: accountId });
+    const query = new URLSearchParams({ account: accountId });
+    if (visitId === "new") {
+      if (opportunityId) query.set("opportunity", opportunityId);
+      return `/account/visit/new?${query}`;
+    }
+    query.set("visit", visitId);
     if (opportunityId) query.set("opportunity", opportunityId);
     return `/copilot?${query}`;
   };

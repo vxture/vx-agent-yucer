@@ -47,6 +47,7 @@ async function scope(ctx: VisitContext, accountId: string, ids: readonly string[
   }
 }
 async function attendees(ctx: VisitContext, accountId: string, rows: readonly VisitAttendee[]) {
+  if (!rows.some(row => row.contactId)) return;
   const contacts = await ctx.accountStore.listContacts(ctx.workspaceId,accountId);
   visitDemand(rows.every(row => !row.contactId || contacts.some(contact => contact.id === row.contactId && contact.accountId === accountId && contact.workspaceId === ctx.workspaceId && contact.status === "active")),"visit_attendee_unavailable");
 }
@@ -123,7 +124,7 @@ export async function createVisit(ctx: VisitContext, input: unknown): Promise<Ru
     const plan = v.plan === undefined ? null : readVisitPlan(v.plan);
     const sourceVisitId = v.sourceVisitId == null ? null : visitId(v.sourceVisitId,"sourceVisitId");
     return command(ctx,"create",v,undefined,async () => {
-      await account(ctx,accountId); if (plan) await validatePlan(ctx,accountId,plan);
+      if (plan) await validatePlan(ctx,accountId,plan); else await account(ctx,accountId);
       if (sourceVisitId) visitDemand((await stored(ctx,sourceVisitId)).visit.accountId === accountId,"visit_source_scope");
       const now = new Date(), id = randomUUID(), planId = plan ? randomUUID() : null;
       await ctx.store.create({id,workspaceId:ctx.workspaceId,accountId,visitNo:`VIS-${id.replaceAll("-","").toUpperCase()}`,

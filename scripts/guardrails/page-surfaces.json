@@ -66,6 +66,22 @@
       }
     },
     {
+      "route": "/account/visit/new",
+      "file": "(app)/account/visit/new/page.tsx",
+      "kind": "context",
+      "entry": {
+        "file": "(app)/components/visit-workspace/visit-entry.tsx",
+        "needle": "/account/visit/new"
+      },
+      "reason": "Native visit draft creation from the customer or opportunity entry. Preparation continues after saving.",
+      "sample": "/account/visit/new",
+      "workspaceLayout": {
+        "title": "\u65b0\u5efa\u62dc\u8bbf",
+        "mode": "workspace",
+        "group": "\u5de5\u4f5c\u4e0e\u4e1a\u52a1"
+      }
+    },
+    {
       "route": "/account",
       "file": "(app)/account/page.tsx",
       "kind": "navigation",
