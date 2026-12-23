@@ -1,5 +1,42 @@
 # Agent entry point
 
+## 当前：v214已上线，拜访基本生产通过，三文档收尾（2026-12-23 PST）
+
+执行ai05d-yucer-reconciliation/yucer，报告分支codex/visit-v214-production-acceptance，基线origin/main18c8b142；3份报告待正常提交／PR／原CI／合并。
+PR954最终c8b9dbb6原六门／CodeQL／实际SonarOK91.8%／0dup，正常squash18c8b142781074238ac14bc86acc7c6033e401e0与候选tree同。
+精确main原门通过；普通4724pass／683skip，HTTP18pass，真实PG543＋145＝688零skip；main实际Sonar原15同key历史ERROR新增0。
+v214独立build51346350504／1及正式镜像核验／本机启动清理PASS；Trivy12（3HIGH）较213新增0，无DDL。
+owner stonesmoker本人批准deploy51348426206／1成功，原主机身份断言／两次health和公网v214／18c8b142／buildTime13:40:44Z一致，代理未代批。
+manifest8d603628e76155a714fd4c1202480fe3e4ec2223272bb0c243d8995c78860a9e；主机日志Digest部分遮罩，仅独立比对可见片段，不冒充完整主机摘要读回。
+verify-deployment.py初次完整串assert因mask未过，保留deployment-first-check-limit.json并如实分类PASS_DEPLOYMENT_WITH_HOST_LOG_MASK_LIMITATION；未改生产门或追加诊断。
+原StoneSmoker／RuyinStudio／defaultworkspace有效。ACC0037仅建1条明确QA草稿，ID4909565b-e092-400e-a258-c6c91966a955，编号VIS-4909565BE092400EA258C6C91966A955，禁止重建。
+概要至可编辑1.636秒；一次真实整理2.787秒，实际busy时384ms内改名／清空原非空地点且返回后保持；一次点击至可见成功1.560秒，同call连续计时，零超时。
+新tab客户清单唯一1、原工作板及正常GET读回一致：QA214人工修正保留（非真实拜访），owner与创建人一致，draft／revision1／单计划。
+时间地点NULL、人员／伙伴／商机关联空、60分钟／AsiaShanghai；确认计划及反馈NULL、feedback/actions空。客户跟进0→0、沉淀0→0、联系人仍未联系。
+模型目标回填整句含冗余地点，人工精简“测试草稿保存（功能验收，非真实沟通）”后才保存；R2-02-F01非阻断质量项开放，不称精准质量全通过。
+V01–V06代表路径通过；主动停止／强制迟到／故障／连点只本机证据，不当P95。生产仅1创建、0创建后编辑、1整理，未点确认／智能准备／反馈／沉淀。
+证据production-v214/acceptance.json、independent-visit-readback.json、report.md及release-v214/deployment-verification.json。
+CUA kernel重置后重新IAB2，tab48／50关闭，49保留原生结果，无takeover。下一R2-03营销活动未开始。
+基本生产5/11、6项未实施、完整0/3；CT06／P06、商机F01–03、客户5/6／AI06延期保持，不因本次通过关闭。
+本轮只做三份报告正常PR，不再tag／应用发布／DBinit；无新子代理／跨仓／费用／DS／依赖／工作流变更。
+
+## 历史：R2-02 v214已就绪，等待production本人审批（2026-12-23 PST，已覆盖）
+
+工作区ai05d-yucer-reconciliation/yucer，报告分支codex/visit-v214-production-acceptance从origin/main18c8b142创建，3份报告未提交。
+PR954最终c8b9dbb6原六门／CodeQL／实际SonarOK91.8%／0dup；普通4724pass／683skip，HTTP18pass，真实PG543＋145＝688零skip。
+正常squash18c8b142781074238ac14bc86acc7c6033e401e0与候选tree相同；精确main CI51342597703及CodeQL通过，实际Sonar原15同key历史ERROR新增0。
+v0.1.214独立build51346350504／1成功，回执／原始OCI／正式镜像本机容器启动／清理PASS；Trivy12（3HIGH）较213新增0，无DDL。
+manifest8d603628e76155a714fd4c1202480fe3e4ec2223272bb0c243d8995c78860a9e。
+deploy51348426206在精确tag上正常dispatch，prepare PASS，production required reviewer stonesmoker等待本人；已发async问题和运行链接，代理不得代批。
+证据release-v214/release-review.json、deployment-binding.json、owner-gate-checkpoint.json；13:51:53Z公网生产仍v213／08a5dc7a。
+批准后先verify-deployment.py检查owner／实际主机Digest与独立health，再生产QA；该脚本已改用completed job日志API，gh run view --log曾空输出，不能复用空日志。
+原StoneSmoker／RuyinStudio／defaultworkspace登录有效，CUA tab47核实ACC0037拜访0／沉淀0／跟进0、联系人未联系后关闭，无takeover。
+浏览器kernel曾重置，重新选择IAB2，visitBrowser绑定可用但visitQa tab47已关闭；如再重置按文档单一入口恢复，不换browser。
+生产模型0／业务写0；基线production-baseline.json。上线后仅1条明确QA拜访草稿，保存计时同call等待可见“拜访草稿已创建”，独立读回；勿把pending或受控回调当实际保存。
+QA计划生产1次自由整理填目标，同时人工改主题并清空原非空地点，未证明就保留缺口，绝不加模型重试凑指标。完整production-plan.md在visit-fast-creation-20261223。
+V01–06仍待生产，基本4/11、拜访待验1、其余6，完整0/3；商机F01–03及CT06／P06、客户5/6／AI06延期保持。
+无新子代理／跨仓／费用／DS／依赖／DDL／工作流变更；三份报告待生产结果后正常PR，不另发应用。
+
 ## 当前：R2-02拜访草稿本机候选（2026-12-23 PST）
 
 用户继续下一板块。工作区ai05d-yucer-reconciliation/yucer，分支codex/visit-fast-creation，基线origin/main462cb083。
