@@ -5,17 +5,17 @@ import { resolveAppSession } from "../lib/session";
 import { exitSnapshotFor } from "./exit-snapshot";
 import { draftPlan } from "./plan-draft";
 import { after } from "next/server";
-import { getCatalogStore, getPipelineStore } from "../../domains/shared/registry";
+import { getCatalogStore, getPipelineStore, getPlanningStore } from "../../domains/shared/registry";
 import {
   abandonOpportunity,
   advanceStage,
   approveLineDiscount,
-  createOpportunity,
   replaceOpportunityLines,
   updateCommercialTerms,
 } from "../../domains/pipeline/service";
 import type { Stage } from "../../domains/pipeline/lib/stage";
 import { isForecastCategory } from "../../domains/pipeline/lib/forecast";
+import { createNativeOpportunity } from "../../domains/pipeline/native-creation-service";
 import { money } from "../../domains/shared/money";
 import { pricingPolicy } from "../../domains/catalog/service";
 import { DEFAULT_PRICING_POLICY } from "../../domains/catalog/lib/pricing-policy";
@@ -351,34 +351,11 @@ export async function createDeal(input: {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
 
-  let expectedCloseAt: Date | null = null;
-  if (input.expectedCloseAt) {
-    const parsed = new Date(`${input.expectedCloseAt}T00:00:00Z`);
-    if (Number.isNaN(parsed.getTime())) return { ok: false, error: "invalid_date" };
-    expectedCloseAt = parsed;
-  }
-
-  const result = await createOpportunity(
-    {
-      workspaceId: session.workspaceId,
-      sub: session.user.sub,
-      holder: session.authz,
-      entitlement: session.entitlement,
-      store: session.stores.pipeline(),
-      catalog: getCatalogStore(),
-    },
-    {
-      name: input.name,
-      accountId: input.accountId,
-      territoryId: input.territoryId,
-      // Null means "the person creating it" - createOpportunity applies that
-      // convention before the rule sees the draft (incr/0034).
-      ownerSub: null,
-      requirement: input.requirement,
-      amount: input.amount === null ? null : money(input.amount),
-      expectedCloseAt,
-    },
-  );
+  const result = await createNativeOpportunity({
+    workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz,
+    entitlement: session.entitlement, store: session.stores.pipeline(),
+    accounts: session.stores.account(), planning: getPlanningStore(), catalog: getCatalogStore(),
+  }, input);
 
   if (!result.ok) {
     return { ok: false, error: result.violations[0]?.code ?? "denied" };

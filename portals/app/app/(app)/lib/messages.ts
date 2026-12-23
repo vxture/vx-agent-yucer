@@ -3473,8 +3473,7 @@ export const PIPELINE_TEXT = {
   newExpectedClose: "预计成交",
   newSave: "建立商机",
   newMade: (no: string) => `已建立 ${no}`,
-  newSelfSourced:
-    "\u4ece\u8fd9\u91cc\u5efa\u7acb\u7684\u5546\u673a\u5f52\u56e0\u4e3a\u300c\u81ea\u62d3\u300d\uff0c\u4e14\u521b\u5efa\u540e\u4e0d\u53ef\u66f4\u6539\u2014\u2014\u5f52\u56e0\u952e\u6ca1\u6709 UPDATE \u6388\u6743\u3002\u8425\u9500\u6d3b\u52a8\u6765\u6e90\u7684\u5546\u673a\u5e94\u5f53\u7531\u7ebf\u7d22\u8f6c\u5316\u4ea7\u751f\u3002",
+  newSelfSourced: "本页建立的商机来源为自拓，保存后不能改为活动来源。活动带来的商机请从对应线索转化。",
   productSplit: "承诺的构成",
   productSplitWhy: "按产品行项拆开。一个总额说不出这笔钱要交付什么。",
   needsApproval: "折扣待批",
@@ -4865,6 +4864,11 @@ export const FORECAST_ERROR: Record<string, string> = {
 };
 
 export const OPPORTUNITY_ERROR: Record<string, string> = {
+  requirement_too_long: "客户需求最多4000字，请精简后保存。",
+  account_unavailable: "客户不可用，请重新选择当前可见客户。",
+  territory_unavailable: "销售区域不可用，请重新选择或留空。",
+  invalid_date: "请填写有效的预计成交日期，未知可以留空。",
+  amount_invalid: "金额请填写非负有效数字，未知可以留空。",
   details_too_long: "\u5546\u673a\u540d\u79f0\u6700\u591a255\u5b57\uff0c\u8bf7\u7cbe\u7b80\u540e\u4fdd\u5b58\u3002",
   // YC-065 R1 未满足推进须理由 (deal batch 5b).
   exit_unmet_reason_required: "本阶段还有推进标准未满足，推进需要写一句理由",
@@ -11792,4 +11796,17 @@ export const PRODUCT_CREATION_TEXT = {
   partial: "已填写的资料保留，可以直接补充并保存。",
   working: "正在整理，可继续编辑或保存。", stop: "停止整理",
   chooseUnit: "请选择计价单位", separator: "、", missing: (fields: string) => `请补充：${fields}`,
+} as const;
+
+
+export const OPPORTUNITY_CREATION_TEXT = {
+  hint: "输入客户、商机名称和实际需求，先填表再保存。金额、预计成交日期和销售区域未知可以留空。",
+  example: "例如：客户：华东零售集团；商机名称：门店巡检；需求：统一门店巡检记录",
+  ready: "已填入表单，补齐必填项后可以直接保存。",
+  partial: "已填写资料保留，可以手动补充并保存。",
+  working: "正在整理，可继续编辑或保存。", stop: "停止整理", cancel: "取消",
+  separator: "、", missing: (fields: string) => `请补充：${fields}`,
+  matchAccount: (name: string) => `未唯一匹配“${name}”，请选择所属客户。`,
+  invalidAmount: "金额请填写非负有效数字，未知可以留空。",
+  unavailable: "客户选项暂不可用，请重新打开本页。",
 } as const;
