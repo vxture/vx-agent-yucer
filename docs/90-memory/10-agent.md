@@ -1,5 +1,41 @@
 # Agent entry point
 
+## 当前：v213已上线，商机基本路径生产通过但三缺口开放（2026-12-23 PST）
+
+活跃workspace为ai05d-yucer-reconciliation/yucer，报告分支codex/opportunity-v213-production-acceptance，基线08a5dc7a。
+owner stonesmoker本人批准deploy51316262323／1并成功；实际主机pull／公网health v213／08a5dc7a／buildTime10:57:01Z一致。
+manifest3d1d65f8849f4038f3aac5a6851af179081945e6637ab02e46fca46e3387a94e；代理未代批，无DB发布。
+原PR952／精确主干六门／CodeQL与686真实PG通过，PR SonarOK92.9%／0dup，main原15同keyERROR新增0，扫描12／3HIGH新增0。
+原账号有效。QA客户ACC0037下唯一商机OPP00045，ID8e94d379-84d5-4f91-92c7-031a619afb15，人工修正保留／明确非真实交易。
+需求“功能验收记录，不代表真实采购需求”；金额／日期空，当前ownerStoneSmoker，合格判定／管道／直接录入。
+仅1次原生创建、0编辑、清单44→45、独立新tab检索唯一1，详情与编辑框读回一致；编辑只读取消。
+区域提交空，但访问面未展示，生产独立读回未验，不冒充PG结论。不要重建该QA商机或原客户／线索／联系人／产品。
+全局入口1.730秒；自由文字整理提交1次，0.396秒反馈并手改，7.631秒观察回退、未回填新字段；不能称AI抽取成功。
+人工名／需求及清空金额保持，可手工保存；成功迟到patch／强制失败／停止／双击仍单列本机证据。
+0.305秒保存仍pending，后续清单成功；11.390秒含跨工具空档与错误标题wait，不是保存完成耗时，不判5秒或P95。
+详情初次随后server error2969047466，正常Reload恢复；tab44早先11:33:11Z有React418，未证明两者因果，不猜根因。
+O01–03代表通过，O04部分，O05基本保存读回通过有区域／详情边界，O06部分，不能记六项全通过。
+190新增R2-01-F01短抽取未回填、F02详情异常、F03连续保存计时开放。下个板块拜访草稿未开始。
+产品v212已生产基本通过：仅1创建＋原记录1编辑，PRD20261223-001／08ae4c78-0587-4bf1-8dd7-c60a557eb8de，目录19、P06计时开放。
+三轮11核心4项取得基本路径样本、7项未实施，严格完整0/3，2候补；CT06／P06、客户5/6及AI06延期不变。
+证据production-v213/acceptance.json和report.md、release-v213/deployment-verification.json；212原生产证据保持。
+浏览器45保留QA商机结果，44关闭，无takeover。当前三份报告文档待正常PR／原CI／合并，不另发应用／不启动新板块。
+无新子代理／跨仓／费用／DS／依赖／DDL／工作流范围。早先待本人批准的213及212状态都已被此成功部署覆盖。
+
+
+## 当前：R2-01 PR952已合入，等精确主干检查（2026-12-23 PST）
+
+活跃workspace仍ai05d-yucer-reconciliation/yucer，报告分支codex/opportunity-v213-production-acceptance从origin/main08a5dc7a创建。
+PR952最终b477771f原六门／CodeQL／实际Sonar OK（新增覆盖92.9%、重复0%），正常合入08a5dc7ab52bcac151871f4cd675fe5d995f5bd9，tree同。
+CI普通4706通过/681条件跳过，动态HTTP18通过；真实PG541+145=686零跳过；本机死代码失败已由相关136和精确PR全量关闭。
+精确main CI51311391978／codeql51311391849仍运行，不能提前tag。release-v213验证脚本/基线已准备，无tag/构建/部署。
+产品212 deploy51300719735此前仍waiting，本人未批准，生产仍211；待最新213全部就绪后按正常流程取代旧待批运行，禁止代理代批。
+商机／产品分别生产QA计划在opportunity-fast-creation-20261223/production-plan.md与product-fast-creation-20261223/production-plan.md。
+原QA空间，只单条明确QA产品及单条QA商机，不重复已有客户/联系人/线索，不改价格或推进stage。
+报告文档本地继续更新，待结果后正常文档PR，避免为状态另发应用版本。进度基本2/11，产品待验1、商机当前1、其余7，完整0/3。
+联系人CT06、客户5/6和AI06延期保持。无新子代理、跨仓、费用、DS/依赖/DDL/工作流范围。
+
+
 ## 当前：继续R2-01商机本机候选，产品v212仍等待本人审批（2026-12-23 PST）
 
 用户明确继续下一个板块，现分支codex/opportunity-fast-creation从fetch后origin/main9a78df8b创建，沿用ai05d-yucer-reconciliation/yucer。
