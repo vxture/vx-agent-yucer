@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "pg";
 import { PrismaSignalStore } from "./prisma-store";
+import { createLead } from "./service";
+import { leadDraftFromInput } from "./lib/lead-draft";
+import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
+import { permissionsForRoles } from "../../authz/catalog";
 
 const url = process.env.DATABASE_URL;
 const skip = url ? false : "no DATABASE_URL";
@@ -60,4 +64,20 @@ test("person deletion clears only the reference, retaining a readable contact sn
   const lead = await s.createLead(WS, { ...input, contactName: "Buyer" });
   await c.query("DELETE FROM yucer_core.person WHERE id=$1", [P]);
   const stored = await s.getLead(WS, lead.id); assert.equal(stored?.contactId, null); assert.equal(stored?.contactName, "Buyer");
+}));
+
+
+test("fast literal draft saves once through the native service and independently roundtrips unknown optional fields", { skip }, async () => fixture(async (_c, store) => {
+  const ctx = { workspaceId: WS, sub: "lead-fast-qa", store,
+    holder: { permissions: new Set(permissionsForRoles(["sales_leader"])) },
+    entitlement: { ...EMPTY_ENTITLEMENT, workspace_id: WS, product: "yucer", tier: "enterprise" as const } };
+  const parsed = leadDraftFromInput("Company: Unlinked QA company; demand: Validate editable creation; contact: Alex");
+  assert.equal(parsed.complete, true);
+  const result = await createLead(ctx, { companyName: parsed.patch.companyName!, subject: parsed.patch.subject!, summary: parsed.patch.summary!, contactName: parsed.patch.contactName });
+  assert.equal(result.ok, true); if (!result.ok) return;
+  const read = await new PrismaSignalStore().getLead(WS, result.value.id);
+  assert.equal(read?.subject, "Validate editable creation"); assert.equal(read?.contactName, "Alex");
+  assert.equal(read?.accountId, null); assert.equal(read?.ownerSub, null); assert.equal(read?.nextFollowUpOn, null); assert.equal(read?.campaignId, null);
+  assert.equal((await store.listLeads(WS)).filter(row => row.id === result.value.id).length, 1);
+  assert.equal(await store.getLead(OTHER, result.value.id), null);
 }));

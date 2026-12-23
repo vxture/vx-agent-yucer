@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { isLeadCreationPage } from "../lib/lead-creation";
 import { createContext, useContext, useEffect, useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 // Where a form page's 智能填写 renders (owner 2026-09-28): in 栏3, under the
@@ -58,9 +59,10 @@ export function usePageAssistantSlot(): HTMLElement | null {
 export function PageAssistantOutlet({ children }: { readonly children: ReactNode }) {
   const ctx = useContext(SlotContext);
   const pathname = usePathname();
+  const params = useSearchParams();
   // This route's form owns the conversation, including its server render.
   // Waiting for its registration effect would flash the generic capture first.
-  const ownsConversation = pathname === "/account/new" || pathname === "/segment/new" || pathname === "/strategy/new" || !!ctx?.conversationOwner;
+  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params) || pathname === "/segment/new" || pathname === "/strategy/new" || !!ctx?.conversationOwner;
   if (!ctx || !ownsConversation) return children;
   return <div ref={ctx.setConversationSlot} className="flex min-h-0 flex-1 flex-col" data-page-assistant-slot />;
 }
@@ -68,5 +70,6 @@ export function PageAssistantOutlet({ children }: { readonly children: ReactNode
 export function usePageAssistantAvailable(): boolean {
   const ctx = useContext(SlotContext);
   const path = usePathname();
-  return path === "/account/new" || path === "/segment/new" || path === "/strategy/new" || !!ctx?.conversationOwner;
+  const params = useSearchParams();
+  return path === "/account/new" || isLeadCreationPage(path, params) || path === "/segment/new" || path === "/strategy/new" || !!ctx?.conversationOwner;
 }

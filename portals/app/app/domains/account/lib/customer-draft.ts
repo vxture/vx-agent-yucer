@@ -6,7 +6,7 @@ import { REGISTRATION_FIELDS, type RegistrationDraftValues, type RegistrationFie
 export function isCustomerCreation(text: string): boolean {
   if (!text.trim() || text.length > 4000 || /(?:\u4e0d\u8981|\u4e0d\u7528|\u65e0\u9700|\u522b)(?:.{0,5})(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)|\b(?:do not|don't)\s+(?:add|create)/i.test(text)) return false;
   if (/(?:\u5982\u4f55|\u600e\u4e48|\u662f\u5426\u652f\u6301|\u5206\u6790.{0,8}\u6d41\u7a0b|\u521b\u5efa\u6d41\u7a0b)|\bhow (?:do|to)\b/i.test(text)) return false;
-  if (/(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0).{0,8}(?:\u5546\u673a|\u5408\u540c|\u8054\u7cfb\u4eba|\u62dc\u8bbf|\u9879\u76ee)|\b(?:create|add)\s+(?:a\s+)?(?:deal|contract|contact|visit|project)\b/i.test(text)) return false;
+  if (/(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0).{0,8}(?:\u5546\u673a|\u5408\u540c|\u8054\u7cfb\u4eba|\u62dc\u8bbf|\u9879\u76ee|\u7ebf\u7d22)|\b(?:create|add)\s+(?:a\s+)?(?:deal|contract|contact|visit|project|lead)\b/i.test(text)) return false;
   return /(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)/.test(text) && /\u5ba2\u6237|\u516c\u53f8|\u4f01\u4e1a/.test(text) || /\b(?:create|add|register|new)\s+(?:a\s+)?(?:customer|client|account|company)\b/i.test(text);
 }
 
