@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Client } from "pg";
-import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
 import { randomUUID } from "node:crypto";
 import { PrismaAccountStore } from "./prisma-store";
 import { upsertContact } from "./service";
@@ -23,6 +21,9 @@ async function fixture(work: (f: Awaited<ReturnType<typeof setup>>) => Promise<v
   }
 }
 async function setup() {
+  const [{ PrismaClient }, { PrismaPg }] = await Promise.all([
+    import("@prisma/client"), import("@prisma/adapter-pg"),
+  ]);
   const admin = new Client({ connectionString: process.env.TEST_ADMIN_DATABASE_URL ?? url }); await admin.connect();
   const ws = randomUUID(), accountId = randomUUID(), hiddenId = randomUUID();
   // Only this test's ephemeral database service role is used for application
