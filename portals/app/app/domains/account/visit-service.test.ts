@@ -175,3 +175,17 @@ test("historical visit association stays relevant but cannot bypass whole-meetin
   assert.deepEqual(unwrap(await listVisits(restricted,{accountId:f.customer.id,opportunityId:f.a.id})),[]);
   assert.equal(code(await listVisits(restricted,{accountId:f.customer.id,opportunityId:f.b.id})),"visit_scope_unavailable");
 });
+
+
+test("quick draft requires customer and subject only and skips unrelated contact, member and opportunity lists", async () => {
+  const f = await fixture();
+  f.ctx.accountStore.listContacts = async () => assert.fail("no contact IDs means no contact roster lookup");
+  f.ctx.members = async () => assert.fail("no partners means no remote member lookup");
+  f.ctx.pipelineStore.listOpportunities = async () => assert.fail("a customer-only draft needs no pipeline list");
+  const plan: VisitPlanContent = { schemaVersion: 1, opportunityIds: [], goals: [], attendees: [], plannedAt: null, timeZone: "Asia/Shanghai", durationMinutes: 60, mode: "solo", partners: [], location: null };
+  const input = { requestId: randomUUID(), accountId: f.customer.id, subject: "Minimal draft", plan };
+  const result = unwrap(await createVisit(f.ctx, input));
+  assert.equal(result.visit.status, "draft"); assert.equal(result.visit.confirmedPlanId, null); assert.equal(result.visit.latestFeedbackId, null); assert.equal(result.visit.ownerSub, ACTOR); assert.deepEqual(result.plans[0]!.content, plan);
+  assert.equal(unwrap(await createVisit(f.ctx, input)).visit.id, result.visit.id); assert.equal((await f.fieldStore.listInteractions(WS)).length, 0);
+  assert.equal((await createVisit(f.ctx, { ...input, requestId: randomUUID(), accountId: randomUUID() })).ok, false);
+});

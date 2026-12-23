@@ -1,5 +1,21 @@
 # Agent entry point
 
+## 当前：R2-02拜访草稿本机候选（2026-12-23 PST）
+
+用户继续下一板块。工作区ai05d-yucer-reconciliation/yucer，分支codex/visit-fast-creation，基线origin/main462cb083。
+前轮报告PR953正常合并，原PR及精确main六门／CodeQL通过，main实际Sonar原15同key历史问题新增0，生产仍v213。
+普通新建拆到/account/visit/new，客户＋主题即可存准备中，其余安排空，默认60分钟沿原规则；伙伴在工作板补。
+字面立即填、自由文字最多1短抽取，不读通用任务／历史／报告；全局与客户／商机入口及旧普通链接接通，任务绑定旧板保留。
+新页只读有权客户及明确传入单条商机，原POST /api/visits与createVisit原子事务／幂等回执写入。
+保存跳过无contactId时整份名册和一次重复客户读取，客户可见与关联校验不变，无DDL。
+实际VisitCreationForm受控0.310秒填好，12秒迟到保留在途手改，非空地点清空保留；停止／保存取消，双击仅1回调，失败字段可改。
+受控成功0.756秒是注入600ms回调，不是实际保存耗时；真实PG18.7全DDL／yucer_svc非super非bypass两项零跳过通过，容器网络清理。
+后续自由整理不盖此前人工字段新增服务端过滤与单测，明确标签可主动改；不猜时间／对象／目标。
+最终本机4719pass／688条件skip／0fail、针对188零skip、全工作区types／89页build通过；首轮缺deck已补齐并全量复验，78槽覆盖。
+shared冻结安装临时链接已移除；未知日期／时长留空不阻塞，线上方式可记地点。精确PR／主干／发布／生产尚待完成；生产4/11基本样本，本机拜访1，其余6未实施，完整0/3。
+商机F01–03、CT06／P06、客户5/6及AI06延期保持。临时路由删除、tab46关闭、dev已停，本机模型0／生产写0。
+证据visit-fast-creation-20261223；无新子代理／跨仓／费用／DS／依赖／DDL／工作流，production仍owner本人点击。
+
 ## 当前：v213已上线，商机基本路径生产通过但三缺口开放（2026-12-23 PST）
 
 活跃workspace为ai05d-yucer-reconciliation/yucer，报告分支codex/opportunity-v213-production-acceptance，基线08a5dc7a。

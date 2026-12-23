@@ -54,6 +54,9 @@ export function conversationRoute(path: string, search = ""): ConversationRoute 
     const domain = activeDomainFromPath(pathname);
     if (domain) scope = `domain:${domain}`;
   }
+  if (pathname === "/account/visit/new") {
+    return { scope: `visit:new:${uuid(params, "account") ?? "none"}:${uuid(params, "opportunity") ?? "none"}`, taskId: null, explicit: false };
+  }
   const scene = copilotRoute(pathname, params);
   if (scene === "visit") {
     const visit = uuid(params, "visit");

@@ -30,7 +30,7 @@ test("page and focus metadata refuse scope injection, mismatched objects and raw
 });
 
 test("all reviewed page surfaces declare context without granting native writes",async()=>{
- const {PAGE_SURFACES}=await import("./page-surfaces");assert.equal(PAGE_SURFACES.length,86);
+ const {PAGE_SURFACES}=await import("./page-surfaces");assert.equal(PAGE_SURFACES.length,87);
  for(const route of PAGE_SURFACES){const page=routePageContext(route.route.replace(/\[[^\]]+\]/g,id));assert.ok(page,route.route);assert.ok(isTaskPageContext(page),route.route);}
  const filtered=routePageContext("/account","status=active&workspaceId=other&token=secret&sort=name");assert.deepEqual(filtered?.filters,{status:"active",sort:"name"});assert.ok(!JSON.stringify(filtered).includes("secret"));
  assert.equal(isTaskPageContext({...filtered,filters:{token:"secret"}}),false);assert.equal(isTaskPageContext({...filtered,selection:[{kind:"account",id:"bad"}]}),false);

@@ -240,7 +240,7 @@ export function AccountTable({
             icon: "calendar",
             disabled: !actionAccess?.visit,
             hint: !actionAccess?.visit ? actionText.visitDenied : undefined,
-            onSelect: () => router.push(`/copilot?visit=new&account=${encodeURIComponent(row.id)}`),
+            onSelect: () => router.push(`/account/visit/new?account=${encodeURIComponent(row.id)}`),
           },
           {
             id: "recompute",
