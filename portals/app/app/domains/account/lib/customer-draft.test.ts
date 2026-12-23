@@ -50,3 +50,8 @@ test("new customer intent and how-to questions cannot reuse the current customer
   assert.equal(isCustomerBasicsRequest("Complete this customer details"), true);
   assert.equal(isCustomerBasicsRequest("\u8865\u5168\u5f53\u524d\u5ba2\u6237\u8d44\u6599"), true);
 });
+
+
+test("customer and lead creation together remain a generic multi-action request", () => {
+  assert.equal(isCustomerCreation("Add a customer Acme and create a lead"), false);
+});

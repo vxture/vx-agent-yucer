@@ -1,6 +1,7 @@
 "use client";
 
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
+import { isLeadCreation } from "../../domains/signal/lib/lead-draft";
 import { XiaoyuMarkdown } from "./xiaoyu-markdown";
 import { useXiaoyuCatalog } from "./use-xiaoyu-catalog";
 import { readableText } from "../../domains/copilot/lib/form-review";
@@ -346,7 +347,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
         disabled={executionPending || !!s.creation || !!s.forkPending || ended || paused || !!running} busy={busy}
-        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
+        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(isLeadCreation(s.input) || isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

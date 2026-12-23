@@ -1,5 +1,40 @@
 # Agent entry point
 
+## 当前实施：简单创建第一项需求线索（2026-12-22 PST）
+
+用户同意逐项简化并实施，必须一项真正可用后再下一项。执行工作区ai05d-yucer-reconciliation/yucer，
+分支codex/lead-fast-creation，从新fetch的origin/main81780c5c创建；467e5f62保留前轮v209三文档报告。
+本机原生创建LEAD00279并独立reload读回；慢响应实际LeadForm可改／保存，鼠标停止AbortSignal、双击保存仅1回调通过。
+PG18.7全DDL及5真实测试通过零跳过，原服务创建后独立Prisma读回；此为admin fixture lane。
+Node22相关148／稳定路由及可达性159均通过（重叠不相加）。Node26探索全量2项为临时路由扫描工件错误，不称最终全绿。
+临时QA路由已删、dev已停；首次构建残留.next/dev临时类型导致失败，清除仅该生成缓存后最终重验中。
+原生直接填写观察0.526秒；全局和保存跨采样有空档，不据此关闭效率目标。生产仍v209，L01–06生产未验收。
+代码候选：全局明确单线索创建直达原生表单；明确公司＋需求零模型，自由描述至多一次短抽取；
+不查外网／历史／记忆／任务图，不猜采购意向。未知可选字段留空，必要缺口一起显示，保存不等待AI。
+补全fetch可取消，客户端8秒；人工修改／清空优先；原生saveLead/createLead及任务绑定流程保留。
+计划189新增L01–L06，当前还在本机验证，未提交／发布／生产验收，不能宣称本项已完成。
+原文档PR946因新domutils4.0.2漏洞audit失败；当前仅最小锁4.1.0修复原门，DS精确版本不变。
+不新增子代理，不改Atlas／Platform／费用／DDL／工作流，不重复已有客户。
+下项联系人、产品待本项可用后，后续批次保持。生产仍v209；客户六项完整5/6边界保持。
+
+
+## 当前：v209已上线，来源／专用对话／编辑保存生产走查通过（2026-12-22 PST）
+
+本节覆盖下方旧候选与登录状态。工作区ai05d-yucer-reconciliation/yucer；docs-only分支codex/customer-v209-production-report，从精确origin/main81780c5c创建。
+PR945正常合并，build51080188311／1、owner本人批准deploy51081954054／1success。
+manifest d0b69202c5fad512c32562a78753f0dd3329446bd4ffc9601c6f4df62b2b0f66；实际主机／独立health209、SHA及buildTime一致。
+原六门／CodeQL／676真实PG通过；PR实际Sonar84.4%／dup0，main仍原15同key历史问题，扫描较208新增0。
+实际两次补全：庆安新建草稿0.661秒名称／创建可用，12.329秒观察到信用代码、行业／省份及政府PDF来源；
+中策原生编辑0.152秒就绪、0.396秒处理中反馈、17.062秒观察到官网来源和规模中型企业建议，员工未知留空。
+后两补全为含采样间隔上界，不是精确10秒或P95。中策一次保存连续实测1.077秒，无二次确认，独立reload读回一致。
+规模为可编辑模型分类，不能称官方员工规模。人工名称／官网／信用代码／行业／省份保持。
+庆安已存在ACC0038，相似入口可见；未保存的人工员工73切换通用／页面对话仍保留，最终取消，清单40不变。
+本轮2补全／1编辑保存／0新客户。C01–C05生产通过；C06当前编辑样本达标，但209新建最终提交没有新样本，完整5/6，不能用编辑性能替代新建。
+原ACC0037／0038／0040及原创建回执不重复。证据production-v209/acceptance.json、release-v209/deployment-verification.json，master仍原私有位置并更新latest。
+浏览器IAB2原tab8已保存并保留；临时tab28取消后关闭，无takeover pending。用户无需再登录或批准209。
+Git传输fetch低速超时；通过官方GitCommitAPI返回的签名payload按原格式导入精确817对象并校验对象ID，再核实API main后更新本地origin/main；无远端绕过。
+本轮后续只做3文档正常PR／原检查收尾，不再发布应用；AI07其余及AI06延期不混称已完成。无新子代理／跨仓／费用／DS／依赖／DDL／工作流。
+
 ## 当前：v208已上线，真实补全保存通过；两个最小走查修正（2026-12-22 PST）
 
 以下旧生产207／本地候选状态已被本节覆盖。工作区ai05d-yucer-reconciliation/yucer，当前分支codex/customer-live-acceptance-fixes，基线origin/main fcb421df。

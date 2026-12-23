@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1613,4 +1613,20 @@ test("current customer enrichment goes straight to its editor without reading th
   const id=crypto.randomUUID(); f.client.setPageContext(routePageContext(`/account/${id}`));
   const before=f.calls.length;f.client.setInput("Complete this customer details");await f.client.send();
   assert.deepEqual(opened,[{id,text:"Complete this customer details"}]);assert.equal(f.calls.length,before);f.client.suspend();
+});
+
+
+test("single lead creation opens the editable native form without task persistence, old form sync or model work", async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no old task prerequisite"), open: () => {},
+    createLead: text => { opened.push(text); return true; }, createCustomer: () => assert.fail("lead must not create a customer") });
+  try {
+    await f.client.start(f.task.id); await tick();
+    const before = f.calls.length;
+    f.client.setInput("Add a lead for Acme needing a store upgrade");
+    await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, ["Add a lead for Acme needing a store upgrade"]);
+    assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.equal(f.client.getSnapshot().busy, false);
+  } finally { f.client.suspend(); }
 });

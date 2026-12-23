@@ -22,7 +22,7 @@ import { saveLead } from "../assign-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewLeadPage({ searchParams }: { readonly searchParams: Promise<{ campaign?: string; id?: string }> }) {
+export default async function NewLeadPage({ searchParams }: { readonly searchParams: Promise<{ campaign?: string; id?: string; start?: string }> }) {
   const { DOMAIN_LABEL, LEAD_TEXT, LEAD_WORKSPACE_TEXT } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -33,13 +33,16 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
     redirect("/lead");
   }
 
-  const { campaign: requestedCampaign, id } = await searchParams;
+  const { campaign: requestedCampaign, id, start } = await searchParams;
   const base={workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement};
   const leads = id ? await listLeads({...base,store:session.stores.signal()}) : null;
   const existing = leads?.ok ? leads.value.find(l=>l.id===id) : null;
   if (id && (!existing || ["converted","disqualified"].includes(existing.status))) return <EmptyState title={LEAD_TEXT.sourceUnavailable}/>;
   const campaignId = existing?.campaignId ?? requestedCampaign;
-  const campaignRows=await listCampaigns({...base,store:getStrategyStore()});
+  const [campaignRows, accounts] = await Promise.all([
+    listCampaigns({...base,store:getStrategyStore()}),
+    listAccounts({...base,store:session.stores.account()}),
+  ]);
   const campaigns=campaignRows.ok?campaignRows.value.filter(c=>c.status!=="draft" && c.status!=="cancelled").map(c=>({id:c.id,name:c.name})):[];
   let campaign: { id: string; name: string } | undefined;
   if (campaignId) {
@@ -47,14 +50,6 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
     if (!found) return <EmptyState title={LEAD_TEXT.sourceUnavailable} />;
     campaign = { id: found.id, name: found.name };
   }
-  const accounts = await listAccounts({
-    workspaceId: session.workspaceId,
-    sub: session.user.sub,
-    holder: session.authz,
-    entitlement: session.entitlement,
-    store: session.stores.account(),
-  });
-
   return (
     <ViewLayout>
       <PageCrumbs
@@ -63,6 +58,9 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
       />
       <ViewHeader title={existing?LEAD_WORKSPACE_TEXT.edit:LEAD_TEXT.addLead} help={LEAD_TEXT.addLeadWhy} />
       <LeadForm
+        key={existing?.id ?? start ?? "new"}
+        draftScope={`${session.workspaceId}:${session.user.sub}`}
+        canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed}
         initial={existing?{id:existing.id,companyName:existing.companyName,contactName:existing.contactName,subject:existing.subject??"",summary:existing.summary??"",accountId:existing.accountId,ownerSub:existing.ownerSub,contactId:existing.contactId??null,nextFollowUpOn:existing.nextFollowUpOn??null}:undefined}
         campaigns={campaigns}
         canCreateAccount={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}

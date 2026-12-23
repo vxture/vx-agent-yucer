@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { isLeadCreationPage } from "../lib/lead-creation";
 import { Button, Icon } from "@vxture/design-ui";
 import { useAssistantVisibility } from "./assistant-visibility";
 import { AssistantPanel, AssistantPanelControls } from "./assistant-panel";
@@ -12,15 +13,17 @@ import { useMessages } from "../lib/i18n/provider";
 export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof AssistantPanel>) {
   const { XIAOYU_TEXT: T } = useMessages();
   const pathname = usePathname();
+  const params = useSearchParams();
+  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params);
   const { pageToolsRequest } = useAssistantVisibility();
   const pageAssist = usePageAssistantAvailable();
-  const [selectedPage, setSelectedPage] = useState<string | null>(() => pathname === "/account/new" ? pathname : null);
-  // Customer creation owns its short conversation. Other routes keep the
+  const [selectedPage, setSelectedPage] = useState<string | null>(() => ownsConversation ? pathname : null);
+  // Simple creation owns its short conversation. Other routes keep the
   // shared task; both panes stay mounted so switching preserves the draft.
   const pageActive = selectedPage === pathname;
   useEffect(() => {
-    setSelectedPage(pathname === "/account/new" || pageToolsRequest?.path === pathname ? pathname : null);
-  }, [pageToolsRequest, pathname]);
+    setSelectedPage(ownsConversation || pageToolsRequest?.path === pathname ? pathname : null);
+  }, [pageToolsRequest, pathname, ownsConversation]);
   return <AssistantPanel {...frame}>
     <div className={pageActive ? "hidden" : "flex min-h-0 flex-1 flex-col"} hidden={pageActive} inert={pageActive}>
       <XiaoyuSurface controls={<AssistantPanelControls {...frame} closeOnly />}
@@ -32,7 +35,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
         <span className="ml-auto"><AssistantPanelControls {...frame} /></span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-hidden px-md pb-md">
-        {pathname !== "/lead" && pathname !== "/account/new" ? <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p> : null}
+        {pathname !== "/lead" && !ownsConversation ? <p className="shrink-0 text-body-small text-muted-foreground">{T.legacyPageHint}</p> : null}
         {children}
       </div>
     </div>
