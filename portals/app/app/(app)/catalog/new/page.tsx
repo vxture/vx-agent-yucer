@@ -6,7 +6,10 @@ import { PageCrumbs } from "../../components/page-crumbs";
 import { notFound, redirect } from "next/navigation";
 import { getMessages } from "../../lib/i18n/server";
 import { can } from "../../../authz/decide";
-import { CatalogPage } from "../shell";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { resolveAppSession } from "../../lib/session";
+import { getCatalogStore } from "../../../domains/shared/registry";
+import { listProducts, listProductTypes, listProductStatuses, listProductUnits } from "../../../domains/catalog/service";
 import { NewProductForm } from "../../components/catalog-forms";
 import { ProductRoster } from "../../components/product-roster";
 import { changeProductStatus, deleteProduct, moveProductRow, saveProduct } from "../actions";
@@ -30,21 +33,22 @@ export const dynamic = "force-dynamic";
 export default async function NewProductPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ id?: string; code?: string }>;
+  readonly searchParams: Promise<{ id?: string; code?: string; start?: string }>;
 }) {
   const { CATALOG_TEXT, DOMAIN_LABEL } = await getMessages();
-  const { id, code } = await searchParams;
-  return (
-    <CatalogPage
-      render={({ products, types, statuses, units, authz, entitlement }) => {
-        if (!can(authz, entitlement, "catalog.product.upsert", "ui").allowed) {
-          redirect("/catalog");
-        }
-        const initial = products.find(p => id ? p.id === id : code && p.productCode === code);
-        if ((id || code) && !initial) notFound();
-        const editing = initial !== undefined;
-        return (
-          <>
+  const { id, code, start } = await searchParams;
+  const session = await resolveAppSession();
+  if (!session) return null;
+  if (!can(session.authz, session.entitlement, "catalog.product.upsert", "ui").allowed) redirect("/catalog");
+  const ctx = { workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement, store: getCatalogStore() };
+  const [productRows, typeRows, statusRows, unitRows] = await Promise.all([listProducts(ctx), listProductTypes(ctx), listProductStatuses(ctx), listProductUnits(ctx)]);
+  if (!productRows.ok || !typeRows.ok || !statusRows.ok || !unitRows.ok) return <EmptyState title={CATALOG_TEXT.newProduct} />;
+  const products = productRows.value, types = typeRows.value, statuses = statusRows.value, units = unitRows.value;
+  const initial = products.find(product => id ? product.id === id : code && product.productCode === code);
+  if ((id || code) && !initial) notFound();
+  const editing = initial !== undefined;
+  return <ViewLayout>
+
             <PageCrumbs
               trail={[{ label: DOMAIN_LABEL.catalog, href: "/catalog" }]}
               current={editing ? CATALOG_TEXT.editProduct : CATALOG_TEXT.newProduct}
@@ -54,13 +58,14 @@ export default async function NewProductPage({
               help={CATALOG_TEXT.newProductWhy}
             />
             <NewProductForm
-              key={initial?.id ?? "new"}
+              key={initial?.id ?? start ?? "new"}
               generatedCode={nextBusinessCode("PRD", products.map(p => p.productCode))}
               types={types}
               statuses={statuses}
               units={units}
               initial={initial}
-              canAssist={can(authz, entitlement, "copilot.ask", "ui").allowed}
+              canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed}
+              draftScope={`${session.workspaceId}:${session.user.sub}`}
               onAssist={assistProductDraft}
               onSave={saveProduct}
             />
@@ -77,9 +82,5 @@ export default async function NewProductPage({
                 onDelete={deleteProduct}
               />
             ) : null}
-          </>
-        );
-      }}
-    />
-  );
+  </ViewLayout>;
 }

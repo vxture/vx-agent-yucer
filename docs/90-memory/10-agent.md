@@ -1,5 +1,21 @@
 # Agent entry point
 
+## 当前：R1-03产品本机候选，生产仍v211（2026-12-23 PST）
+
+活跃workspace为ai05d-yucer-reconciliation/yucer，分支codex/product-fast-creation，基线PR950合入c712f71e。
+产品新建改专用对话／本地即时填字面字段；必要时一次短抽取，只带表单与单位／分类。
+必填名称和单位集中提示，可选分类空；补全不锁编辑和保存，人工清空／修改优先。
+原saveProduct/upsertProduct唯一写入；编辑与任务绑定旧契约保留。新建初读七组减至四组。
+真实PG发现toProduct漏novelty，补映射后3项创建／引用反例／编辑保留全通过；无DDL。
+真实NewProductForm受控浏览器通过即时填写0.306秒、12秒迟到不盖手改、停止、保存取消、双击一次回调、失败保留。
+受控回调不作持久化证据；localhost正式入口缺正常登录未写入，数据库测试独立证明服务保存。
+临时路由／dev／tab39已清理，本机模型0／生产业务写入0。完整回归／PR／CI／发布与生产六项仍待完成。
+小型共享短抽取／HTTP／请求函数保留联系人与线索契约，已获字段不能因消息保存失败被丢弃。
+私有证据product-fast-creation-20261223，真实PG18.7全DDL服务角色yucer_svc3/3，初失败保留。
+任务190：基本生产2/11，产品当前1、其余8待实施；完整0/3。联系人CT06精确计时开放、客户5/6及AI06延期保持。
+当前无新子代理／跨仓／费用／依赖／DS／工作流变更；owner production必须本人点击。
+
+
 ## 当前：v211联系人基本创建生产通过，精确保存计时待补（2026-12-23 PST）
 
 覆盖下面登录待恢复／生产未验状态。执行ai05d-yucer-reconciliation/yucer，分支codex/contact-v211-production-acceptance，基线main0a8b3512；四文档本地结果待正常PR。
