@@ -5,6 +5,10 @@ import { StrategyInfoCard as Card, StrategyInfoContent as CardContent } from "./
 
 import { Section } from "./help-section";
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ProductCreationAssistant } from "./product-creation-assistant";
+import { clearProductCreation } from "../lib/product-creation";
+import { mergeProductSuggestions, type ProductCreationInput, type ProductCreationResult, type ProductCreationField } from "../../domains/catalog/lib/product-draft";
 import Link from "next/link";
 import {
   Button,
@@ -94,8 +98,10 @@ export function NewProductForm({
   units,
   initial,
   onSave,
-  canAssist, onAssist,
+  canAssist, onAssist, draftScope = "", onCreateAssist,
 }: CatalogAssistProps & {
+  readonly draftScope?: string;
+  readonly onCreateAssist?: (input: ProductCreationInput, signal?: AbortSignal) => Promise<ProductCreationResult>;
   readonly generatedCode: string;
   /** The workspace's type vocabulary - the type field selects from it. */
   readonly types: readonly ProductTypeRecord[];
@@ -116,7 +122,10 @@ export function NewProductForm({
     statusId?: string;
   }) => Promise<Saved>;
 }) {
-  const { STRATEGY_RESULT_TEXT:R, CATALOG_TEXT, CATALOG_ERROR } = useMessages();
+  const { STRATEGY_RESULT_TEXT:R, CATALOG_TEXT, CATALOG_ERROR, PRODUCT_CREATION_TEXT: P } = useMessages();
+  const params = useSearchParams();
+  const creationEdited = useRef(new Set<ProductCreationField>()), creationManual = useRef(new Set<ProductCreationField>());
+  const extraction = useRef<AbortController | null>(null);
   const editing = initial !== undefined;
   const [code, setCode] = useState(initial?.productCode ?? generatedCode);
   const [novelty,setNovelty]=useState<"existing"|"new"|null>(initial?.novelty??null);
@@ -132,10 +141,7 @@ export function NewProductForm({
   const level1Options = types.filter((t) => t.parentId === null && usable(t)).sort((a, b) => a.typeNo.localeCompare(b.typeNo));
   const level2Options = types.filter((t) => t.parentId === level1Id && level1Id !== "" && usable(t)).sort((a, b) => a.typeNo.localeCompare(b.typeNo));
   const [unitId, setUnitId] = useState(
-    /* The first row of the vocabulary on a new product - a unit is required
-       and every workspace has one, so an empty select would be a field the
-       reader has to open to say the obvious. An edit keeps what the row has. */
-    () => initial?.unitId ?? units[0]?.id ?? "",
+    () => initial?.unitId ?? "",
   );
   // The birth choice: any status except the shelf - born-retired is a record
   // error the service refuses. An edit never sends status at all; transitions
@@ -147,7 +153,10 @@ export function NewProductForm({
   const submit = useFormSubmit("/catalog");
   const [assisting, setAssisting] = useState(false);
   const edits = useCatalogManualEdits();
-  const busy = submit.pending || assisting;
+  const simpleCreate = !editing && !params.has("xyTask") && !params.has("xyForm");
+  const busy = submit.pending || !simpleCreate && assisting;
+  const missing = [!name.trim() && CATALOG_TEXT.colName, !unitId && CATALOG_TEXT.colUnit].filter(Boolean);
+  const vocabulary = { types, units };
 
   const ready = (!editing || code.trim() !== "") && name.trim() !== "" && unitId !== "" && !catalogTextTooLong("name", name, initial?.name);
   const savedCode = !editing && code.trim() === generatedCode ? "" : code.trim();
@@ -157,8 +166,20 @@ export function NewProductForm({
       form={
         <div className="flex flex-col gap-xl" onChangeCapture={e => {
           const field = productManualField(e.target);
-          if (field) edits.touch(field);
+          if (field) {
+            edits.touch(field);
+            if (field === "name" || field === "unitId" || field === "typeId" || field === "novelty") { creationEdited.current.add(field); creationManual.current.add(field); }
+          }
         }}>
+          {simpleCreate ? canAssist && <ProductCreationAssistant value={{ name, novelty, typeId, unitId }} vocabulary={vocabulary}
+            scope={draftScope} disabled={submit.pending} controller={extraction} edited={creationEdited} manual={creationManual} onAssist={onCreateAssist}
+            onPatch={patch => {
+              const next = mergeProductSuggestions({ name, novelty, typeId, unitId }, patch, creationEdited.current, vocabulary);
+              if (patch.name !== undefined && !creationEdited.current.has("name")) setName(next.name);
+              if (patch.novelty !== undefined && !creationEdited.current.has("novelty")) setNovelty(next.novelty);
+              if (patch.unitId !== undefined && !creationEdited.current.has("unitId")) setUnitId(next.unitId);
+              if (patch.typeId !== undefined && !creationEdited.current.has("typeId")) { setLevel1Id(parentOf(next.typeId) ?? next.typeId); setLevel2Id(parentOf(next.typeId) ? next.typeId : ""); }
+            }}/> : (
           <FormDraftAssistant values={{ name, novelty, typeId, unitId }} editId={initial?.id}
             enabled={canAssist && !submit.pending} example={CATALOG_TEXT.productAssistExample} task={CATALOG_TEXT.productAssistTask} welcome={CATALOG_TEXT.catalogAssistWelcome}
             onAssist={input => onAssist({ ...input, manualFields: [...edits.manual.current] })}
@@ -171,6 +192,7 @@ export function NewProductForm({
               if (patch.typeId !== undefined) { setLevel1Id(parentOf(patch.typeId) ?? patch.typeId); setLevel2Id(parentOf(patch.typeId) ? patch.typeId : ""); }
               edits.applied();
             }}/>
+          )}
 
           <Card data-product-basic-card><CardContent>
             <FormFields>
@@ -186,6 +208,7 @@ export function NewProductForm({
               <Field>
                 <FieldLabel htmlFor="product-unit">{CATALOG_TEXT.colUnit} <span aria-hidden="true">*</span></FieldLabel>
                 <NativeSelect id="product-unit" aria-required="true" value={unitId} disabled={busy} onChange={e => setUnitId(e.target.value)}>
+                  <option value="">{P.chooseUnit}</option>
                   {units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </NativeSelect>
               </Field>
@@ -236,15 +259,17 @@ export function NewProductForm({
             </Field>
             <Field><FieldLabel htmlFor="product-novelty">{R.catalogNovelty}</FieldLabel><NativeSelect id="product-novelty" value={novelty??""} disabled={busy} onChange={e=>setNovelty(e.target.value as "existing"|"new"||null)}><option value="">{R.unmarked}</option><option value="existing">{R.existing}</option><option value="new">{R.new}</option></NativeSelect></Field>
 </FormFields>
+            {simpleCreate && missing.length ? <output className="text-body-small text-muted-foreground">{P.missing(missing.join(P.separator))}</output> : null}
           </CardContent></Card>
             <div className="flex flex-wrap items-center justify-end gap-sm">
-              <Button asChild size="md" variant="secondary"><Link href="/catalog">{CATALOG_TEXT.cancelProductEdit}</Link></Button>
+              <Button asChild size="md" variant="secondary"><Link href="/catalog" onClick={() => extraction.current?.abort()}>{CATALOG_TEXT.cancelProductEdit}</Link></Button>
               <Button size="default"
                 disabled={busy || !ready}
-                onClick={() =>
+                onClick={() => {
+                  extraction.current?.abort();
                   submit.run(
-                    () =>
-                      onSave({
+                    async () => {
+                      const result = await onSave({
                         novelty,
                         editId: initial?.id,
                         productCode: savedCode,
@@ -254,10 +279,13 @@ export function NewProductForm({
                         // An edit never sends status: the row menu owns
                         // transitions and the service keeps what the row has.
                         ...(editing ? {} : { statusId }),
-                      }),
+                      });
+                      if (result.ok) clearProductCreation(draftScope, params.get("start"));
+                      return result;
+                    },
                     (c) => CATALOG_ERROR[c] ?? CATALOG_ERROR.denied,
-                  )
-                }
+                  );
+                }}
               >
                 {CATALOG_TEXT.saveProduct}
               </Button>

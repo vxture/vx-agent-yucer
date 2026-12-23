@@ -208,6 +208,14 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  PRODUCT_CREATION_TEXT: {
+    hint: "Enter the product name and known details, then edit and save. Choose the unit if needed; category may stay empty.",
+    example: "For example: product name: Store inspection; unit: set; category: software",
+    ready: "The form is ready to edit and save. Complete any missing required fields in the form.",
+    partial: "Your fields are kept. Complete and save them directly.",
+    working: "Organizing. You can edit or save now.", stop: "Stop organizing", chooseUnit: "Choose a pricing unit",
+    separator: ", ", missing: (fields: string) => `Please complete: ${fields}`,
+  },
   CONTACT_CREATION_TEXT: {
     account: "Customer",
     chooseAccount: "Choose a customer",

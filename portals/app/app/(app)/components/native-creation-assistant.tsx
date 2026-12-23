@@ -17,12 +17,12 @@ export interface CreationAssistantProps<V, F extends string> {
   readonly onPatch: (patch: Partial<V>) => void;
 }
 
-/** Shared conversation mechanics for the two native quick-create forms.
+/** Shared conversation mechanics for native quick-create forms.
  * Each form retains its own field rules, request and native business writer. */
 export function NativeCreationAssistant<V, F extends string>({ value, scope, disabled, edited, manual, controller, onPatch,
   id, dataAttribute, labels, parse, merge, readSeed, onAssist,
 }: CreationAssistantProps<V, F> & {
-  readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant"; readonly labels: Labels;
+  readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant" | "data-product-assistant"; readonly labels: Labels;
   readonly parse: (text: string) => { patch: Partial<V>; reply?: string };
   readonly merge: (current: V, patch: Partial<V>, edited: ReadonlySet<F>) => V;
   readonly readSeed: (scope: string, id: string | null) => { text: string } | null;

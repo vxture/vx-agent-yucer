@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { isProductCreationPage } from "../lib/product-creation";
 import { isContactCreationPage } from "../lib/contact-creation";
 import { isLeadCreationPage } from "../lib/lead-creation";
 import { createContext, useContext, useEffect, useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
@@ -63,7 +64,7 @@ export function PageAssistantOutlet({ children }: { readonly children: ReactNode
   const params = useSearchParams();
   // This route's form owns the conversation, including its server render.
   // Waiting for its registration effect would flash the generic capture first.
-  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || pathname === "/segment/new" || pathname === "/strategy/new" || !!ctx?.conversationOwner;
+  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || isProductCreationPage(pathname, params) || pathname === "/segment/new" || pathname === "/strategy/new" || !!ctx?.conversationOwner;
   if (!ctx || !ownsConversation) return children;
   return <div ref={ctx.setConversationSlot} className="flex min-h-0 flex-1 flex-col" data-page-assistant-slot />;
 }
@@ -72,5 +73,5 @@ export function usePageAssistantAvailable(): boolean {
   const ctx = useContext(SlotContext);
   const path = usePathname();
   const params = useSearchParams();
-  return path === "/account/new" || isLeadCreationPage(path, params) || isContactCreationPage(path, params) || path === "/segment/new" || path === "/strategy/new" || !!ctx?.conversationOwner;
+  return path === "/account/new" || isLeadCreationPage(path, params) || isContactCreationPage(path, params) || isProductCreationPage(path, params) || path === "/segment/new" || path === "/strategy/new" || !!ctx?.conversationOwner;
 }

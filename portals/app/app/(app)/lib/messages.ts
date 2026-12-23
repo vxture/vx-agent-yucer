@@ -11784,3 +11784,12 @@ export const CONTACT_CREATION_TEXT = {
   matchAccount: (name: string) => `\u672a\u5339\u914d\u5230\u552f\u4e00\u5ba2\u6237\u201c${name}\u201d\uff0c\u8bf7\u5728\u4e0a\u65b9\u9009\u62e9\u6240\u5c5e\u5ba2\u6237\u3002`,
   quickMissing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
 } as const;
+
+export const PRODUCT_CREATION_TEXT = {
+  hint: "输入产品名称和已知资料，先填表再保存。单位不确定可以手动选择，分类可以留空。",
+  example: "例如：产品名称：门店巡检软件；单位：套；分类：软件",
+  ready: "已填入表单，可修改并保存。缺少的必填项请在表单补充。",
+  partial: "已填写的资料保留，可以直接补充并保存。",
+  working: "正在整理，可继续编辑或保存。", stop: "停止整理",
+  chooseUnit: "请选择计价单位", separator: "、", missing: (fields: string) => `请补充：${fields}`,
+} as const;

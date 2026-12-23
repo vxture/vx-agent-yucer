@@ -72,6 +72,7 @@ export class PrismaCatalogStore implements CatalogStore {
     return {
       id: row.id,
       firstPublishedAt: row.firstPublishedAt,
+      novelty: row.novelty === "new" || row.novelty === "existing" ? row.novelty : null,
       workspaceId: row.workspaceId,
       productCode: row.productCode,
       name: row.name,
