@@ -18,7 +18,12 @@
 实际PersonForm慢响应注入夹具：人工姓名／客户保留、停止AbortSignal、清空邮箱后保存不回填；
 双击保存回调1且取消补全，故意失败后字段可继续。此夹具不是业务持久化；原生创建／真库独立覆盖。
 临时路由已删除、dev96607停止、IAB2tab33关闭，无takeover pending；本机模型0／生产写0。
-最终Node22普通4670pass／681DB条件skip／0fail、全工作区types与88页build通过；首次全types缺shared本地依赖链接，
+PR949首轮DB测试静态Prisma导入失败已改实际setup动态加载；第二head03b5六门／CodeQL通过、实际PG681零skip，
+普通4675pass／676条件skip，但实际Sonar重复6.7%FAIL（覆盖93.5%／安全可靠A），不能合并。
+现将联系人／线索对话的展示、seed和可取消请求提为同一NativeCreationAssistant，各自字段与服务／writer不变；
+150相关回归／types及两真实原生表单受控UI复验通过，字面填入／在途修改／停止／双击一次保存保持。
+临时路由删除、dev停止、tabs34／35关闭；最终head原CI／实际Sonar待验，production仍210。
+此前Node22普通4670pass／681DB条件skip／0fail、全工作区types与88页build通过；首次全types缺shared本地依赖链接，
 补原冻结安装链接后通过，无锁变更。精确PR检查／合并／发布／生产CT01–06未完成，不称已上线可用。
 证据contact-fast-creation-20261222的local-ui-evidence／realpg-results／focused.tap。下一项产品待本项生产通过后。
 不新增子代理／跨仓／费用／DS／依赖／DDL／工作流；自查不作独审，production本人批准规则保留。
