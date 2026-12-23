@@ -1,6 +1,7 @@
 "use client";
 
 import { stageCustomerCreation, stageCustomerEnrichment } from "../lib/customer-creation";
+import { stageContactCreation } from "../lib/contact-creation";
 import { stageLeadCreation } from "../lib/lead-creation";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -45,6 +46,11 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
         createCustomer: text => {
           if (visible.current !== client) return false;
           router.push(stageCustomerCreation(`${workspaceId}:${actorSub}`, text));
+          return true;
+        },
+        createContact: (text, accountId) => {
+          if (visible.current !== client) return false;
+          router.push(stageContactCreation(`${workspaceId}:${actorSub}`, text, accountId));
           return true;
         },
         createLead: text => {
