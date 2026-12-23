@@ -1,221 +1,93 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  Button,
-  Field,
-  FieldLabel,
-  Input,
-  NativeSelect,
-  Section,
-  StatusBadge,
-} from "@vxture/design-ui";
+import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
-import {
-  AssistPanel,
-  FormFields,
-  FormPage,
-  useFormSubmit,
-  type AssistSuggestion,
-} from "./form-page";
-import { accountsWithoutOpenDeal } from "../../domains/pipeline/lib/suggest";
-import { coveringTerritories } from "../../domains/planning/lib/suggest";
-
-// 新建商机 - a page since 2026-09-05 (owner ruling; one form per file, see
-// plan-form.tsx).
-//
-// The inline form's rules survive the move unchanged: the account is a PICKER
-// (a deal has to hang off a customer); NO stage, probability or category (a
-// new deal starts at qualify and the stage machine owns every move); and the
-// self-sourced warning stays, because campaign_id is frozen at creation and no
-// later edit can attribute the deal to a campaign.
+import { FormFields, FormPage, useFormSubmit } from "./form-page";
+import { StrategyInfoCard, StrategyInfoContent } from "./strategy-info-card";
+import { OpportunityCreationAssistant } from "./opportunity-creation-assistant";
+import { clearOpportunityCreation } from "../lib/opportunity-creation";
+import { emptyOpportunityCreation, mergeOpportunitySuggestions, validCloseDate, type OpportunityCreationField, type OpportunityCreationValues, type OpportunityCreationInput, type OpportunityCreationResult } from "../../domains/pipeline/lib/opportunity-draft";
+import type { NativeOpportunityInput } from "../../domains/pipeline/native-creation-service";
 
 type Saved = { ok: boolean; opportunityNo?: string; error?: string };
-
-export function OpportunityForm({
-  accounts,
-  initialAccountId,
-  territories,
-  openDeals,
-  onCreate,
-}: {
+export function OpportunityForm({ accounts, initialAccountId, territories, onCreate, canAssist = false, draftScope = "", onAssist }: {
   readonly initialAccountId?: string;
-  readonly accounts: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly region: string | null;
-    readonly regionId?: string | null;
-    readonly status: string;
-  }[];
-  readonly territories: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly regions: readonly string[];
-    readonly divisionIds?: readonly string[];
-    readonly status: string;
-  }[];
-  /** Open deals, for the who-has-none suggestion. */
-  readonly openDeals: readonly { readonly accountId: string; readonly status: string }[];
-  readonly onCreate: (input: {
-    name: string;
-    accountId: string;
-    territoryId: string | null;
-    /** What the customer wants (incr/0034). */
-    requirement: string;
-    amount: number | null;
-    expectedCloseAt: string | null;
-  }) => Promise<Saved>;
+  readonly accounts: readonly { readonly id: string; readonly name: string }[];
+  readonly territories: readonly { readonly id: string; readonly name: string; readonly status: string }[];
+  readonly onCreate: (input: NativeOpportunityInput) => Promise<Saved>;
+  readonly canAssist?: boolean; readonly draftScope?: string;
+  readonly onAssist?: (input: OpportunityCreationInput, signal?: AbortSignal) => Promise<OpportunityCreationResult>;
 }) {
-  const { PIPELINE_TEXT, OPPORTUNITY_ERROR, ASSIST_TEXT } = useMessages();
-  const [name, setName] = useState("");
-  const [accountId, setAccountId] = useState(() => initialAccountId && accounts.some(a => a.id === initialAccountId) ? initialAccountId : "");
-  const [territoryId, setTerritoryId] = useState("");
-  // 客户需求 (incr/0034). Required by the rule and by a CHECK: a deal that
-  // cannot say what it is for cannot be judged by anybody who did not sit in
-  // the meeting.
-  const [requirement, setRequirement] = useState("");
-  const [amount, setAmount] = useState("");
-  const [closeAt, setCloseAt] = useState("");
-  const submit = useFormSubmit("/pipeline");
-
-  const uncovered = useMemo(
-    () => accountsWithoutOpenDeal(accounts, openDeals),
-    [accounts, openDeals],
-  );
-  const chosen = accounts.find((a) => a.id === accountId);
-  const covering = useMemo(
-    () => coveringTerritories(chosen?.region ?? null, territories, chosen?.regionId),
-    [chosen, territories],
-  );
-
-  const suggestions: AssistSuggestion[] = [];
-  // Customers being worked with nothing on the board - where a corridor deal
-  // gets heard about first.
-  if (accountId === "") {
-    for (const a of uncovered.slice(0, 3)) {
-      suggestions.push({
-        id: `acc-${a.id}`,
-        label: ASSIST_TEXT.accountNoDeal(a.name),
-        reason: ASSIST_TEXT.accountNoDealWhy,
-        apply: () => setAccountId(a.id),
-      });
-    }
-  }
-  // The territory whose regions cover the chosen customer - the SAME match
-  // lead routing runs, so a deal filed by this suggestion lands where its
-  // leads would have. Offered, not applied: overlapping coverage is legal and
-  // choosing between two owners is a judgement.
-  for (const t of covering) {
-    if (territoryId === t.id) continue;
-    suggestions.push({
-      id: `terr-${t.id}`,
-      label: ASSIST_TEXT.territoryCovers(t.name, chosen?.region ?? ""),
-      reason: ASSIST_TEXT.territoryCoversWhy,
-      apply: () => setTerritoryId(t.id),
-    });
-  }
-
-  const n = Number(amount);
-  const ready =
-    name.trim() !== "" &&
-    accountId !== "" &&
-    // Refused by the rule and by a CHECK - refusing it here too is what stops
-    // the reader meeting the condition as an error after the fact.
-    requirement.trim() !== "" &&
-    (amount.trim() === "" || (Number.isFinite(n) && n >= 0));
-
-  return (
-    <FormPage
-      form={
-        // The page ViewHeader owns the title - see plan-form.tsx.
-        <Section icon="plus">
-          <div className="gap-xl flex flex-col">
-            <FormFields>
-            <Field>
-              <FieldLabel>{PIPELINE_TEXT.newName}</FieldLabel>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <Field>
-              <FieldLabel>{PIPELINE_TEXT.newAccount}</FieldLabel>
-              <NativeSelect value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                <option value="">{PIPELINE_TEXT.newPickAccount}</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field>
-              <FieldLabel>{PIPELINE_TEXT.newTerritory}</FieldLabel>
-              <NativeSelect value={territoryId} onChange={(e) => setTerritoryId(e.target.value)}>
-                <option value="">{PIPELINE_TEXT.newNoTerritory}</option>
-                {territories.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field>
-              {/* 客户需求, ABOVE the money. What they want is the reason the
-                  deal exists; the amount is a consequence of it, and a form
-                  that asks for the number first teaches people to fill the
-                  need in afterwards. */}
-              <FieldLabel>{PIPELINE_TEXT.newRequirement}</FieldLabel>
-              <Input
-                value={requirement}
-                placeholder={PIPELINE_TEXT.newRequirementHint}
-                onChange={(e) => setRequirement(e.target.value)}
-              />
-              <p className="text-muted-foreground text-body-small">
-                {PIPELINE_TEXT.newRequirementWhy}
-              </p>
-            </Field>
-            <Field>
-              <FieldLabel>{PIPELINE_TEXT.newAmount}</FieldLabel>
-              <Input
-                type="number"
-                min="0"
-                inputMode="numeric"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{PIPELINE_TEXT.newExpectedClose}</FieldLabel>
-              <Input type="date" value={closeAt} onChange={(e) => setCloseAt(e.target.value)} />
-            </Field>
-            </FormFields>
-            {/* Frozen the moment the button is pressed: campaign_id has no
-                UPDATE grant, so a deal entered here is self-sourced forever. */}
-            <p className="text-muted-foreground text-body-small">{PIPELINE_TEXT.newSelfSourced}</p>
-            <div className="flex items-center gap-md">
-              <Button
-                disabled={submit.pending || !ready}
-                onClick={() =>
-                  submit.run(
-                    () =>
-                      onCreate({
-                        name: name.trim(),
-                        accountId,
-                        territoryId: territoryId === "" ? null : territoryId,
-                        requirement: requirement.trim(),
-                        amount: amount.trim() === "" ? null : n,
-                        expectedCloseAt: closeAt === "" ? null : closeAt,
-                      }),
-                    (c) => OPPORTUNITY_ERROR[c] ?? OPPORTUNITY_ERROR.denied,
-                  )
-                }
-              >
-                {PIPELINE_TEXT.newSave}
-              </Button>
-              {submit.err ? <StatusBadge tone="danger">{submit.err}</StatusBadge> : null}
-            </div>
-          </div>
-        </Section>
-      }
-      assist={<AssistPanel suggestions={suggestions} />}
-    />
-  );
+  const { PIPELINE_TEXT: T, OPPORTUNITY_ERROR: E, OPPORTUNITY_CREATION_TEXT: P } = useMessages();
+  const params = useSearchParams(), submit = useFormSubmit("/pipeline");
+  const [form, setForm] = useState<OpportunityCreationValues>(() => {
+    const account = accounts.find(row => row.id === initialAccountId);
+    return { ...emptyOpportunityCreation, accountId: account?.id ?? "", companyName: account?.name ?? "" };
+  });
+  const edited = useRef(new Set<OpportunityCreationField>()), manual = useRef(new Set<OpportunityCreationField>());
+  const controller = useRef<AbortController | null>(null);
+  const vocabulary = { accounts, territories };
+  const set = (key: OpportunityCreationField, value: string) => {
+    edited.current.add(key); manual.current.add(key);
+    if (key === "accountId") { edited.current.add("companyName"); manual.current.add("companyName"); }
+    if (key === "territoryId") { edited.current.add("territoryName"); manual.current.add("territoryName"); }
+    setForm(current => ({ ...current, [key]: value,
+      ...(key === "accountId" ? { companyName: accounts.find(row => row.id === value)?.name ?? "" } : {}),
+      ...(key === "territoryId" ? { territoryName: territories.find(row => row.id === value)?.name ?? "" } : {}),
+    }));
+  };
+  const missing = [!form.name.trim() && T.newName, !form.accountId && T.newAccount, !form.requirement.trim() && T.newRequirement].filter(Boolean);
+  const invalidAmount = form.amount.trim() !== "" && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0 || Number(form.amount) >= 1e16);
+  const invalidDate = !!form.expectedCloseAt && !validCloseDate(form.expectedCloseAt);
+  const ready = !missing.length && !invalidAmount && !invalidDate && form.name.length <= 255 && form.requirement.length <= 4000;
+  const simpleCreate = !params.has("xyTask") && !params.has("xyForm");
+  return <FormPage form={<div className="flex flex-col gap-xl">
+    {simpleCreate && canAssist ? <OpportunityCreationAssistant value={form} vocabulary={vocabulary} scope={draftScope}
+      disabled={submit.pending} controller={controller} edited={edited} manual={manual} onAssist={onAssist}
+      onPatch={patch => setForm(current => mergeOpportunitySuggestions(current, patch, edited.current, vocabulary))}/> : null}
+    <StrategyInfoCard><StrategyInfoContent>
+      <FormFields>
+        <Field><FieldLabel htmlFor="opportunity-name">{T.newName} <span aria-hidden="true">*</span></FieldLabel>
+          <Input id="opportunity-name" aria-required="true" maxLength={255} disabled={submit.pending} value={form.name} onChange={e => set("name", e.target.value)}/></Field>
+        <Field><FieldLabel htmlFor="opportunity-account">{T.newAccount} <span aria-hidden="true">*</span></FieldLabel>
+          <NativeSelect id="opportunity-account" aria-required="true" disabled={submit.pending} value={form.accountId} onChange={e => set("accountId", e.target.value)}>
+            <option value="">{T.newPickAccount}</option>{accounts.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </NativeSelect>
+          {form.companyName && !form.accountId ? <p className="text-body-small text-muted-foreground">{P.matchAccount(form.companyName)}</p> : null}
+        </Field>
+        <Field><FieldLabel htmlFor="opportunity-territory">{T.newTerritory}</FieldLabel>
+          <NativeSelect id="opportunity-territory" disabled={submit.pending} value={form.territoryId} onChange={e => set("territoryId", e.target.value)}>
+            <option value="">{T.newNoTerritory}</option>{territories.filter(row => row.status === "active").map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </NativeSelect></Field>
+        <Field><FieldLabel htmlFor="opportunity-requirement">{T.newRequirement} <span aria-hidden="true">*</span></FieldLabel>
+          <Input id="opportunity-requirement" aria-required="true" maxLength={4000} disabled={submit.pending} value={form.requirement} placeholder={T.newRequirementHint} onChange={e => set("requirement", e.target.value)}/>
+        </Field>
+        <Field><FieldLabel htmlFor="opportunity-amount">{T.newAmount}</FieldLabel>
+          <Input id="opportunity-amount" type="number" min="0" step="0.01" inputMode="decimal" disabled={submit.pending} value={form.amount} onChange={e => set("amount", e.target.value)}/>
+          {invalidAmount ? <p className="text-body-small text-danger">{P.invalidAmount}</p> : null}
+        </Field>
+        <Field><FieldLabel htmlFor="opportunity-close">{T.newExpectedClose}</FieldLabel>
+          <Input id="opportunity-close" type="date" disabled={submit.pending} value={form.expectedCloseAt} onChange={e => set("expectedCloseAt", e.target.value)}/>
+        </Field>
+      </FormFields>
+      {missing.length ? <output className="text-body-small text-muted-foreground">{P.missing(missing.join(P.separator))}</output> : null}
+      <p className="text-body-small text-muted-foreground">{T.newSelfSourced}</p>
+    </StrategyInfoContent></StrategyInfoCard>
+    <div className="flex flex-wrap items-center justify-end gap-sm">
+      <Button asChild variant="secondary" disabled={submit.pending}><Link href="/pipeline" onClick={() => controller.current?.abort()}>{P.cancel}</Link></Button>
+      <Button disabled={submit.pending || !ready} onClick={() => {
+        controller.current?.abort();
+        submit.run(async () => {
+          const result = await onCreate({ name: form.name.trim(), accountId: form.accountId, requirement: form.requirement.trim(),
+            territoryId: form.territoryId || null, amount: form.amount.trim() ? Number(form.amount) : null, expectedCloseAt: form.expectedCloseAt || null });
+          if (result.ok) clearOpportunityCreation(draftScope, params.get("start"));
+          return result;
+        }, code => E[code] ?? E.denied);
+      }}>{T.newSave}</Button>
+      {submit.err ? <StatusBadge tone="danger">{submit.err}</StatusBadge> : null}
+    </div>
+  </div>}/>;
 }

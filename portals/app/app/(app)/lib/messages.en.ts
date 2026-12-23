@@ -208,6 +208,15 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  OPPORTUNITY_CREATION_TEXT: {
+    hint: "Enter the customer, opportunity name and actual need, then edit and save. Amount, close date and territory may stay empty.",
+    example: "For example: customer: Acme; name: Store inspection; need: Unify store inspection records",
+    ready: "The form is filled. Complete required fields and save directly.", partial: "Your fields are kept. Complete and save them directly.",
+    working: "Organizing. You can edit or save now.", stop: "Stop organizing", cancel: "Cancel",
+    separator: ", ", missing: (fields: string) => `Please complete: ${fields}`,
+    matchAccount: (name: string) => `No unique match for "${name}". Choose the customer.`,
+    invalidAmount: "Enter a valid non-negative amount, or leave it empty if unknown.", unavailable: "Customer choices unavailable. Open this page again.",
+  },
   PRODUCT_CREATION_TEXT: {
     hint: "Enter the product name and known details, then edit and save. Choose the unit if needed; category may stay empty.",
     example: "For example: product name: Store inspection; unit: set; category: software",
@@ -4753,6 +4762,11 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   OPPORTUNITY_ERROR: {
+    requirement_too_long: "Keep the customer need within 4,000 characters.",
+    account_unavailable: "Customer unavailable. Select a currently visible customer.",
+    territory_unavailable: "Sales territory unavailable. Select another or leave it empty.",
+    invalid_date: "Enter a valid close date, or leave it empty if unknown.",
+    amount_invalid: "Enter a valid non-negative amount, or leave it empty if unknown.",
   details_too_long: "The opportunity name may contain at most 255 characters.",
     exit_unmet_reason_required: "Exit criteria of this stage are not met; moving on needs a reason.",
     category_reason_required: "A category above the rule's suggestion needs a reason.",
@@ -6181,8 +6195,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     newExpectedClose: "Expected close",
     newSave: "Create deal",
     newMade: (no: string) => `Created ${no}`,
-    newSelfSourced:
-      "A deal entered here is attributed as self-sourced, and that cannot be changed afterwards - the attribution keys carry no UPDATE grant. A campaign-sourced deal should arrive by converting its lead.",
+    newSelfSourced: "Opportunities created here are self-sourced. For campaign attribution, convert the corresponding lead instead.",
     productSplit: "What the commit is made of",
     productSplitWhy:
       "Split by product line. A single total cannot say what the money is for.",

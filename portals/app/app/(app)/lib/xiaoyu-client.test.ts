@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1652,5 +1652,16 @@ test("single product creation skips general task loading and clears the handed-o
     await f.client.start(f.task.id); await tick();
     const before = f.calls.length; f.client.setInput("新增产品；产品名称：巡检软件；单位：套"); await f.client.send(); await f.client.send();
     assert.deepEqual(opened, ["新增产品；产品名称：巡检软件；单位：套"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+  } finally { f.client.suspend(); }
+});
+
+
+test("explicit opportunity creation opens one native form without creating a generic task", async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no task sync for opportunity creation"), open: () => {}, createOpportunity: text => { opened.push(text); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick();
+    const before = f.calls.length; f.client.setInput("新增商机 门店巡检"); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, ["新增商机 门店巡检"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });

@@ -1,5 +1,36 @@
 # Agent entry point
 
+## 当前：继续R2-01商机本机候选，产品v212仍等待本人审批（2026-12-23 PST）
+
+用户明确继续下一个板块，现分支codex/opportunity-fast-creation从fetch后origin/main9a78df8b创建，沿用ai05d-yucer-reconciliation/yucer。
+原产品v212 deploy51300719735工具读取仍waiting，尚未部署／生产验收；不代批、不算第一轮完成。
+商机新增专用对话／全局原生直达，字面立即填，最多1短提取，不联网／历史／风险竞争分析；未知金额／日期／区域空。
+新建页只读当前有权客户与区域，不读pipeline／health／delivery以推荐客户。客户＋名称＋真实需求必填集中补，不从公司简介造需求。
+原createDeal走createNativeOpportunity窄边界，再原createOpportunity；重查客户可见和区域有效，不改原owner／stage／campaign冻结。
+增加真实日历日期和有限非负金额检查；保存失败保留。专用提取无业务store，模型只看输入和当前表单。
+本机相关133回归通过，PG18.7全DDL服务yucer_svc两项零跳过通过、资源清理；真实OpportunityForm迟到手改、停止、保存取消、双击一次回调／故意失败保留通过。
+临时夹具宽度初64px，改专用夹具1100px后重验；源码临时路由删除／dev停止／tab41关闭，本机模型0、生产业务写0。
+完整普通／types／build正在运行，精确PR／主干／正式发布／生产六项尚未完成。产品先前3文档发布登记随本次追踪保存，未丢弃。
+任务190：生产基本2/11、产品待部署验收1、商机当前1、其余7待实施；完整0/3，联系人CT06、客户5/6和AI06延期保持。
+证据opportunity-fast-creation-20261223；不新增子代理、跨仓、费用、DS／依赖／DDL／工作流；production owner点击规则保留。
+
+
+## 当前：产品v212已就绪，等待Yucer production本人审批（2026-12-23 PST）
+
+活跃workspace仍ai05d-yucer-reconciliation/yucer，报告分支codex/product-v212-production-acceptance从origin/main9a78df8b创建。
+PR951最终e31416b3原六门／CodeQL／实际Sonar OK（新增覆盖91.7%、重复0%）；正常合入9a78df8b，tree相同。
+CI普通4690通过/679条件跳过，动态HTTP18通过，真实PG539+145=684零跳过；产品新增3项的业务写入为yucer_svc。
+精确main六门／CodeQL通过，实际Sonar仍15同key历史ERROR、新增0，不称全绿。
+正式v0.1.212 build51299334091/1成功，回执／原始OCI／本机隔离启动与清理PASS；扫描12（3HIGH）、较209新增0。
+manifest b3dc2df1211d52fa6bec837324a2506025a8097030d86e49e45ea32128a88737，buildTime2026-12-23T09:35:24Z。
+deploy51300719735在tag v0.1.212上正常dispatch，prepare已PASS，production reviewer stonesmoker等待本人点击；代理不得代批。
+已向用户提供Yucer仓库及精确运行链接，询问本人批准。发布证据release-v212/owner-gate-checkpoint.json、release-review.json。
+当前生产仍v211，产品生产模型0/业务写入0；原空间目录只读18产品。QA计划product-fast-creation-20261223/production-plan.md。
+批准后先核实实际部署、主机与公网版本，再原账号1条QA产品走P01–P06，独立刷新/原生编辑读回，不重复已完成客户/线索/联系人。
+三轮基本2/11、当前产品待验1、其余8待实施、完整0/3；联系人CT06及客户5/6、AI06延期保持。
+本报告文档先本地更新，待真实QA结果后正常文档PR收尾，不为报告再发布应用。代码与依赖/DS/DDL/工作流无新增变化，无新子代理。
+
+
 ## 当前：R1-03产品本机候选，生产仍v211（2026-12-23 PST）
 
 活跃workspace为ai05d-yucer-reconciliation/yucer，分支codex/product-fast-creation，基线PR950合入c712f71e。

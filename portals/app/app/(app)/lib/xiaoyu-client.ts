@@ -1,3 +1,4 @@
+import { isOpportunityCreation } from "../../domains/pipeline/lib/opportunity-draft";
 import { isProductCreation } from "../../domains/catalog/lib/product-draft";
 import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
@@ -138,7 +139,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean;createProduct?:(text:string)=>boolean},
+    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean;createProduct?:(text:string)=>boolean;createOpportunity?:(text:string,accountId?:string)=>boolean},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -592,6 +593,12 @@ export class XiaoyuClient {
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
   async send() {
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isOpportunityCreation(this.state.input)) {
+      const object = this.state.pageContext?.object;
+      if (this.navigation?.createOpportunity?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined)) {
+        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
+      }
+    }
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isProductCreation(this.state.input) &&
       this.navigation?.createProduct?.(this.state.input.trim())) {
       this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
