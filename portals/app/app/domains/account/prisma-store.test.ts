@@ -90,6 +90,7 @@ function fake(over: Record<string, unknown> = {}) {
       aggregate: async () => ({ _max: { sortOrder: 0 } }),
     },
   };
+  Object.assign(client, { $transaction: async (work: (tx: typeof client) => Promise<unknown>) => work(client) });
   return { calls, client: async () => client as unknown as PrismaClient };
 }
 

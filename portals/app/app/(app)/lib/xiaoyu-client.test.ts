@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1629,4 +1629,18 @@ test("single lead creation opens the editable native form without task persisten
     assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
     assert.equal(f.client.getSnapshot().busy, false);
   } finally { f.client.suspend(); }
+});
+
+
+test("single contact creation carries only current customer context and skips general task work", async () => {
+  for (const path of ["/account", `/account/${crypto.randomUUID()}`]) {
+    const opened: { text: string; accountId?: string }[] = [];
+    const f = await fixture({ sync: async () => assert.fail("no history or old form prerequisite"), open: () => {}, createContact: (text, accountId) => { opened.push({ text, accountId }); return true; }, createCustomer: () => assert.fail("a contact is not a new customer") });
+    try {
+      await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path));
+      const before = f.calls.length; f.client.setInput("Add a contact Alex for Acme"); await f.client.send(); await f.client.send();
+      assert.deepEqual(opened, [{ text: "Add a contact Alex for Acme", accountId: path === "/account" ? undefined : path.split("/")[2] }]);
+      assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, ""); assert.equal(f.client.getSnapshot().busy, false);
+    } finally { f.client.suspend(); }
+  }
 });

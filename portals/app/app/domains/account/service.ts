@@ -1117,6 +1117,11 @@ export async function upsertContact(
   const plan = planContact(input);
   if (!plan.ok) return plan as RuleResult<ContactRecord>;
 
+  // The current scoped customer read is the write boundary. A selected ID
+  // must still be visible at save time, including from the new unbound form.
+  if (!await ctx.store.getAccount(ctx.workspaceId, accountId))
+    return fail(violation("not_found", "customer is unavailable", "accountId"));
+
   const written = await ctx.store.upsertContact(ctx.workspaceId, accountId, plan.value);
   if (!written) {
     return fail(violation("not_found", `contact ${input.id} was not found on this account`, "id"));

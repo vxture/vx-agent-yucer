@@ -342,6 +342,7 @@ test("a role stated on a deal is immediately what that deal's chain reads", asyn
 
 test("editing by id changes that row rather than making a second person", async () => {
   const store = new InMemoryAccountStore();
+  store.seed({ accounts: [account()] });
   const c = ctx("sales_rep", "pro", store);
   const made = unwrap(await upsertContact(c, "acc_1", contactDraft));
   const again = unwrap(
@@ -356,6 +357,7 @@ test("two people at one customer may share a name", async () => {
   // Why the identity is the id and not the name: matching on a name would
   // merge colleagues, and "Zhang" is not a unique person.
   const store = new InMemoryAccountStore();
+  store.seed({ accounts: [account()] });
   const c = ctx("sales_rep", "pro", store);
   unwrap(await upsertContact(c, "acc_1", contactDraft));
   unwrap(await upsertContact(c, "acc_1", contactDraft));
@@ -367,6 +369,7 @@ test("an id from ANOTHER account is not found, and does not move the person", as
   // edit would silently move a contact between customers - and every judgement
   // rule in D4 reads deals through the account they hang off.
   const store = new InMemoryAccountStore();
+  store.seed({ accounts: [account()] });
   const c = ctx("sales_rep", "pro", store);
   const made = unwrap(await upsertContact(c, "acc_1", contactDraft));
 

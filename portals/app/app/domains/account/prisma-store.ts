@@ -696,43 +696,47 @@ export class PrismaAccountStore implements AccountStore {
       }
     }
 
-    if (input.id) {
-      // The workspace AND the account stay in the predicate, but the account
-      // now lives on the affiliation - so an id from another tenant, or a
-      // person who does not work at this customer, updates nothing rather than
-      // editing somebody else's record. count === 0 is the service's not_found.
-      const held = await p.personAffiliation.findFirst({
-        where: { workspaceId, accountId, personId: input.id, endedAt: null },
-      });
-      if (!held) return null;
-      const res = await p.person.updateMany({
-        where: { id: input.id, workspaceId, deletedAt: null },
-        data: writable,
-      });
-      if (res.count === 0) return null;
-      await p.personAffiliation.updateMany({ where: { id: held.id }, data: link });
-      const row = await p.person.findFirst({ where: { id: input.id, workspaceId } });
-      return row ? toContact(row as Record<string, unknown>, { ...held, ...link }) : null;
-    }
+    // A person and their employment are one native save. If the relationship
+    // write fails, never leave an invisible orphan to duplicate on retry.
+    return p.$transaction(async tx => {
+      if (input.id) {
+        // The workspace AND the account stay in the predicate, but the account
+        // now lives on the affiliation - so an id from another tenant, or a
+        // person who does not work at this customer, updates nothing rather than
+        // editing somebody else's record. count === 0 is the service's not_found.
+        const held = await tx.personAffiliation.findFirst({
+          where: { workspaceId, accountId, personId: input.id, endedAt: null },
+        });
+        if (!held) return null;
+        const res = await tx.person.updateMany({
+          where: { id: input.id, workspaceId, deletedAt: null },
+          data: writable,
+        });
+        if (res.count === 0) return null;
+        await tx.personAffiliation.updateMany({ where: { id: held.id }, data: link });
+        const row = await tx.person.findFirst({ where: { id: input.id, workspaceId } });
+        return row ? toContact(row as Record<string, unknown>, { ...held, ...link }) : null;
+      }
 
-    // Tail of THIS account's roster, same shape as upsertIndustry's own
-    // `_max` read - a new contact goes to the end, not to sortOrder 0 where
-    // it would tie with (and sort before, on id) every already-placed row.
-    const tail = await p.personAffiliation.aggregate({
-      where: { workspaceId, accountId, endedAt: null },
-      _max: { sortOrder: true },
+      // Tail of THIS account's roster, same shape as upsertIndustry's own
+      // `_max` read - a new contact goes to the end, not to sortOrder 0 where
+      // it would tie with (and sort before, on id) every already-placed row.
+      const tail = await tx.personAffiliation.aggregate({
+        where: { workspaceId, accountId, endedAt: null },
+        _max: { sortOrder: true },
+      });
+      const row = await tx.person.create({ data: { workspaceId, ...writable } });
+      const made = await tx.personAffiliation.create({
+        data: {
+          workspaceId,
+          personId: String(row.id),
+          accountId,
+          ...link,
+          sortOrder: (tail._max?.sortOrder ?? 0) + 1,
+        },
+      });
+      return toContact(row as Record<string, unknown>, made as Record<string, unknown>);
     });
-    const row = await p.person.create({ data: { workspaceId, ...writable } });
-    const made = await p.personAffiliation.create({
-      data: {
-        workspaceId,
-        personId: String(row.id),
-        accountId,
-        ...link,
-        sortOrder: (tail._max?.sortOrder ?? 0) + 1,
-      },
-    });
-    return toContact(row as Record<string, unknown>, made as Record<string, unknown>);
   }
 
   async setContactOrder(

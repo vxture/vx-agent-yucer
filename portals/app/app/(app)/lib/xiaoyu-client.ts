@@ -3,6 +3,7 @@ import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/ta
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
+import { isContactCreation } from "../../domains/account/lib/contact-draft";
 import { isLeadCreation } from "../../domains/signal/lib/lead-draft";
 
 export type TaskView = TaskBundle & {
@@ -136,7 +137,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean},
+    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -590,6 +591,13 @@ export class XiaoyuClient {
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
   async send() {
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isContactCreation(this.state.input)) {
+      const object = this.state.pageContext?.object;
+      if (this.navigation?.createContact?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined)) {
+        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
+      }
+    }
+
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty &&
       isLeadCreation(this.state.input) && this.navigation?.createLead?.(this.state.input.trim())) {
       this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
