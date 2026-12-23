@@ -5,7 +5,7 @@ import { isLeadCreation, leadDraftFromInput, leadSuggestionPatch, mergeLeadSugge
 const blank: LeadDraftValues = { companyName: "", subject: "", summary: "", contactName: null, accountId: null, contactId: null, ownerSub: null, nextFollowUpOn: null };
 const accounts = [{ id: "acme", name: "Acme" }];
 test("literal company and real demand yield an immediately saveable draft with unknown optional fields empty", () => {
-  for (const text of ["\u65b0\u589e\u7ebf\u7d22\uff0c\u516c\u53f8\uff1aAcme\uff1b\u9700\u6c42\uff1a\u95e8\u5e97\u7cfb\u7edf\u5347\u7ea7\uff1b\u8054\u7cfb\u4eba\uff1a\u738b\u78ca", "Add a lead. Company: Acme; demand: Store upgrade; contact: Alex"]) {
+  for (const text of ["\u65b0\u589e\u7ebf\u7d22\uff0c\u516c\u53f8\uff1aAcme\uff1b\u9700\u6c42\uff1a\u95e8\u5e97\u7cfb\u7edf\u5347\u7ea7\uff1b\u8054\u7cfb\u4eba\uff1a\u738b\u78ca", "Add a lead. Company: Acme; demand: Store upgrade; contact: Alex", "Company: Acme demand: Store upgrade contact: Alex"]) {
     const parsed = leadDraftFromInput(text, accounts);
     assert.equal(parsed.complete, true);
     const values = mergeLeadSuggestions(blank, parsed.patch, new Set(), accounts);

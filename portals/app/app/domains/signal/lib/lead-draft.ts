@@ -23,11 +23,11 @@ export function leadDraftFromInput(text: string, accounts: readonly LeadAccountO
   const patch: Partial<LeadDraftValues> = {};
   const labelledCompany = input.match(/(?:(?:\u516c\u53f8|\u5ba2\u6237)(?:\u540d\u79f0)?|company|customer)\s*:\s*([^\n,;\u3002]+)/i)?.[1];
   const named = accounts.filter(account => input.includes(account.name));
-  const company = labelledCompany ? clean(labelledCompany) : named.length === 1 ? named[0]!.name : "";
+  const company = labelledCompany ? clean(labelledCompany.split(/\s+(?:\u9700\u6c42(?:\u4e3b\u9898)?|\u4e3b\u9898|\u8054\u7cfb\u4eba|demand|subject|contact)\s*:/i)[0]!) : named.length === 1 ? named[0]!.name : "";
   if (company && company.length <= 255) patch.companyName = company;
   const labelledDemand = input.match(/(?:\u9700\u6c42(?:\u4e3b\u9898)?|\u4e3b\u9898|demand|subject)\s*:\s*([^\n;\u3002]+)/i)?.[1];
   const afterCompany = company ? input.slice(input.indexOf(company) + company.length).match(/^\s*[,;:]?\s*(?:\u9700\u8981|\u60f3\u8981|\u8ba1\u5212|needs?|wants?)\s*([^\n;\u3002]+)/i)?.[1] : undefined;
-  const demand = clean(labelledDemand ?? afterCompany ?? "").split(/[,;]\s*(?:\u8054\u7cfb\u4eba|\u4e0b\u6b21|\u8d1f\u8d23\u4eba|contact|follow.up)/i)[0]!.trim();
+  const demand = clean(labelledDemand ?? afterCompany ?? "").split(/(?:[,;]|\s+)\s*(?:\u8054\u7cfb\u4eba|\u4e0b\u6b21|\u8d1f\u8d23\u4eba|contact|follow.up)/i)[0]!.trim();
   if (demand) { patch.subject = demand.slice(0, 160); patch.summary = demand.slice(0, 500); }
   const contact = input.match(/(?:\u8054\u7cfb\u4eba|contact)\s*:\s*([^\n,;\u3002]+)/i)?.[1];
   if (contact && contact.length <= 255) patch.contactName = clean(contact);
