@@ -40,7 +40,8 @@ export function ProjectCreationForm({accounts,opportunities,initialAccountId,ini
   const validation=projectCreationValidation(form),labels={accountId:D.formAccount,projectNo:D.formProjectNo,name:D.formProjectName,currency:D.formCurrency,engagementType:D.formEngagement};
   const errors=[validation.invalidAmount&&T.invalidAmount,!!form.currency&&validation.invalidCurrency&&T.invalidCurrency,validation.invalidDate&&E.invalid_date,validation.longNo&&T.longNo,validation.longName&&T.longName].filter(Boolean);
   async function save(){
-    if(lock.current||!validation.ready)return;lock.current=true;controller.current?.abort();setPending(true);setError(null);id.current??=crypto.randomUUID();
+    if(lock.current||!validation.ready)return;
+    lock.current=true;controller.current?.abort();setPending(true);setError(null);id.current??=crypto.randomUUID();
     try{
       const result=await onCreate({createId:id.current,accountId:form.accountId,projectNo:form.projectNo.trim(),name:form.name.trim(),opportunityId:form.opportunityId||null,managerSub:form.managerSub||null,contractAmount:form.contractAmount?Number(form.contractAmount):null,currency:form.currency,endsAt:form.endsAt||null,engagementType:form.engagementType});
       if(!result.ok||!result.project){setError(E[result.error??"save_failed"]??T.retained);lock.current=false;return;}
@@ -48,7 +49,8 @@ export function ProjectCreationForm({accounts,opportunities,initialAccountId,ini
     }catch{lock.current=false;setError(T.retained);}finally{setPending(false);}
   }
   if(saved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/><StrategyInfoCard><StrategyInfoContent><p>{saved.name}</p><p className="text-body-small text-muted-foreground">{saved.projectNo}</p></StrategyInfoContent></StrategyInfoCard><div className="flex justify-end"><Button asChild><Link href={`/delivery/${saved.id}`}>{T.open}</Link></Button></div></div>;
-  const input=(key:"projectNo"|"name"|"currency"|"contractAmount"|"endsAt",label:string,required=false,type="text")=><Field><FieldLabel required={required} htmlFor={`project-create-${key}`}>{label}</FieldLabel><Input id={`project-create-${key}`} type={type} aria-required={required||undefined} maxLength={key==="projectNo"?64:key==="name"?255:undefined} value={form[key]} disabled={pending} onInput={e=>set(key,e.currentTarget.value)} onChange={e=>set(key,e.target.value)}/></Field>;
+  const lengths:Partial<Record<ProjectCreationField,number>>={projectNo:64,name:255};
+  const input=(key:"projectNo"|"name"|"currency"|"contractAmount"|"endsAt",label:string,required=false,type="text")=><Field><FieldLabel required={required} htmlFor={`project-create-${key}`}>{label}</FieldLabel><Input id={`project-create-${key}`} type={type} aria-required={required||undefined} maxLength={lengths[key]} value={form[key]} disabled={pending} onInput={e=>set(key,e.currentTarget.value)} onChange={e=>set(key,e.target.value)}/></Field>;
   return <FormPage form={<div className="flex flex-col gap-xl">
     {canAssist?<NativeCreationAssistant value={form} scope={scope} disabled={pending} edited={edited} manual={manual} controller={controller} id="project-creation-input" dataAttribute="data-project-assistant" labels={T} readSeed={readProjectCreation} onAssist={onAssist}
       parse={text=>{const local=projectDraftFromInput(text);return {patch:local.patch,reply:local.literalOnly?T.ready:undefined};}}

@@ -21,5 +21,8 @@ export async function createNativeProject(ctx:DeliveryContext&{accounts:AccountS
   const account=await ctx.accounts.getAccount(ctx.workspaceId,input.accountId);
   const deal=input.opportunityId&&can(ctx.holder,ctx.entitlement,"pipeline.view","data").allowed?await ctx.pipeline.getOpportunity(ctx.workspaceId,input.opportunityId):undefined;
   try{return await createProject(ctx,{...input,engagementType:input.engagementType as ProjectEngagement,endsAt:input.endsAt?new Date(`${input.endsAt}T00:00:00Z`):null},{accountFound:!!account,opportunityAccountId:deal?.accountId},input.createId);}
-  catch(error){if(error instanceof Error&&error.message==="project_creation_conflict")return fail(violation("creation_changed","original project creation differs"));throw error;}
+  catch(error){
+    if(error instanceof Error&&error.message==="project_creation_conflict")return fail(violation("creation_changed","original project creation differs"));
+    throw error;
+  }
 }

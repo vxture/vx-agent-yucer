@@ -15,6 +15,7 @@ test("names resolve only uniquely; deal must belong to customer; manual edits an
  let v=mergeProjectSuggestions(emptyProjectCreation,{companyName:"\u7532\u516c\u53f8",opportunityName:"\u5de1\u68c0",managerName:"\u7ecf\u7406\u7532",accountId:"injected"},new Set(),choices);assert.equal(v.accountId,"a");assert.equal(v.opportunityId,"o");
  v={...v,name:"\u4eba\u5de5",contractAmount:"",managerSub:"",managerName:""};const next=mergeProjectSuggestions(v,{name:"\u8fdf\u5230",companyName:"\u4e59\u516c\u53f8",contractAmount:"900",managerName:"\u7ecf\u7406\u7532"},new Set(["name","accountId","contractAmount","managerSub"]),choices);assert.deepEqual(next,v);
  const d=mergeProjectSuggestions(v,{companyName:"\u4e59\u516c\u53f8",opportunityName:"\u5de1\u68c0"},new Set(),choices);assert.equal(d.accountId,"b");assert.equal(d.opportunityId,"");
+ assert.deepEqual(mergeProjectSuggestions(v,{companyName:"\u4e59\u516c\u53f8",opportunityName:"other"},new Set(["opportunityId"]),choices),v);
  assert.equal(mergeProjectSuggestions(emptyProjectCreation,{managerName:"\u7ecf\u7406\u7532"},new Set(),{...choices,members:[...choices.members,{sub:"two",name:"\u7ecf\u7406\u7532"}]}).managerSub,"");
 });
 test("one extraction accepts only literal strings and cannot invent state, IDs or dates",()=>{

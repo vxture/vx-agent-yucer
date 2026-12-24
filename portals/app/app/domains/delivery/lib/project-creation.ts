@@ -40,9 +40,14 @@ function supplied(key: Supplied, raw: string): string | undefined {
 }
 function suppliedName(text: string) {
   let input=text;
-  for (;;) { const prefix=requestWords.find(word=>input.startsWith(word)); if (!prefix) break; input=input.slice(prefix.length).trimStart(); }
+  for (;;) {
+    const prefix=requestWords.find(word=>input.startsWith(word));
+    if (!prefix) break;
+    input=input.slice(prefix.length).trimStart();
+  }
   const command=createPrefix.exec(input); if (!command) return;
-  let rest=input.slice(command[0].length).trimStart(); if (rest.startsWith(":")) rest=rest.slice(1).trimStart();
+  let rest=input.slice(command[0].length).trimStart();
+  if (rest.startsWith(":")) rest=rest.slice(1).trimStart();
   return rest.split(/[,;\n]/,1)[0]?.trim();
 }
 export function projectDraftFromInput(text: string) {
@@ -61,21 +66,30 @@ export function projectDraftFromInput(text: string) {
 }
 function fieldHeld(key: ProjectCreationField, held: ReadonlySet<ProjectCreationField>) {
   if(held.has(key))return true;
+  if(key==="companyName"&&held.has("opportunityId"))return true;
   const dependencies:Partial<Record<ProjectCreationField,ProjectCreationField>>={companyName:"accountId",opportunityName:"opportunityId",managerName:"managerSub"};
   const parent=dependencies[key];return parent?held.has(parent):false;
 }
 export function projectSuggestionPatch(answer:string,text:string,manual:readonly ProjectCreationField[]=[]) {
   const fields=readAssistantFields(answer)?.fields,patch:Partial<ProjectCreationValues>={};if(!fields)return patch;
   const held=new Set(Array.isArray(manual)?manual:[]),source=normalize(text);
-  for(const key of keys) {const raw=fields[key];if(fieldHeld(key,held)||typeof raw!=="string"||!raw.trim()||raw.length>255||!source.includes(normalize(raw)))continue;const value=supplied(key,raw);if(value!==undefined)patch[key]=value;}
+  for(const key of keys) {
+    const raw=fields[key];
+    if(fieldHeld(key,held)||typeof raw!=="string"||!raw.trim()||raw.length>255||!source.includes(normalize(raw)))continue;
+    const value=supplied(key,raw);
+    if(value!==undefined)patch[key]=value;
+  }
   return patch;
+}
+function applyAccountSuggestion(current:ProjectCreationValues,next:ProjectCreationValues,companyName:string|undefined,edited:ReadonlySet<ProjectCreationField>,accounts:ProjectChoices["accounts"]) {
+  if(companyName===undefined||fieldHeld("companyName",edited))return;
+  const rows=accounts.filter(a=>normalize(a.name).toLowerCase()===normalize(next.companyName).toLowerCase());
+  next.accountId=rows.length===1?rows[0]!.id:"";
+  if(next.accountId!==current.accountId){next.opportunityId="";next.opportunityName="";}
 }
 export function mergeProjectSuggestions(current:ProjectCreationValues,patch:Partial<ProjectCreationValues>,edited:ReadonlySet<ProjectCreationField>,choices:ProjectChoices) {
   const next={...current};for(const key of keys)if(!fieldHeld(key,edited)&&typeof patch[key]==="string")next[key]=patch[key]!;
-  if(patch.companyName!==undefined&&!fieldHeld("companyName",edited)) {
-    const rows=choices.accounts.filter(a=>normalize(a.name).toLowerCase()===normalize(next.companyName).toLowerCase());next.accountId=rows.length===1?rows[0]!.id:"";
-    if(next.accountId!==current.accountId){next.opportunityId="";next.opportunityName="";}
-  }
+  applyAccountSuggestion(current,next,patch.companyName,edited,choices.accounts);
   if(patch.opportunityName!==undefined&&!fieldHeld("opportunityName",edited)) {
     next.opportunityName=patch.opportunityName;const rows=choices.opportunities.filter(o=>o.accountId===next.accountId&&normalize(o.name).toLowerCase()===normalize(next.opportunityName).toLowerCase());next.opportunityId=rows.length===1?rows[0]!.id:"";
   }
