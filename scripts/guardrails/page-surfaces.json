@@ -66,6 +66,22 @@
       }
     },
     {
+      "route": "/account/contract/new",
+      "file": "(app)/account/contract/new/page.tsx",
+      "kind": "context",
+      "entry": {
+        "file": "(app)/components/contract-roster.tsx",
+        "needle": "/account/contract/new"
+      },
+      "reason": "Native draft contract metadata registration from the customer contract entry. Signing, renewal and lines remain separate.",
+      "sample": "/account/contract/new",
+      "workspaceLayout": {
+        "title": "\u65b0\u5efa\u5408\u540c",
+        "mode": "workspace",
+        "group": "\u5de5\u4f5c\u4e0e\u4e1a\u52a1"
+      }
+    },
+    {
       "route": "/account/visit/new",
       "file": "(app)/account/visit/new/page.tsx",
       "kind": "context",

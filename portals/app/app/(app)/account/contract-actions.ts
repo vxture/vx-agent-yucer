@@ -12,6 +12,7 @@ import {
   upsertContractLine,
 } from "../../domains/delivery/service";
 import { CONTRACT_STATUSES, type ContractStatus } from "../../domains/delivery/lib/contract";
+import { createNativeContract, type NativeContractInput } from "../../domains/delivery/native-contract-service";
 
 // 合同 tab writes (incr/0076, L4 batch one).
 //
@@ -44,6 +45,14 @@ function day(v: string | null): Date | null | "bad" {
   if (!v) return null;
   const d = new Date(`${v}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? "bad" : d;
+}
+
+export async function createContractAction(input: NativeContractInput) {
+  const session = await resolveAppSession(); if (!session) return { ok: false as const, error: "not_authenticated" };
+  const result = await createNativeContract({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement, store: getDeliveryStore(), accounts: session.stores.account(), pipeline: session.stores.pipeline() }, input);
+  if (!result.ok) return { ok: false as const, error: result.violations[0]?.code ?? "denied" };
+  revalidatePath(`/account/${result.value.accountId}`); revalidatePath("/renewal");
+  return { ok: true as const, contract: { id: result.value.id, name: result.value.name, contractNo: result.value.contractNo, accountId: result.value.accountId } };
 }
 
 export async function saveContract(input: {

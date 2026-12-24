@@ -1,3 +1,4 @@
+import { sameContractCreation } from "./lib/contract-creation";
 // D7 delivery persistence port.
 //
 // The revenue schedule is where the chain terminates: the gap between planned
@@ -234,7 +235,7 @@ export interface DeliveryStore {
   getContract(workspaceId: string, id: string): Promise<ContractRecord | null>;
   contractNoTaken(workspaceId: string, contractNo: string): Promise<boolean>;
   /** `renewedFrom` is set here and only here: the column is frozen after INSERT. */
-  createContract(workspaceId: string, draft: ContractDraft, renewedFrom?: string | null): Promise<ContractRecord>;
+  createContract(workspaceId: string, draft: ContractDraft, renewedFrom?: string | null, createId?: string): Promise<ContractRecord>;
   /** incr/0078. Append-only: there is no update or delete verb for events. */
   appendRenewalEvent(workspaceId: string, event: RenewalEventDraft): Promise<RenewalEventRecord>;
   updateContract(workspaceId: string, id: string, patch: ContractPatch): Promise<boolean>;
@@ -507,7 +508,16 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     workspaceId: string,
     draft: ContractDraft,
     renewedFrom: string | null = null,
+    createId?: string,
   ): Promise<ContractRecord> {
+    if (createId) {
+      const held = this.contracts.get(createId);
+      if (held) {
+        if (held.workspaceId === workspaceId && sameContractCreation(held, draft)) return this.withLines(held);
+        throw new Error("contract_creation_conflict");
+      }
+      if ([...this.contracts.values()].some(c => c.workspaceId === workspaceId && c.contractNo === draft.contractNo)) throw Object.assign(new Error("contract number taken"), { code: "P2002" });
+    }
     // The unique index, as the in-memory store's own refusal - so a test
     // against this store cannot pass a double renewal the database rejects.
     if (
@@ -520,7 +530,7 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     }
     const head = {
       ...draft,
-      id: `ct_${++this.seq}`,
+      id: createId ?? `ct_${++this.seq}`,
       workspaceId,
       renewedFromContractId: renewedFrom,
     };

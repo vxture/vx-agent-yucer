@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { DateRangeField } from "./date-range-field";
 import { MemberName } from "../lib/member-names";
 
@@ -202,12 +203,14 @@ export function ContractRoster(props: ContractRosterProps) {
   const { toast } = useToast();
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState<DrawerTarget | null>(null);
-  // The roster's "⋮ 编辑" on the 合同 tab asks for 录入合同 (owner,
-  // 2026-09-23) - the same drawer as the button inside this card.
+  // Both create entry points open the native metadata page. Editing and
+  // renewal continue using their existing drawers.
   const accountEdit = useAccountEdit();
   const createSeq = accountEdit?.contractCreateSeq ?? 0;
+  const router = useRouter();
+  const createHref = `/account/contract/new?account=${encodeURIComponent(props.accountId)}`;
   useEffect(() => {
-    if (createSeq > 0 && props.canWrite) setEditing({ mode: "new" });
+    if (createSeq > 0 && props.canWrite) router.push(createHref);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createSeq]);
   const [outcomeFor, setOutcomeFor] = useState<ContractRow | null>(null);
@@ -269,7 +272,7 @@ export function ContractRoster(props: ContractRosterProps) {
   return (
     <div className="@container flex min-w-0 flex-col gap-xl">
       <Section collapsible level={3} icon="coins" title={CONTRACT_TEXT.assetOverview}
-        actions={{ primary: props.canWrite && !props.hideCreateAction ? <SectionActionButton intent="primary" disabled={pending} onClick={() => setEditing({ mode: "new" })}>{CONTRACT_TEXT.add}</SectionActionButton> : undefined }}>
+        actions={{ primary: props.canWrite && !props.hideCreateAction ? <SectionActionButton intent="primary" disabled={pending} onClick={() => router.push(createHref)}>{CONTRACT_TEXT.add}</SectionActionButton> : undefined }}>
         <Card className="min-w-0" data-contract-content-card><CardContent className="flex min-w-0 flex-col gap-lg">
         {props.contracts.length === 0 ? <>
           <p className="text-muted-foreground text-body">{CONTRACT_TEXT.empty}</p>

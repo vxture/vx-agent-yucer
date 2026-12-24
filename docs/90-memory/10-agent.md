@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：R3-03合同本机验证中，R3-02 v219生产闭环已通过（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，codex/contract-fast-creation从已核originmain2bec420f开始，合同候选未提交。勿回到旧ai05a脱离HEAD工作区。
+生产v219原QA方案93892acf-d5bf-481a-b52f-fa83849e88c1／SOL20261224-001已真实创建、独立详情／编辑／清单唯一读回，8→9；入口1345ms、整理2197ms、手改165ms、保存930ms，单样本。生产本项1整理1创建，未改产品／价格／客户；证据production-v219/acceptance.json。基本9/11，第三轮2/4。
+合同 /account/contract/new 原生独立标题＋两个卡、默认专用dock，全局／客户入口接通；字面零模型，自由文字最多1次360tokens，无研究历史工具重试，草稿保存与整理独立。客户＋编号＋名称必填，币种CNY／通知30天明示默认，可选空；不签署、生效、续约或造条款。
+原upsertContract加可选UUID createId，事务createMany skipDuplicates；同ID同资料返回原，changed／foreign拒绝覆盖，编号冲突不改旧合同，无DDL。实际保存重新核实客户可见及商机归属。
+21首轮业务测试通过；PG18.7四项零skip最终PASS，yucer_svc非super非bypass，容器网络已清。首轮漏阶段fixture失败保留，补齐后复验。真实页面literal408ms；真实组件受控literal409ms零抽取、12秒迟到手改名／换客户／清空金额签署日保留、停止／收起重开／busy保存取消、双击1回调、故意失败同ID重试成功。受控保存754ms含600ms，不当持久化。
+fixture已删、dev28694已CtrlC、tabs70/71关，tab69曾CDP超时aboutblank未改；无takeover。证据contract-fast-creation-20261224/local-ui-evidence.json，生产合同model0/write0。
+首轮全量3失败（错误字典key单独成行／neutral Tag／pagecontext计数88）已修；12定向guard+HTTP PASS，类型app首次PASS后新HTTP／fixture清理最终检查中。最终full63794、app32630/shared23115 types、guards27562。不要并行Prisma generate，等测试后完整build。
+本机临时shared/node_modules链接已移除；app与shared的冻结TS直接入口类型通过（原shared shim因链接相对路径失败保留日志）。本机90页完整Next生产构建＋built-page检查通过；207相关／12guards／9inventory通过。完整ordinary4798pass/705skip仅页面计数1fail，修正90页79槽的9定向已过，精确CI仍须重新全量。PR964已正常合入a0281e3b仅docs，当前已前移此基线，源码保留。接下来最终自查／3docs报告和正常PR原六门／CodeQL／实际Sonar，精确main及正式v220镜像，production仍必须owner本人点击，禁止代批。
+合同六项生产仍待验；交付未实施。严格完整0/3及CT06/P06、商机F01–03、拜访F01、客户5/6、其他AI07／AI06延期和2候补保持。无新子代理／跨仓／费用／DS／依赖／DDL／workflow范围。
+
 ## 当前：R3-02 v219生产验收通过，报告PR收尾（2026-12-24 PST）
 
 活跃ai05d-yucer-reconciliation/yucer，报告分支codex/solution-v219-production-acceptance，基线originmain2bec420f；3份文档修改待正常docsPR，不丢弃。
