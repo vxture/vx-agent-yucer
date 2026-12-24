@@ -1,5 +1,25 @@
 # Agent entry point
 
+## 当前：R2-03营销活动本机验证通过，准备原PR（2026-12-23 PST）
+
+用户继续下个板块；执行ai05d-yucer-reconciliation/yucer，fetch后从origin/main803b403cbf4b8fff1c6c9c02d22b9eeaabce4962建codex/campaign-fast-creation。
+PR955报告已正常合并、精确PR／主干原检查和CodeQL通过，main实际Sonar原15同key历史ERROR新增0，生产仍v214。
+普通/campaign/create默认专用一个输入，编号预填唯一可改候选，名称＋编号＋原配置币种可存draft，渠道／预算／日期／owner／关联可空。
+普通创建不查全部活动，不读执行归因／历史／报告；自由文字至多1短抽取，关闭thinking，无工具研究重试。原编辑／任务绑定契约保持。
+精确名字唯一匹配可用计划／市场／在职成员，不造ID；实际手改／清空优先，已人工字段后续自由整理仍保护。
+原createCampaignAction调用窄createNativeCampaign校验输入，仍以原createCampaign为唯一writer；选了owner才查在职成员，无segment不查整份名册。
+成功可见真实编号并打开/campaign?focus=ID；失败字段保留，原编号冲突不能冒充自己新建成功，不自动排期／启动／生成执行项。
+相关205零skip通过；真实PG18.7全DDL应用yucer_svc非super／非bypass两项零skip通过，实际草稿／空项／独立读回／唯一号不覆盖／跨空间／非法关联拒绝／无执行，容器网络清理。
+实际CampaignCreationForm受控0.403秒填写，12秒迟到保留改名及非空预算／渠道清空；主动停止、保存取消、双击一次回调、故意失败后可改通过。
+受控0.711秒含600ms注入回调，非真实持久化耗时；临时公开夹具删除、tab51关闭、dev23408已CtrlC，无takeover，模型0／生产写0。
+首次dev导航timeout原tab正常完成；12秒wait提前deadline后实际观察保留，不当精确时间。首轮全量唯一ASCII归档失败，parser转Unicode转义，7项定点及最终全量4734pass／690条件skip／0fail。
+初次native返回unknown补显式RuleResult；shared原冻结安装临时链接已移除，未改锁。旧夹具派生引用及增量缓存清理后非增量独立app/shared和原全工作区types均PASS，89页build通过。
+证据campaign-fast-creation-20261223/local-verification.json、full-unit-final.tap、types-all-final.log、build.log；full/unit/types/build全部结束，无本机运行任务。release-v215验证脚本与一次QA生产计划已准备，尚未tag／构建／部署。
+全量最初读取旧临时qa生成类型，已只移除包含qa-local-campaign的两个派生validator/page文件，未动其他文件。
+本机最终验证完成，精确PR／CI／主干／镜像／上线／生产M01–06待完成，不计6/11。计划190三文档已本地更新，当前准备正常提交／PR。
+当前基本5/11、营销候选1、其余5未实施、完整0/3，既有CT06/P06、商机F01–03、拜访F01、客户5/6和AI06延期保持。
+无新子代理／跨仓／费用／DS／依赖／DDL／工作流变更；production仍owner本人审批。下一执行项尚未开始。
+
 ## 当前：v214已上线，拜访基本生产通过，三文档收尾（2026-12-23 PST）
 
 执行ai05d-yucer-reconciliation/yucer，报告分支codex/visit-v214-production-acceptance，基线origin/main18c8b142；3份报告待正常提交／PR／原CI／合并。

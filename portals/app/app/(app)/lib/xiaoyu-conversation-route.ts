@@ -54,6 +54,7 @@ export function conversationRoute(path: string, search = ""): ConversationRoute 
     const domain = activeDomainFromPath(pathname);
     if (domain) scope = `domain:${domain}`;
   }
+  if (pathname === "/campaign/create" && !["no", "id", "xyTask", "xyForm"].some(k => params.has(k))) return { scope: "campaign:new", taskId: null, explicit: false };
   if (pathname === "/account/visit/new") {
     return { scope: `visit:new:${uuid(params, "account") ?? "none"}:${uuid(params, "opportunity") ?? "none"}`, taskId: null, explicit: false };
   }

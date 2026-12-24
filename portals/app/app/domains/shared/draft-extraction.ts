@@ -11,7 +11,7 @@ export interface DraftExtractionDeps {
 /** One short provider request using the existing usage identity. There are no
  * history reads, tools, retries, research or business writes in extraction. */
 export async function extractDraftOnce<T>(actor: { workspaceId: string; sub: string }, text: string, options: {
-  kind: "contact" | "product" | "opportunity" | "visit"; prompt: string; data: unknown; maxTokens: number;
+  kind: "contact" | "product" | "opportunity" | "visit" | "campaign"; prompt: string; data: unknown; maxTokens: number;
   read: (content: string) => T;
 }, deps: DraftExtractionDeps & { tenantId: string; meter: TurnMeter }): Promise<T | undefined> {
   const deadlineAt = Math.min(deps.deadlineAt ?? Infinity, Date.now() + 7000);
