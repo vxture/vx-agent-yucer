@@ -1,3 +1,4 @@
+import { sameProjectCreation } from "./lib/project-creation";
 import { getPrismaClient } from "../../lib/db";
 import { sameContractCreation } from "./lib/contract-creation";
 import { assertWritable } from "../shared/column-locks";
@@ -73,27 +74,25 @@ export class PrismaDeliveryStore implements DeliveryStore {
     return row ? toProject(row as Record<string, unknown>) : null;
   }
 
-  async createProject(workspaceId: string, input: NewProjectDraft): Promise<ProjectRecord | null> {
+  async createProject(workspaceId: string, input: NewProjectDraft, createId?: string): Promise<ProjectRecord | null> {
     const p = await getPrismaClient();
+    const data = { ...input, workspaceId, status: "planning", health: "green", ...(createId ? { id: createId } : {}) };
+    if (createId) {
+      return p.$transaction(async tx => {
+        await tx.project.createMany({ data: [data], skipDuplicates: true });
+        const held = await tx.project.findUnique({ where: { id: createId, workspaceId } });
+        if (!held) {
+          if (await tx.project.findFirst({ where: { workspaceId, projectNo: input.projectNo } })) return null;
+          throw new Error("project_creation_conflict");
+        }
+        const row = toProject(held as Record<string, unknown>);
+        if (!sameProjectCreation({ ...row, contractAmount: row.contractAmount?.amount ?? null }, input)) throw new Error("project_creation_conflict");
+        return row;
+      });
+    }
     const taken = await p.project.findFirst({ where: { workspaceId, projectNo: input.projectNo }, select: { id: true } });
     if (taken) return null;
-    const row = await p.project.create({
-      data: {
-        workspaceId,
-        projectNo: input.projectNo,
-        name: input.name,
-        opportunityId: input.opportunityId,
-        accountId: input.accountId,
-        managerSub: input.managerSub,
-        contractAmount: input.contractAmount,
-        currency: input.currency,
-        endsAt: input.endsAt,
-        engagementType: input.engagementType,
-        // Not from the caller: a project starts in planning, reported healthy.
-        status: "planning",
-        health: "green",
-      },
-    });
+    const row = await p.project.create({ data });
     return toProject(row as Record<string, unknown>);
   }
 

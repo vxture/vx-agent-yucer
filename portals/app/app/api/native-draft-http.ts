@@ -6,7 +6,7 @@ import { privateRequest, readTaskBody } from "./copilot/tasks/http";
 export async function nativeDraftHttp<I, O extends { ok: boolean; error?: string }>(request: Request, deps: {
   session: () => Promise<AppSession | null>;
   prepare: (session: AppSession, input: I, control: { signal: AbortSignal; deadlineAt: number }) => Promise<O>;
-}, prefix: "CONTACT_DRAFT" | "LEAD_DRAFT" | "PRODUCT_DRAFT" | "OPPORTUNITY_DRAFT" | "VISIT_DRAFT" | "EXECUTION_DRAFT" | "CAMPAIGN_DRAFT" | "SEGMENT_DRAFT" | "SOLUTION_DRAFT" | "CONTRACT_DRAFT"): Promise<Response> {
+}, prefix: "CONTACT_DRAFT" | "LEAD_DRAFT" | "PRODUCT_DRAFT" | "OPPORTUNITY_DRAFT" | "VISIT_DRAFT" | "EXECUTION_DRAFT" | "CAMPAIGN_DRAFT" | "SEGMENT_DRAFT" | "SOLUTION_DRAFT" | "CONTRACT_DRAFT" | "PROJECT_DRAFT"): Promise<Response> {
   const deadlineAt = Date.now() + 7500;
   const refuse = (status: number, suffix: string) => errorResponse(status, `${prefix}_${suffix}`, "editable draft unavailable");
   try {

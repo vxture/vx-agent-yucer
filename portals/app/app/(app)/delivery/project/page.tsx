@@ -12,8 +12,10 @@ import { listProjects } from "../../../domains/delivery/service";
 import { listAccounts } from "../../../domains/account/service";
 import { listPipeline } from "../../../domains/pipeline/service";
 import { pricingPolicy } from "../../../domains/catalog/service";
+import { ProjectCreationForm } from "../../components/project-creation-form";
+import { isProjectCreationPage } from "../../lib/project-creation";
 import { ProjectForm } from "../../components/project-form";
-import { createProjectAction, saveProject } from "./actions";
+import { createNativeProjectAction, createProjectAction, saveProject } from "./actions";
 
 // 新建 / 修改项目 - the project's own form. A project could not be created in
 // the product, only read. ?id=X edits that project (number, customer and deal
@@ -27,7 +29,7 @@ const dayOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 export default async function ProjectFormPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ id?: string; account?: string }>;
+  readonly searchParams: Promise<{ id?: string; account?: string; opportunity?: string; start?: string; xyTask?: string; xyForm?: string }>;
 }) {
   const { DOMAIN_LABEL, DELIVERY_TEXT, LOAD_ERROR, SHELL_TEXT } = await getMessages();
   const zh = await resolveLocale() === "zh-CN";
@@ -41,6 +43,22 @@ export default async function ProjectFormPage({
     holder: session.authz,
     entitlement: session.entitlement,
   };
+  const query = await searchParams;
+  if (isProjectCreationPage("/delivery/project", { has: key => Object.hasOwn(query, key) })) {
+    const { PROJECT_CREATION_TEXT: T } = await getMessages();
+    const [accounts, deals, policy] = await Promise.all([
+      listAccounts({ ...base, store: session.stores.account() }),
+      listPipeline({ ...base, store: session.stores.pipeline() }, { includeClosed: true }),
+      pricingPolicy({ ...base, store: getCatalogStore() }),
+    ]);
+    if (!accounts.ok) return <EmptyState title={T.unavailable}/>;
+    const allowed = new Set(accounts.value.map(a => a.id));
+    const opportunities = deals.ok ? deals.value.filter(d => allowed.has(d.accountId)).map(d => ({ id:d.id, name:d.name, accountId:d.accountId })) : [];
+    const opportunity = opportunities.find(d => d.id === query.opportunity && (!query.account || d.accountId === query.account));
+    const account = accounts.value.find(a => a.id === (query.account ?? opportunity?.accountId));
+    return <ViewLayout><PageCrumbs trail={[{label:DOMAIN_LABEL.delivery,href:"/delivery"}]} current={DELIVERY_TEXT.newProjectTitle}/><ViewHeader title={DELIVERY_TEXT.newProjectTitle} help={T.hint}/>
+      <ProjectCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? account?.id ?? "new"}`} accounts={accounts.value.map(a=>({id:a.id,name:a.name}))} opportunities={opportunities} defaultCurrency={policy.ok?policy.value.defaultCurrency:"CNY"} initialAccountId={account?.id} initialOpportunityId={opportunity?.id} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz,session.entitlement,"copilot.ask","ui").allowed} onCreate={createNativeProjectAction}/></ViewLayout>;
+  }
   const [projects, accounts, deals, policy] = await Promise.all([
     listProjects({ ...base, store: getDeliveryStore() }, {}),
     listAccounts({ ...base, store: session.stores.account() }),

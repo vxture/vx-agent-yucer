@@ -405,12 +405,13 @@ export async function createProject(
   ctx: DeliveryContext,
   input: NewProjectDraft,
   facts: ProjectLinkFacts,
+  createId?: string,
 ): Promise<RuleResult<ProjectRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "delivery.project.upsert", "data");
   if (!gate.allowed) return denied(gate);
   const plan = planNewProject(input, facts);
   if (!plan.ok) return plan as RuleResult<ProjectRecord>;
-  const created = await ctx.store.createProject(ctx.workspaceId, plan.value);
+  const created = await ctx.store.createProject(ctx.workspaceId, plan.value, createId);
   if (!created) {
     return fail(violation("project_no_taken", `project ${plan.value.projectNo} already exists`, "projectNo"));
   }
