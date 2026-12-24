@@ -1,3 +1,4 @@
+import { isProjectCreation } from "../../domains/delivery/lib/project-creation";
 import { isContractCreation } from "../../domains/delivery/lib/contract-creation";
 import { isSolutionCreation } from "../../domains/catalog/lib/solution-creation";
 import { isSegmentCreation } from "../../domains/strategy/lib/segment-creation";
@@ -145,7 +146,7 @@ export class XiaoyuClient {
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
-    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean;createProduct?:(text:string)=>boolean;createOpportunity?:(text:string,accountId?:string)=>boolean;createCampaign?:(text:string)=>boolean;createExecution?:(text:string,campaignId?:string)=>boolean;createSegment?:(text:string)=>boolean;createSolution?:(text:string)=>boolean;createContract?:(text:string,accountId?:string,opportunityId?:string)=>boolean;createVisit?:(text:string,accountId?:string,opportunityId?:string)=>boolean},
+    private readonly navigation?: {sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean;createProduct?:(text:string)=>boolean;createOpportunity?:(text:string,accountId?:string)=>boolean;createCampaign?:(text:string)=>boolean;createExecution?:(text:string,campaignId?:string)=>boolean;createSegment?:(text:string)=>boolean;createSolution?:(text:string)=>boolean;createProject?:(text:string,accountId?:string,opportunityId?:string)=>boolean;createContract?:(text:string,accountId?:string,opportunityId?:string)=>boolean;createVisit?:(text:string,accountId?:string,opportunityId?:string)=>boolean},
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -599,6 +600,12 @@ export class XiaoyuClient {
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
   async send() {
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isProjectCreation(this.state.input)) {
+      const object = this.state.pageContext?.object;
+      if (this.navigation?.createProject?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined, object?.kind === "opportunity" ? object.id : undefined)) {
+        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
+      }
+    }
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isContractCreation(this.state.input)) {
       const object = this.state.pageContext?.object;
       if (this.navigation?.createContract?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined, object?.kind === "opportunity" ? object.id : undefined)) {

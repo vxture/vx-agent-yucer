@@ -7603,6 +7603,9 @@ export const PLAN_ERROR: Record<string, string> = {
  * 项目健康度重算。`delivery-table` 的行操作 toast 此前直接显示 `error`。
  */
 export const PROJECT_FORM_ERROR: Record<string, string> = {
+  invalid_form_fields: "请检查项目必填项、金额和币种格式。",
+  creation_changed: "原请求已创建且资料不同，请先查看原项目再修改。",
+  manager_unavailable: "请选择当前可用的项目经理，或留空。",
   ...GATE_ERROR,
   project_no_required: "项目需要一个编号",
   project_no_taken: "这个项目编号已被占用，换一个",
@@ -11901,6 +11904,16 @@ export const EXECUTION_CREATION_TEXT = {
   unresolvedAssignee: "\u8d1f\u8d23\u4eba\u672a\u552f\u4e00\u5339\u914d\uff0c\u53ef\u624b\u52a8\u9009\u62e9\uff0c\u4e5f\u53ef\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",
   missing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
   matchCampaign: (name: string) => `\u672a\u552f\u4e00\u5339\u914d\u201c${name}\u201d\uff0c\u8bf7\u9009\u62e9\u6240\u5c5e\u6d3b\u52a8\u3002`,
+} as const;
+
+export const PROJECT_CREATION_TEXT = {
+  hint:"输入客户、项目编号和名称，填写交付类型后即可登记。经理、金额和结束日期未知可留空。",
+  example:"例如：新增交付项目；客户：华东零售集团；编号：PRJ-2027-001；名称：门店巡检实施；类型：一次性",
+  ready:"已填入表单。补齐必填项即可登记，经理、金额和结束日期可后补。", partial:"已有资料已保留，可手动补齐并创建项目。", working:"正在整理，可继续编辑或保存。",stop:"停止整理",
+  basics:"基本资料",details:"交付安排",planning:"筹备中",chooseType:"选择交付类型",frozen:"客户、项目编号和来源商机登记后固定，请在保存前核对。",optional:"金额、经理和日期未知可留空。登记后项目处于筹备中，不会自动生成里程碑、验收或回款计划。",
+  saved:"交付项目已创建",savedHint:"基础资料已保存，可到项目中继续补充交付安排。",open:"查看交付项目",create:"创建交付项目",cancel:"取消",failed:"暂未完成保存",retained:"资料已保留，可以修改或重试原请求。",
+  invalidAmount:"金额请填写非负数字，最多两位小数；未知可以留空。",invalidCurrency:"币种请填写三个英文字母，例如CNY或USD。",longNo:"项目编号最多64个字符。",longName:"项目名称最多255个字符。",unavailable:"客户选项暂不可用，请重新打开本页。",separator:"、",missing:(fields:string)=>`请补充：${fields}`,
+  unmatched:(name:string)=>`未唯一匹配“${name}”，请选择所属客户。`,unmatchedOpportunity:(name:string)=>`未匹配当前客户的商机“${name}”，可手动选择或留空。`,unmatchedManager:(name:string)=>`未唯一匹配经理“${name}”，可手动选择或留空。`,
 } as const;
 
 export const CONTRACT_CREATION_TEXT = {

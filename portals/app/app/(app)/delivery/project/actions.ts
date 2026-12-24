@@ -1,5 +1,7 @@
 "use server";
 
+import { getAuthzStore } from "../../../authz/store";
+import { createNativeProject, type NativeProjectInput } from "../../../domains/delivery/native-project-service";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../../lib/session";
 import { getDeliveryStore } from "../../../domains/shared/registry";
@@ -104,4 +106,12 @@ export async function cancelProjectAction(id: string): Promise<Result> {
   if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
   revalidatePath("/delivery");
   return { ok: true };
+}
+
+export async function createNativeProjectAction(input: NativeProjectInput) {
+  const session=await resolveAppSession(); if(!session)return {ok:false as const,error:"not_authenticated"};
+  const result=await createNativeProject({workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:getDeliveryStore(),accounts:session.stores.account(),pipeline:session.stores.pipeline(),managerAvailable:async sub=>(await getAuthzStore().listMembers(session.workspaceId)).some(m=>m.sub===sub&&m.status==="active")},input);
+  if(!result.ok)return {ok:false as const,error:result.violations[0]?.code??"denied"};
+  revalidatePath("/delivery");revalidatePath(`/account/${result.value.accountId}`);
+  return {ok:true as const,project:{id:result.value.id,name:result.value.name,projectNo:result.value.projectNo}};
 }

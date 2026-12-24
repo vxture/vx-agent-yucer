@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：R3-04交付项目本机候选（2026-12-24 PST）
+
+活跃codex/project-fast-creation，ai05d-yucer-reconciliation/yucer，base已ff到合同生产报告PR966 squash a7e81d07d1a50d50f98f1608be561581a9da0297；原六门／CodeQL／实际SonarOK。项目源码和本批文档未提交，保留。
+普通/delivery/project接原生短填写，id/xyTask/xyForm保持旧流程；全局明确创建直达、不等task sync。字面零模型，自由文字最多1次320token，无历史工具研究重试。
+必填客户／projectNo／name／currency／engagementType，类型初始空手选；经理／金额／endsAt／商机可空。原createProject创建planning，不生成里程碑和回款。经理仅核本地活跃membership，不授予权限。
+稳定createId复用原UUID，Prisma createMany skipDuplicates事务读回同内容；changed／foreign拒绝，不同ID同号只一成功。真实PG18.7实际yucer_svc4零skip PASS，容器网络已清；139定向PASS。
+实际组件受控UI：372ms字面零callback，12秒迟到人工name/customer/amount空/date空保留；stop/close-reopen/save-abort/double1/failed-retained/sameIDretry PASS。controlledsave789ms含600ms回调，非持久化或P95。fixture/dev/tab77清。
+初次full4816pass/709skip/2fail均因临时fixture(CJK+page surfaces)；清理后15守卫PASS。type初次因删fixture遗留.next/dev/types失败，删自有生成目录后tsc PASS。session64847继续最终pnpm build，勿并行Prisma generate。
+生产仍v220，合同QA 36d48c9e-4725-487e-8db1-978ab82faf66已验，不重复创建；项目production模型0、写入0。基本10/11、第三轮3/4，严格完整0/3与旧缺口保持。
+下一正常PR／精确CI和Sonar／main／v221镜像和隔离启动，production必须owner本人GitHub点击。项目上线最多1整理＋1明确QA项目，独立读回后才计11。
+无新子代理／跨仓／费用／DS／依赖／DDL／工作流。证据project-fast-creation-20261224/。
+
 ## 当前：合同v220生产基本闭环通过，下一交付项目（2026-12-24 PST）
 
 活跃ai05d-yucer-reconciliation/yucer，codex/contract-v220-production-acceptance，HEAD2589ebe4，仅3报告文档未提交。原owner已批准deploy51584017040，成功上线；verify-deployment.py PASS，实际主机完整digest4628206c…215530／公网v220 SHA2589ebe4 buildTime12:15:19Z一致。

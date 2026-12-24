@@ -208,6 +208,13 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  PROJECT_CREATION_TEXT: {
+    hint:"Enter the customer, project number and name, then choose a delivery type. Unknown manager, amount and end date may stay empty.",example:"For example: new delivery project; customer: East retail; number: PRJ-2027-001; name: Inspection rollout; type: one_off",
+    ready:"The form is filled. Complete required fields to register; manager, amount and end date can follow later.",partial:"Your fields are kept. Complete required fields manually and create the project.",working:"Organizing. You can edit or save now.",stop:"Stop organizing",
+    basics:"Basic details",details:"Delivery arrangement",planning:"Planning",chooseType:"Choose delivery type",frozen:"Customer, project number and source opportunity become fixed on registration. Check them before saving.",optional:"Unknown amount, manager and date can stay empty. Registration starts in planning without creating milestones, acceptances or revenue schedules.",
+    saved:"Delivery project created",savedHint:"Basic details are saved. Continue delivery arrangements in the project.",open:"View delivery project",create:"Create delivery project",cancel:"Cancel",failed:"Save not completed yet",retained:"Your fields are kept. Edit or retry the original request.",invalidAmount:"Use a nonnegative amount with at most two decimals, or leave empty.",invalidCurrency:"Use a three-letter currency code, such as CNY or USD.",longNo:"Project number allows at most64 characters.",longName:"Project name allows at most255 characters.",unavailable:"Customer choices are unavailable. Reopen this page.",separator:", ",missing:(fields:string)=>`Complete: ${fields}`,
+    unmatched:(name:string)=>`No unique match for “${name}”. Choose a customer.`,unmatchedOpportunity:(name:string)=>`No matching opportunity “${name}” for this customer. Choose manually or leave empty.`,unmatchedManager:(name:string)=>`No unique manager “${name}”. Choose manually or leave empty.`,
+  },
   CONTRACT_CREATION_TEXT: {
     title: "New contract", hint: "Enter the customer, contract number and name, then register a draft. Unknown amounts, terms and signing dates can stay empty.",
     example: "For example: new contract; customer: East retail; number: HT-2027-001; name: Store inspection service",
@@ -4829,6 +4836,9 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   PROJECT_FORM_ERROR: {
+    invalid_form_fields: "Check required project fields and amount/currency formats.",
+    creation_changed: "The original creation has different fields. Open that project before editing.",
+    manager_unavailable: "Choose an available project manager, or leave empty.",
     ...GATE_ERROR,
     project_no_required: "A project needs a number",
     project_no_taken: "That project number is taken - pick another",

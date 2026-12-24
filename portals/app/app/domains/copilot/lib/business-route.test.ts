@@ -12,6 +12,7 @@ test("business destinations resolve through registered pages and supported selec
     ["strategy", `/strategy/${id}`, "strategy/[id]"],
     ["segment", `/segment/${id}`, "segment/[id]"],
     ["solution", `/solution?solution=${id}`, "solution"],
+    ["project", `/delivery?project=${id}`, "delivery"],
     ["product", "/catalog", "catalog"],
     ["campaign", `/campaign?focus=${id}`, "campaign"],
     ["execution", `/campaign/new?execution=${id}`, "campaign/new"],
@@ -35,4 +36,5 @@ test("business creation uses each module's actual creation route", () => {
   assert.equal(businessPageHref("execution", undefined, { create: true }), "/campaign/new");
   assert.equal(businessPageHref("solution", undefined, { create: true }), "/solution/new");
   assert.equal(businessPageHref("product", undefined, { create: true }), "/catalog/new");
+  assert.equal(businessPageHref("project", undefined, { create: true }), "/delivery/project");
 });

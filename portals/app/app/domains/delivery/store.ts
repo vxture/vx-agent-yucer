@@ -1,3 +1,4 @@
+import { sameProjectCreation } from "./lib/project-creation";
 import { sameContractCreation } from "./lib/contract-creation";
 // D7 delivery persistence port.
 //
@@ -155,7 +156,7 @@ export interface DeliveryStore {
   listProjects(workspaceId: string, filter?: ProjectFilter): Promise<ProjectRecord[]>;
   getProject(workspaceId: string, id: string): Promise<ProjectRecord | null>;
   /** Null when the number is taken - the service says so by name. */
-  createProject(workspaceId: string, input: NewProjectDraft): Promise<ProjectRecord | null>;
+  createProject(workspaceId: string, input: NewProjectDraft, createId?: string): Promise<ProjectRecord | null>;
   updateProject(
     workspaceId: string,
     id: string,
@@ -312,13 +313,20 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     return p && p.workspaceId === workspaceId ? { ...p } : null;
   }
 
-  async createProject(workspaceId: string, input: NewProjectDraft): Promise<ProjectRecord | null> {
+  async createProject(workspaceId: string, input: NewProjectDraft, createId?: string): Promise<ProjectRecord | null> {
+    if (createId) {
+      const held = this.projects.get(createId);
+      if (held) {
+        if (held.workspaceId === workspaceId && sameProjectCreation({ ...held, contractAmount: held.contractAmount?.amount ?? null }, input)) return { ...held };
+        throw new Error("project_creation_conflict");
+      }
+    }
     const taken = [...this.projects.values()].some(
       (p) => p.workspaceId === workspaceId && p.projectNo === input.projectNo,
     );
     if (taken) return null;
     const created: ProjectRecord = {
-      id: `prj_${++this.seq}`,
+      id: createId ?? `prj_${++this.seq}`,
       workspaceId,
       projectNo: input.projectNo,
       name: input.name,
