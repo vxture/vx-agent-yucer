@@ -1,5 +1,53 @@
 # Agent entry point
 
+## 当前：R3-01 v218生产创建／读回通过，批次收尾（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，分支codex/segment-v218-production-acceptance，生产验收已完成；仅3份报告文档本地修改待PR收尾。
+v0.1.218／3b4a5499已由owner本人批准deploy51548864531成功；verify-deployment PASS with host pull digest mask limitation，公网版本／health一致。
+原StoneSmoker/Ruyin/default登录恢复，segment基线7市场／31匹配。全局概要进入segment新建1.119s；一次真实短整理2.459s，人工改名／清空摘要0.101s；一次创建1.027s。均为含工具开销单样本。
+生产创建QA218人工修正保留（非真实市场），ID9e2aa19a-df0e-4e6f-be4d-0dc0f764b5f2，编号MKT-20261224-001；详情／编辑独立读回同ID，名称／编号／痛点保留，summary/criteria/offerings/strategy空，coverage0，清单7→8。
+本次production modelCalls1/write1，无其他业务写入、客户联系、战略纳入或客户分类修改。S01–S06代表路径通过；异常强制矩阵仍仅本机证据。
+基本生产8/11，第一轮3/3、第二轮4/4、第三轮1/4，剩余明确产品组合方案／合同元资料／交付项目3项；严格完整0/3及CT06/P06、商机F01–03、拜访F01、客户原5/6和其他AI07/AI06延期保持。
+证据production-v218/acceptance.json、report.md；浏览器tab57 deliverable、tab62/63已关闭，最后browser-complete，无takeover。生产验收后不再调用模型或写入。
+下一步提交三份文档正常PR／原CI／合并，不发布新应用；下一个业务模块R3-02明确产品组合方案尚未开始。无新子代理／跨仓／费用／DS／依赖／DDL／workflow变更。
+
+## 当前：R3-01 v218已上线，等待原账号登录后生产验收（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，报告分支codex/segment-v218-production-acceptance，HEAD/originmain3b4a54998dbf3f37003f6f36a350017f3e1714ca；仅3份报告追加修改待结案docs PR，勿丢弃。
+PR961最终737628fe原六门／CodeQL／实际SonarOK87%／dup0，CI4767pass/692条件skip、HTTP18pass、PG552+145=697零skip；main原门通过，实际Sonar仍原15同key历史ERROR新增0。
+v218正常独立build51547741713／1成功，正式回执／原始OCI／Trivy（原12项3HIGH较217新增0）／本机精确镜像隔离启动及清理PASS，无DDL。
+manifest9071ee4d36be5d1682f40cd4400226ffa540f1ad4bed33d5f10eba5f2e86b657，config64af28b59733bfcc3aad78c0a1d9f0ebc35f97ca159d8dadc2554a3807f99807，buildTime2026-12-24T08:41:05Z。
+正常deploy51548864531在代理准备检查前已由owner本人GitHub批准，GET approvals核userstonesmoker/stateapproved，代理从未代批。部署success，verify-deployment.py PASS_DEPLOYMENT_WITH_HOST_LOG_MASK_LIMITATION。
+实际主机pull摘要部分***遮罩，仅visible segments独立一致；原host身份/2health断言和独立公网v218/3b4a5499/08:41:05Z通过。不要追加诊断凑完整digest。
+生产R3模型0/write0，S01–S06未执行。原StoneSmoker/Ruyin/default会话过期，CUA原tab57/segment显示等待恢复登录，正常重新登录打开Accounts tab61，已markHandoff并requestUserTakeover(authentication)。
+当前等待用户完成登录和归还控制，期间不再CUA调用／不发browser-complete。恢复后沿原production-plan一条QA市场＋至多1短整理，不重建旧任何模块QA。
+CUA内核最近getTab57绑定segQA、getTab61绑定segLogin，browserIAB2，无切换浏览器；若内核重置，用户返回后按正常单入口恢复。
+生产计划segment-fast-creation-20261223/production-plan.md：全局概要名称QA218细分市场（非真实客群）＋非空摘要；1短整理痛点；实际busy改名QA218人工修正保留（非真实市场）并清空摘要blur；单击创建到可见成功同call计时；新tab实际UUID详情/清单独立读回，不纳入战略或改客户归类。
+基线7市场／31匹配／无QA218已冻结，成功后应8；原生代码／UI／真PG本机证据完整，临时fixture/dev/link已清，无新子代理／跨仓／费用／DS／依赖／DDL／workflow扩展。
+基本生产仍7/11，第三轮本项待验／其余3未实施，严格完整0/3及CT06/P06、商机F01–03、拜访F01、客户5of6、其他AI07/AI06延期与2候补保持；生产结果后3docs PR结案，不另发应用。
+
+## 当前：R3-01 v218正式独立构建中（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，报告分支codex/segment-v218-production-acceptance，HEAD/originmain3b4a54998dbf3f37003f6f36a350017f3e1714ca，当前仅计划190与memory两文档追加修改未提交。
+PR961最终737628fe原六门／CodeQL／实际SonarOK87%／dup0；原CI4767pass/692条件skip、HTTP18pass、真PG552+145=697零skip，精确最终日志已补release-v218/pr-final-*。
+精确mainCI51544527495／CodeQL51544527492完成，verify-main.py PASS，实际Sonar仍原15同key历史ERROR新增0，不称全绿。
+v0.1.218已正常tag固定精确main，独立build51547741713／1运行中，build-binding.json已写；尚未deploy、生产仍v217。
+下一build成功跑release-v218/verify-after-build.py >after-build.log核正式回执／原始OCI／scan比217／本机精确镜像隔离启动清理，然后正常deploy等owner本人点击，禁止代批。
+原生产基线tab57/segment读7市场、31匹配客户、无QA218，StoneSmoker/Ruyin/default登录正常最后只读，无takeover；上线后1条明确QA市场＋最多1次短整理及独立读回，按segment-fast-creation-20261223/production-plan.md。
+本轮0生产模型/write，基本7/11、第三轮候选1／未实施3，完整轮次0/3和全部旧缺口保持。无临时fixture/dev/link，新子代理0、跨仓／费用／DS／依赖／DDL／workflow0。
+
+## 当前：R3-01 PR961合入，精确main验证中（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，报告分支codex/segment-v218-production-acceptance，基线origin/main3b4a54998dbf3f37003f6f36a350017f3e1714ca；原报告清单更新已随PR带入，当前追加验收记录待结案文档PR。
+PR961最终head737628fee426d935d58e68045fab8703e4cf9ee7原六门／CodeQL／实际SonarOK，newcoverage87%／dup0；初版5b60966实际Sonar有1BUG(localeCompare排序)，单行修正和8定向后原检查全量重跑，不混用旧检查。
+原CI51542328062最终成功；已查首轮4767pass／692条件DB skip、HTTP18pass及真实PG552＋145＝697零skip（最终head同数需从精确日志补录，原门已确认）。
+正常squash3b4a5499与已核tree一致，mainCI51544527495／CodeQL51544527492／secret51544527435启动。release-v218/verify-main.py待原main/实际Sonar完成后运行；候选/PR/merge绑定已写。
+下一主干原门与原15历史key比较通过后正常v218tag/build/回执OCITrivy/本机精确镜像隔离启动，dispatch正常deploy等owner本人点击；禁止代批。
+本机功能／UI／真PG通过细节见下节；无fixture/dev/临时链接，tab60关闭。生产仍v217，0本轮模型/业务写入，S01–S06待生产。
+生产基线原StoneSmoker/Ruyin/default正常，tab57当前/segment读到7市场、31匹配客户、无QA218；未发指令，最后browser-complete，无takeover。production-baseline.json、production-plan.md准备好。
+上线只1QA市场＋最多1整理，不研究／不纳入战略／不改客户归类，实际busy时改名/清空原摘要，同call保存计时并独立读回；不要重建旧QA任何模块数据。
+基本7/11，第三轮候选1／未实施3，完整轮次0/3及CT06/P06、商机F01–03、拜访F01、客户5of6、其他AI07/AI06延期与2候补保持。无新子代理／跨仓／费用／DS／依赖／DDL／workflow修改。
+
 ## 当前：R3-01本机最终通过，准备正常PR（2026-12-23 PST）
 
 活跃ai05d-yucer-reconciliation/yucer，codex/segment-fast-creation，基线已核origin/main ed720a936a3dace4908237c18abc6dd36b0f26bf。31文件（含3份报告），无DS／依赖／DDL／workflow扩展。
