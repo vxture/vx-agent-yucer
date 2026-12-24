@@ -208,6 +208,22 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  CONTRACT_CREATION_TEXT: {
+    title: "New contract", hint: "Enter the customer, contract number and name, then register a draft. Unknown amounts, terms and signing dates can stay empty.",
+    example: "For example: new contract; customer: East retail; number: HT-2027-001; name: Store inspection service",
+    ready: "The form is filled. Complete the customer, contract number and name to create a draft. Amounts and dates can follow later.",
+    partial: "Your fields are kept. Complete required fields manually and save the draft.", working: "Organizing. You can edit or save now.", stop: "Stop organizing",
+    account: "Customer", chooseAccount: "Choose customer", basics: "Basic details", dates: "Term and notice",
+    frozen: "Customer, contract number and source opportunity become fixed on registration. Check them before saving. Unknown amounts and dates are not invented.",
+    defaults: "Saving a draft does not sign or activate it. Notice uses the existing 30-day system default and can be changed. Unknown dates can stay empty.",
+    saved: "Contract draft created", savedHint: "View and complete the draft in the customer's contracts section.", open: "View customer contracts", create: "Create contract draft", cancel: "Cancel",
+    failed: "Save not completed yet", retained: "Your fields are kept. Edit or retry the original request.",
+    invalidAmount: "Use a nonnegative amount with at most two decimals, or leave it empty.", invalidDates: "Use valid calendar dates. End must not precede start.",
+    invalidCurrency: "Use a three-letter currency code, such as CNY or USD.",
+    unavailable: "Customer choices are unavailable. Reopen this page.", separator: ", ", missing: (fields: string) => `Complete: ${fields}`,
+    unmatched: (name: string) => `No unique match for “${name}”. Choose a customer.`,
+    unmatchedOpportunity: (name: string) => `No match for “${name}” on this customer. Choose manually or leave empty.`,
+  },
   SOLUTION_CREATION_TEXT: {
     hint: "Enter the solution name, specified products and quantities, then edit and save. Summary, scenario and notes may stay empty.",
     example: "For example: new solution; name: Store inspection bundle; products: Inspection software×2, Training×1",
@@ -6466,6 +6482,11 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   // --- 合同 tab (incr/0076, L4 batch one) ---------------------------------
 
   CONTRACT_ERROR: {
+    creation_changed: "The original creation has different fields. Open that contract before editing.",
+    account_unavailable: "Choose an available customer.",
+    opportunity_unavailable: "Choose an opportunity belonging to this customer, or leave empty.",
+    invalid_form_fields: "Check required contract fields and amount, currency and date formats.",
+
     ...GATE_ERROR,
     contract_no_required: "A contract needs a number",
     contract_no_too_long: "Contract number is too long (64 characters at most)",

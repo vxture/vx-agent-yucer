@@ -1445,6 +1445,11 @@ export const REVENUE_ERROR: Record<string, string> = {
  * service.ts 合同段能发出的每一个码都在这里 (reachable-codes.test.ts 静态核对)。
  */
 export const CONTRACT_ERROR: Record<string, string> = {
+  creation_changed: "原请求已创建且资料不同，请先查看原合同再修改。",
+  account_unavailable: "请选择当前可用的客户。",
+  opportunity_unavailable: "请选择当前客户的可用商机，或留空。",
+  invalid_form_fields: "请检查合同必填项与金额、币种、日期格式。",
+
   ...GATE_ERROR,
   contract_no_required: "合同必须有编号",
   contract_no_too_long: "合同编号过长（最多 64 个字符）",
@@ -11896,6 +11901,23 @@ export const EXECUTION_CREATION_TEXT = {
   unresolvedAssignee: "\u8d1f\u8d23\u4eba\u672a\u552f\u4e00\u5339\u914d\uff0c\u53ef\u624b\u52a8\u9009\u62e9\uff0c\u4e5f\u53ef\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",
   missing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
   matchCampaign: (name: string) => `\u672a\u552f\u4e00\u5339\u914d\u201c${name}\u201d\uff0c\u8bf7\u9009\u62e9\u6240\u5c5e\u6d3b\u52a8\u3002`,
+} as const;
+
+export const CONTRACT_CREATION_TEXT = {
+  title: "新建合同", hint: "输入客户、合同编号和名称，先填写并登记为草稿。金额、期限和签订日期未知可留空。",
+  example: "例如：新增合同；客户：华东零售集团；编号：HT-2027-001；名称：门店巡检服务",
+  ready: "已填入表单。补齐客户、合同编号和名称即可创建草稿，金额和日期可后补。",
+  partial: "已填写的资料保留，可手动补齐必填项并保存草稿。", working: "正在整理，可继续编辑或保存。", stop: "停止整理",
+  account: "所属客户", chooseAccount: "选择客户", basics: "基本资料", dates: "期限与通知",
+  frozen: "客户、合同编号和来源商机在登记后固定，请在保存前核对。未填写的金额和日期不会自动补造。",
+  defaults: "保存为草稿，不表示签署或生效。通知期沿用系统默认30天，可手动修改；未知日期可留空。",
+  saved: "合同草稿已创建", savedHint: "可到客户的合同板块查看并继续补充资料。", open: "查看客户合同", create: "创建合同草稿", cancel: "取消",
+  failed: "暂未完成保存", retained: "资料已保留，可以修改或重试原请求。",
+  invalidAmount: "金额请填写非负数字，最多两位小数；未知可以留空。", invalidDates: "请使用有效日期，结束日不能早于开始日。",
+  invalidCurrency: "币种请填写三个英文字母，例如CNY或USD。",
+  unavailable: "客户选项暂不可用，请重新打开本页。", separator: "、", missing: (fields: string) => `请补充：${fields}`,
+  unmatched: (name: string) => `未唯一匹配“${name}”，请选择所属客户。`,
+  unmatchedOpportunity: (name: string) => `未匹配当前客户的商机“${name}”，可手动选择或保留为空。`,
 } as const;
 
 export const SOLUTION_CREATION_TEXT = {

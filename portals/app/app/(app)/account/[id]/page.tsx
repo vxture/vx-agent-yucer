@@ -206,10 +206,10 @@ export default async function AccountDetailPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string }>;
+  readonly params: Promise<{ id: string }>;
+  readonly searchParams: Promise<{ edit?: string; ledger?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, ledger } = await searchParams;
   const initialEditor = edit === "basics" || edit === "owner" || edit === "tier" ? edit : null;
   const {
     ACCOUNT_STATUS_LABEL,
@@ -1549,7 +1549,7 @@ export default async function AccountDetailPage({
             // tab) - 商机是这张清单最想展示的对象, 但一个没有开放商机的
             // 账户打开这张卡, 第一眼看到的不该是一个空 tab。
             defaultKey={
-              dealRows.length > 0
+              ledger === "contracts" ? "contracts" : dealRows.length > 0
                 ? "deals"
                 : rosterProjects.length > 0
                   ? "projects"

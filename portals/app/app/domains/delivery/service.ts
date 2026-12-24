@@ -6,6 +6,7 @@
 // engagement stays green until it is a crisis. projectView() therefore always
 // returns the DERIVED health, and says when it downgraded a report and why.
 
+import { sameContractCreation } from "./lib/contract-creation";
 import { changeMilestone, planMilestone, type MilestoneDraft } from "./lib/milestone";
 import { collectionNavigationStats, deliveryNavigationStats } from "./lib/navigation-summary";
 import { planMilestoneRemoval } from "./lib/milestone-removal";
@@ -766,11 +767,29 @@ export async function listContracts(
   return ok(await ctx.store.listContracts(ctx.workspaceId, filter));
 }
 
+async function createContractFromPlan(ctx: DeliveryContext, draft: ContractDraft, createId?: string): Promise<RuleResult<ContractRecord>> {
+  if (createId) {
+    const created = await ctx.store.getContract(ctx.workspaceId, createId);
+    if (created) return sameContractCreation(created, draft) ? ok(created) : fail(violation("creation_changed", "original contract creation differs"));
+  }
+  if (!createId && await ctx.store.contractNoTaken(ctx.workspaceId, draft.contractNo)) {
+    return fail(violation("contract_no_taken", "that contract number is already on file", "contractNo"));
+  }
+  try { return ok(await ctx.store.createContract(ctx.workspaceId, draft, null, createId)); }
+  catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return fail(violation("contract_no_taken", "that contract number is already on file", "contractNo"));
+    }
+    throw error;
+  }
+}
+
 /** Create a contract, or edit one when `contractId` is given. */
 export async function upsertContract(
   ctx: DeliveryContext,
   input: ContractDraft,
   contractId?: string,
+  createId?: string,
 ): Promise<RuleResult<ContractRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "delivery.contract.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -782,15 +801,7 @@ export async function upsertContract(
 
   const plan = planContract(input, held);
   if (!plan.ok) return plan as RuleResult<ContractRecord>;
-
-  if (!held) {
-    // The unique index is the backstop; this is the sentence. Without it a
-    // duplicate number surfaces as a constraint name.
-    if (await ctx.store.contractNoTaken(ctx.workspaceId, plan.value.contractNo)) {
-      return fail(violation("contract_no_taken", "that contract number is already on file", "contractNo"));
-    }
-    return ok(await ctx.store.createContract(ctx.workspaceId, plan.value));
-  }
+  if (!held) return createContractFromPlan(ctx, plan.value, createId);
 
   const { name, totalAmount, currency, termStart, termEnd, noticeDays, status, signedAt } = plan.value;
   // Currency moves with the lines: a contract whose lines are in CNY cannot

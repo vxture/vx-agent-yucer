@@ -1,4 +1,5 @@
 import { getPrismaClient } from "../../lib/db";
+import { sameContractCreation } from "./lib/contract-creation";
 import { assertWritable } from "../shared/column-locks";
 import { money, type Money } from "../shared/money";
 import type { MilestoneStatus, ProjectHealth, RevenueStatus } from "./lib/revenue";
@@ -408,12 +409,13 @@ export class PrismaDeliveryStore implements DeliveryStore {
     workspaceId: string,
     draft: ContractDraft,
     renewedFrom: string | null = null,
+    createId?: string,
   ): Promise<ContractRecord> {
     const p = await getPrismaClient();
     // The frozen keys are written HERE and only here - an INSERT is the one
     // statement the grant lets set them.
-    const row = await p.contract.create({
-      data: {
+    const data = {
+        ...(createId ? { id: createId } : {}),
         workspaceId,
         contractNo: draft.contractNo,
         accountId: draft.accountId,
@@ -427,8 +429,21 @@ export class PrismaDeliveryStore implements DeliveryStore {
         status: draft.status,
         signedAt: draft.signedAt,
         renewedFromContractId: renewedFrom,
-      },
-    });
+    };
+    if (createId) {
+      return p.$transaction(async tx => {
+        await tx.contract.createMany({ data: [data], skipDuplicates: true });
+        const held = await tx.contract.findUnique({ where: { id: createId, workspaceId } });
+        if (!held) {
+          if (await tx.contract.findFirst({ where: { workspaceId, contractNo: draft.contractNo } })) throw Object.assign(new Error("contract number taken"), { code: "P2002" });
+          throw new Error("contract_creation_conflict");
+        }
+        const row = toContract(held as Record<string, unknown>);
+        if (!sameContractCreation(row, draft)) throw new Error("contract_creation_conflict");
+        return { ...row, lines: [], events: [], renewedBy: null };
+      });
+    }
+    const row = await p.contract.create({ data });
     return { ...toContract(row as Record<string, unknown>), lines: [], events: [], renewedBy: null };
   }
 
