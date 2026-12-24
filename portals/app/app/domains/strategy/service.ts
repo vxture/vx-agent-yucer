@@ -597,6 +597,7 @@ export async function upsertExecution(
   ctx: StrategyContext,
   campaignId: string,
   input: ExecutionDraft,
+  createId?: string,
 ): Promise<RuleResult<ExecutionRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "campaign.execution.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -609,9 +610,9 @@ export async function upsertExecution(
   const plan = planExecution(input, campaign);
   if (!plan.ok) return plan as RuleResult<ExecutionRecord>;
 
-  const written = await ctx.store.upsertExecution(ctx.workspaceId, campaignId, plan.value);
+  const written = await ctx.store.upsertExecution(ctx.workspaceId, campaignId, plan.value, createId);
   if (!written) {
-    return fail(violation("not_found", `execution ${input.id} is not on this campaign`, "id"));
+    return fail(violation(createId ? "creation_conflict" : "not_found", `execution ${input.id} is not on this campaign`, "id"));
   }
   return ok(written);
 }

@@ -342,6 +342,7 @@ export class PrismaStrategyStore implements StrategyStore {
     workspaceId: string,
     campaignId: string,
     input: ExecutionDraft,
+    createId?: string,
   ): Promise<ExecutionRecord | null> {
     const p = await getPrismaClient();
     const writable = {
@@ -372,6 +373,12 @@ export class PrismaStrategyStore implements StrategyStore {
       return row ? toExecution(row as Record<string, unknown>) : null;
     }
 
+    if (createId) {
+      await p.campaignExecution.createMany({ data: { id: createId, workspaceId, campaignId, ...writable }, skipDuplicates: true });
+      const row = await p.campaignExecution.findFirst({ where: { id: createId, workspaceId, campaignId } });
+      if (!row || row.title !== input.title || row.actionType !== input.actionType || row.assigneeSub !== input.assigneeSub || row.dueAt?.getTime() !== input.dueAt?.getTime() || row.status !== input.status) return null;
+      return toExecution(row as unknown as Record<string, unknown>);
+    }
     const row = await p.campaignExecution.create({ data: { workspaceId, campaignId, ...writable } });
     return toExecution(row as Record<string, unknown>);
   }

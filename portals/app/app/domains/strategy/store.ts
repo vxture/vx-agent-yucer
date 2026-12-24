@@ -256,10 +256,12 @@ export interface StrategyStore {
    */
   /** Delete one execution of one campaign. False when it is not on that campaign. */
   removeExecution(workspaceId: string, campaignId: string, id: string): Promise<boolean>;
+  /** An optional stable create identity deduplicates retries without changing edit semantics. */
   upsertExecution(
     workspaceId: string,
     campaignId: string,
     input: ExecutionDraft,
+    createId?: string,
   ): Promise<ExecutionRecord | null>;
 
   listSegments(workspaceId: string): Promise<SegmentRecord[]>;
@@ -515,6 +517,7 @@ export class InMemoryStrategyStore implements StrategyStore {
     workspaceId: string,
     campaignId: string,
     input: ExecutionDraft,
+    createId?: string,
   ): Promise<ExecutionRecord | null> {
     if (input.id) {
       const held = this.executions.find(
@@ -531,7 +534,11 @@ export class InMemoryStrategyStore implements StrategyStore {
       held.status = input.status;
       return held;
     }
-    const row = { ...input, id: `exec_${++this.seq}`, campaignId, workspaceId };
+    if (createId) {
+      const existing = this.executions.find(e => e.id === createId);
+      if (existing) return existing.workspaceId === workspaceId && existing.campaignId === campaignId && existing.title === input.title && existing.actionType === input.actionType && existing.assigneeSub === input.assigneeSub && existing.dueAt?.getTime() === input.dueAt?.getTime() && existing.status === input.status ? existing : null;
+    }
+    const row = { ...input, id: createId ?? `exec_${++this.seq}`, campaignId, workspaceId };
     this.executions.push(row);
     return row;
   }

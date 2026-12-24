@@ -1,5 +1,7 @@
 "use server";
 
+import { createNativeExecution, type NativeExecutionInput } from "../../domains/campaign/native-execution-service";
+import { getAuthzStore } from "../../authz/store";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../lib/session";
 import { getStrategyStore } from "../../domains/shared/registry";
@@ -117,4 +119,15 @@ export async function saveExecution(
   }
   revalidatePath("/campaign");
   return { ok: true };
+}
+
+/** A simple new item is pending; completion remains an explicit later edit. */
+export async function createExecutionAction(input: NativeExecutionInput): Promise<{ ok: boolean; error?: string; execution?: { id: string; campaignId: string; title: string } }> {
+  const session = await resolveAppSession();
+  if (!session) return { ok: false, error: "not_authenticated" };
+  const result = await createNativeExecution({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz,
+    entitlement: session.entitlement, store: getStrategyStore(), memberDirectory: getAuthzStore() }, input);
+  if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
+  revalidatePath("/campaign");
+  return { ok: true, execution: { id: result.value.id, campaignId: result.value.campaignId, title: result.value.title } };
 }

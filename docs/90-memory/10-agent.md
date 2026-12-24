@@ -1,5 +1,21 @@
 # Agent entry point
 
+## 当前：R2-04活动执行项本机候选（2026-12-23 PST）
+
+工作区ai05d-yucer-reconciliation/yucer，分支codex/execution-fast-creation，从已核origin/main03259e27创建。
+PR957报告精确主干原六门／CodeQL已通过，main实际Sonar原15同key历史ERROR新增0。Git smart fetch两次timeout，API读取主干commit并重算原始SHA一致后补本地对象／origin/main；无远端分支写入或旁路合并。
+普通/campaign/new只读活动名册，不再N次campaignReturn；任务绑定／旧编辑保留。活动＋标题可存pending，owner／date可空，type默认原outreach。
+专用一次短抽取220tokens、thinkingoff、无工具／历史／研究／重试；全局执行项指令携当前campaign，不经通用任务同步。
+保存仍原upsertExecution，新增可选createId以原主键防重复，无DDL；同ID改内容不覆盖。结束活动、跨空间、角色拒绝保留，选owner才检查名册。
+真实PG18.7／yucer_svc非super非bypass三项零skip通过：pending与NULL读回、并发同ID只一条、非法引用／gate／结束活动拒绝且无部分写；资源清理。
+实际组件本机字面0.440秒，12秒迟到手改标题保留，日期清空首次失败；补onInput后复验清空保留。主动停止／保存取消整理，双击一次回调，故意失败字段保留／同ID重试通过。
+受控保存0.726秒含600ms注入回调，不是实际持久化计时。临时qa-local-execution删、dev8055已停、CUA55关闭；模型0／生产写入0。
+专项225pass／3DB条件skip（真PG三项另零skip）；普通全量4746pass／693条件skip／0fail，新补native服务3项由专项覆盖，精确提交全量待CI。
+89页生产build／page89+slots78／envelope／data／DSpins通过。原shared缺本地链接导致typeall失败，按原冻结安装恢复临时链接后全工作区types通过，临时链接已清理，不升级依赖或改锁。临时夹具派生类型已清理。
+证据execution-fast-creation-20261223/。production计划沿QA215唯一草稿ce3680c4，只创建1条明确QA执行项，不启动／完成活动、不联系客户、不新建其他模块。
+发布准备目录release-v216为复用原核验脚本，尚未tag／构建／部署。代码与三文档本地修改，正常PR／原门／实际Sonar／精确main仍需走完；生产本人审批不可代批。
+进度6/11基本生产，执行项候选1、第三轮4项待做；严格完整0/3、另2候补；CT06/P06、商机F01–03、拜访F01、客户5/6及AI06延期保持。无新子代理／跨仓／费用／DS／依赖／DDL／工作流变更。
+
 ## 当前：v215已上线，营销活动生产代表路径通过（2026-12-23 PST）
 
 活跃工作区ai05d-yucer-reconciliation/yucer，分支codex/campaign-v215-production-acceptance，基线origin/main0c93fce0。
