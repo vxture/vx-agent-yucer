@@ -1,5 +1,40 @@
 # Agent entry point
 
+## 当前：v215已上线，营销活动生产代表路径通过（2026-12-23 PST）
+
+活跃工作区ai05d-yucer-reconciliation/yucer，分支codex/campaign-v215-production-acceptance，基线origin/main0c93fce0。
+owner本人批准deploy51494021471／1成功，代理未代批；原主机身份／两次health断言与独立公网v215／0c93fce0、buildTime2026-12-24T02:38:36Z一致。
+主机Digest部分遮罩，仅独立核对可见片段；完整预期manifest来自已核build／OCI，不能称完整主机独立读回。
+PR956最终42e674c0和精确main原门／CodeQL通过，690真实PG零skip；PR Sonar OK91.1%／0dup，main原15同key历史ERROR新增0。
+独立build51493200413／1、正式镜像核验／本机容器启动清理PASS；原12项扫描（3HIGH）较214新增0，无DDL。
+原StoneSmoker／RuyinStudio／defaultworkspace，一次概要进入表单、一次整理、一次创建成功；生产只新增1条明确QA营销草稿。
+IDce3680c4-1544-4d99-91c7-0f84bd043193，编号CAMP-BA2D14F66181414194F3DFD12077E32C，名称QA215人工修正保留（非真实活动），不要重建。
+概要到可编辑约1.43秒、一次整理约2.69秒、点击创建至可见成功约0.96秒；压缩前连续观察的百分之一秒舍入记录，不当精确毫秒原始记录／供应商时间／P95。
+整理期间人工改名和清空非空预算保留，实际回填webinar及owner StoneSmoker。独立tab54清单总数5→6、精确编号卡片1条，侧栏及原生编辑读回一致。
+预算输入空、CNY、日期空、战略／市场未指定；草稿、执行项／线索／归因商机0，未排期启动；只读编辑退出返回清单，0次创建后编辑。
+M01–M06代表路径通过；停止／强制故障／12秒迟到／连点仅本机证据，不把单样本当完整异常矩阵。1次应用整理提交不冒充供应商回执调用数。
+证据production-v215/acceptance.json、report.md和release-v215/deployment-verification.json。成功页53已markDeliverable，54只读返回清单，无takeover，浏览器活动已关闭。
+三轮基本生产6/11：第一轮3/3、第二轮3/4、第三轮0/4；剩5项，完整轮次0/3，另2候补。下一R2-04活动执行项尚未开始。
+既有CT06/P06、商机F01–03、拜访F01、客户原5/6和其他AI07/AI06延期保持，不能因新模块通过关闭。
+本轮仅三份文档正常PR／原CI／合并，不另发应用；无新增子代理／跨仓／费用／DS／依赖／DDL／工作流变更。
+当前三份报告本地修改，下一步文档guard／gitleaks、提交PR、原CI和精确主干检查后正常结案。
+
+## 历史：R2-03 v215待production本人审批（已由下述上线验收覆盖）
+
+活跃工作区ai05d-yucer-reconciliation/yucer，报告分支codex/campaign-v215-production-acceptance从origin/main0c93fce0创建。
+PR956精确42e674c0e28e035cf53ae894810e20121df8af49原六门／CodeQL／实际SonarOK，新增覆盖91.1%／重复0。
+CI普通4739pass／685条件skip，HTTP18pass，真实PG545＋145＝690零skip。正常squash0c93fce06f80f1a16001e33fe4895f5e10c1badf与候选tree相同。
+主干CI51490374506原六门／CodeQL通过，verify-main.py确认实际Sonar原15同key历史ERROR新增0；不要称main质量门全绿。
+v0.1.215已tag到精确main0c93fce0，独立build51493200413／1成功；回执／原始OCI／正式镜像本机容器启动及清理PASS，Trivy原12（3HIGH）较214新增0，无DDL。
+manifest b7031f4c5c71ff9fd22936a1c22b4e91051f045c4cf6116467a41418707bee9f；config7ec6ec131a4ff5bc573c2bcf6a1c103c880c6424d5d2402139c38bfa7cf57ebf。
+deploy51494021471已在精确tag上正常发起，prepare PASS，production明确等待stonesmoker本人；已发async问题与精确链接，代理禁止代批。
+release-v215/release-review.json、deployment-binding.json、owner-gate-checkpoint.json均已保存；02:44:37Z公网仍214／18c8b142，尚无营销生产写入。
+本人批准后先verify-deployment.py核对owner／实际主机镜像与独立health，再按生产计划仅1QA营销活动；若GitHub再次遮罩Digest，保留限制，不能声称完整主机独立读回。
+生产原StoneSmoker／RuyinStudio／defaultworkspace有效，CUA tab52正常/campaign读基线5条且无QA215后关闭；0模型／0业务写入，production-baseline.json。
+原子作用域与写入边界、本机交互及完整验证见下节。临时夹具／shared链接／dev已清理；无新增子代理，无跨仓／费用／DS／依赖／DDL／工作流变更。
+上线后仅一条QA营销活动，生产计划campaign-fast-creation-20261223/production-plan.md；保存同call等可见“活动草稿已创建”，独立列表／原生编辑读回，不能排期／启动／生成执行项。
+应用仍需owner本人GitHub production批准，代理禁止代批。当前5/11基本生产、营销待验1、其余5未实施、完整0/3，既有缺口保持。当前3份报告本地修改，待真实生产结果后正常文档PR，不另发应用版本。
+
 ## 当前：R2-03营销活动本机验证通过，准备原PR（2026-12-23 PST）
 
 用户继续下个板块；执行ai05d-yucer-reconciliation/yucer，fetch后从origin/main803b403cbf4b8fff1c6c9c02d22b9eeaabce4962建codex/campaign-fast-creation。
