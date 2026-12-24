@@ -1,5 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { NativeCreationAssistant } from "./native-creation-assistant";
+import { clearSegmentCreation,readSegmentCreation,requestSegmentDraft } from "../lib/segment-creation";
+import { segmentDraftFromInput,mergeSegmentSuggestions,hasUnmatchedSegmentChoices,type SegmentCreationInput,type SegmentCreationResult } from "../../domains/strategy/lib/segment-creation";
+import type { NativeSegmentInput } from "../../domains/strategy/native-segment-service";
 import { BusinessTooltipContent as TooltipContent } from "./business-tooltip";
 
 import { useTaskFormReview } from "./xiaoyu-form-review";
@@ -34,15 +40,22 @@ function SegmentHelp({ label, children }: { readonly label: string; readonly chi
   </TooltipContent></Tooltip>;
 }
 
-export function SegmentForm({ original, generatedCode, vocabulary, canAssist, onAssist, onSave }: {
+export function SegmentForm({ original, generatedCode, vocabulary, canAssist, onAssist, onSave, native }: {
+  readonly native?: {scope:string;onCreate:(input:NativeSegmentInput)=>Promise<{ok:boolean;error?:string;segment?:{id:string;name:string;segmentCode:string}}>;
+    onAssist?:(input:SegmentCreationInput,signal?:AbortSignal)=>Promise<SegmentCreationResult>};
   readonly original?: SegmentFormRow; readonly generatedCode: string; readonly vocabulary: SegmentVocabulary;
   readonly canAssist: boolean;
   readonly onAssist: (input: SegmentAssistInput) => Promise<SegmentAssistResult>;
   readonly onSave: (input: { editId?: string; name: string; priority: number; status: string; criteria: SegmentCriteria; solutionIds?: readonly string[]; productIds?: readonly string[] }) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const { SEGMENT_FORM_TEXT: T, SEGMENT_ERROR, HEADER_TEXT: H } = useMessages();
+  const { SEGMENT_FORM_TEXT: T, SEGMENT_ERROR, HEADER_TEXT: H, SEGMENT_CREATION_TEXT: N } = useMessages();
   const id = useId();
   const code = original?.segmentCode ?? generatedCode;
+  const params=useSearchParams();
+  const nativeController=useRef<AbortController|null>(null),nativeLock=useRef(false),nativeId=useRef<string|null>(null);
+  const edited=useRef(new Set<SegmentFillField>());
+  const [nativePending,setNativePending]=useState(false),[nativeError,setNativeError]=useState<string|null>(null);
+  const [nativeSaved,setNativeSaved]=useState<{id:string;name:string;segmentCode:string}>();
   const [priority, setPriority] = useState(String(original?.priority ?? 0));
   const [status, setStatus] = useState(original?.status ?? "active");
   const [values, setValues] = useState<SegmentFillValues>(() => segmentFillValues(original?.name ?? "", original?.criteria ?? { industries: [], regions: [] }, original?.solutionIds, original?.productIds));
@@ -60,12 +73,24 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
   const slot = usePageAssistantSlot();
   const returnTo = original ? `/segment/${encodeURIComponent(original.id)}` : "/segment";
   const submit = useFormSubmit(returnTo);
-  const busy = assisting || submit.pending;
+  const busy = native ? nativePending : assisting || submit.pending;
   const textOverLimit = SEGMENT_TEXT_FIELDS.some(key => values[key].length > SEGMENT_TEXT_LIMITS[key]);
   const ready = !textOverLimit && !!values.name.trim() && Number.isInteger(Number(priority)) && Number(priority) >= 0 && Number(priority) <= 9999;
   function change<K extends SegmentFillField>(key: K, value: SegmentFillValues[K]) {
-    if (hasAssisted.current) manual.current.add(key);
+    if (native || hasAssisted.current) manual.current.add(key);
+    if (native) edited.current.add(key);
     setValues(current => ({ ...current, [key]: value }));
+  }
+  async function saveNative() {
+    if(!native || !ready || nativeLock.current)return;
+    nativeLock.current=true;nativeController.current?.abort();setNativePending(true);setNativeError(null);nativeId.current??=crypto.randomUUID();
+    try {
+      const result=await native.onCreate({createId:nativeId.current,name:values.name.trim(),priority:Number(priority),status,
+        criteria:{industries:values.industries,regions:values.regions,sizes:values.sizes,needSummary:values.needSummary,customerNeed:values.customerNeed,buyingScenario:values.buyingScenario,expectedOutcome:values.expectedOutcome,entryBarrier:values.entryBarrier},
+        ...(vocabulary.solutions===null?{}:{solutionIds:values.solutionIds}),...(vocabulary.products===null?{}:{productIds:values.productIds})});
+      if(!result.ok || !result.segment){setNativeError(result.error==="creation_changed"?N.changed:SEGMENT_ERROR[result.error??"save_failed"]??N.retained);nativeLock.current=false;return;}
+      setNativeSaved(result.segment);clearSegmentCreation(native.scope,params.get("start"));
+    } catch {nativeLock.current=false;setNativeError(N.retained);} finally {setNativePending(false);}
   }
   async function send() {
     const question = text.trim();
@@ -121,11 +146,16 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
   </div>, slot) : null;
   const title = (key: "basic" | "conditions" | "insights", icon: "clipboard" | "filter" | "lightbulb") =>
     <SectionHeader title={T[key]} icon={icon} />;
+  if(nativeSaved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint}/><Card className="flex flex-col gap-sm p-lg"><p className="text-body">{nativeSaved.name}</p><p className="text-body-small text-muted-foreground">{nativeSaved.segmentCode}</p></Card><div className="flex justify-end"><Button asChild><Link href={`/segment/${encodeURIComponent(nativeSaved.id)}`}>{N.open}</Link></Button></div></div>;
   return <>
-    {!review ? assistant : null}
+    {!native && !review ? assistant : null}
     <XiaoyuFormNotice binding={xyForm}/>
     <FormPage form={<div className="flex flex-col gap-xl" data-segment-form>
-      {!review ? <Card className="flex flex-col gap-md border-primary/10 bg-primary/5 p-lg" data-segment-assistant="inline">
+      {native && canAssist ? <NativeCreationAssistant value={values} scope={native.scope} disabled={nativePending} controller={nativeController} edited={edited} manual={manual}
+        id="segment-creation-input" dataAttribute="data-segment-assistant" labels={N} readSeed={readSegmentCreation} onAssist={native.onAssist??requestSegmentDraft}
+        parse={text=>{const local=segmentDraftFromInput(text);return {patch:local.patch,reply:local.literalOnly?hasUnmatchedSegmentChoices(local.patch,vocabulary)?N.partial:N.ready:undefined};}}
+        merge={(current,patch,fields)=>mergeSegmentSuggestions(current,patch,fields,vocabulary)} onPatch={patch=>setValues(current=>mergeSegmentSuggestions(current,patch,edited.current,vocabulary))}/> : null}
+      {!native && !review ? <Card className="flex flex-col gap-md border-primary/10 bg-primary/5 p-lg" data-segment-assistant="inline">
         <div className="flex items-center gap-xs"><Icon name="magic-wand" size="md" className="text-primary" /><h2 className="text-label-medium">{T.assist}</h2><SegmentHelp label={T.assist}>{T.help.assist}</SegmentHelp></div>
         {canAssist ? <>
           <form className="flex items-end gap-sm" onSubmit={event => { event.preventDefault(); void send(); }}>
@@ -138,6 +168,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
       </Card> : null}
       <form className="flex flex-col gap-xl" onSubmit={event => {
         event.preventDefault(); if (!ready || busy) return;
+        if(native){void saveNative();return;}
         submit.run(() => onSave({ editId: original?.id, name: values.name.trim(), priority: Number(priority), status,
           criteria: { industries: values.industries, regions: values.regions, sizes: values.sizes, needSummary: values.needSummary, customerNeed: values.customerNeed, buyingScenario: values.buyingScenario, expectedOutcome: values.expectedOutcome, entryBarrier: values.entryBarrier },
           ...(vocabulary.solutions === null ? {} : { solutionIds: values.solutionIds }), ...(vocabulary.products === null ? {} : { productIds: values.productIds }),
@@ -146,7 +177,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
         <fieldset disabled={busy} className="flex min-w-0 flex-col gap-xl">
           <Section>{title("basic", "clipboard")}
             <FormFields>
-              <Field data-invalid={overLimit("name") || undefined}><div className="flex items-center gap-xs">{label("name", true)}{textCount("name")}</div><Input id={`${id}-name`} required {...textAttributes("name")} placeholder={T.examples.name} value={values.name} onChange={e => change("name", e.target.value)} />{textError("name")}</Field>
+              <Field data-invalid={overLimit("name") || undefined}><div className="flex items-center gap-xs">{label("name", true)}{textCount("name")}</div><Input id={`${id}-name`} required {...textAttributes("name")} placeholder={T.examples.name} value={values.name} onInput={e => change("name", e.currentTarget.value)} onChange={e => change("name", e.target.value)} />{textError("name")}</Field>
               <Field>{label("code")}<Input id={`${id}-code`} readOnly value={code} /></Field>
               <div className="grid grid-cols-2 items-start gap-md">
               <Field>{label("status", true)}<NativeSelect id={`${id}-status`} required value={status} onChange={e => setStatus(e.target.value)}>{Object.entries(T.statusLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</NativeSelect></Field>
@@ -162,9 +193,9 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
             <div className="@container"><div className="grid min-w-0 grid-cols-1 gap-lg @xl:grid-cols-2">
               <Field className="col-span-full" data-invalid={overLimit("needSummary") || undefined} data-segment-summary-field>
                 <div className="flex items-center gap-xs"><Icon name="clipboard" size="xs" className="shrink-0 text-muted-foreground" aria-hidden="true" />{label("needSummary")}{textCount("needSummary")}</div>
-                <Input id={`${id}-needSummary`} {...textAttributes("needSummary")} placeholder={T.examples.needSummary} value={values.needSummary} onChange={e => change("needSummary", e.target.value)} />{textError("needSummary")}
+                <Input id={`${id}-needSummary`} {...textAttributes("needSummary")} placeholder={T.examples.needSummary} value={values.needSummary} onInput={e => change("needSummary", e.currentTarget.value)} onChange={e => change("needSummary", e.target.value)} />{textError("needSummary")}
               </Field>
-              {(["customerNeed", "buyingScenario", "expectedOutcome", "entryBarrier"] as const).map(key => <Field key={key} data-invalid={overLimit(key) || undefined}><div className="flex items-center gap-xs">{label(key)}{textCount(key)}</div><Textarea id={`${id}-${key}`} rows={3} {...textAttributes(key)} placeholder={T.examples[key]} value={values[key]} onChange={e => change(key, e.target.value)} />{textError(key)}</Field>)}</div></div>
+              {(["customerNeed", "buyingScenario", "expectedOutcome", "entryBarrier"] as const).map(key => <Field key={key} data-invalid={overLimit(key) || undefined}><div className="flex items-center gap-xs">{label(key)}{textCount(key)}</div><Textarea id={`${id}-${key}`} rows={3} {...textAttributes(key)} placeholder={T.examples[key]} value={values[key]} onInput={e => change(key, e.currentTarget.value)} onChange={e => change(key, e.target.value)} />{textError(key)}</Field>)}</div></div>
           </Section>
           <SegmentOfferings vocabulary={vocabulary} selection={values} disabled={busy}
             help={T.help.offerings}
@@ -175,9 +206,10 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
         </fieldset>
         <div className="flex items-center justify-end gap-sm border-t border-dashed border-border pt-lg">
           <Button type="button" size="default" variant="secondary" disabled={busy} asChild><a href={returnTo}>{T.cancel}</a></Button>
-          <Button type="submit" size="default" disabled={busy || !ready}>{T.save}</Button>
+          <Button type="submit" size="default" disabled={busy || !ready}>{native?N.create:T.save}</Button>
         </div>
-        {submit.err ? <Banner tone="danger" title={submit.err} /> : null}
+        {nativeError ? <Banner tone="danger" title={N.failed} description={nativeError}/> : null}
+        {!native && submit.err ? <Banner tone="danger" title={submit.err} /> : null}
       </form>
     </div>} />
   </>;

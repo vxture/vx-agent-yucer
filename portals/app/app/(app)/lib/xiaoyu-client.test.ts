@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean; createCampaign?: (text:string)=>boolean; createExecution?: (text:string,campaignId?:string)=>boolean; createVisit?: (text:string,accountId?:string,opportunityId?:string)=>boolean }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean; createCampaign?: (text:string)=>boolean; createExecution?: (text:string,campaignId?:string)=>boolean; createSegment?: (text:string)=>boolean; createVisit?: (text:string,accountId?:string,opportunityId?:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1698,5 +1698,15 @@ test("single execution creation uses current campaign and skips general task syn
     await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
     f.client.setInput("Add an execution item"); await f.client.send(); await f.client.send();
     assert.deepEqual(opened, [{ text: "Add an execution item", campaign: "00000000-0000-4000-a000-000000000001" }]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+  } finally { f.client.suspend(); }
+});
+
+test("single segment creation and skips general task synchronization", async () => {
+  const opened: { text: string; campaign?: string }[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no generic task sync"), open: () => {}, createSegment: text => { opened.push({ text }); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
+    f.client.setInput("Add a market segment"); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [{ text: "Add a market segment" }]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
