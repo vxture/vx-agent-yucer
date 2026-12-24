@@ -67,6 +67,6 @@ export function hasUnmatchedSegmentChoices(patch:Partial<SegmentFillValues>,voca
 export function sameSegmentCreation(a: {name:string;priority:number;status:string;criteria:import("./lifecycle").SegmentCriteria;productIds?:readonly string[];solutionIds?:readonly string[]},b: typeof a):boolean {
   const canonical=(v:typeof a)=>({name:v.name.trim(),priority:v.priority,status:v.status,
     text:SEGMENT_TEXT_FIELDS.filter(k=>k!=="name").map(k=>(v.criteria[k as keyof typeof v.criteria] as string|undefined)?.trim()??""),
-    lists:[v.criteria.industries,v.criteria.regions,v.criteria.sizes??[],v.productIds??[],v.solutionIds??[]].map(xs=>[...new Set(xs.map(x=>x.trim()).filter(Boolean))].sort())});
+    lists:[v.criteria.industries,v.criteria.regions,v.criteria.sizes??[],v.productIds??[],v.solutionIds??[]].map(xs=>[...new Set(xs.map(x=>x.trim()).filter(Boolean))].sort((left,right)=>left.localeCompare(right)))});
   return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 }
