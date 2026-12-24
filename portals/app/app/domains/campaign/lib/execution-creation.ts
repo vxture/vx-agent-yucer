@@ -55,7 +55,7 @@ export function executionDraftFromInput(text: string) {
     if (title && !/\u6807\u9898|\u540d\u79f0|\u6d3b\u52a8|\u7c7b\u578b|\u65e5\u671f|\u8d1f\u8d23\u4eba|\u6267\u884c\u4eba/.test(title) && title.length <= 255) { patch.title = title; consumed.push(title); }
   }
   const rest = consumed.reduce((value, part) => value.replace(part, ""), input).replace(/\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0|\u6d3b\u52a8|\u6267\u884c\u9879|\u6267\u884c\u4efb\u52a1|\u4e00\u4e2a|\u4e00\u6761|\u4e00\u9879|\u8bf7|\u5e2e\u6211|\u7ed9\u6211|\u6211\u8981|\u6211\u60f3|\b(?:create|add|new|a|an|campaign|execution|item)\b/gi, "").replace(/[\s\p{P}]/gu, "");
-  return { patch, literalOnly: !rest && Object.keys(patch).length > 0, unresolved };
+  return { patch, literalOnly: !rest && (Object.keys(patch).length > 0 || isExecutionCreation(text)), unresolved };
 }
 export function executionSuggestionPatch(answer: string, input: string, manualFields: readonly ExecutionCreationField[] = []) {
   const fields = readAssistantFields(answer)?.fields, patch: Partial<ExecutionCreationValues> = {};

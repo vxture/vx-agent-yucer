@@ -20,7 +20,7 @@ function fixture() {
   return { actor, deps, calls: () => calls, fail: () => { failed = true; } };
 }
 test("literal executions spend zero model calls, while free text needs at most one short request", async () => {
-  const f = fixture(); const literal = await prepareExecutionDraft(f.actor, { text: "\u6807\u9898\uff1aPrepare invitations\uff1b\u7c7b\u578b\uff1acontent", values: emptyExecutionCreation }, f.deps);
+  const f = fixture(); await prepareExecutionDraft(f.actor, { text: "Add an execution item", values: emptyExecutionCreation }, f.deps); assert.equal(f.calls(), 0); const literal = await prepareExecutionDraft(f.actor, { text: "\u6807\u9898\uff1aPrepare invitations\uff1b\u7c7b\u578b\uff1acontent", values: emptyExecutionCreation }, f.deps);
   assert.equal(literal.ok && literal.patch.actionType, "content"); assert.equal(f.calls(), 0);
   const result = await prepareExecutionDraft(f.actor, { text: "Prepare invitations content Alex", values: emptyExecutionCreation, manualFields: ["title"] }, f.deps);
   assert.equal(result.ok && result.patch.title, undefined); assert.equal(result.ok && result.patch.actionType, "content"); assert.equal(result.ok && result.patch.assigneeName, "Alex"); assert.equal(result.ok && (result.patch as Record<string, unknown>).budget, undefined); assert.equal(f.calls(), 1);
