@@ -17,9 +17,14 @@ export async function createNativeContract(ctx: DeliveryContext & { accounts: Ac
   if (!await ctx.accounts.getAccount(ctx.workspaceId, input.accountId)) return fail(violation("account_unavailable", "choose an available customer"));
   if (input.opportunityId) {
     const opportunity = can(ctx.holder, ctx.entitlement, "pipeline.view", "data").allowed ? await ctx.pipeline.getOpportunity(ctx.workspaceId, input.opportunityId) : null;
-    if (!opportunity || opportunity.accountId !== input.accountId || opportunity.workspaceId !== ctx.workspaceId) return fail(violation("opportunity_unavailable", "choose this customer's opportunity"));
+    if (opportunity?.accountId !== input.accountId || opportunity?.workspaceId !== ctx.workspaceId) return fail(violation("opportunity_unavailable", "choose this customer's opportunity"));
   }
   const date = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null;
   try { return await upsertContract(ctx, { ...input, status: "draft", termStart: date(input.termStart), termEnd: date(input.termEnd), signedAt: date(input.signedAt) }, undefined, input.createId); }
-  catch (error) { if (error instanceof Error && error.message === "contract_creation_conflict") return fail(violation("creation_changed", "original contract creation differs")); throw error; }
+  catch (error) {
+    if (error instanceof Error && error.message === "contract_creation_conflict") {
+      return fail(violation("creation_changed", "original contract creation differs"));
+    }
+    throw error;
+  }
 }

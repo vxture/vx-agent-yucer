@@ -10,7 +10,7 @@ import { listAccounts } from "../../../../domains/account/service";
 import { listPipeline } from "../../../../domains/pipeline/service";
 import { createContractAction } from "../../contract-actions";
 export const dynamic = "force-dynamic";
-export default async function NewContractPage({ searchParams }: { searchParams: Promise<{ account?: string; opportunity?: string; start?: string }> }) {
+export default async function NewContractPage({ searchParams }: { readonly searchParams: Promise<{ account?: string; opportunity?: string; start?: string }> }) {
   const session = await resolveAppSession(); if (!session) return null;
   const query = await searchParams, { CONTRACT_CREATION_TEXT: T, DOMAIN_LABEL } = await getMessages();
   if (!can(session.authz, session.entitlement, "delivery.contract.upsert", "ui").allowed) redirect("/account");

@@ -41,3 +41,9 @@ test("retry compares exact metadata including nulls and immutable attribution", 
   assert.equal(sameContractCreation(input, { ...input, name: " \u767b\u8bb0 " }), true);
   for (const patch of [{ totalAmount: 0 }, { accountId: "b" }, { status: "active" as const }, { termEnd: new Date("2027-01-01") }]) assert.equal(sameContractCreation(input, { ...input, ...patch }), false);
 });
+
+test("polite literal entry normalizes fully supplied Chinese dates and spaced notice without inference", () => {
+  const local = contractDraftFromInput("\u8bf7 \u5e2e\u6211\u65b0\u589e\u4e00\u4efd\u5408\u540c\uff1a\u5de1\u68c0\u670d\u52a1\uff1b\u7b7e\u8ba2\u65e5\u671f\uff1a2027\u5e741\u67082\u65e5\uff1b\u901a\u77e5\u671f\uff1a60 \u5929");
+  assert.equal(local.literalOnly, true); assert.equal(local.patch.name, "\u5de1\u68c0\u670d\u52a1");
+  assert.equal(local.patch.signedAt, "2027-01-02"); assert.equal(local.patch.noticeDays, "60");
+});

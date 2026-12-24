@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：PR965最终补充候选复验，尚未发布合同（2026-12-24 PST）
+
+活跃codex/contract-fast-creation／ai05d-yucer-reconciliation/yucer，basea0281e3b；PR965首轮ab01b413原六门／CodeQL／实际SonarOK91.4/dup0，ordinary4804pass/700skip，HTTP18，PG560admin+145service=705零skip。仍13可维护性提示（含3函数复杂度），未合并。
+当前未提交补充：保存／取消链接改?ledger=contracts#account-business，account页读取仅选择合同，不加业务读取；真实本机返回UI selected业务台账+合同4／内容可读（tab74关），生产基线QA客户f98c61e4-db0a-445a-a59d-b2b7d1a01f5e ACC0037合同0，原登录有效、model0/write0，baseline tab72已关并恢复助手开关。
+补齐币种必填／格式／长度提示，小写转大写；文案只承诺金额日期后补。按Sonar拆分createContractFromPlan、client validation、manual fieldHeld，文字前缀用明确词表、日期规范化支持YYYY年M月D日。208相关+11最终parser/clientvalidation PASS；第二次真PG4零skip PASS且容器网络清，types2456完成后无错误（类型最终由构建确认）。
+final build17436进行中，next webpack无并行Prisma生成；dev45406已停、无fixture／临时shared链接。最终源码新CI尚未启动，不沿用ab01绿色冒充新head；接下来build确认、docs／secret、自查后追加同PR正常push、最终原门和Sonar。
+release-v220脚本已备，PR绑定暂ab01、tag未建；生产仍v219，合同六项生产待验。基本9/11，下一交付未实施，原所有缺口保持。无需新子代理／跨仓／费用／DS／依赖／DDL／workflow。production须owner本人点批准，禁止代批。
+
 ## 当前：R3-03合同本机验证中，R3-02 v219生产闭环已通过（2026-12-24 PST）
 
 活跃ai05d-yucer-reconciliation/yucer，codex/contract-fast-creation从已核originmain2bec420f开始，合同候选未提交。勿回到旧ai05a脱离HEAD工作区。
