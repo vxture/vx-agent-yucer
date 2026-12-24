@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { isCampaignCreationPage } from "../lib/campaign-creation";
 import { isVisitCreationPage } from "../lib/visit-creation";
 import { isOpportunityCreationPage } from "../lib/opportunity-creation";
 import { isProductCreationPage } from "../lib/product-creation";
@@ -18,7 +19,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
   const { XIAOYU_TEXT: T } = useMessages();
   const pathname = usePathname();
   const params = useSearchParams();
-  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || isProductCreationPage(pathname, params) || isOpportunityCreationPage(pathname, params) || isVisitCreationPage(pathname, params);
+  const ownsConversation = pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || isProductCreationPage(pathname, params) || isOpportunityCreationPage(pathname, params) || isVisitCreationPage(pathname, params) || isCampaignCreationPage(pathname, params);
   const { pageToolsRequest } = useAssistantVisibility();
   const pageAssist = usePageAssistantAvailable();
   const [selectedPage, setSelectedPage] = useState<string | null>(() => ownsConversation ? pathname : null);

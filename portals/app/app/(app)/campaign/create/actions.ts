@@ -1,9 +1,12 @@
 "use server";
 
+import { validCampaignDay } from "../../../domains/campaign/lib/creation";
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../../lib/session";
 import { getStrategyStore } from "../../../domains/shared/registry";
-import { createCampaign, editCampaign } from "../../../domains/strategy/service";
+import { editCampaign } from "../../../domains/strategy/service";
+import { createNativeCampaign } from "../../../domains/campaign/native-creation-service";
+import { getAuthzStore } from "../../../authz/store";
 
 // Creating and editing a campaign - its own action file, with the form page
 // beside it (see domains/strategy/lib/campaign.ts for why the codes are kept
@@ -12,7 +15,7 @@ import { createCampaign, editCampaign } from "../../../domains/strategy/service"
 function day(v: string | null): Date | null | "bad" {
   if (!v) return null;
   const d = new Date(`${v}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? "bad" : d;
+  return validCampaignDay(v) ? d : "bad";
 }
 
 /** The fields the create and edit forms share, parsed once. */
@@ -44,24 +47,23 @@ export async function createCampaignAction(input: {
   ownerSub: string | null;
   startsAt: string | null;
   endsAt: string | null;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string; campaign?: { id: string; name: string; campaignNo: string } }> {
   const session = await resolveAppSession();
   if (!session) return { ok: false, error: "not_authenticated" };
-  const fields = campaignFields(input);
-  if (!fields) return { ok: false, error: "invalid_date" };
-  const result = await createCampaign(
+  const result = await createNativeCampaign(
     {
       workspaceId: session.workspaceId,
       sub: session.user.sub,
       holder: session.authz,
       entitlement: session.entitlement,
       store: getStrategyStore(),
+      memberDirectory: getAuthzStore(),
     },
-    { campaignNo: input.campaignNo, ...fields },
+    input,
   );
   if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
   revalidatePath("/campaign");
-  return { ok: true };
+  return { ok: true, campaign: { id: result.value.id, name: result.value.name, campaignNo: result.value.campaignNo } };
 }
 
 export async function saveCampaign(

@@ -617,10 +617,10 @@ export async function upsertExecution(
 }
 
 /** What the link rule needs to know, read in this workspace only. */
-async function campaignLinkFacts(ctx: StrategyContext, input: { planId: string | null }) {
+async function campaignLinkFacts(ctx: StrategyContext, input: { planId: string | null; segmentId: string | null }) {
   return {
     plan: input.planId ? await ctx.store.getPlan(ctx.workspaceId, input.planId) : null,
-    segmentIds: (await ctx.store.listSegments(ctx.workspaceId)).map((x) => x.id),
+    segmentIds: input.segmentId ? (await ctx.store.listSegments(ctx.workspaceId)).map((x) => x.id) : [],
   };
 }
 

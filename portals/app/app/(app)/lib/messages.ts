@@ -7526,6 +7526,8 @@ export const SEGMENT_ERROR: Record<string, string> = {
 
 export const CAMPAIGN_FORM_ERROR: Record<string, string> = {
   ...GATE_ERROR,
+  invalid_form_fields: "请检查活动资料的格式和长度，资料已保留。",
+  invalid_form_owner: "请选择当前工作空间的在职成员，或暂时留空。",
   campaign_no_required: "\u8425\u9500\u6d3b\u52a8\u9700\u8981\u4e00\u4e2a\u7f16\u53f7",
   campaign_no_taken: "\u8fd9\u4e2a\u6d3b\u52a8\u7f16\u53f7\u5df2\u88ab\u5360\u7528\uff0c\u6362\u4e00\u4e2a",
   name_required: "\u8425\u9500\u6d3b\u52a8\u9700\u8981\u4e00\u4e2a\u540d\u79f0",
@@ -11850,4 +11852,20 @@ export const VISIT_CREATION_TEXT = {
   separator: "、",
   missing: (fields: string) => `请补充：${fields}`,
   matchAccount: (name: string) => `未唯一匹配“${name}”，请选择所属客户。`,
+} as const;
+
+export const CAMPAIGN_CREATION_TEXT = {
+  hint: "输入活动名称和已知信息，先填表再保存。渠道、负责人、预算、日期和关联可后补。",
+  example: "例如：新增活动；名称：春季产品交流会；渠道：线上研讨会；开始日期：2027-03-10",
+  ready: "已填入表单，可以直接检查并创建活动草稿。",
+  partial: "已填资料保留，未知选填项可以留空，手动补充后即可保存。",
+  working: "正在整理，可继续编辑或保存。", stop: "停止整理", cancel: "取消",
+  optional: "暂不填写", numberHint: "已预填唯一编号，可修改，创建后固定。",
+  draftHint: "先创建活动草稿；日期、预算和执行项可后补，排期与启动另行操作。",
+  saved: "活动草稿已创建", savedHint: "已保存为草稿，可以在活动清单中继续补充信息。尚未排期或启动。",
+  open: "查看活动", saveFailed: "暂未完成保存", retained: "资料已保留，可以继续修改或重试。若响应中断，请先按编号查看活动清单。",
+  numberTaken: "该编号已有活动。请先在活动清单按编号核实，避免重复创建。",
+  invalidBudget: "预算请填写非负有效数字，未知可留空。", invalidDates: "请检查日期，结束日不能早于开始日；未知可清空后保存。",
+  separator: "、", missing: (fields: string) => `请补充：${fields}`,
+  unresolved: (fields: string) => `尚未唯一匹配${fields}，可手动选择，也可暂不关联后保存。`,
 } as const;

@@ -10,6 +10,8 @@ import { listCampaigns, listPlans, listSegments } from "../../../domains/strateg
 import { pricingPolicy } from "../../../domains/catalog/service";
 import { planAcceptsNewWork } from "../../../domains/strategy/lib/lifecycle";
 import { CampaignForm } from "../../components/campaign-form";
+import { CampaignCreationForm } from "../../components/campaign-creation-form";
+import { randomUUID } from "node:crypto";
 import { createCampaignAction, saveCampaign } from "./actions";
 
 // 新建 / 修改战役 - the campaign's own form (the header's 新建 used to open the
@@ -27,7 +29,7 @@ const dayOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 export default async function CreateCampaignPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ no?: string; id?: string; plan?: string; market?: string }>;
+  readonly searchParams: Promise<{ no?: string; id?: string; plan?: string; market?: string; start?: string; xyTask?: string; xyForm?: string }>;
 }) {
   const { DOMAIN_LABEL, CAMPAIGN_TEXT, RECON_TEXT } = await getMessages();
   const session = await resolveAppSession();
@@ -41,14 +43,16 @@ export default async function CreateCampaignPage({
     entitlement: session.entitlement,
     store: getStrategyStore(),
   };
+  const query = await searchParams;
+  const ordinary = query.no === undefined && query.id === undefined && query.xyTask === undefined && query.xyForm === undefined;
   const [campaigns, plans, segments, policy] = await Promise.all([
-    listCampaigns(ctx),
+    ordinary ? null : listCampaigns(ctx),
     listPlans(ctx),
     listSegments(ctx),
     pricingPolicy({ ...ctx, store: getCatalogStore() }),
   ]);
-  const rows = campaigns.ok ? campaigns.value : [];
-  const { no, id, plan, market } = await searchParams;
+  const rows = campaigns?.ok ? campaigns.value : [];
+  const { no, id, plan, market } = query;
   const found = id ? rows.find(c=>c.id===id) : no ? rows.find((c) => c.campaignNo === no) : undefined;
   const editable = found && found.status !== "completed" && found.status !== "cancelled" ? found : undefined;
   if ((no || id) && !editable) return <EmptyState title={RECON_TEXT.activityUnavailable}/>;
@@ -72,7 +76,16 @@ export default async function CreateCampaignPage({
         title={editable ? CAMPAIGN_TEXT.editCampaign : CAMPAIGN_TEXT.newCampaignTitle}
         help={editable ? CAMPAIGN_TEXT.editCampaignWhy : CAMPAIGN_TEXT.newCampaignWhy}
       />
-      <CampaignForm
+      {ordinary ? <CampaignCreationForm
+        key={`${session.workspaceId}:${session.user.sub}:${query.start ?? plan ?? "new"}`}
+        initialNumber={`CAMP-${randomUUID().replaceAll("-", "").toUpperCase()}`}
+        defaultCurrency={policy.ok ? policy.value.defaultCurrency : "CNY"}
+        plans={offeredPlans} segments={(segments.ok ? segments.value : []).map(s => ({ id: s.id, name: s.name }))}
+        initialPlanId={seedPlan?.id} initialSegmentId={seedMarket}
+        draftScope={`${session.workspaceId}:${session.user.sub}`}
+        canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed}
+        onCreate={createCampaignAction}/>
+      : <CampaignForm
         key={editable ? editable.id : "new"}
         existingNos={rows.map((c) => c.campaignNo)}
         plans={offeredPlans}
@@ -99,7 +112,7 @@ export default async function CreateCampaignPage({
         }
         onCreate={createCampaignAction}
         onSave={saveCampaign}
-      />
+      />}
     </ViewLayout>
   );
 }
