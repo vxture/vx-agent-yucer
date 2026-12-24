@@ -1,5 +1,104 @@
 # Agent entry point
 
+## 当前：v217已上线，R2-04生产复验通过，三文档收尾中（2026-12-23 PST）
+
+活跃ai05d-yucer-reconciliation/yucer；分支codex/execution-v217-production-acceptance，基线origin/main38699d733d565084da4d207c09ea9a60a98f30d8，只有3份报告未提交。
+owner本人批准deploy51528803836／1成功，release-v217/verify-deployment.py PASS；实际主机完整Digest2d676fcd...89ba611与已核正式镜像一致，公网v217／38699d73／buildTime06:33:39Z及原健康断言通过。
+生产原账号sidebar打开，裸新增执行项软导航，native唯一可见高72且在aside，generic高0；临时手填title关inline／重开aside仍保留，清空后取消返回清单，genericvisible、native0。
+R2-04-F01关闭、E03代表路径通过，E01–06均有代表依据；强制故障／停止／12秒迟到／双击仅本机，不当完整生产异常矩阵。
+v217新模型0／业务写入0／save0，仅1裸导航；原执行项8d7364bc-7879-4cf5-90d7-fc898b225d18编辑链接1、content／ownerStoneSmoker／pending／尚未排期，活动draft／0of1／leads0／opp0／count6，禁止重建。
+v216原entry2069ms/extraction2771ms/manual377ms/save726ms为连续单样本，原acceptance冻结不改；补充production-v217/acceptance.json和report.md。
+CUA tab57 qa绑定prod217，结果页面保留deliverable，最后已browser-complete，无takeover；reload后focus抽屉迟到打开造成1次locator无匹配，关闭后通过，无额外输入／模型。
+PR958／959原门及精确main通过，PR实际SonarOK，main仍原15同key历史ERROR新增0；693真实PG零skip。build51527608824／1和正式镜像／隔离启动清理PASS，扫描12（3HIGH）新增0，无DDL。
+下一步仅三文档guard／secret检查、正常docs PR／原CI／合并，不发新应用；无新子代理／跨仓／费用／DS／依赖／DDL／workflow扩展。
+基本7/11，第一轮3/3、第二轮4/4、第三轮4未实施，下一R3-01未开始；严格完整0/3、另2候补，CT06/P06／商机F01–03／拜访F01／客户5of6及AI06延期保持。
+
+## 当前：v217全部发布前验证通过，等待production本人审批（2026-12-23 PST）
+
+活跃ai05d-yucer-reconciliation/yucer；分支codex/execution-v217-production-acceptance，HEAD及origin/main38699d733d565084da4d207c09ea9a60a98f30d8，仅3份报告本地修改未提交，保留累积编辑。
+PR959单源码+2/-1补执行项新建页侧栏登记；PR原六门／CodeQL／实际SonarOK、dup0；精确main原门／CodeQL通过，实际Sonar保持原15同key历史ERROR、新增0，不称全绿。
+v0.1.217正常tag到精确main；独立build51527608824／1成功，正式回执／原始OCI／Trivy／本机精确镜像隔离启动和清理PASS，扫描仍12项（3HIGH）较216新增0。
+manifest2d676fcdeb5db9a407e41157f603973d0c2d938ee5d66a11dbafad90c89ba611，config5f4ed199bceae627e64cb58a487c68699f3de4a4e10df0e15c8d02280b3ee3dd，buildTime2026-12-24T06:33:39Z。
+正常deploy51528803836／1 prepare PASS，production明确waiting stonesmoker本人；owner-gate-checkpoint.json已保存GET结果。代理未代批，禁止代批；CLAUDE.md118–123要求owner本人GitHub点击。
+审批链接https://github.com/vxture/vx-agent-yucer/actions/runs/51528803836 。06:41:58Z独立health仍v216/aedd6c77；v217尚未上线，E03仍PARTIAL。
+下一步owner批准后跑release-v217/verify-deployment.py核实际主机／health，再只读生产默认显示复验：sidebar先打开、global仅裸新增执行项进入，nativevisible/generichidden，关重开保留；不整理、不保存、不创建。
+原QA执行项8d7364bc-7879-4cf5-90d7-fc898b225d18／活动ce3680c4已真实创建和独立读回，禁止重建；entry2069ms/extraction2771ms/manual377ms/save726ms为单样本，原production-v216/acceptance.json冻结不改。
+CUA内核重置后getTab57重新绑定qaTab；原登录有效，当前tab57呈空新建表单而非成功面板；最后browser activity已完成，无takeover。此前已冻结生产成功及独立读回证据不变。
+release-v217证据完整含production-readonly-plan.json，无额外本轮模型/业务写入。临时fixture/dev已清理，无新子代理／跨仓／费用／DS／依赖／DDL／workflow变化。
+基本7/11，第一轮3/3、第二轮基本4/4、第三轮4未实施；严格完整0/3和CT06/P06、商机F01–03、拜访F01、客户5/6及AI06延期保持。通过生产E03后才正常3文档PR收尾，不为报告发新应用，下一R3-01细分市场未开始。
+
+## 当前：v217独立构建中，默认对话修正尚未上线（2026-12-23 PST）
+
+活跃工作区ai05d-yucer-reconciliation/yucer；分支codex/execution-v217-production-acceptance，HEAD/origin main38699d733d565084da4d207c09ea9a60a98f30d8，仅3份报告本地修改。
+PR959仅xiaoyu-dock.tsx登记isExecutionCreationPage +2/-1；精确mainCI51524786089原六门／CodeQL通过，verify-main.py确认实际Sonar原15同key历史ERROR、新增0。
+v0.1.217已正常tag到精确main38699d73；独立build51527608824／1运行中，release-v217/build-binding.json已冻结。尚未deploy，无本次production审批链接。
+verify-after-build.py及read-only生产复验计划已备；镜像核验完成后正常deploy等owner本人批准，禁止代批。
+线上仍v216，原QA执行项8d7364bc-7879-4cf5-90d7-fc898b225d18已真实创建和独立读回，不重建；E03默认对话显示仍PARTIAL，v217上线后只读复验，不再模型／保存。
+本轮接续仅只读原tab57确认原Ruyin Studio/defaultworkspace登录有效；页面当前是空的新建表单，不能称成功结果仍可见；之前已冻结成功及独立读回证据不变。
+基本7/11、第二轮基本4/4、第三轮4未实施；严格完整0/3和CT06/P06、商机F01–03、拜访F01、客户5/6及AI06延期保持。无新子代理／跨仓／费用／DS／依赖／DDL／workflow变更。
+
+## 当前：显示修正PR959已合入，main38699d73验证中（2026-12-23 PST）
+
+工作区ai05d-yucer-reconciliation/yucer，报告分支codex/execution-v217-production-acceptance，基线origin/main38699d73。仅3份报告本地修改。
+PR959精确401a61917c81a9fa014037b5c03c81042ba41966原六门／CodeQL／实际SonarOK、dup0通过；只有xiaoyu-dock.tsx补isExecutionCreationPage登记+2/-1。
+正常squash38699d733d565084da4d207c09ea9a60a98f30d8与已核tree相同；精确mainCI51524786089／CodeQL51524786074／secrets51524786036运行中。
+release-v217已保存候选／PR验证／mergebinding／mainruns。未tag/build/deploy；v216仍线上。下一原main通过后正常v217独立构建镜像校验与生产本人审批，禁止代批。
+v216实际生产执行项已存8d7364bc-7879-4cf5-90d7-fc898b225d18，不重建。原QA215活动ce3680c4，类型content／ownerStoneSmoker／due空／pending，独立读回唯一。
+原样本entry2069ms／extraction2771ms／manual377ms／save726ms；E03仍PARTIAL(R2-04-F01)，其余代表路径通过；production-v216/acceptance.json及report.md冻结。
+本机真实侧栏联动与139回归/types通过，无新生产模型/业务写入。成功页tab57已deliverable，58/59已关，dev14981停，fixture删除，无takeover。
+上线v217仅只读打开普通新建检查默认native visible/generic hidden、收起重开及原执行项保留；不再调用模型/保存或新建QA样本。
+基本7/11但执行项有显示缺口待关闭，完整轮次0/3，四项第三轮未实施、另2候补及所有旧缺口保留。最后仅三文档PR收尾，不为报告发应用。
+
+## 当前：v216生产保存成功，PR959修复对话默认隐藏（2026-12-23 PST）
+
+活跃ai05d-yucer-reconciliation/yucer；分支codex/execution-conversation-dock，基线origin/mainaedd6c77。3份报告仍本地修改，不混入单源码修正。
+owner本人批准deploy51514650963成功，verify-deployment.py PASS；实际主机完整Digest56925811...51c90cf3与已核镜像一致，无mask限制；公网v216/aedd6c77/buildTime04:57:13Z一致。
+生产原StoneSmoker/RuyinStudio/defaultworkspace，QA215活动只创建一次执行项8d7364bc-7879-4cf5-90d7-fc898b225d18，标题QA216人工修正保留（非真实任务），不要重建。
+概要进入2.069秒、一次真实整理2.771秒、busy时手改/清空date377ms、单击保存至可见执行项已创建0.726秒；真实typecontent/ownerStoneSmoker，title和date清空保留。
+独立tab58侧栏仅1编辑链接，原生编辑回读content/pending/date空；退出未保存后活动仍draft/unplanned/execution0of1/leads0/opp0/campaigns6，无额外业务动作。tab58已关，创建成功tab57保留deliverable。
+发现R2-04-F01：普通新建专用对话portal高度0，generic visible；关闭侧栏后inline可用，才完成本次整理/保存。E03 PARTIAL，不将六项全记通过。
+根因xiaoyu-dock.tsx的ownsConversation漏isExecutionCreationPage。仅一源码文件+2/-1候选已提交PR959，精确head401a61917c81a9fa014037b5c03c81042ba41966，正常CI/实际Sonar待完成。
+本机实际XiaoyuDock/ExecutionCreationForm/PageAssistantOutlet/providers受控导航验证：普通新建默认唯一native visible(718px)、generic hidden；切generic保留form，关inline/reopennative/离开generic通过。类型与139路由/client测试通过。
+夹具使用Next PathnameContext及NavigationPromisesContext覆盖本机导航，初版devcontext曾被覆盖，修正测试夹具后实际行为确认；不旁路生产认证/写入，不把UI夹具当生产证据。
+夹具删除、dev14981停、tab59关闭；新增production model0/write0（原样本共1整理1创建）。证据production-v216/acceptance.json、dock-fix-local-ui.json、dock-fix-publication.json。
+Gitpush仍网络timeout，用GitDataAPI创建feature分支，exacttree相同，无force/main直写。PR958的审查与证据不冒充PR959检查。
+release-v217候选脚本和oncebaseline已备，尚未main/tag/build/deploy。下一步PR959原CI/main/正式镜像后生产本人审批；上线仅只读验证默认native显示，不再新建样本或模型。
+当前基本7/11但执行项UI缺口待关闭，第一轮3/3、第二轮基本4/4、第三轮4待做，严格完整0/3、另2候补。CT06/P06、商机F01–03、拜访F01、客户5/6及AI06延期保持。
+无新子代理／跨仓／费用／DS／依赖／DDL／工作流变更；生产完成后仅报告文档PR结案。
+
+## 当前：R2-04 v216就绪，等待production本人审批（2026-12-23 PST）
+
+活跃工作区ai05d-yucer-reconciliation/yucer，报告分支codex/execution-v216-production-acceptance，基线origin/mainaedd6c77，3份报告本地修改未提交。
+PR958精确16fc4524原六门／CodeQL／实际SonarOK92.0%／1.8%dup通过，普通4754pass／688条件skip、HTTP18pass、真实PG548＋145＝693零skip。
+正常mainaedd6c773650dfb418fed288cb67a014548d60c9与候选tree相同；精确main原门／CodeQL与同数测试通过；verify-main.py确认原15同key历史SonarERROR新增0，不称main质量门全绿。
+v0.1.216已正常tag固定该main，独立build51513365356／1成功；正式回执／原始OCI／实际镜像本机隔离启动与资源清理PASS，Trivy保留12（3HIGH）较215新增0，无DDL。
+manifest56925811b61d17b585f99aa1a1523d9fdbdaedf3e9392b741c38e73651c90cf3，configb5a2f119075c2dbad78dd33ab83b482bba8959f0b537af3b4dfeec7da1aad068，buildTime2026-12-24T04:57:13Z。
+deploy51514650963在精确tag正常发起，prepare PASS，production required reviewer stonesmoker明确waiting。已发async问题及Yucer具体链接，代理未代批，禁止代批。
+运行https://github.com/vxture/vx-agent-yucer/actions/runs/51514650963；owner批准后先跑release-v216/verify-deployment.py并核原主机／health，再做生产。
+05:06:41Z公网仍v215／0c93fce0；证据owner-gate-checkpoint.json／release-review.json／deployment-binding.json已保存。复制来的部署核验脚本已改为ExecutionE01–06待验描述。
+原StoneSmoker／RuyinStudio／defaultworkspace仍登录有效，CUA tab56正常只读QA215活动ce3680c4（CAMP-BA2D14F66181414194F3DFD12077E32C），草稿未排期，executions/leads/attributed0，活动总数6；tab56已关闭，无takeover。
+原UI基线证据execution-fast-creation-20261223/production-baseline.json，生产0模型／0业务写入，不重建既有QA客户／活动／拜访等。
+正式验收计划同目录production-plan.md：全局新增执行项预填QA215＋标题＋非空2027-03-10日期；一次短整理类型内容投放、owner StoneSmoker；实际busy时手改QA216人工修正保留（非真实任务）并清空日期、blur提交清空。
+同一call点击创建并等可见执行项已创建后计时；独立活动清单/面板和原生编辑只读核唯一ID／pending／空date／typeowner，编辑退出不保存；不启动/完成活动，不联系客户，不改其他模块。
+若响应未知，先查原记录并保留原createId/内容，不能创建替身凑指标。单样本非P95，强制故障/停止/12s迟到/连点仍本机证据。
+当前基本生产6/11、执行项待验1、第三轮4项未实施、严格完整0/3、另2候补；旧CT06/P06、商机F01–03、拜访F01、客户5/6及AI06延期保持。
+本机组件日期清空首次失败已补onInput、12s迟到复验通过；仅空新增指令零模型，明确字段零模型，自由文字至多一次220token短抽取。其他业务实现和真实PG/UI证据见下节。
+真实生产完成后仅3份报告正常文档PR，不再应用发布；无新子代理／跨仓／费用／DS／依赖／DDL／工作流变化。当前等待owner本人审批是唯一部署门，不重复询问已授权的PR/发布范围。
+
+## 当前：R2-04 PR958已合并，精确main验证中（2026-12-23 PST）
+
+工作区ai05d-yucer-reconciliation/yucer，报告分支codex/execution-v216-production-acceptance，基线origin/mainaedd6c77。
+PR958最终head16fc4524d19cd540a6e22c196ee34dfad5500e73原六门／CodeQL／实际SonarOK92.0%新覆盖／1.8%dup通过。
+CI普通4754pass／688条件skip、HTTP18pass，真实PG548＋145＝693零skip。初版f1aed6在补“空新增指令零模型”后被新head取代，不混用检查。
+正常squashaedd6c773650dfb418fed288cb67a014548d60c9，与最终已测tree相同；精确mainCI51510743374／CodeQL51510743356／secret51510743890运行中。
+Git smart transport持续timeout，已通过正常GitDataAPI只发布feature分支，无force；本地测试与发布tree逐次SHA一致。main依旧正常PR路径，不绕规则。
+release-v216/candidate-binding.json／pr-verification.json／merge-binding.json及日志已保存；精确main与原15同key历史Sonar比较还待完成。
+本机业务、UI、DB及范围见下节，production仍v215，当前0生产模型／0新业务写入。尚未tag／独立build／部署；production必须owner本人点击。
+报告三文档本地更新，真实生产完成后才正常文档PR，不为收尾另发应用。当前基本6/11、执行项待发布验收1、第三轮4项待实施、严格完整0/3、另2候补，原缺口不关闭。
+下一步精确main原门通过后创建v216正常tag，复用release-v216核验正式回执／OCI／Trivy／本机隔离启动，再dispatch正常deploy等待本人批准。
+生产计划只使用既有QA215活动ce3680c4创建一条明确QA执行项，按同call连续计时及独立读回，不联系客户、不启动或完成活动。详见execution-fast-creation-20261223/production-plan.md。
+create_attachment因本chat已超100identity失败，PR958链接仍有效，不删用户其他附件。无新子代理／跨仓／费用／DS／依赖／DDL／工作流变更。
+
 ## 当前：R2-04活动执行项本机候选（2026-12-23 PST）
 
 工作区ai05d-yucer-reconciliation/yucer，分支codex/execution-fast-creation，从已核origin/main03259e27创建。
