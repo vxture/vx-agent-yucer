@@ -1,5 +1,41 @@
 # Agent entry point
 
+## 当前：合同v220生产基本闭环通过，下一交付项目（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，codex/contract-v220-production-acceptance，HEAD2589ebe4，仅3报告文档未提交。原owner已批准deploy51584017040，成功上线；verify-deployment.py PASS，实际主机完整digest4628206c…215530／公网v220 SHA2589ebe4 buildTime12:15:19Z一致。
+原StoneSmoker/Ruyin/default；ACC0037 f98c61e4-db0a-445a-a59d-b2b7d1a01f5e合同0→1，创建36d48c9e-4725-487e-8db1-978ab82faf66／QA220-METADATA-20261224。人工名QA220人工修正保留（非真实合同），draft／金额NULL／日期空／商机NULL／CNY／notice30／无明细。
+生产概要1299ms、一次整理2177ms、busy手改104ms、一次保存815ms，单样本含工具。native72 aside/generic0，人工名／清空金额保留。独立tab76读回contract1／唯一heading1，编辑drawer只读取消未保存，所有原生字段一致。一次整理提交＋一次创建，其他写入0，不再调模型／创建合同。
+证据production-v220/acceptance.json/report.md，tab75成功页deliverable、76关闭，browser-complete，无takeover。新用户已明确继续下个板块，合同六项代表通过可推进R3-04交付项目，先提交3docs正常报告PR原CI；可在等待docsCI时分析实施下一模块，保留报告合入。
+基本10/11，R1 3/3 R2 4/4 R3 3/4；strict完整0/3及CT06/P06、商机F01–03、拜访F01、客户5/6和其他AI07/AI06延期不变，2候补不计11。交付尚未实施。无新子代理／跨仓／费用／DS／依赖／DDL／workflow。
+交付初读：原/delivery/project兼新建编辑，读projects+accounts+deals+pricingPolicy四组；ProjectForm通用AssistPanel无短AI；createProjectAction已用scoped account/deal读取、域createProject依facts、store缺稳定createId。原必填projectNo/account/name/currency/engagement，manager/amount/endsAt/deal可空，原默认one_off，startsplanning/reportedhealthy但非AI推断。普通新建将接native短填写，旧?id与xyTask/xyForm必须保持；/delivery/new是里程碑不可混淆。
+
+## 当前：Yucer v220发布前验证通过，等待本人production审批（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer已attach到本chat，报告分支codex/contract-v220-production-acceptance，HEAD/originmain2589ebe445360bca3d0590e441f5deba05e89c21，仅3报告文档未提交；不要覆盖／丢弃。
+合同PR965最终ed4a59fa六门／CodeQL／实际PRSonarOK92.3dup0，4806普通pass/700skip、HTTP18、真PG560admin+145svc=705零skip；squash同tree93a41efc。精确main51579899846原门／CodeQL通过，actualSonar仍原15同key历史ERROR新增0。
+v0.1.220正常tag固定2589ebe4，独立build51582880907／1成功；release-v220/verify-after-build.py PASS，正式回执／artifact／双registry原始OCI／精确镜像隔离启动及清理全部过；actualTrivy12（3HIGH）较v219新增0，不称零漏洞。无DDL。
+manifest4628206c75506e04d4473bba7c8b6577caa349c5d3405b83198f8ff3eb215530，confige6e361344f0a69b48808be7af3ac86850cad578b6819356c6b0570371f5234ab，buildTime2026-12-24T12:15:19Z。
+正常deploy51584017040／1 ref=v0.1.220，prepare已PASS，production明确waiting stonesmoker本人（owner-gate-checkpoint.json GET证据），代理未代批且禁止代批。审批URL https://github.com/vxture/vx-agent-yucer/actions/runs/51584017040 。尚未上线，production仍v219，model0/write0。
+下一用户本人GitHub批准后运行release-v220/verify-deployment.py核实际主机pull／2health／独立公网版本SHA时间；允许日志遮罩时如实保留host完整digest限制，不追加诊断。若已由owner批准则不重复问，继续等待部署结束和QA。
+生产固定计划contract-fast-creation-20261224/production-plan.md：原StoneSmoker/Ruyin/default，现有QA客户f98c61e4-db0a-445a-a59d-b2b7d1a01f5e ACC0037 AI07验收客户20261216-01合同基线0、QA220无。正常登录在tab72只读核实过且tab72已关，无takeover；CUA内核可能闲置重置，按首入口重初始化。
+至多1次短整理＋1条QA合同草稿，编号QA220-METADATA-20261224，busy人工改为QA220人工修正保留（非真实合同）且清空已有金额；日期／商机可空，CNY／notice30默认明示。一次保存，独立客户合同ledger reload／原编辑drawer只读核同ID／编号／draft／人工名／金额日期空／lines events0，未再次保存编辑，不签署生效续约／不改其他业务。成功后才计10/11。
+最简合同原生UI、单对话、字段缺口、失败保留／同ID重试、人工优先／stop/save独立都已本机验证；实际返回链接?ledger=contracts#account-business真UI选中两层合同。临时fixture／dev／链接／DB资源已清，源码不再改；无新子代理／跨仓／费用／DS／依赖／DDL／workflow。
+当前基本9/11：R1 3/3、R2 4/4、R3 2/4；合同已构建待上线验收，交付项目未实施。严格完整0/3和CT06/P06、商机F01–03、拜访F01、客户5/6、其余AI07／AI06延期及2候补保持。
+上线真实QA后补3文档／正常docs PR原CI合并结案，不为报告再发应用；不要重建任何旧QA记录。外部current-checkpoint.json保存最新完整状态。PR附件工具因本chat关联数超过100失败，未删除其他附件；普通PR965链接可用。git fetch两次网络失败后的精确签名对象只读恢复证据保留，未改远端。
+
+## 当前：合同PR965已合入，v220主干验证中（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，报告分支codex/contract-v220-production-acceptance，HEAD/originmain2589ebe445360bca3d0590e441f5deba05e89c21，当前仅3报告文档未提交。生产仍v219。
+最终PR965 ed4a59fa六门／CodeQL／实际SonarOK92.3dup0，无BUG/VULN/hotspot，剩客户页一个MAJOR嵌套选择维护提示；4806普通pass/700条件skip、HTTP18、PG560admin+145svc=705零skip通过。squash同tree93a41efc，不用初版ab01结果替代最终。
+精确mainCI51579899846／CodeQL51579899847／secret51579900021原六门／CodeQL全部过；实际Sonar仍原15同key历史ERROR、新增阻断0，verify-main.py PASS。v0.1.220正常tag固定2589ebe4，独立build51582880907／1进行中，尚未deploy。
+本机git fetch HTTP2失败、HTTP1低速超时，已用只读GitData验证签名payload／原尾换行，git hash-object精确复现签名squash SHA并安装originmain对象，本地树等于已核候选，无远端变更。证据release-v220/local-main-object-restoration.json。
+合同新建默认native、明确字段0模型，自由文本最多1次360tokens、无历史研究工具重试；客户编号名称币种缺口集中提示；draftOnly、空金额日期可保存，人工修改／清空优先，stop/save可取消。UUID重试并发唯一／changed不覆盖／编号冲突不改旧；原合同编辑续约保持，无DDL。
+回台账修正已真UI验证selected业务台账＋合同4；client validation补币种错误原因、大小写／限长；解析支持完整中文年月日、不猜相对日期。最终构建90页通过，208相关+11parser/client与二次PG4零skip过；fixture/dev/临时链接全清，源码不再改。
+原StoneSmoker/Ruyin/default生产登录有效，read-onlyQA客户f98c61e4-db0a-445a-a59d-b2b7d1a01f5e ACC0037合同0，QA220无，baseline已冻；合同productionmodel0/write0。CUA tab72读后关，tab74本机关，73/69曾CDP超时未动，无takeover。若CUA内核失活重初始化文档。
+下一等待build51582880907／1成功后verify-after-build.py正式回执／OCI／Trivy比v219／精确镜像隔离启动清理，再正常deploy ref=v0.1.220 buildrun/releasetag匹配，production必须owner本人GitHub点击，禁止代批。
+生产按contract-fast-creation-20261224/production-plan.md：复用原QA客户至多1短整理＋1QA220合同草稿，busy人工改名QA220人工修正保留（非真实合同）且清空金额，日期商机空，保存一次后独立读回，draft／nulls／无lines/events。不签署生效续约／不改其他业务。通过后才计10/11，下一交付未实施。
+基本9/11、R1 3/3 R2 4/4 R3 2/4；严格完整0/3及CT06/P06、商机F01–03、拜访F01、客户5/6、其余AI07／AI06延期和2候补保持。无新子代理／跨仓／费用／DS／依赖／DDL／workflow变化。
+
 ## 当前：PR965最终补充候选复验，尚未发布合同（2026-12-24 PST）
 
 活跃codex/contract-fast-creation／ai05d-yucer-reconciliation/yucer，basea0281e3b；PR965首轮ab01b413原六门／CodeQL／实际SonarOK91.4/dup0，ordinary4804pass/700skip，HTTP18，PG560admin+145service=705零skip。仍13可维护性提示（含3函数复杂度），未合并。
