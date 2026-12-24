@@ -1,4 +1,5 @@
 import { businessRecordMissing, nextBusinessCode, saveBusinessRecord, type BusinessWrite } from "../shared/business-code";
+import { sameSolutionCreation } from "./lib/solution-creation";
 import { planPricingPolicy, type PricingPolicy } from "./lib/pricing-policy";
 import type { Entitlement } from "../../entitlement/types";
 import { can, type PermissionHolder } from "../../authz/decide";
@@ -778,14 +779,16 @@ export async function upsertSolution(
     items: readonly SolutionItemDraft[];
   },
   mode?: BusinessWrite,
+  createId?: string,
 ): Promise<RuleResult<SolutionRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "catalog.solution.upsert", "data");
   if (!gate.allowed) return denied(gate);
 
   const rows = await ctx.store.listSolutions(ctx.workspaceId);
   const existing = mode === "create" ? undefined : rows.find(s => mode ? s.id === mode.editId : s.solutionCode === input.solutionCode.trim());
+  const held = mode === "create" && createId ? rows.find(s => s.id === createId) : undefined;
   if (mode !== "create" && mode && !existing) return businessRecordMissing();
-  const existingItems = existing ? await ctx.store.listSolutionItems(ctx.workspaceId, existing.id) : [];
+  const existingItems = existing || held ? await ctx.store.listSolutionItems(ctx.workspaceId, (existing ?? held)!.id) : [];
 
   // Every product in the bundle must be this workspace's own. A dangling id
   // would only fail at the FK; this names it.
@@ -824,6 +827,7 @@ export async function upsertSolution(
     existing ? { solution: existing, items: existingItems } : undefined,
   );
   if (!plan.ok) return plan as RuleResult<SolutionRecord>;
+  if (held) return sameSolutionCreation({ solution: held, items: existingItems }, plan.value) ? ok(held) : fail(violation("creation_changed", "original creation has different fields"));
 
   return saveBusinessRecord("SOL", codes, mode, code =>
     ctx.store.upsertSolution(
@@ -836,6 +840,7 @@ export async function upsertSolution(
         note: i.note ?? null,
       })),
       mode,
+      createId,
     ),
   );
 }

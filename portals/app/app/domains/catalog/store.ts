@@ -1,4 +1,5 @@
 import { BusinessCodeCollision, BusinessRecordMissing, type BusinessWrite } from "../shared/business-code";
+import { sameSolutionCreation } from "./lib/solution-creation";
 import { DEFAULT_PRICING_POLICY, type PricingPolicy } from "./lib/pricing-policy";
 // The product catalogue - see ADR-014.
 //
@@ -279,6 +280,7 @@ export interface CatalogStore {
     input: SolutionInput,
     items: readonly Omit<SolutionItemRecord, "id" | "workspaceId" | "solutionId">[],
     mode?: BusinessWrite,
+    createId?: string,
   ): Promise<SolutionRecord>;
   /** Apply a renumbering computed by planMove - the whole list, dense. */
   setSolutionOrder(
@@ -673,7 +675,15 @@ export class InMemoryCatalogStore implements CatalogStore {
     input: SolutionInput,
     items: readonly Omit<SolutionItemRecord, "id" | "workspaceId" | "solutionId">[],
     mode?: BusinessWrite,
+    createId?: string,
   ): Promise<SolutionRecord> {
+    if (mode === "create" && createId) {
+      const held = this.solutions.find(s => s.id === createId);
+      if (held) {
+        if (held.workspaceId === workspaceId && sameSolutionCreation({ solution: held, items: this.items.filter(i => i.workspaceId === workspaceId && i.solutionId === held.id) }, { solution: input, items })) return held;
+        throw new Error("solution_creation_conflict");
+      }
+    }
     const at = this.solutions.findIndex(
       (x) => x.workspaceId === workspaceId && (mode && mode !== "create" ? x.id === mode.editId : x.solutionCode === input.solutionCode),
     );
@@ -688,7 +698,7 @@ export class InMemoryCatalogStore implements CatalogStore {
         0,
         ...this.solutions.filter((x) => x.workspaceId === workspaceId).map((x) => x.sortOrder),
       );
-      const id = `sol_${++this.seq}`;
+      const id = createId ?? `sol_${++this.seq}`;
       this.trackedSolutionPublications.add(`${workspaceId}:${id}`);
       row = this.recordSolutionPublication({ id, workspaceId, sortOrder: tail + 1, ...input, firstPublishedAt: null });
       this.solutions.push(row);

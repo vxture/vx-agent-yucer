@@ -27,6 +27,7 @@ import {
   upsertSolution,
 } from "../../domains/catalog/service";
 import type { MoveDirection } from "../../domains/shared/ordering";
+import { createNativeSolution, type NativeSolutionInput } from "../../domains/catalog/native-solution-service";
 
 // Catalogue writes.
 //
@@ -104,6 +105,15 @@ export async function saveSolution(input: {
   if (!r.ok) return { ok: false, error: r.violations[0]?.code ?? "denied" };
   revalidateEquipmentConsumers();
   return { ok: true };
+}
+
+export async function createSolutionAction(input: NativeSolutionInput) {
+  const ctx = await context();
+  if (!ctx) return { ok: false as const, error: "not_authenticated" };
+  const result = await createNativeSolution(ctx, input);
+  if (!result.ok) return { ok: false as const, error: result.violations[0]?.code ?? "denied" };
+  revalidateEquipmentConsumers();
+  return { ok: true as const, solution: { id: result.value.id, name: result.value.name, solutionCode: result.value.solutionCode } };
 }
 
 export async function changeSolutionStatus(

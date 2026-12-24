@@ -1,4 +1,5 @@
-import { createBusinessRow, editBusinessRow, type BusinessWrite } from "../shared/business-code";
+import { BusinessCodeCollision, createBusinessRow, editBusinessRow, type BusinessWrite } from "../shared/business-code";
+import { sameSolutionCreation } from "./lib/solution-creation";
 import { DEFAULT_PRICING_POLICY, type PricingPolicy } from "./lib/pricing-policy";
 import { getPrismaClient } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
@@ -110,6 +111,7 @@ export class PrismaCatalogStore implements CatalogStore {
       workspaceId: row.workspaceId,
       solutionCode: row.solutionCode,
       name: row.name,
+      novelty: row.novelty === "new" || row.novelty === "existing" ? row.novelty : null,
       summary: row.summary,
       scenario: row.scenario,
       status: row.status as SolutionRecord["status"],
@@ -565,6 +567,7 @@ export class PrismaCatalogStore implements CatalogStore {
     input: SolutionInput,
     items: readonly Omit<SolutionItemRecord, "id" | "workspaceId" | "solutionId">[],
     mode?: BusinessWrite,
+    createId?: string,
   ): Promise<SolutionRecord> {
     const p = await getPrismaClient();
     const update = {
@@ -586,13 +589,29 @@ export class PrismaCatalogStore implements CatalogStore {
     // empty bundle is precisely what planSolution refuses to let anyone create
     // on purpose.
     return p.$transaction(async (tx) => {
+      let nativeReplay = false;
       const row = await (async () => {
         if (mode && mode !== "create") return editBusinessRow(() => tx.solution.update({ where: { id: mode.editId, workspaceId }, data: update }));
         const tail = await tx.solution.aggregate({ where: { workspaceId }, _max: { sortOrder: true } });
-        const create = { ...update, workspaceId, solutionCode: input.solutionCode, sortOrder: (tail._max?.sortOrder ?? 0) + 1 };
+        const create = { ...update, ...(createId ? { id: createId } : {}), workspaceId, solutionCode: input.solutionCode, sortOrder: (tail._max?.sortOrder ?? 0) + 1 };
+        if (mode === "create" && createId) {
+          const inserted = await tx.solution.createMany({ data: [create], skipDuplicates: true });
+          const held = await tx.solution.findUnique({ where: { id: createId, workspaceId } });
+          if (!held) {
+            if (await tx.solution.findUnique({ where: { workspaceId_solutionCode: { workspaceId, solutionCode: input.solutionCode } } })) throw new BusinessCodeCollision();
+            throw new Error("solution_creation_conflict");
+          }
+          nativeReplay = inserted.count === 0;
+          if (nativeReplay) {
+            const heldItems = await tx.solutionItem.findMany({ where: { workspaceId, solutionId: held.id } });
+            if (!sameSolutionCreation({ solution: this.toSolution(held), items: heldItems.map(i => ({ ...i, quantity: Number(i.quantity) })) }, { solution: input, items })) throw new Error("solution_creation_conflict");
+          }
+          return held;
+        }
         if (mode === "create") return createBusinessRow(() => tx.solution.create({ data: create }));
         return tx.solution.upsert({ where: { workspaceId_solutionCode: { workspaceId, solutionCode: input.solutionCode } }, update, create });
       })();
+      if (nativeReplay) return this.toSolution(row);
       await tx.solutionItem.deleteMany({ where: { workspaceId, solutionId: row.id } });
       if (items.length > 0) {
         await tx.solutionItem.createMany({

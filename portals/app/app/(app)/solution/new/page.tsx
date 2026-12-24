@@ -9,20 +9,21 @@ import { can } from "../../../authz/decide";
 import { CatalogPage } from "../../catalog/shell";
 import { inForceByProduct } from "../../../domains/catalog/lib/pricing";
 import { NewSolutionForm } from "../../components/catalog-forms";
-import { saveSolution } from "../../catalog/actions";
+import { createSolutionAction, saveSolution } from "../../catalog/actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewSolutionPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ id?: string; code?: string }>;
+  readonly searchParams: Promise<{ id?: string; code?: string; xyTask?: string; xyForm?: string }>;
 }) {
   const { CATALOG_TEXT, DOMAIN_LABEL } = await getMessages();
-  const { id, code } = await searchParams;
+  const params = await searchParams, { id, code } = params;
+  const ordinary = !["id", "code", "xyTask", "xyForm"].some(key => key in params);
   return (
     <CatalogPage
-      render={({ products, prices, policy, solutions, statuses, units, authz, entitlement }) => {
+      render={({ products, prices, policy, solutions, statuses, units, authz, entitlement, creationScope }) => {
         if (!can(authz, entitlement, "catalog.solution.upsert", "ui").allowed) {
           redirect("/solution");
         }
@@ -52,6 +53,7 @@ export default async function NewSolutionPage({
               canAssist={can(authz, entitlement, "copilot.ask", "ui").allowed}
               onAssist={assistSolutionDraft}
               onSave={saveSolution}
+              native={ordinary ? { scope: creationScope, onCreate: createSolutionAction } : undefined}
             />
           </>
         );

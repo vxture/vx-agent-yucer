@@ -1,5 +1,28 @@
 # Agent entry point
 
+## 当前：R3-02本机验证通过，最终构建／候选PR准备（2026-12-24 PST）
+
+分支codex/solution-fast-creation，基线cdbefc6c，所有修改尚未提交。最终普通4781pass／701条件DB skip，PG4零skip PASS且自有容器／网络已清理；novelty漏读回已修。255定向＋18guard通过，全工作区类型通过。
+89页生产构建通过后补了任务字段投影（不传UI productRef），84859完整pnpm build最终通过89页；源码不再改，勿并行prisma generate。
+生产model0/write0，未PR／tag／buildCI／deploy；代表UI0.366s字面零callback，controlledsave0.768s含600ms，不当持久化。fixture删除、tab64关闭、dev停止，无takeover。
+下一候选自查／文档及本地secret检查后提交正常PR原CI，精确head/main实际Sonar，正式v219镜像；production仍必须owner本人点批准。
+原PR962精确main六门／CodeQL通过，实际mainSonar历史15同key已取baseline到release-v219；production-v218/closeout已补自动主干检查结束。
+shared/node_modules本次临时symlink已在构建后移除，不提交依赖变更。无新子代理／跨仓／费用／DS／依赖／DDL／workflow范围。基本8/11及旧缺口不变；本项上线真实创建读回后才记9。
+
+## 当前：R3-02明确产品组合方案本机实施（2026-12-24 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，从已核cdbefc6c建codex/solution-fast-creation，未提交候选。PR962三文档已正常合并，精确main原六门／CodeQL已通过，实际Sonar待与原历史key比较。
+普通/solution/new native＋全局直达＋memory scoped seed，默认专用dock；id/code/xyTask/xyForm保留旧编辑／任务路径。字面零模型，自由文字最多1次380token、thinkingoff／无工具历史研究重试；抽取无catalog重读，页面已有在售目录唯一精确映射名字／编号。
+缺产品／数量保留行手填，未知可选空；人工改名、清空和整组items优先，整理中可保存／停止。原upsertSolution事务加可选createId，复用UUID主键，createMany skipDuplicates区分重放／编号冲突，重放不删写items。无DDL。
+本机真实组件0.366s字面0callback；12秒迟到人工name/summary空/product/qty3保留，stop/close-reopen/save-abort/double1callback/failed-retained/sameIDretry成功。controlledsave0.768s含600ms注入，不当持久化；临时fixture已删、tab64关、dev85613已停，最后browser-complete无takeover。
+PG首次3/4，发现原toSolution漏novelty，已修正并覆盖nonempty再读／重试；并行prisma generate损坏本机编译器造成第二次检查失败，已停止受影响进程／清理自有DB，单次重生成后重新验证。
+255定向与18字典/ASCII/新解析定向通过；首次全量发现CJK containment及creation_changed字典缺键，已修。全工作区类型通过后字典最新app tsc、fullunit concurrency4、PG4最终运行中；production build中止待测试后顺序重跑，不能声称构建通过。
+外部证据solution-fast-creation-20261224，production-plan只复用QA212在售产品08ae4c78-0587-4bf1-8dd7-c60a557eb8de，至多1短整理＋1QA219方案／独立读回；本次production model0/write0，尚无PR／tag／build／deploy。
+当前本机shared/node_modules临时symlink指向原冻结依赖目录，完成检查后移除；不改依赖。不要并行任何prisma generate/build与DB测试。
+基本8/11、第三轮1/4，本项实施中、合同／交付2未开始；严格完整0/3和CT06/P06、商机F01–03、拜访F01、客户5/6及AI07/AI06延期不变。
+下一最终本机检查／自查／正常PR原CI与实际Sonar，精确main及正式镜像后production必须owner本人点击，禁止代批。无新子代理／跨仓／费用／DS／依赖／DDL／workflow扩展。
+
+
 ## 当前：R3-01 v218生产创建／读回通过，批次收尾（2026-12-24 PST）
 
 活跃ai05d-yucer-reconciliation/yucer，分支codex/segment-v218-production-acceptance，生产验收已完成；仅3份报告文档本地修改待PR收尾。
