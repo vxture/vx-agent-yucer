@@ -4,6 +4,7 @@ import { goalExpectations, validStrategyResult } from "../../domains/strategy/li
 import { getAuthzStore } from "../../authz/store";
 import { revalidatePath } from "next/cache";
 import { revalidateEquipmentConsumers } from "../lib/equipment-revalidation";
+import { createNativeSegment,type NativeSegmentInput } from "../../domains/strategy/native-segment-service";
 import { resolveAppSession } from "../lib/session";
 import { getCatalogStore, getStrategyStore } from "../../domains/shared/registry";
 import { listAccounts } from "../../domains/account/service";
@@ -202,6 +203,13 @@ export async function saveSegment(input: {
   }
   revalidateEquipmentConsumers();
   return { ok: true };
+}
+
+export async function createSegmentAction(input:NativeSegmentInput) {
+  const session=await resolveAppSession();if(!session)return {ok:false as const,error:"not_authenticated"};
+  const result=await createNativeSegment({workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:getStrategyStore(),catalog:getCatalogStore()},input);
+  if(!result.ok)return {ok:false as const,error:result.violations[0]?.code??"denied"};
+  revalidateEquipmentConsumers();return {ok:true as const,segment:{id:result.value.id,name:result.value.name,segmentCode:result.value.segmentCode}};
 }
 
 export async function changeSegmentStatus(

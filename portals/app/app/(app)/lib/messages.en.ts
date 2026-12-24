@@ -208,6 +208,21 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  SEGMENT_CREATION_TEXT: {
+    "hint": "Enter a market name and known customer-group facts, then edit and save. Industry, sales region, size and needs may stay empty.",
+    "example": "For example: new segment; name: Retail chains; industry: Retail; need: Reduce repeated entry",
+    "ready": "The form is filled. Add a market name and create; unknown optional fields may stay empty.",
+    "partial": "Your fields are kept. Choose unmatched conditions manually, or leave them empty and save.",
+    "working": "Organizing. You can edit or save now.",
+    "stop": "Stop organizing",
+    "create": "Create market segment",
+    "saved": "Market segment created",
+    "savedHint": "Saved. Open the market to add information later.",
+    "open": "View market segment",
+    "failed": "Save not completed yet",
+    "retained": "Your fields are kept. You can edit or retry saving.",
+    "changed": "The original request already created a record with different fields. Find it in the market list before editing."
+} ,
   EXECUTION_CREATION_TEXT: {
     hint: "Enter the campaign, item title and known arrangements, then edit and save. Assignee and due date may stay empty.",
     example: "For example: new execution; campaign: Spring exchange; title: Prepare invitations; type: content",
@@ -4687,6 +4702,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     unknown: "Could not load the data. Please try again.",
   },
   SEGMENT_ERROR: {
+    creation_changed: "The original creation has different fields. Open that record before editing.",
     snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
   segment_text_too_long: "Text exceeds its limit. Check each field count and shorten it before saving.",
   need_summary_too_long: "Shared needs must be at most 60 characters.",

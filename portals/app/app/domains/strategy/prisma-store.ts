@@ -1,9 +1,10 @@
+import { sameSegmentCreation } from "./lib/segment-creation";
 import { defaultStrategyOptions } from "./lib/strategy-options";
 import { diagnosticBasis } from "./lib/diagnostic-snapshots";
 import { readSegmentCriteria as readCriteria } from "./lib/market-match";
 import type { StrategyOption } from "./lib/strategy-result";
 import type { Prisma } from "@prisma/client";
-import { createBusinessRow, editBusinessRow, type BusinessWrite } from "../shared/business-code";
+import { BusinessCodeCollision, createBusinessRow, editBusinessRow, type BusinessWrite } from "../shared/business-code";
 import { DEFAULT_STRATEGY_TYPES, type StrategyType, type StrategyTheme } from "./lib/strategy-type";
 import { isUniqueViolation } from "../shared/allocate";
 import { getPrismaClient } from "../../lib/db";
@@ -393,7 +394,7 @@ export class PrismaStrategyStore implements StrategyStore {
     return rows.map((r) => toSegment(r as Record<string, unknown>));
   }
 
-  async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite): Promise<SegmentRecord> {
+  async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {
     const p = await getPrismaClient();
     const writable = {
       name: input.name,
@@ -414,13 +415,29 @@ export class PrismaStrategyStore implements StrategyStore {
     }
 
     return p.$transaction(async tx => {
-      const create = { workspaceId, segmentCode: input.segmentCode, ...writable };
+      const create = { ...(createId ? {id:createId} : {}), workspaceId, segmentCode: input.segmentCode, ...writable };
+      let nativeCreated = false;
       const row = await (async () => {
+        if (mode === "create" && createId) {
+          const inserted = await tx.marketSegment.createMany({data:[create],skipDuplicates:true});
+          const held = await tx.marketSegment.findUnique({where:{id:createId,workspaceId}});
+          if (!held) {
+            const collision = await tx.marketSegment.findUnique({where:{workspaceId_segmentCode:{workspaceId,segmentCode:input.segmentCode}}});
+            if (collision) throw new BusinessCodeCollision();
+            throw new Error("creation_identity_conflict");
+          }
+          nativeCreated = inserted.count === 1;
+          return held;
+        }
         if (mode === "create") return createBusinessRow(() => tx.marketSegment.create({ data: create }));
         if (mode) return editBusinessRow(() => tx.marketSegment.update({ where: { id: mode.editId, workspaceId }, data: writable }));
         return tx.marketSegment.upsert({ where: { workspaceId_segmentCode: { workspaceId, segmentCode: input.segmentCode } }, update: writable, create });
       })();
       const scope = { workspaceId, segmentId: row.id };
+      if (createId && mode === "create") {
+        const [solutionLinks, productLinks] = await Promise.all([tx.marketSegmentSolution.findMany({where:scope}),tx.marketSegmentProduct.findMany({where:scope})]);
+        if (row.workspaceId !== workspaceId || !sameSegmentCreation(toSegment({...row,solutionLinks,productLinks}),{...input,solutionIds:nativeCreated?[]:input.solutionIds,productIds:nativeCreated?[]:input.productIds})) throw new Error("creation_identity_conflict");
+      }
       if (input.solutionIds !== undefined) {
         await tx.marketSegmentSolution.deleteMany({ where: { ...scope, solutionId: { notIn: [...input.solutionIds] } } });
         if (input.solutionIds.length) await tx.marketSegmentSolution.createMany({

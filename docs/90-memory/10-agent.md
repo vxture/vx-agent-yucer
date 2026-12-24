@@ -1,5 +1,32 @@
 # Agent entry point
 
+## 当前：R3-01本机最终通过，准备正常PR（2026-12-23 PST）
+
+活跃ai05d-yucer-reconciliation/yucer，codex/segment-fast-creation，基线已核origin/main ed720a936a3dace4908237c18abc6dd36b0f26bf。31文件（含3份报告），无DS／依赖／DDL／workflow扩展。
+普通细分市场新建复用原SegmentForm＋统一NativeCreationAssistant：字面／裸新增零模型，自由文字最多1次320tokens，无history/tools/research/retry；model只给原输入字面事实，未知可选项空、manual优先，保存不等整理。
+原upsertSegment／MKT自动号／关系事务复用，可选稳定UUID用现有主键避免并发重建；所有SQL读取workspace限定，changedpayload不能覆盖，legacyedit/task保留。
+最终full-unit-final.tap：4762pass／697条件DB skip／0fail；真实PG18.7、yucer_svc非super非bypass四项零skip PASS，容器／网络清理。220相关＋11字典＋5改名后专项通过。
+全工作区types PASS，临时shared链接已删；build-final.log89页PASS，page89＋slots78／DS pins／data151表／envelope104／docs201／diff通过。首轮字典缺key已补，中英提示及全量复验通过。
+实际UI证据：字面382ms、0extractcallback，12s迟到保留手改title／清空summary；stop／关重开／save取消／doubleclick只1callback／failureeditable／同ID同payloadretry成功。controlledsave769ms含600ms注入，不是实际持久化。
+临时qa-local-segment已删、dev78253停、tab60关闭、无takeover，生产模型0/write0。local-verification.json、realpg-results.json、local-ui-evidence.json及production-plan.md已存segment-fast-creation-20261223。
+release-v218验证脚本已备，尚未PR/tag/build/deploy；下一正常PR原门／精确main／正式镜像后production必须owner本人点击。上线后仅1次整理＋1QA市场保存／独立读回，不重建旧任何模块QA记录。
+基本生产7/11，第三轮候选1／待实施3、严格完整0/3及CT06/P06／商机F01–03／拜访F01／客户5of6／其他AI07和AI06延期／2候补保持。无新子代理／跨仓／费用变更。
+
+## 当前：R3-01细分市场本机候选，尚未发布（2026-12-23 PST）
+
+活跃ai05d-yucer-reconciliation/yucer；从已核origin/main ed720a936a3dace4908237c18abc6dd36b0f26bf建codex/segment-fast-creation。PR960原精确mainCI51533597501已成功，实际main Sonar待记录与原15key比较。
+普通/segment/new复用SegmentForm原字段／DS标题／文本上限，新增native props接统一NativeCreationAssistant；只影响无id/code/xyTask/xyForm普通新建。原edit/task保留。
+全局createSegment直接导航、内存seed scoped，skip generic sync；已有模块会话指针仍segment，不更改同模块软隔离。sidebar补isSegmentCreationPage，默认nativevisible／generichidden。
+字面／裸新增零模型，自由文字最多1次320tokens、thinkingoff／无history/research/tools/retry，原extractDraftOnce计量身份。API /api/segments/draft复用原私有JSON边界／7.5s deadline、客户端8s取消，保存独立。
+名称可存active，未知可选项空、未知条件手选。保存仍upsertSegment及原MKT自动编号；可选稳定createId用原UUID主键，无DDL。事务内按workspace限制所有读取，createMany skipDuplicates区分自己已建和编号并发；原关系原子提交，changedpayload拒绝覆盖。
+本机220相关通过；PG18.7／yucer_svc非super非bypass四项零skip通过并清理容器网络：空项真实读回、同ID并发唯一和links保留、跨空间／非法选项／gate拒绝、不同ID并发号码唯一。
+实际组件字面382ms零callback，12s迟到时人工title／清空原summary保留，stop、关重开、save取消整理、doubleclick一次onCreate、故意失败字段保留、同ID同payloadretry成功。controlledsave769ms含600ms注入，不当实际持久化；生产模型0/write0。
+临时qa-local-segment删除，dev78253 CtrlC完成，tab60关闭，无takeover。fixture初版disabledprovider引xiaoyu_not_available，恢复原enabled后实际联动通过；首次devturbopack失败，按仓原--webpack启动。无生产认证旁路。
+类型首次native invalid返回unknown已补明确RuleResult；删除fixture后仅清理包含qa-local-segment引用的派生dev validator/page.ts。全量首次发现creation_changed旧字典缺key，已补中英提示，最终full/types/build待完成。
+当前fullunit27276进行中，build35420运行中（补字典后需确认构建覆盖／必要最终重跑），证据segment-fast-creation-20261223。release-v218复用脚本已备但尚未candidate/PR/tag/build/deploy。
+下一最终本机检查／自查／三文档记录后正常PR原CI，精确main和镜像后production必须owner本人点击；上线后1次整理＋1QA市场真实保存及独立读回，生产计划已写，不重建旧任何模块QA记录。
+基本7/11、第三轮候选1／未实施3、严格完整0/3和CT06/P06、商机F01–03、拜访F01、客户5/6、其他AI07/AI06延期及2候补保留。无新子代理／跨仓／费用／DS／依赖／DDL／workflow变更。
+
 ## 当前：v217已上线，R2-04生产复验通过，三文档收尾中（2026-12-23 PST）
 
 活跃ai05d-yucer-reconciliation/yucer；分支codex/execution-v217-production-acceptance，基线origin/main38699d733d565084da4d207c09ea9a60a98f30d8，只有3份报告未提交。

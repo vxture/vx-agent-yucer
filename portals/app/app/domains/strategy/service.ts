@@ -1,3 +1,4 @@
+import { sameSegmentCreation } from "./lib/segment-creation";
 import { strategyResultIssues, validStrategyResult, goalExpectations, strategyToday, alignResultRelations, resultRelationsMatch } from "./lib/strategy-result";
 import { businessRecordMissing, nextBusinessCode, saveBusinessRecord, type BusinessWrite } from "../shared/business-code";
 import { parseStrategyPeriod } from "./lib/plan-period";
@@ -731,6 +732,7 @@ export async function upsertSegment(
   ctx: StrategyContext,
   input: SegmentDraft,
   mode?: BusinessWrite,
+  createId?: string,
 ): Promise<RuleResult<SegmentRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "strategy.segment.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -738,9 +740,12 @@ export async function upsertSegment(
   const segments = await ctx.store.listSegments(ctx.workspaceId);
   const existing = mode === "create" ? undefined : segments.find(s => mode ? s.id === mode.editId : s.segmentCode === input.segmentCode.trim());
   if (mode !== "create" && mode && !existing) return businessRecordMissing();
+  const held = mode === "create" && createId ? segments.find(s => s.id === createId) : undefined;
   const codes = segments.map(s => s.segmentCode);
   const checked = planSegment({ ...input, segmentCode: existing?.segmentCode ?? (mode === "create" ? nextBusinessCode("MKT", codes) : input.segmentCode) });
   if (!checked.ok) return checked as RuleResult<SegmentRecord>;
+
+  if (held) return sameSegmentCreation(held, checked.value) ? ok(held) : fail(violation("creation_changed", "existing creation has different fields"));
 
   const solutions = input.solutionIds === undefined ? ok(undefined) : await validatePlanSolutions(ctx, input.solutionIds, existing?.solutionIds);
   if (!solutions.ok) return solutions;
@@ -751,7 +756,7 @@ export async function upsertSegment(
     segmentCode: code ?? checked.value.segmentCode,
     ...(solutions.value === undefined ? {} : {solutionIds:solutions.value}),
     ...(products.value === undefined ? {} : {productIds:products.value}),
-  }, mode)));
+  }, mode, createId)));
   return saved.ok ? saved.value : saved;
 }
 

@@ -1,3 +1,4 @@
+import { sameSegmentCreation } from "./lib/segment-creation";
 import { currentStrategyPlans } from "./lib/current-plans";
 export { currentStrategyPlans } from "./lib/current-plans";
 import { BusinessCodeCollision, BusinessRecordMissing, type BusinessWrite } from "../shared/business-code";
@@ -266,7 +267,7 @@ export interface StrategyStore {
 
   listSegments(workspaceId: string): Promise<SegmentRecord[]>;
   /** UI edits target the UUID; legacy imports can deduplicate by business number. */
-  upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite): Promise<SegmentRecord>;
+  upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord>;
   /** Apply a renumbering computed by planMove - priority IS the order. */
   setSegmentOrder(
     workspaceId: string,
@@ -549,7 +550,12 @@ export class InMemoryStrategyStore implements StrategyStore {
       .sort(by(asc((g: SegmentRecord) => g.priority), asc((g: SegmentRecord) => g.segmentCode)));
   }
 
-  async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite): Promise<SegmentRecord> {
+  async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {
+    const byId = createId ? this.segments.get(createId) : undefined;
+    if (byId) {
+      if (byId.workspaceId === workspaceId && sameSegmentCreation(byId,input)) return byId;
+      throw new Error("creation_identity_conflict");
+    }
     const held = [...this.segments.values()].find(
       (g) => g.workspaceId === workspaceId && (mode && mode !== "create" ? g.id === mode.editId : g.segmentCode === input.segmentCode),
     );
@@ -565,7 +571,7 @@ export class InMemoryStrategyStore implements StrategyStore {
       if (input.productIds !== undefined) held.productIds = [...input.productIds];
       return held;
     }
-    const row: SegmentRecord = { ...input, id: `seg_${++this.seq}`, workspaceId };
+    const row: SegmentRecord = { ...input, id: createId ?? `seg_${++this.seq}`, workspaceId };
     this.segments.set(row.id, row);
     return row;
   }

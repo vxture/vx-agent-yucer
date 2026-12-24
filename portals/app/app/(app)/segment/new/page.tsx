@@ -12,15 +12,17 @@ import { segmentVocabulary } from "../../../domains/strategy/segment-assist-serv
 import { assistSegmentDraft } from "./assist-action";
 import { listSegments } from "../../../domains/strategy/service";
 import { SegmentForm } from "../../components/segment-form";
-import { saveSegment } from "../../strategy/actions";
+import { createSegmentAction, saveSegment } from "../../strategy/actions";
 
 // Create and edit share the same business form and configured vocabulary.
 // Route identity selects the record; changing an anchor cannot switch records.
 
 export const dynamic = "force-dynamic";
 
-export default async function NewSegmentPage({searchParams}:{readonly searchParams:Promise<{id?:string;code?:string}>}) {
-  const {id,code}=await searchParams;
+export default async function NewSegmentPage({searchParams}:{readonly searchParams:Promise<{id?:string;code?:string;xyTask?:string;xyForm?:string;start?:string}>}) {
+  const query=await searchParams;
+  const {id,code}=query;
+  const ordinary=[query.id,query.code,query.xyTask,query.xyForm].every(v=>v===undefined);
   const { MARKET_STRATEGY_TEXT: T, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -56,7 +58,8 @@ export default async function NewSegmentPage({searchParams}:{readonly searchPara
       />
       <ViewHeader title={title} help={T.libraryWhy} divider />
       <SegmentForm
-        key={existing?.id ?? "new"}
+        key={existing?.id ?? `${session.workspaceId}:${session.user.sub}:${query.start??"new"}`}
+        native={ordinary?{scope:`${session.workspaceId}:${session.user.sub}`,onCreate:createSegmentAction}:undefined}
         original={existing}
         generatedCode={nextBusinessCode("MKT", segments.value.map(s => s.segmentCode))}
         vocabulary={vocabulary}
