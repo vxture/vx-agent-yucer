@@ -1,3 +1,4 @@
+import { isExecutionCreationPage } from "./execution-creation";
 import { routePageContext } from "../../domains/copilot/lib/page-context";
 import { PAGE_SURFACES } from "../../domains/copilot/lib/page-surfaces";
 import { UUID } from "../../domains/copilot/lib/task-contract";
@@ -54,6 +55,7 @@ export function conversationRoute(path: string, search = ""): ConversationRoute 
     const domain = activeDomainFromPath(pathname);
     if (domain) scope = `domain:${domain}`;
   }
+  if (isExecutionCreationPage(pathname, params)) return { scope: `execution:new:${uuid(params, "campaign") ?? "none"}`, taskId: null, explicit: false };
   if (pathname === "/campaign/create" && !["no", "id", "xyTask", "xyForm"].some(k => params.has(k))) return { scope: "campaign:new", taskId: null, explicit: false };
   if (pathname === "/account/visit/new") {
     return { scope: `visit:new:${uuid(params, "account") ?? "none"}:${uuid(params, "opportunity") ?? "none"}`, taskId: null, explicit: false };

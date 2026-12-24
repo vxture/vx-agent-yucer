@@ -1,6 +1,7 @@
 "use client";
 
 import { stageCustomerCreation, stageCustomerEnrichment } from "../lib/customer-creation";
+import { stageExecutionCreation } from "../lib/execution-creation";
 import { stageCampaignCreation } from "../lib/campaign-creation";
 import { stageVisitCreation } from "../lib/visit-creation";
 import { stageOpportunityCreation } from "../lib/opportunity-creation";
@@ -50,6 +51,11 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
         createCustomer: text => {
           if (visible.current !== client) return false;
           router.push(stageCustomerCreation(`${workspaceId}:${actorSub}`, text));
+          return true;
+        },
+        createExecution: (text, campaignId) => {
+          if (visible.current !== client) return false;
+          router.push(stageExecutionCreation(`${workspaceId}:${actorSub}`, text, campaignId));
           return true;
         },
         createCampaign: text => {

@@ -8,7 +8,8 @@ import { can } from "../../../authz/decide";
 import { getStrategyStore } from "../../../domains/shared/registry";
 import { campaignReturn, listCampaigns } from "../../../domains/strategy/service";
 import { ExecutionForm, type ExecutionFormRow } from "../../components/execution-form";
-import { deleteExecution, saveExecution } from "../actions";
+import { createExecutionAction, deleteExecution, saveExecution } from "../actions";
+import { ExecutionCreationForm } from "../../components/execution-creation-form";
 
 // 新建/编辑执行项 - a page since 2026-09-05 (owner ruling; see /catalog/new for
 // the shape and why the gate redirects).
@@ -23,9 +24,11 @@ export const dynamic = "force-dynamic";
 export default async function NewExecutionPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ execution?: string; campaign?: string }>;
+  readonly searchParams: Promise<{ execution?: string; campaign?: string; start?: string; xyTask?: string; xyForm?: string }>;
 }) {
-  const { execution, campaign } = await searchParams;
+  const query = await searchParams;
+  const { execution, campaign } = query;
+  const ordinary = query.execution === undefined && query.xyTask === undefined && query.xyForm === undefined;
   const { CAMPAIGN_TEXT, DOMAIN_LABEL, RECON_TEXT: T } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -46,10 +49,10 @@ export default async function NewExecutionPage({
   const campaigns = await listCampaigns(ctx);
   const rows = campaigns.ok ? campaigns.value : [];
   const editable = rows.filter(r => r.status !== "completed" && r.status !== "cancelled");
-  if (!campaigns.ok || campaign && !editable.some(r => r.id === campaign)) return <EmptyState title={T.activityUnavailable}/>;
+  if (!campaigns.ok || !ordinary && campaign && !editable.some(r => r.id === campaign)) return <EmptyState title={T.activityUnavailable}/>;
 
   const executions: ExecutionFormRow[] = [];
-  for (const c of rows) {
+  for (const c of ordinary ? [] : rows) {
     const detail = await campaignReturn(ctx, c.id);
     if (!detail.ok) continue;
     for (const e of detail.value.executions) {
@@ -74,7 +77,12 @@ export default async function NewExecutionPage({
         current={execution ? T.editExecutionTitle : T.newExecution}
       />
       <ViewHeader title={execution ? T.editExecutionTitle : T.newExecution} help={T.executionBasis} />
-      <ExecutionForm
+      {ordinary ? <ExecutionCreationForm
+        key={`${session.workspaceId}:${session.user.sub}:${query.start ?? campaign ?? "new"}`}
+        campaigns={editable.map(c => ({ id: c.id, name: c.name, status: c.status }))}
+        initialCampaignId={editable.find(c => c.id === campaign)?.id} draftScope={`${session.workspaceId}:${session.user.sub}`}
+        canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createExecutionAction}/>
+      : <ExecutionForm
         key={execution ?? campaign ?? "new"}
         initialId={execution}
         initialCampaignId={campaign}
@@ -83,7 +91,7 @@ export default async function NewExecutionPage({
           .map((r) => ({ id: r.id, name: r.name, status: r.status }))}
         onSave={saveExecution}
         onDelete={deleteExecution}
-      />
+      />}
     </ViewLayout>
   );
 }
