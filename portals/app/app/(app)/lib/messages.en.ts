@@ -208,6 +208,18 @@ export const en: Dictionary = {
     disabled: "Enable official sources and configure keywords to start. Shaanxi local sources and Jianyu are planned for batch two.",
     nonActionable: "Use this notice to follow the project; it cannot create a new lead", expired: "Submission deadline passed; check the latest notice",
   },
+  SOLUTION_CREATION_TEXT: {
+    hint: "Enter the solution name, specified products and quantities, then edit and save. Summary, scenario and notes may stay empty.",
+    example: "For example: new solution; name: Store inspection bundle; products: Inspection software×2, Training×1",
+    ready: "The form is filled. Complete the name, products and positive quantities to create. Other fields can follow later.",
+    partial: "Your fields are kept. Choose products, fill quantities and save manually.",
+    working: "Organizing. You can edit or save now.", stop: "Stop organizing",
+    saved: "Solution created", savedHint: "The product bundle is saved. Open it to add details.", open: "View solution",
+    failed: "Save not completed yet", retained: "Your fields are kept. You can edit or retry saving.",
+    changed: "The original request created a record with different fields. Find it in the solution list before editing.",
+    separator: ", ", missing: (fields: string) => `Complete: ${fields}`,
+    unmatched: (name: string) => `No unique match for “${name}”. Choose a catalog product or remove this row.`,
+  },
   SEGMENT_CREATION_TEXT: {
     "hint": "Enter a market name and known customer-group facts, then edit and save. Industry, sales region, size and needs may stay empty.",
     "example": "For example: new segment; name: Retail chains; industry: Retail; need: Reduce repeated entry",
@@ -3182,6 +3194,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   CATALOG_ERROR: {
+    creation_changed: "The original creation has different fields. Open that solution before editing.",
     snapshot_session_denied: "Start this analysis from the current facts. Refresh and try again.",
   quantity_precision: "Quantity supports up to two decimals and a maximum of 9,999,999,999.99.",
   product_unavailable: "This product is retired. Refresh and choose an available product.",

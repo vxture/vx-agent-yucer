@@ -42,6 +42,7 @@ import { DEFAULT_PRICING_POLICY, type PricingPolicy } from "../../domains/catalo
 // the alternative is three slightly different context builders that drift.
 
 export interface CatalogData {
+  creationScope: string;
   reads: { prices: boolean; policy: boolean; statuses: boolean; solutions: boolean };
   products: readonly ProductRecord[];
   types: readonly ProductTypeRecord[];
@@ -104,6 +105,7 @@ export async function CatalogPage({
   return (
     <ViewLayout>
       {render({
+        creationScope: `${session.workspaceId}:${session.user.sub}`,
         reads: { prices: prices.ok, policy: policy.ok, statuses: statuses.ok, solutions: solutions.ok },
         products: products.value,
         types: types.ok ? types.value : [],

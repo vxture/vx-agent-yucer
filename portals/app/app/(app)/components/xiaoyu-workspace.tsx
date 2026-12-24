@@ -1,6 +1,7 @@
 "use client";
 
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
+import { isSolutionCreation } from "../../domains/catalog/lib/solution-creation";
 import { isSegmentCreation } from "../../domains/strategy/lib/segment-creation";
 import { isExecutionCreation } from "../../domains/campaign/lib/execution-creation";
 import { isCampaignCreation } from "../../domains/campaign/lib/creation";
@@ -354,7 +355,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
         disabled={executionPending || !!s.creation || !!s.forkPending || ended || paused || !!running} busy={busy}
-        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(isSegmentCreation(s.input) || isExecutionCreation(s.input) || isCampaignCreation(s.input) || isVisitCreation(s.input) || isOpportunityCreation(s.input) || isProductCreation(s.input) || isContactCreation(s.input) || isLeadCreation(s.input) || isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
+        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(isSolutionCreation(s.input) || isSegmentCreation(s.input) || isExecutionCreation(s.input) || isCampaignCreation(s.input) || isVisitCreation(s.input) || isOpportunityCreation(s.input) || isProductCreation(s.input) || isContactCreation(s.input) || isLeadCreation(s.input) || isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

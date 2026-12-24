@@ -2049,6 +2049,7 @@ export const CUSTOMER_NATURE_TEXT = {
 };
 
 export const CATALOG_ERROR: Record<string, string> = {
+  creation_changed: "原请求已创建且资料不同，请先查看原方案再继续编辑。",
   snapshot_session_denied: "\u5206\u6790\u9700\u8981\u57fa\u4e8e\u5f53\u524d\u8d44\u6599\u91cd\u65b0\u5f00\u59cb\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002",
   quantity_precision: "\u6570\u91cf\u6700\u591a\u4e24\u4f4d\u5c0f\u6570\uff0c\u4e14\u4e0d\u8d85\u8fc79,999,999,999.99\u3002",
   product_unavailable: "\u6b64\u4ea7\u54c1\u5df2\u9000\u5f79\uff0c\u8bf7\u5237\u65b0\u5e76\u9009\u62e9\u53ef\u7528\u4ea7\u54c1\u3002",
@@ -11895,6 +11896,19 @@ export const EXECUTION_CREATION_TEXT = {
   unresolvedAssignee: "\u8d1f\u8d23\u4eba\u672a\u552f\u4e00\u5339\u914d\uff0c\u53ef\u624b\u52a8\u9009\u62e9\uff0c\u4e5f\u53ef\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",
   missing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
   matchCampaign: (name: string) => `\u672a\u552f\u4e00\u5339\u914d\u201c${name}\u201d\uff0c\u8bf7\u9009\u62e9\u6240\u5c5e\u6d3b\u52a8\u3002`,
+} as const;
+
+export const SOLUTION_CREATION_TEXT = {
+  hint: "输入方案名称、明确的产品和数量，先填表再保存。摘要、场景和定制说明可以留空。",
+  example: "例如：新增方案；名称：门店巡检组合；产品：巡检软件×2、培训服务×1",
+  ready: "已填入表单。补齐方案名称、产品和正数量后即可创建，其他资料可后补。",
+  partial: "已填写资料保留，可以手动选择产品、补充数量并保存。",
+  working: "正在整理，可继续编辑或保存。", stop: "停止整理",
+  saved: "方案已创建", savedHint: "已保存产品组合，可打开方案继续补充。", open: "查看方案",
+  failed: "暂未完成保存", retained: "资料已保留，可以继续修改或重试保存。",
+  changed: "原请求已创建且资料不同，请先在方案清单查看原记录，再继续编辑。",
+  separator: "、", missing: (fields: string) => `请补充：${fields}`,
+  unmatched: (name: string) => `未唯一匹配“${name}”，请选择当前目录中的产品，或移除此行。`,
 } as const;
 
 export const SEGMENT_CREATION_TEXT = {

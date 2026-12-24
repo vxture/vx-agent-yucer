@@ -7,11 +7,16 @@ import { Section } from "./help-section";
 import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ProductCreationAssistant } from "./product-creation-assistant";
+import { SolutionCreationAssistant } from "./solution-creation-assistant";
+import { clearSolutionCreation } from "../lib/solution-creation";
+import { blankSolutionRow, mergeSolutionSuggestions, type SolutionCreationRow, type SolutionCreationValues, type SolutionCreationField, type SolutionCreationInput, type SolutionCreationResult } from "../../domains/catalog/lib/solution-creation";
+import type { NativeSolutionInput } from "../../domains/catalog/native-solution-service";
 import { clearProductCreation } from "../lib/product-creation";
 import { mergeProductSuggestions, type ProductCreationInput, type ProductCreationResult, type ProductCreationField } from "../../domains/catalog/lib/product-draft";
 import Link from "next/link";
 import {
   Button,
+  Banner,
   Field,
   FieldDescription,
   FieldError,
@@ -308,8 +313,9 @@ export function NewSolutionForm({
   currency,
   initial,
   onSave,
-  canAssist, onAssist,
+  canAssist, onAssist, native,
 }: CatalogAssistProps & {
+  readonly native?: { scope: string; onCreate: (input: NativeSolutionInput) => Promise<{ ok: boolean; error?: string; solution?: { id: string; name: string; solutionCode: string } }>; onAssist?: (input: SolutionCreationInput, signal?: AbortSignal) => Promise<SolutionCreationResult> };
   readonly generatedCode: string;
   readonly products: readonly ProductRecord[];
   readonly units: readonly ProductUnitRecord[];
@@ -336,7 +342,11 @@ export function NewSolutionForm({
     }[];
   }) => Promise<Saved>;
 }) {
-  const { STRATEGY_RESULT_TEXT:R, CATALOG_TEXT, CATALOG_ERROR } = useMessages();
+  const { STRATEGY_RESULT_TEXT:R, CATALOG_TEXT, CATALOG_ERROR, SOLUTION_CREATION_TEXT: N } = useMessages();
+  const params = useSearchParams(), nativeController = useRef<AbortController | null>(null), nativeLock = useRef(false), nativeId = useRef<string | null>(null);
+  const creationEdited = useRef(new Set<SolutionCreationField>()), creationManual = useRef(new Set<SolutionCreationField>());
+  const [nativePending, setNativePending] = useState(false), [nativeError, setNativeError] = useState<string | null>(null);
+  const [nativeSaved, setNativeSaved] = useState<{ id: string; name: string; solutionCode: string }>();
   const code = initial?.solution.solutionCode ?? generatedCode;
   const [novelty,setNovelty]=useState<"existing"|"new"|null>(initial?.solution.novelty??null);
   const [name, setName] = useState(initial?.solution.name ?? "");
@@ -346,11 +356,12 @@ export function NewSolutionForm({
   // it is standard, plus what is tailored about it (the CUSTOMISATION). Both
   // halves are edited in the same place because a line is only understandable
   // as both at once.
-  type Row = { productId: string; quantity: string; optional: boolean; note: string };
+  type Row = SolutionCreationRow;
   const [items, setItems] = useState<readonly Row[]>(
     initial
       ? initial.items.map((i) => ({
           productId: i.productId,
+          productRef: "",
           quantity: String(i.quantity),
           optional: i.optional,
           note: i.note ?? "",
@@ -358,25 +369,30 @@ export function NewSolutionForm({
       : // Starts with one row: the rule refuses an empty list ("a solution
         // with no products is a name, not a bundle"), and the blank row
         // teaches that.
-        [{ productId: "", quantity: "1", optional: false, note: "" }],
+        [{ ...blankSolutionRow(), quantity: native ? "" : "1" }],
   );
   const submit = useFormSubmit("/solution");
   const [assisting, setAssisting] = useState(false);
   const edits = useCatalogManualEdits();
-  const busy = submit.pending || assisting;
+  const busy = native ? nativePending : submit.pending || assisting;
+  const values: SolutionCreationValues = { name, summary, scenario, novelty, items };
+  function touch(field: SolutionCreationField) {
+    edits.touch(field);
+    if (native) { creationEdited.current.add(field); creationManual.current.add(field); }
+  }
 
-  const xyForm=useXiaoyuForm("solution",initial?.solution.id??null,{name,summary:summary||null,scenario:scenario||null,novelty,items:items.filter(i=>i.productId).map(i=>({...i,quantity:Number(i.quantity),note:i.note||null}))},fields=>{
+  const xyForm=useXiaoyuForm("solution",initial?.solution.id??null,{name,summary:summary||null,scenario:scenario||null,novelty,items:items.filter(i=>i.productId).map(i=>({productId:i.productId,quantity:Number(i.quantity),optional:i.optional,note:i.note||null}))},fields=>{
     if(typeof fields.name==="string")setName(fields.name);
     if("summary" in fields)setSummary(String(fields.summary??""));
     if("scenario" in fields)setScenario(String(fields.scenario??""));
     if("novelty" in fields)setNovelty(fields.novelty as "existing"|"new"|null);
-    if(Array.isArray(fields.items))setItems(fields.items.map(i=>({productId:i.productId,quantity:String(i.quantity),optional:i.optional,note:i.note??""})));
+    if(Array.isArray(fields.items))setItems(fields.items.map(i=>({productId:i.productId,productRef:"",quantity:String(i.quantity),optional:i.optional,note:i.note??""})));
   });
   const onSaleId = statuses.find((r) => r.statusCode === "active")?.id ?? null;
   const active = products.filter((p) => p.statusId === onSaleId);
   const productName = new Map(products.map((p) => [p.id, p.name]));
   function patch(i: number, next: Partial<Row>) {
-    edits.touch("items");
+    touch("items");
     setItems(items.map((it, j) => (j === i ? { ...it, ...next } : it)));
   }
   const parsed = items
@@ -400,7 +416,27 @@ export function NewSolutionForm({
     parsed.length > 0 &&
     parsed.every((it) => validSolutionQuantity(it.quantity)) &&
     // Mirrors planSolution's rule so the button does not offer a refusal.
-    parsed.some((it) => !it.optional);
+    parsed.some((it) => !it.optional) &&
+    (!native || parsed.length === items.length && new Set(parsed.map(it => it.productId)).size === parsed.length);
+  const missing = [!name.trim() && CATALOG_TEXT.colSolutionName, items.some(it => !it.productId) && CATALOG_TEXT.solutionProduct,
+    items.some(it => !validSolutionQuantity(Number(it.quantity))) && CATALOG_TEXT.solutionQuantity].filter(Boolean);
+  async function saveNative() {
+    if (!native || !ready || nativeLock.current) return;
+    nativeLock.current = true; nativeController.current?.abort(); setNativePending(true); setNativeError(null); nativeId.current ??= crypto.randomUUID();
+    try {
+      const result = await native.onCreate({ createId: nativeId.current, name: name.trim(), summary: summary.trim() || null, scenario: scenario.trim() || null, novelty, items: parsed });
+      if (!result.ok || !result.solution) { setNativeError(result.error === "creation_changed" ? N.changed : CATALOG_ERROR[result.error ?? "save_failed"] ?? N.retained); nativeLock.current = false; return; }
+      setNativeSaved(result.solution); clearSolutionCreation(native.scope, params.get("start"));
+    } catch { nativeLock.current = false; setNativeError(N.retained); }
+    finally { setNativePending(false); }
+  }
+  function applyNative(patch: Partial<SolutionCreationValues>) {
+    if (!creationEdited.current.has("name") && typeof patch.name === "string") setName(patch.name);
+    if (!creationEdited.current.has("summary") && typeof patch.summary === "string") setSummary(patch.summary);
+    if (!creationEdited.current.has("scenario") && typeof patch.scenario === "string") setScenario(patch.scenario);
+    if (patch.items) setItems(current => mergeSolutionSuggestions({ ...values, items: current }, patch, creationEdited.current, active).items);
+  }
+  if (nativeSaved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint} /><p className="text-body">{nativeSaved.name} <span className="text-body-small text-muted-foreground">{nativeSaved.solutionCode}</span></p><div className="flex justify-end"><Button asChild><Link href={`/solution?solution=${encodeURIComponent(nativeSaved.id)}`}>{N.open}</Link></Button></div></div>;
 
   return (
     <><XiaoyuFormNotice binding={xyForm}/><FormPage
@@ -408,7 +444,8 @@ export function NewSolutionForm({
         /* No heading of its own: the page's header already says 新建方案 /
            修改方案 and what a solution is (owner 2026-09-28: 标题重复). */
         <Section>
-          <FormDraftAssistant values={{ name, novelty, summary, scenario, items: parsed.map(item => ({ ...item, note: item.note ?? "" })) }} editId={initial?.solution.id}
+          {native && canAssist ? <SolutionCreationAssistant value={values} scope={native.scope} disabled={nativePending} controller={nativeController} edited={creationEdited} manual={creationManual} products={active} onAssist={native.onAssist} onPatch={applyNative} /> : null}
+          {!native ? <FormDraftAssistant values={{ name, novelty, summary, scenario, items: parsed.map(item => ({ ...item, note: item.note ?? "" })) }} editId={initial?.solution.id}
             enabled={canAssist && !submit.pending} example={CATALOG_TEXT.solutionAssistExample} task={CATALOG_TEXT.solutionAssistTask} welcome={CATALOG_TEXT.catalogAssistWelcome}
             onAssist={input => onAssist({ ...input, manualFields: [...edits.manual.current] })}
             errorOf={code => CATALOG_ERROR[code] ?? R.assistError}
@@ -418,13 +455,16 @@ export function NewSolutionForm({
               if (patch.novelty !== undefined) setNovelty(patch.novelty);
               if (patch.summary !== undefined) setSummary(patch.summary);
               if (patch.scenario !== undefined) setScenario(patch.scenario);
-              if (patch.items !== undefined) setItems(patch.items.map(item => ({ ...item, quantity: String(item.quantity) })));
+              if (patch.items !== undefined) setItems(patch.items.map(item => ({ ...item, productRef: "", quantity: String(item.quantity) })));
               edits.applied();
-            }}/>
+            }}/> : null}
+          {native && missing.length ? <p role="status" className="text-body-small text-muted-foreground">{N.missing(missing.join(N.separator))}</p> : null}
+          {nativeError ? <Banner tone="danger" title={N.failed} description={nativeError} /> : null}
+          {native && new Set(parsed.map(it => it.productId)).size < parsed.length ? <p role="status" className="text-body-small text-warning-text">{CATALOG_ERROR.duplicate_product}</p> : null}
           <fieldset onChangeCapture={e => {
             const field = solutionManualField(e.target);
-            if (field) edits.touch(field);
-          }} disabled={busy} className="min-w-0">
+            if (field) touch(field as SolutionCreationField);
+          }} onInputCapture={e => { const field = solutionManualField(e.target); if (native && field) touch(field as SolutionCreationField); }} disabled={busy} className="min-w-0">
           <FormFields>
             <Field>
               <FieldLabel htmlFor="sol-code">{CATALOG_TEXT.colCode}</FieldLabel>
@@ -437,7 +477,7 @@ export function NewSolutionForm({
             </Field>
             <Field>
               <FieldLabel required htmlFor="sol-name">{CATALOG_TEXT.colSolutionName}</FieldLabel>
-              <Input aria-required="true" aria-invalid={catalogTextTooLong("name", name, initial?.solution.name) || undefined} id="sol-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input aria-required="true" aria-invalid={catalogTextTooLong("name", name, initial?.solution.name) || undefined} id="sol-name" value={name} onInput={e => setName(e.currentTarget.value)} onChange={(e) => setName(e.target.value)} />
               <CatalogTextCount field="name" value={name} previous={initial?.solution.name}/>
             </Field>
             <Field>
@@ -446,6 +486,7 @@ export function NewSolutionForm({
                 id="sol-summary"
                 aria-invalid={catalogTextTooLong("summary", summary, initial?.solution.summary) || undefined}
                 value={summary}
+                onInput={e => setSummary(e.currentTarget.value)}
                 onChange={(e) => setSummary(e.target.value)}
               />
               <CatalogTextCount field="summary" value={summary} previous={initial?.solution.summary}/>
@@ -457,6 +498,7 @@ export function NewSolutionForm({
                 id="sol-scenario"
                 aria-invalid={catalogTextTooLong("scenario", scenario, initial?.solution.scenario) || undefined}
                 value={scenario}
+                onInput={e => setScenario(e.currentTarget.value)}
                 onChange={(e) => setScenario(e.target.value)}
               />
               <CatalogTextCount field="scenario" value={scenario} previous={initial?.solution.scenario}/>
@@ -479,7 +521,7 @@ export function NewSolutionForm({
                       id={`sol-product-${i}`}
                       className="h-control-md"
                       value={it.productId}
-                      onChange={(e) => patch(i, { productId: e.target.value })}
+                      onChange={(e) => patch(i, { productId: e.target.value, productRef: "" })}
                     >
                       <option value="">{CATALOG_TEXT.pickProduct}</option>
                       {active
@@ -497,6 +539,7 @@ export function NewSolutionForm({
                           </option>
                         ))}
                     </NativeSelect>
+                    {native && it.productRef && !it.productId ? <FieldDescription>{N.unmatched(it.productRef)}</FieldDescription> : null}
                   </Field>
                   <Field className="w-28">
                     <FieldLabel htmlFor={`sol-quantity-${i}`}>{CATALOG_TEXT.solutionQuantity}{it.productId ? ` / ${units.find(u => u.id === products.find(p => p.id === it.productId)?.unitId)?.name ?? "-"}` : ""}</FieldLabel>
@@ -510,6 +553,7 @@ export function NewSolutionForm({
                       aria-describedby={`sol-quantity-${i}-hint`}
                       aria-invalid={!validSolutionQuantity(Number(it.quantity)) || undefined}
                       value={it.quantity}
+                      onInput={e => patch(i, { quantity: e.currentTarget.value })}
                       onChange={(e) => patch(i, { quantity: e.target.value })}
                     />
                     <FieldDescription id={`sol-quantity-${i}-hint`}>{CATALOG_TEXT.quantityHint}</FieldDescription>
@@ -530,7 +574,7 @@ export function NewSolutionForm({
                     <Button
                       size="md"
                       variant="ghost"
-                      onClick={() => { edits.touch("items"); setItems(items.filter((_, j) => j !== i)); }}
+                      onClick={() => { touch("items"); setItems(items.filter((_, j) => j !== i)); }}
                     >
                       {CATALOG_TEXT.removeItem}
                     </Button>
@@ -544,7 +588,7 @@ export function NewSolutionForm({
                 ) : null}
                 <Field>
                   <FieldLabel htmlFor={`sol-note-${i}`}>{CATALOG_TEXT.colItemNote}</FieldLabel>
-                  <Input aria-invalid={catalogTextTooLong("note", it.note, initial?.items.find(row => row.productId === it.productId)?.note) || undefined} id={`sol-note-${i}`} className="h-control-md" value={it.note} onChange={(e) => patch(i, { note: e.target.value })} />
+                  <Input aria-invalid={catalogTextTooLong("note", it.note, initial?.items.find(row => row.productId === it.productId)?.note) || undefined} id={`sol-note-${i}`} className="h-control-md" value={it.note} onInput={e => patch(i, { note: e.currentTarget.value })} onChange={(e) => patch(i, { note: e.target.value })} />
                   <CatalogTextCount field="note" value={it.note} previous={initial?.items.find(row => row.productId === it.productId)?.note}/>
                   <FieldDescription>{CATALOG_TEXT.itemNoteHint}</FieldDescription>
                 </Field>
@@ -565,7 +609,7 @@ export function NewSolutionForm({
                 size="default"
                 variant="secondary"
                 onClick={() => {
-                  edits.touch("items"); setItems([...items, { productId: "", quantity: "1", optional: false, note: "" }]);
+                  touch("items"); setItems([...items, { ...blankSolutionRow(), quantity: native ? "" : "1" }]);
                 }}
               >
                 {CATALOG_TEXT.addItem}
@@ -573,7 +617,7 @@ export function NewSolutionForm({
               <Button
                 size="default"
                 disabled={busy || !ready}
-                onClick={() =>
+                onClick={() => native ? void saveNative() :
                   submit.run(
                     () =>
                       onSave({
