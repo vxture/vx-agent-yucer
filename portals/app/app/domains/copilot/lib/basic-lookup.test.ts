@@ -5,6 +5,7 @@ test("complete basic requests identify exactly one named or numbered record", ()
   assert.deepEqual(basicLookupFromInput('\u67e5\u770b\u5ba2\u6237\u201cAcme\u201d\u7684\u5b98\u7f51\u548c\u884c\u4e1a'), { kind: "account", term: "Acme" });
   assert.deepEqual(basicLookupFromInput('\u67e5\u8be2\u5546\u673aOPP-2026-0001\u7684\u9636\u6bb5\u548c\u91d1\u989d'), { kind: "opportunity", term: "OPP-2026-0001" });
   assert.deepEqual(basicLookupFromInput('\u67e5\u8be2\u5ba2\u6237Acme\u7684\u57fa\u672c\u4fe1\u606f'), { kind: "account", term: "Acme" });
+  assert.deepEqual(basicLookupFromInput('\u67e5\u8be2\u5546\u673aOPP-00034\u7684\u91d1\u989d'), { kind: "opportunity", term: "OPP-00034" });
   assert.deepEqual(basicLookupFromInput('\u67e5\u8be2acc-0037\u57fa\u672c\u4fe1\u606f'), { kind: "account", term: "ACC-0037" });
 });
 test("analysis, changes, context-dependent work, multiple subjects and unknown clauses are retained by the task", () => {

@@ -18,7 +18,7 @@ test("real PG exact lookups retain scope, duplicate identity and nulls without w
     assert.equal((await prisma.$queryRaw<Array<{ current_user: string }>>`SELECT current_user`)[0]!.current_user, "yucer_svc");
     await admin.query("INSERT INTO yucer_core.account(id,workspace_id,account_no,name,status,owner_sub,employee_count) VALUES($1,$4,'ACC-0037','Lookup QA','active','qa',0),($2,$4,'ACC-0038','Lookup QA','active','other',NULL),($3,$5,'ACC-0037','Foreign QA','active','qa',NULL)", [account, hidden, foreign, ws, otherWs]);
     await admin.query("INSERT INTO yucer_pipeline.stage_definition(id,workspace_id,stage_code,name,sort_order,default_probability,is_won,is_terminal) VALUES($1,$2,'qualify','Custom QA stage',1,10,false,false)", [randomUUID(), ws]);
-    await admin.query("INSERT INTO yucer_pipeline.opportunity(id,workspace_id,opportunity_no,name,account_id,stage,owner_sub,requirement,amount,currency,probability) VALUES($1,$2,'OPP-2026-0001','Lookup deal',$3,'qualify','qa','Known need',125.50,'EUR',0)", [deal, ws, account]);
+    await admin.query("INSERT INTO yucer_pipeline.opportunity(id,workspace_id,opportunity_no,name,account_id,stage,owner_sub,requirement,amount,currency,probability) VALUES($1,$2,'OPP-00034','Lookup deal',$3,'qualify','qa','Known need',125.50,'EUR',0)", [deal, ws, account]);
     const ctx = { workspaceId: ws, sub: "qa", holder: { permissions: new Set(permissionsForRoles(["sales_leader"])) }, entitlement: { ...EMPTY_ENTITLEMENT, product: "yucer", workspace_id: ws, tier: "enterprise" as const }, accounts: new PrismaAccountStore(), pipeline: new PrismaPipelineStore() };
     const before = async () => (await admin.query("SELECT (SELECT count(*) FROM yucer_core.account WHERE workspace_id=$1)::int AS accounts,(SELECT count(*) FROM yucer_pipeline.opportunity WHERE workspace_id=$1)::int AS deals,(SELECT count(*) FROM yucer_pipeline.stage_definition WHERE workspace_id=$1)::int AS stages", [ws])).rows[0];
     const baseline = await before();
@@ -35,11 +35,11 @@ test("real PG exact lookups retain scope, duplicate identity and nulls without w
       assert.deepEqual(await readBasicLookup(ctx, { kind: "account", term: "Lookup QA", id: foreign }), { ok: true, result: { state: "missing", kind: "account" } });
     });
     await t.test("deal facts return currency, zero probability and current stage without configuration seeding", async () => {
-      const r = await readBasicLookup(ctx, { kind: "opportunity", term: "OPP-2026-0001" }); assert.ok(r.ok && r.result.state === "found"); assert.equal(r.result.record.id, deal);
+      const r = await readBasicLookup(ctx, { kind: "opportunity", term: "OPP-00034" }); assert.ok(r.ok && r.result.state === "found"); assert.equal(r.result.record.id, deal);
       assert.deepEqual(r.result.fields.find(x => x.key === "amount"), { key: "amount", value: 125.5, currency: "EUR" });
       assert.equal(r.result.fields.find(x => x.key === "probability")?.value, 0); assert.equal(r.result.fields.find(x => x.key === "stage")?.value, "Custom QA stage");
       const own = { ...ctx, pipeline: scopePipelineStore(ctx.pipeline, { kind: "own", sub: "other", accountIds: [] }, "other") };
-      assert.deepEqual(await readBasicLookup(own, { kind: "opportunity", term: "OPP-2026-0001" }), { ok: true, result: { state: "missing", kind: "opportunity" } });
+      assert.deepEqual(await readBasicLookup(own, { kind: "opportunity", term: "OPP-00034" }), { ok: true, result: { state: "missing", kind: "opportunity" } });
     });
     assert.deepEqual(await before(), baseline);
   } finally {

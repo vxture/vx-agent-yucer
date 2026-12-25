@@ -1,11 +1,10 @@
 import { isLookupPage } from "../../domains/copilot/lib/basic-lookup";
 import { BasicLookup } from "../components/basic-lookup";
 import { ViewHeader } from "../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { Banner, ViewLayout } from "@vxture/design-ui";
 import { VisitWorkspace } from "../components/visit-workspace/visit-workspace";
 import { copilotRoute } from "../lib/copilot-route";
 import { nativeTaskEditor } from "./native-editor";
-import { Banner } from "@vxture/design-ui";
 import { redirect } from "next/navigation";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";

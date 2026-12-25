@@ -19,7 +19,7 @@ export async function readBasicLookup(ctx: Context, value: unknown): Promise<Loo
     input.id !== undefined && (typeof input.id !== "string" || !UUID.test(input.id))) return { ok: false, error: "invalid_input" };
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed) return { ok: false, error: "denied" };
   const term = input.term.trim(), kind = input.kind;
-  const numbered = (kind === "account" ? /^ACC-\d{4,12}$/i : /^OPP-\d{4}-\d{4,12}$/i).test(term);
+  const numbered = (kind === "account" ? /^ACC-\d{4,12}$/i : /^OPP-(?:\d{4}-)?\d{4,12}$/i).test(term);
   const filter = numbered ? kind === "account" ? { accountNo: term.toUpperCase() } : { opportunityNo: term.toUpperCase() } : { name: term };
   try {
     const selected = kind === "account"

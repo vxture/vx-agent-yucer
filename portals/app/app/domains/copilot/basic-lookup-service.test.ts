@@ -41,6 +41,10 @@ test("same-name selection stays conjunctive with the original term and current r
   assert.deepEqual(await readBasicLookup(own, { kind: "account", term: "Acme", id: second.id }), { ok: true, result: { state: "missing", kind: "account" } });
   assert.deepEqual(await readBasicLookup(f.ctx, { kind: "account", term: "Other", id: second.id }), { ok: true, result: { state: "missing", kind: "account" } });
 });
+test("legacy opportunity numbers remain exact selectors rather than names", async () => {
+  const f = fixture(); f.pipeline.seed([{ ...f.deal, opportunityNo: "OPP-00034" }]);
+  const r = await readBasicLookup(f.ctx, { kind: "opportunity", term: "opp-00034" }); assert.ok(r.ok && r.result.state === "found"); assert.equal(r.result.record.id, f.deal.id);
+});
 test("workspace isolation, denied reads and backend failures never become empty business facts", async () => {
   const f = fixture();
   const foreign = randomUUID(), other = { ...f.ctx, workspaceId: foreign, entitlement: { ...f.ctx.entitlement, workspace_id: foreign } };

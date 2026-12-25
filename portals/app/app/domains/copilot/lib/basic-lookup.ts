@@ -18,7 +18,7 @@ export function basicLookupFromInput(question: string): LookupInput | null {
   const names = [...rest.matchAll(/[\u201c\u300c"]([^\u201d\u300d"\n]{1,200})[\u201d\u300d"]/g)];
   if (names.length > 1) return null;
   if (names[0]) rest = rest.replace(names[0][0], "");
-  const numbers = [...rest.matchAll(/\b(?:ACC-\d{4,12}|OPP-\d{4}-\d{4,12})\b/gi)];
+  const numbers = [...rest.matchAll(/\b(?:ACC-\d{4,12}|OPP-(?:\d{4}-)?\d{4,12})\b/gi)];
   // A name plus number is left to the existing task's conjunctive matcher.
   if (numbers.length > 1 || names.length && numbers.length || !names.length && !numbers.length) return null;
   const number = numbers[0]?.[0].toUpperCase();
