@@ -136,6 +136,8 @@
 
 - **`copilot.autopilot` 只给 `sales_leader`**。它改变人机边界，必须由能对结果负责
   的人开启，且还要档位为 enterprise 才真正生效（两道门）。
+  U00澄清：这是尚未逐项得到人类指令的自主代办；用户当次明确要求的具体操作不为免重复确认另要此权限。
+  原功能读写权限和角色种子不变，目标语义与运行迁移见[41](41-xiaoyu-business-execution.md)／[193](../70-workplan/193-yucer-xiaoyu-unification.md)。
 - **`pipeline.forecast` 给运营和负责人，不给一线销售**。预测是管理动作：一线销售可
   推进商机（`pipeline.write`），但提交对上承诺的预测快照是另一件事。
 - **`strategy.approve` 给 `sales_leader`、`executive`、`regional_general_manager`**。

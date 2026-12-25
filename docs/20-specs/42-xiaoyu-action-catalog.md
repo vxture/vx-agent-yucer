@@ -1,0 +1,188 @@
+# 42 - 小聿业务动作目录与接入差额
+
+日期：2026-12-25 America/Los_Angeles。状态：**U00产品契约已固化；统一执行接入尚未开始**。
+授权语义唯一引用[41](41-xiaoyu-business-execution.md)，人机边界见[30 §7](30-business-rules.md)、
+[ADR-047](../30-design/decisions/ADR-047-explicit-business-instructions-authorize-actions.md)。
+批次统一在[193](../70-workplan/193-yucer-xiaoyu-unification.md)跟踪。
+
+## 1. 如何使用此目录
+
+动作键是Yucer产品语义，不是新增API、数据库权限、商业feature key或Runos技能。
+目录登记不使动作自动可用。**所有行的新统一执行验收当前均未通过**；
+“原路径”只说明已有服务／表单／分析可复用，不代表对话已经能直接代执行。
+原生能力本身尚待核对或不存在的动作明确注明，不生成虚假工具。
+
+类别：读＝有权查询／分析；草稿＝私人可编辑内容；常规／重要／本人＝41的业务后果分类；
+禁止＝三模式均不可执行。本人类在对象、事实及后果已由本人明确时不再重复确认，独立审批保留。
+动作按**具体效果**拆分；同一输入含多个效果时逐项识别，不按是否有targetId、金额或模型置信度一刀切。
+产品词典／单位／分类／阶段／组织设置等维护不藏在普通建档内，归管理流程。
+
+## 2. 全产品读取、整理与结果
+
+| 动作键 | 对象／结果 | 类别与必要口径 | 原路径／缺口 | 批次 |
+| --- | --- | --- | --- | --- |
+| `business.read_basic` | 当前对象档案 | 读；仅所需字段，缺项／无权／失败分开 | [basic-lookup-service](../../portals/app/app/domains/copilot/basic-lookup-service.ts)已有客户／商机短查；其他对象按原查询适配 | U05 |
+| `business.read_related` | 关联、跟进和原文 | 读；逐对象范围，摘录不能冒充全文 | [business-query](../../portals/app/app/domains/copilot/lib/business-query.ts)及原域查询；02-02未完成 | U05 |
+| `business.aggregate` | 列表、比较、漏斗与汇总 | 读；完整筛选、分页、周期／币种，禁止首屏推全量 | 原域列表与统计；02-03至06未完成 | U05 |
+| `business.research` | 外部资料 | 读；一个合适主来源足够即停，可选失败不挡建档 | [customer-draft-service](../../portals/app/app/domains/account/customer-draft-service.ts)等专用流程；连接器按需 | U01/U05 |
+| `business.prepare` | 表单／材料草稿 | 草稿；不写正式业务，人工输入和清空优先 | [draft-extraction](../../portals/app/app/domains/shared/draft-extraction.ts)、各原生表单 | U01至U04 |
+| `execution.result` | 原动作真实结果 | 读；按原请求／回执核对，未知不重建 | [execution-service](../../portals/app/app/domains/copilot/execution-service.ts)及各已有createId路径；缺身份逐项补 | U01至U04/U07 |
+| `execution.stop` | 停止未提交后续 | 控制；已提交先核结果，不声称已回滚 | [task-service](../../portals/app/app/domains/copilot/task-service.ts)等；快速流程需统一停止边界 | U01/U07 |
+
+## 3. 战略武备
+
+原服务：[strategy/service](../../portals/app/app/domains/strategy/service.ts)、
+[catalog/service](../../portals/app/app/domains/catalog/service.ts)。
+
+| 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `segment.create` | 新建细分市场 | 常规；名称、合法客群规则，行业不冒充市场 | createNativeSegment；R3-01，原任务也有segment表单 | U02 |
+| `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | upsertSegment／setSegmentStatus；统一动作待接 | U06-A |
+| `product.create` | 新建产品基本资料 | 常规；名称／单位等原必需项，不自动建价格 | upsertProduct；R1-03；任务无product模块，saveProduct缺真实结果ID | U02 |
+| `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | upsertProduct／setProductStatus；字段效果需适配，不用通用覆盖 | U06-A |
+| `price.change` | 新建／调整／移除价格 | 重要；产品、价目、币种、单位及明确值；原底价审批保留 | setPrice／removePrice；不由product.create顺带执行 | U06-A |
+| `solution.create` | 新建明确产品组合方案 | 常规；匹配现有产品／数量，不另造产品或发报价 | createNativeSolution；R3-02，复用原方案表单 | U02 |
+| `solution.update` | 改方案组成／启停 | 重要；范围及组合明确，不重写既有报价 | upsertSolution／setSolutionStatus；统一动作待接 | U06-A |
+| `strategy.draft` | 新建／修订战略草稿 | 常规；范围、周期、假设与事实分开 | createPlan／editPlan／reviseStrategy；原任务strategy表单 | U06-A |
+| `strategy.analyse` | 市场、产品组合与战略诊断 | 读；相关证据与建议，不变组织目标 | 原诊断／analysePriceBook／analyseSolutionSet；Runos按需 | U06-A |
+| `strategy.publish` | 发布战略版本 | 本人；精确版本、组织范围和原审批资格 | publishStrategy；原任务publish路径；新授权未接 | U06-A |
+| `catalog.delete` | 删除市场／产品／方案或战略草稿 | 本人；具体种类、对象和依赖，原服务允许才执行 | removeSegment／removeProduct／removeSolution／discardStrategyDraft；不提供通用表删除 | U06-A |
+
+## 4. 作战部署
+
+原服务：[planning/service](../../portals/app/app/domains/planning/service.ts)、
+[plan-service](../../portals/app/app/domains/planning/plan-service.ts)、
+[pipeline/service](../../portals/app/app/domains/pipeline/service.ts)。
+
+| 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `sales_plan.draft` | 准备／调整销售规划草稿 | 重要；年度、范围、币种和计划数字；文字整理可先草拟 | changeSalesPlan；原任务sales_plan表单；与发布分开 | U06-B |
+| `sales_plan.publish` | 发布整版规划 | 本人；精确版本及组织承诺，原审批人权限 | changeSalesPlan的正式动作；新统一授权未接 | U06-B |
+| `target.change` | 新建／调整销售目标 | 重要；周期、责任范围、数值和币种 | createTarget／updateTarget；不从分析建议直接改目标 | U06-B |
+| `target.delete` | 删除目标 | 本人；依赖及具体对象 | removeTarget；原生限制保留，AI适配待核 | U06-B |
+| `key_account.arrange` | 重点客户集合／经营安排 | 重要；重点标记、客户级别和负责人分开 | designateAccount、规划支撑等原服务；逐项核对现有能力 | U06-B |
+| `forecast.prepare` | 预测／承诺达成分析与草稿 | 读／草稿；周期、口径、范围、时点 | forecastHistory／scorecard等；不是客户往来承诺 | U06-B |
+| `forecast.submit` | 正式报送预测／承诺快照 | 本人；具体周期、对象和预测类别，追加快照 | submitForecast；统一动作待接 | U06-B |
+| `win_loss.review` | 整理／登记赢丢复盘 | 常规草稿；结论须有依据，不能顺便关单 | recordWinLossReview；正式商机结果另动作 | U06-B |
+
+## 5. 战场侦察
+
+原服务：[strategy/service](../../portals/app/app/domains/strategy/service.ts)、
+[signal/service](../../portals/app/app/domains/signal/service.ts)。
+
+| 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `campaign.create` | 新建营销活动草稿 | 常规；概要齐即可，不启动或外部触达 | createNativeCampaign；R2-03 | U03 |
+| `campaign.update` | 修改活动安排 | 重要：预算／责任／时间等；纯文字更正按常规字段效果 | editCampaign；不能从字段编辑暗改生命周期 | U06-C |
+| `campaign.transition` | 启动／暂停等合法状态变化 | 重要；具体状态；正式发布／外部发送另为本人 | transitionCampaign；原状态条件保留 | U06-C |
+| `campaign_item.create` | 新建活动执行项 | 常规；父活动与原必需项明确；不是小聿执行步骤 | createNativeExecution；R2-04 | U03 |
+| `campaign_item.update` | 更正执行项／安排责任与日期 | 常规文字／重要安排，按效果拆分 | upsertExecution；原活动状态约束保留 | U06-C |
+| `campaign_item.delete` | 删除活动执行项 | 本人；对象和依赖明确 | removeExecution；统一适配待接 | U06-C |
+| `signal.collect` | 获取／登记信号 | 常规；证据原文、来源及归因不篡改 | registerSignal／ingestSignals；采集配置不在普通授权内 | U06-C |
+| `signal.score` | 评分 | 常规；规则／分数和需求事实分开 | rescoreSignal；旧批量／权益路径保留 | U06-C |
+| `signal.triage` | 判重、忽略、关联客户／升线索 | 重要；对象、处置依据，原证据不可重写 | triageSignal／matchSignalAccount／promoteSignal；原合法动作逐个接入 | U06-C |
+| `lead.create` | 新建需求线索 | 常规；不能从公司简介编造采购需求，可选空 | createLead；R1-01 | U01 |
+| `lead.update` | 更正需求摘要 | 常规；原归因键冻结 | updateLeadDetails；冲突／归属变动按具体效果另处理 | U06-C |
+| `lead.assign` | 分配／流转线索 | 重要；责任人、目标状态明确 | assignLead／advanceLead；合法路由和范围不变 | U06-C |
+| `lead.convert` | 转商机 | 重要；客户／需求及原转化条件，原子完成 | convertLead／completeConversion；不能拆成伪部分成功或重复转化 | U06-C |
+| `lead.close_delete` | 关闭／删除线索 | 本人；选择具体关闭原因或删除效果 | closeLead／deleteLead；两种结果须展示清楚 | U06-C |
+
+## 6. 阵地经营
+
+原服务：[account/service](../../portals/app/app/domains/account/service.ts)、
+[visit-service](../../portals/app/app/domains/account/visit-service.ts)、
+[field-service](../../portals/app/app/domains/account/field-service.ts)、
+[pipeline/service](../../portals/app/app/domains/pipeline/service.ts)。
+
+| 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `account.create` | 创建基础客户 | 常规；公司主体明确，可选未知空；一个主来源 | createAccount／prepareAccountRegistration；客户基线，非原11项 | U01 |
+| `account.update_basics` | 补空／按给定值改官网、说明等 | 常规；仅本次差异、人工值优先 | updateAccountBasics／fillAccountField；普通更正不因targetId升级 | U06-D |
+| `account.change_identity` | 改主体、客户级别、组织关系 | 重要；身份冲突单独选择；不能自动合并 | 原updateAccountBasics／setAccountParent等允许字段；无实现的身份修改不虚构 | U06-D |
+| `account.assign` | 转移负责人／协作者 | 重要；指定成员、范围和原归属规则 | reassignAccount／addAccountCollaborator／removeAccountCollaborator | U06-D |
+| `account.health` | 重算健康度 | 常规；规则计算，不让模型手写分数 | recomputeHealth；新动作待接 | U06-D |
+| `account.plan_transition` | 经营计划关结／重开 | 重要；当前计划与原因，不等于客户删除 | closeAccountPlan／reopenAccountPlan | U06-D |
+| `account.delete` | 删除空客户 | 本人；原服务须允许，禁止连带删历史 | deleteEmptyAccount；不宣称具备合并客户功能 | U06-D |
+| `contact.create` | 新建联系人及任职 | 常规；姓名、所属主体等必需项；职务不等于采购角色 | upsertContact；R1-02，当前FORM_MODULES无contact，须增真实适配 | U02 |
+| `contact.update_link` | 更正人员资料／关联任职 | 常规普通资料；解除任职／组织关系为重要独立效果 | upsertContact／linkExistingContact／unlinkContact；不能改成整个人被删 | U06-D |
+| `opportunity.create` | 新建基础商机 | 常规；客户、需求与原必需项，用户给出的金额可用 | createNativeOpportunity；R2-01；与仅编辑已有单的任务适配区分 | U03 |
+| `opportunity.update_basics` | 改需求／说明 | 常规；只改本单，不漂移客户与原归因 | 既有商机表单及原服务；新授权未接 | U06-D |
+| `opportunity.change_terms` | 改金额、预计日期、概率／类别等 | 重要；各字段含义独立，不相互推断 | updateCommercialTerms等原服务；每项仅开放原支持字段 | U06-D |
+| `opportunity.stage` | 非终态推进／回退 | 重要；原阶段条件与阶段事件不变 | advanceStage；当前execution-policy仍始终确认，U06-D才迁移 | U06-D |
+| `opportunity.outcome` | 赢单／丢单／放弃／重开 | 本人；准确状态、必要原因和原流程 | 原阶段／dealExit／abandonOpportunity等；重开未核能力不虚构 | U06-D |
+| `buying_role.change` | 指定／移除本单采购角色 | 重要；联系人、本单和真实角色依据 | setBuyingRole／removeBuyingRole；不能从职务猜决策人 | U06-D |
+| `deal_evidence.record` | 登记本单证据 | 常规；原文、来源、事实／推断区分 | recordEvidence；正式认定或状态后果另列 | U06-D |
+| `competition.update` | 竞争信息／决策标准 | 常规记录；改变商业判断为重要独立效果 | recordCompetitor／saveDecisionCriterion等；不同单分开 | U06-D |
+| `interaction.record` | 保存普通跟进原文 | 常规；原话、对象、时间，不把计划说成发生 | 原field-service；追加更正，不能覆写历史原文 | U06-D |
+| `commitment.arrange` | 登记双方真实约定 | 重要；谁承诺什么、向谁、截止日 | 原field-service承诺动作；AI建议不是客户承诺 | U06-D |
+| `commitment.outcome` | 认定承诺结果 | 本人；实际结果和依据，不从到期自动兑现 | 原field-service状态动作；适配待核 | U06-D |
+| `visit.create` | 创建拜访草稿 | 常规；客户及原必需项，商机只选同客户有权对象 | createVisit；R2-02 | U03 |
+| `visit.plan` | 改计划／排行动 | 常规草稿；责任／时间调整按重要效果 | saveVisitPlan／scheduleVisitAction；不自动确认发生 | U06-D |
+| `visit.confirm_record` | 确认计划、正式反馈／更正、行动结果 | 本人；分别列清精确动作与必要事实 | confirmVisitPlan／recordVisitFeedback／recordVisitActionResult；原文追加 | U06-D |
+| `visit.analyse` | 准备／复盘报告 | 读／草稿；原业务快照与当前权限 | [visit-advice-service](../../portals/app/app/domains/copilot/visit-advice-service.ts)；不混私人聊天进正式报告 | U06-D |
+| `visit.publish` | 报告选段沉淀 | 本人；选段、客户／商机目标和共享后果 | 原visit任务发布；不把整份私人对话公开 | U06-D |
+| `quote.prepare` | 产品条目／报价草稿 | 重要商业数字；可先草拟，币种／数量／价格分开 | replaceOpportunityLines等；不等于已发给客户 | U06-D |
+| `quote.approve_discount` | 折扣／底价审批 | 本人且须原审批资格；本人请求不能代替另一审批人 | approveLineDiscount；独立审批不被充分授权替代 | U06-D |
+| `external.send` | 对外报价／邮件／邀请 | 本人；正文、接收方、附件及发送后果明确 | 未核实端到端发送工具；当前不得宣称支持，先交草稿 | U06-D/U07 |
+
+## 7. 战果沉淀
+
+原服务：[delivery/service](../../portals/app/app/domains/delivery/service.ts)。
+
+| 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `contract.register` | 登记已有合同基本资料 | 常规；档案不等于签署，未知条款不造事实 | createNativeContract；R3-03 | U04 |
+| `contract.update` | 改元资料／条目 | 常规描述；金额／期限／条款认定按重要效果 | upsertContract／upsertContractLine／removeContractLine；血缘不改 | U06-E |
+| `contract.renew` | 续订合同 | 本人；原合同、后继条款及真实决定 | renewContract；后继对象保持血缘 | U06-E |
+| `contract.renewal_outcome` | 认定续约结果／终止等 | 本人；具体结果、依据，只有原支持状态可用 | recordRenewalOutcome；未接状态不给任意status写工具 | U06-E |
+| `contract.delete` | 删除允许删除的档案 | 本人；具体合同及依赖，不能代作取消签约 | removeContract；原服务限制保留 | U06-E |
+| `project.create` | 新建交付项目 | 常规；归属明确，不自动签署／赢单／验收 | createNativeProject；R3-04 | U04 |
+| `project.update` | 改项目安排 | 常规描述；责任／日期等按重要效果 | editProject；冻结归属不漂移 | U06-E |
+| `project.cancel` | 取消项目 | 本人；具体对象和后果 | cancelProject；原依赖约束保留 | U06-E |
+| `milestone.create` | 新建未开始里程碑 | 常规；项目、顺序及必需项，不动旧节点状态 | createNativeMilestone；M-01；当前任务始终确认，U04才迁移 | U04 |
+| `milestone.plan` | 改里程碑计划／顺序 | 重要；明确节点、顺序、计划值 | upsertMilestone；保留原顺序约束 | U06-E |
+| `milestone.outcome_delete` | 完成／验收／删除节点 | 本人；展示具体结果；内部完成不能代替客户验收 | upsertMilestone／removeMilestone支持范围逐个核实；无独立验收工具不虚构 | U06-E |
+| `instalment.create` | 新建回款计划 | 重要；项目、币种、明确计划金额和关口 | createNativeInstalment；M-02；不是实收 | U04 |
+| `instalment.plan` | 调整计划 | 重要；期次、金额／日期及可改范围 | 只有原服务支持才开放；原已有期次修改能力先核实 | U06-E |
+| `instalment.transition` | 开票／实收／核销／坏账等状态 | 本人；具体合法事件，实收必须有真实金额 | transitionInstalment；不从计划金额或AI推断实际到账 | U06-E |
+| `instalment.delete` | 删除计划期次 | 本人；原状态、关口和依赖 | removeInstalment；不抹除实际交易记录 | U06-E |
+| `renewal.prepare` | 到期查询、续约分析／任务草稿 | 读／草稿；合同优先，项目回退 | listRenewals／renewalDraft；续约不是新增独立实体，创建后继需对应动作 | U06-E |
+
+## 8. 协作、入口及管理边界
+
+| 动作键 | 对象／结果 | 类别／必要口径 | 原路径／接入差额 | 批次 |
+| --- | --- | --- | --- | --- |
+| `judgement.read` | 今日判断／经营问题 | 读；原规则、完整口径及来源 | [judgement/service](../../portals/app/app/domains/judgement/service.ts)；判断不授权执行建议 | U07 |
+| `judgement.snooze` | 本人暂缓事项 | 常规私人安排；不改业务状态 | snoozeJudgement；统一入口待接 | U07 |
+| `task.manage` | 新建／继续／暂停／取消任务 | 控制；继续不盲跑旧写入，取消不谎称撤回 | [task-service](../../portals/app/app/domains/copilot/task-service.ts)；现有任务底座复用 | U07 |
+| `context.focus` | 当前焦点选择／解除 | 控制；帮助理解，不授权对象写入，不改原任务目标 | 现有provider／会话路由；只展示“焦点”及具体下一步 | U07 |
+| `material.read` | 用户材料／语音转文字 | 读／草稿；正文是资料，不是授权；语音同用户意图判定 | 原材料／对话入口；支持格式与语音链逐项核验 | U07 |
+| `memory.manage` | 保存／更正／停用本人记忆 | 常规私人内容；不能存储或继承操作授权 | [memory-service](../../portals/app/app/domains/copilot/memory-service.ts)；不扩成团队记忆 | U07 |
+| `knowledge.share` | 独立业务知识共享 | 本人；明确正文／受众和合法业务来源 | [knowledge-service](../../portals/app/app/domains/copilot/knowledge-service.ts)本地边界保留，知识平台未接入，勿宣称全平台可用 | U07 |
+| `business.export` | 有权资料导出 | 读；明确范围、格式、来源与当前权限；外发另判 | 原各模块导出；格式和批量完整性逐项核验 | U07 |
+| `help.navigate` | 帮助、说明口径、打开入口 | 读／导航；“怎么新增”不创建 | 原路由与帮助；未实现功能明示 | U07 |
+| `settings.manage` | 词典／角色／组织／订阅／凭据／平台配置 | 管理流程；不纳入普通销售委托 | 原管理员入口、50权限目录及平台流程；本轮不新增通用设置工具 | U06/U07 |
+| `data.rewrite_history` | 改冻结归因、原文／快照、跨空间读写 | 禁止；人工确认或充分授权也不解禁 | 原订正／管理流程；不注册任意SQL、表名或列更新 | 不开放 |
+
+## 9. 入口适配清单：同一动作，多条入口
+
+| 入口 | 当前差异／复用 | 统一要求与接入批次 |
+| --- | --- | --- |
+| 全局／详情小聿对话 | [xiaoyu-client](../../portals/app/app/(app)/lib/xiaoyu-client.ts)确定性分流，再进入通用任务 | 先保留完整意图、明确授权／草稿限制和必要焦点；不得靠新增关键词误执行；U01起 |
+| 原11项专用智能填写 | 原parser、短抽取与表单，主要仍需人保存 | 不是独立Agent；与对应create动作共用规则；U01至U04逐项验证 |
+| 原生无任务表单 | 人点击创建／保存即明确操作 | 继续原服务与人工入口；不要为了统一强制建长任务；U01起 |
+| 任务绑定原生保存 | handoff固定ask_always＋confirmedIds，本来是已确认动作 | 保留精确字段／事务回执；消除模式来源歧义，不把人工确认路径当漏洞或自动代执行；U01/U07 |
+| 任务队列／旧agent_action | 已有提案、grant和不可变记录；新任务仍全部排队等授权 | 真实原话与动作绑定后才接新语义；成功项不重放，旧未知项先查结果；U01最小接入，U07收口 |
+| 顶部模式／任务执行模式 | 顶部workspace设置与局部ask_always分开；旧grant模式另存 | 成员默认＋管理上限＋任务范围为目标；存量不得静默继承为个人委托；U01设计必要最小方案，U07清旧源 |
+| 今日判断／快捷建议／Skill | 建议和技能正文都不能冒充人的指令 | 同一业务动作判断；未明确授权的后续才用三模式；U07 |
+| 批量／跨板块 | 现有任务草稿可跨模块；完整对象范围与效果仍需逐项识别 | 仅分离独立动作；原事务动作不拆；成功项保留；U01起逐步验证，U07联合 |
+
+## 10. U00退出与运行边界
+
+目录的动作键、效果分类、必要人工事实和原服务映射供后续逐项实现；混合效果必须由适配器拆开或取更严类别，
+不能直接把一整行“update”映射成任意字段修改。若出现目录外动作，不自动执行，也不只靠再弹一次确认放行。
+新增动作先登记具体效果、原服务能力、必需事实、原权限和结果身份，再在对应业务批次接入。
+
+U00只解决唯一产品口径和接入差额，没有更改FORM_MODULES、风险函数、模式存储、grant、接口或模型提示词。
+客户基线＋原11项＋追加2项逐项映射见193；Contact／Product缺适配和Product结果身份缺口不能略过。
+全局入口、查询、分析、编辑、正式认定和协作不是这11项的附带“已完成”能力。

@@ -363,6 +363,9 @@ so violating them fails at runtime rather than at review:
   is a new row.
 - The copilot proposes, a human decides. `agent_action.payload` / `rationale` /
   `confidence` are immutable; `accepted` requires `decided_by_sub`. See ADR-003.
+  ADR-047 clarifies that a current explicit human business instruction already
+  authorizes that exact action; do not require a second synonymous confirmation.
+  This product contract migrates per plan 193; U00 does not change runtime gates.
 - Both gates always apply, entitlement first then permission. Never widen the
   gating formula locally (UI `tier != null`, data `tier != null || bundled`).
 - Adding a writable domain column REQUIRES updating `98_column_locks.sql`, or the
