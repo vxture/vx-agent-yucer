@@ -889,3 +889,19 @@ M02–05代表路径通过，M06保存单样本达标，强制失败/取消/连�
 一次概要直达原生表单，明确字段零模型，自由文字最多一次短抽取；人工修改/清空优先，保存不依赖整理。项目/关口必要目录各一次，避免逐项目完整projectView；明确account/project范围不可失配后扩大到全空间。
 新建仅planned，actualAmount/settledAt为空，不开票/到账/核销、不自动完成验收里程碑。原服务规则和权益/权限/空间边界保留；新native稳定createId同请求唯一、changed/foreign拒绝，不更新旧记录或重编号，无DDL。
 六项验收仍按01–06，先真实组件/真实PG验证，再正常原门/镜像/本人审批/最多1明确QA计划独立读回。M-01报告正常PR收尾与本机实现可并行，原11分母不变，当前M-02生产0model/0write。
+
+### M-02 回款计划基础登记：本机实施与验收（2026-12-24 PST）
+
+从originmain00bbb9b4建立codex/instalment-fast-creation；M-01生产报告PR970原六门/CodeQL/实际SonarOK正常squash4f51eff5后，本分支ff至该仅文档基线，源码保留。
+普通/collection/instalment采用原生简单表单、DS独立标题与内容card，默认本页唯一输入；全局单项新增直达、跳过通用task sync并带当前客户或项目显示焦点。xyTask/xyForm仍走原表单/原action，不扩大旧任务写入能力。
+选项只读当前工作区项目/里程碑各一次，必要客户scope只getAccount不读名册；明确account/project非法、不可见、结束或失配时拒绝，不扩大为全部项目。去掉逐项目完整projectView的健康度/回款/历史读取。
+用户明确金额与关口，项目/里程碑/正金额/币种齐即可存；币种沿项目可改，date未知空。字面立即填零模型，自由最多1次240tokens/关闭thinking/无历史工具研究重试；只接受原文明确金额，不从比例或日期推算。
+保存沿原createInstalment/planNewInstalment规则，增加可选createId新建分支，复用原UUID与原表；同ID同内容并发/丢回执重试返回同条，changed/foreign/原期次已变状态时拒绝覆盖，不改旧记录或重编号。不同ID同序号冲突明确，重试读取最新序号；smallint上限新请求拒绝，原请求仍用原序号核验。无DDL。
+只登记planned，actualAmount/settledAt空，原milestone未完成/未验收；不自动开票/到账/核销，不变旧状态机。保存独立于整理、失败保留草稿，必要权限/空间/父项目与关口关联仍在保存边界。
+首轮146相关通过；扩展174中HTTP测试旧patch.name断言未随新字段更新，已修为projectRef并9项定向通过，最终完整相关复验继续；类型-v4通过。真实PG18.7完整DDL后首轮5零skip通过，实际yucer_svc非super非bypass，管理员仅夹具，自有容器/网络清理；序号上限增补后最终6继续。
+实际InstalmentForm受控UI：字面567ms零整理callback；12秒迟到后人工project/gate/amount25.60/currencyEUR/date空全保留，收起重开/主动停止/整理中保存取消/双击只1次callback通过。故意保存失败资料保留，同createId重试成功；受控728ms含600ms注入保存回调，不是业务持久化/P95。模型故意失败保留已填金额10，手选关口即可继续。
+临时fixture/dev/tab87清理。首轮Next build因删除fixture遗留.next/dev/types引用失败，清自有生成types后最终build-final-v2继续；未放宽类型或目录检查。当前本项生产0model/0write，六项生产待验，原11基本11/11+追加1/2与全部旧严格缺口保持。
+证据instalment-fast-creation-20261224/，production-plan复用QA221项目/QA222关口、最多1短整理+1明确QA计划并独立读回，不重复前项。无新子代理/跨仓/费用/DS/依赖/DDL/workflow，下一正常PR/原门/精确main/正式镜像/本人生产审批。
+
+M-02最终本机：174相关回归全部通过，7项ASCII/CJK/DS/HTTP守卫通过；初次HTTP旧断言失败已按真实字段修正并完整重跑。wired原守卫通过（首次同进程测试的失败仅旧HTTP断言）。真实PG最终6项零skip通过，覆盖序号32767边界下原请求核验及新请求拒绝；非super/非bypass的yucer_svc与自有容器/网络清理证据已存。
+清理临时fixture生成引用后build-final-v2完整Next生产构建通过，页面目录仍90页/79slots。后续只进行候选发布验证，不把本机结果当作生产验收。原生表单实际受控交互和真实持久化证据分开，不新增研究/上下文读取或额外确认步骤。

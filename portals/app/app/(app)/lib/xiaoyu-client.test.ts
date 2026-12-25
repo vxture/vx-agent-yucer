@@ -4,7 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
-async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean; createCampaign?: (text:string)=>boolean; createExecution?: (text:string,campaignId?:string)=>boolean; createSegment?: (text:string)=>boolean; createSolution?: (text:string)=>boolean; createContract?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createMilestone?: (text:string,projectId?:string)=>boolean; createProject?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createVisit?: (text:string,accountId?:string,opportunityId?:string)=>boolean }) {
+async function fixture(navigation?: { sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean; createCampaign?: (text:string)=>boolean; createExecution?: (text:string,campaignId?:string)=>boolean; createSegment?: (text:string)=>boolean; createSolution?: (text:string)=>boolean; createContract?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createInstalment?: (text:string,projectId?:string,accountId?:string)=>boolean; createMilestone?: (text:string,projectId?:string)=>boolean; createProject?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createVisit?: (text:string,accountId?:string,opportunityId?:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
   const bundle = () => store.load(scope,task.id,true).then(b => ({...b!,currentRuleVersion:TASK_RULE_VERSION,ruleChanged:false,recovery:{interruptedRequests:[]}} as TaskView));
@@ -1761,5 +1761,16 @@ test("single milestone creation inherits the focused delivery project without ta
     f.client.setInput("new milestone; name: Pilot"); await f.client.send(); await f.client.send();
     assert.deepEqual(opened, [{ text: "new milestone; name: Pilot", project }]);
     assert.equal(f.calls.length, before);
+  } finally { f.client.suspend(); }
+});
+
+test("single instalment creation carries collection project or account without generic sync", async () => {
+  const project = "00000000-0000-4000-a000-000000000001", opened: {text:string;project?:string;account?:string}[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, createInstalment: (text, project, account) => { opened.push({ text, project, account }); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/collection", `project=${project}`)); const before = f.calls.length;
+    f.client.setInput("new instalment; amount: 100"); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [{ text: "new instalment; amount: 100", project, account: undefined }]); assert.equal(f.calls.length, before);
+    f.client.setPageContext(routePageContext(`/account/${project}`)); f.client.setInput("new instalment"); await f.client.send(); assert.equal(opened[1]?.account, project);
   } finally { f.client.suspend(); }
 });

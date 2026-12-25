@@ -318,6 +318,7 @@ export async function removeMilestone(
 export async function createInstalment(
   ctx: DeliveryContext,
   input: NewInstalmentDraft,
+  createId?: string,
 ): Promise<RuleResult<InstalmentRecord>> {
   const gate = can(ctx.holder, ctx.entitlement, "delivery.revenue.upsert", "data");
   if (!gate.allowed) return denied(gate);
@@ -333,20 +334,23 @@ export async function createInstalment(
     nextSequence: instalments.reduce((n, i) => Math.max(n, i.sequence), 0) + 1,
   });
   if (!plan.ok) return plan as RuleResult<InstalmentRecord>;
+  const sequence = createId ? instalments.find(row => row.id === createId)?.sequence ?? plan.value.sequence : plan.value.sequence;
+  if (createId && sequence > 32767) return fail(violation("instalment_sequence_full", "instalment sequence limit reached"));
   try {
     return ok(
       await ctx.store.createInstalment(ctx.workspaceId, {
         projectId: input.projectId,
         milestoneId: input.milestoneId,
-        sequence: plan.value.sequence,
+        sequence,
         plannedAmount: money(plan.value.plannedAmount, plan.value.currency),
         dueAt: plan.value.dueAt,
-      }),
+      }, createId),
     );
   } catch (e) {
     // Two people adding at once took the same next sequence: say so, and the
     // retry reads the new maximum.
-    if (isUniqueViolation(e)) {
+    if (e instanceof Error && e.message === "instalment_creation_changed") return fail(violation("creation_changed", "original instalment differs"));
+    if (isUniqueViolation(e) || e instanceof Error && e.message === "instalment_sequence_taken") {
       return fail(violation("instalment_conflict", "someone just added an instalment - try again", "sequence"));
     }
     throw e;

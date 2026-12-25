@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { resolveAppSession } from "../../lib/session";
 import { getDeliveryStore } from "../../../domains/shared/registry";
+import { createNativeInstalment, type NativeInstalmentInput } from "../../../domains/delivery/native-instalment-service";
 import { createInstalment } from "../../../domains/delivery/service";
 
 // Adding an instalment to a project's collection plan - its own action file,
@@ -37,4 +38,13 @@ export async function createInstalmentAction(input: {
   revalidatePath("/collection");
   revalidatePath("/delivery");
   return { ok: true };
+}
+
+export async function createNativeInstalmentAction(input: NativeInstalmentInput) {
+  const session = await resolveAppSession();
+  if (!session) return { ok: false, error: "not_authenticated" };
+  const result = await createNativeInstalment({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement, store: getDeliveryStore() }, input);
+  if (!result.ok) return { ok: false, error: result.violations[0]?.code ?? "denied" };
+  revalidatePath("/collection"); revalidatePath("/delivery");
+  return { ok: true, instalment: { id: result.value.id, projectId: result.value.projectId, milestoneId: result.value.milestoneId, sequence: result.value.sequence } };
 }

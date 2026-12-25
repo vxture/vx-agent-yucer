@@ -1418,6 +1418,9 @@ export const LOAD_ERROR: Record<string, string> = {
 };
 
 export const INSTALMENT_FORM_ERROR: Record<string, string> = {
+  creation_changed: "原请求已登记且内容不同，请打开原回款计划核对。",
+  invalid_form_fields: "请核对项目、里程碑、计划金额和币种。",
+  instalment_sequence_full: "当前项目期次数已满，请联系管理员。",
   ...GATE_ERROR,
   project_closed: "已关闭或已取消的项目不再收新的款",
   instalment_amount_invalid: "金额要大于零",
@@ -11909,6 +11912,36 @@ export const EXECUTION_CREATION_TEXT = {
   unresolvedAssignee: "\u8d1f\u8d23\u4eba\u672a\u552f\u4e00\u5339\u914d\uff0c\u53ef\u624b\u52a8\u9009\u62e9\uff0c\u4e5f\u53ef\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",
   missing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
   matchCampaign: (name: string) => `\u672a\u552f\u4e00\u5339\u914d\u201c${name}\u201d\uff0c\u8bf7\u9009\u62e9\u6240\u5c5e\u6d3b\u52a8\u3002`,
+} as const;
+
+export const INSTALMENT_CREATION_TEXT = {
+  title: "新增回款计划",
+  hint: "填写项目、里程碑和明确计划金额即可登记。币种沿项目带入，日期未知可空。",
+  example: "例如：新增回款计划；项目：门店巡检实施；里程碑：试点部署；金额：10000；日期：2027-01-15",
+  ready: "已有信息已填入。补齐项目、里程碑、计划金额和币种即可登记，日期可后补。",
+  partial: "已有资料已保留，可手动补齐并加入回款计划。",
+  working: "正在整理，可继续编辑或保存。",
+  stop: "停止整理",
+  basics: "计划资料",
+  plannedOnly: "只登记回款计划，不代表已开票或到账；不会自动完成或验收里程碑。",
+  saved: "回款计划已创建",
+  savedHint: "计划已保存，可在所属项目的回款清单继续维护。",
+  open: "查看回款计划",
+  create: "加入回款计划",
+  cancel: "取消",
+  failed: "暂未完成保存",
+  retained: "资料已保留，可以修改或重试原请求。",
+  invalidAmount: "计划金额请填写大于0的数字，最多两位小数。",
+  invalidCurrency: "币种请填写三个英文字母，例如CNY或USD。",
+  invalidDate: "请选择有效的到期日期，未知可清空后保存。",
+  noProjects: "还没有可登记回款的项目，请先新建交付项目。",
+  newProject: "新建项目",
+  noGates: "当前项目还没有里程碑，请先登记明确的收款关口。",
+  newMilestone: "新建里程碑",
+  separator: "、",
+  missing: (fields: string) => `请补充：${fields}`,
+  unmatched: (name: string) => `未唯一匹配“${name}”，请手动选择。`,
+  sequenceValue: (n: number) => `第 ${n} 期`,
 } as const;
 
 export const MILESTONE_CREATION_TEXT = {

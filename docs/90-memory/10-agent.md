@@ -1,5 +1,23 @@
 # Agent entry point
 
+## 当前：M-02本机通过，准备正常候选PR（2026-12-24 PST）
+
+codex/instalment-fast-creation，base4f51eff5，本批代码和3docs未提交。最终174相关/7守卫PASS；首轮HTTP测试旧patch.name断言已修projectRef，完整重跑过，wired原守卫PASS。真实PG最终6零skip/yucer_svc非super非bypass通过，容器网络清。
+build-final-v2完整Next生产构建通过（首轮遗留dev fixture生成types失败留证），实际组件本机证据及3docs已更新。下一检查90页产物/shared类型/自查后commit/push/PR原门，源码冻结后方可tag。未改DS/依赖/DDL/workflow/跨仓，不新增子代理。
+生产仍v222；M-02生产0model0write，六项待生产，本机不替代；原11基本11/11+追加1/2，所有旧严格缺口保持。生产最多1短整理+1明确QA计划、既有QA221project和QA222gate，无开票到账。
+
+## 当前：M-02回款基础登记本机候选（2026-12-24 PST）
+
+活跃codex/instalment-fast-creation，base已ff到4f51eff5（里程碑生产报告PR970原六门/CodeQL/实际SonarOK正常squash），源码及本批docs未提交，保留。生产仍v222，M-01基本生产1/2已验，勿重建里程碑/项目。
+普通/collection/instalment新native短填写，xyTask/xyForm保留LegacyInstalmentForm和原action；必要项目/里程碑目录各1次，明确account/project必须匹配，不逐projectView读health/revenue/history，account scope只getAccount不读联系人。无scope失败后扩大。
+项目+同项目关口+明确正金额+币种必填，币种沿项目可改，date可空；字面0模型、自由最多1次240tokens无历史研究工具重试，金额仅原文明示，百分比/日期数字不充金额。项目当前可用和原计划规则留保存边界；新建planned/actualAmount空/settledAt空，不自动开票到账或完成验收。
+原createInstalment新增可选createId，原UUID+createMany skipDuplicates，同ID同内容返回原条，changed/foreign/已有状态变更拒绝，不覆盖旧条或重编号；不同ID撞sequence明确冲突后可重试。smallint32767上限新请求拒绝，原请求复用原seq仍可核验。无DDL，旧随机ID调用保持。
+首轮146相关PASS，扩174中1个HTTP测试旧patch.name断言已修projectRef，定向9PASS，最终174继续。types-v4PASS。真实PG首轮5零skip PASS并清自有容器网络；加序号边界后最终6继续，日志realpg-run-final.log。不要把本机guard初次HTTP旧断言失败记绿。
+实际InstalmentForm受控UI：字面567ms零整理，12秒迟到project/gate/amount25.60/currencyEUR/date空人工全保留；stop/toggle/save-abort/double1/failure-retained/sameIDretryPASS，controlledsave728ms含600ms注入回调非真实持久化/P95。模型故意失败保留10金额、手选gate后可存。fixture/dev/tab87已清。
+首轮完整Nextbuild因删除fixture遗留.next/dev/types引用失败，已清自有生成types，最终build-final-v2继续；不删其他目录，不并行Prisma generate。sourceASCII/CJK/DS/目录守卫和wired检查继续。
+原11基本11/11、追加1/2，严格完整0/3与全部旧缺口保持，M-01精确入口计时缺口不关闭。M-02生产0model/0write。后续生产复用QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b/QA222关口1c980b35-1cce-4f14-9c05-526a65e0e696，最多1短整理+1明确QA计划，不到账。production-plan已准备。
+证据instalment-fast-creation-20261224/。无新子代理/跨仓/费用/DS/依赖/DDL/workflow，DS17.1/14.1/6.0固定。下一最终本机/正常PR原门/精确main/正式镜像与隔离启动/production本人GitHub审批，不提前宣布生产可用。
+
 ## 当前：v222里程碑生产基本闭环，下一回款基础登记（2026-12-24 PST）
 
 活跃codex/milestone-v222-production-acceptance，HEAD00bbb9b4；3docs待正常PR。owner本人批准deploy51711050734成功，release-v222/verify-deployment.py PASS，完整实际主机digest与正式OCI/公网v222/00bbb9b4/buildTime02:34:54Z一致。
