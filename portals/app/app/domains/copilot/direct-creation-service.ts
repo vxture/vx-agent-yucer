@@ -2,7 +2,7 @@ import { can, type PermissionHolder } from "../../authz/decide";
 import type { Entitlement } from "../../entitlement/types";
 import type { DirectCreationStore } from "./direct-creation-store";
 import { UUID, type TaskScope } from "./lib/task-contract";
-import { creationFields, creationReady, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationResult, type DirectCreation } from "./lib/direct-creation";
+import { creationFields, creationReady, creationRequiredFields, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
 
 export interface DirectCreationContext {
   workspaceId: string; sub: string; holder: PermissionHolder; entitlement: Entitlement;
@@ -13,12 +13,14 @@ export interface DirectCreationDeps {
   write: (state: DirectCreation) => Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }>;
   result: (result: CreationResult) => Promise<CreationResult | null>;
   refresh: () => Promise<DirectCreationContext | null>;
+  resolve?: (state: DirectCreation) => Promise<DirectCreation>;
 }
 
 const scope = (ctx: DirectCreationContext): TaskScope => ({ workspaceId: ctx.workspaceId, actorSub: ctx.sub });
-function gate(ctx: DirectCreationContext, module: "account" | "lead") {
+function gate(ctx: DirectCreationContext, module: CreationModule) {
+  const permission = { account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert" } as const;
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
-    !can(ctx.holder, ctx.entitlement, module === "account" ? "account.upsert" : "signal.lead.upsert", "data").allowed) throw Error("creation_denied");
+    !can(ctx.holder, ctx.entitlement, permission[module], "data").allowed) throw Error("creation_denied");
 }
 async function current(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps) {
   const live = await deps.refresh();
@@ -51,7 +53,7 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
     const intent = directCreationIntent(v.text);
     if (!intent) throw Error("invalid_creation_intent");
     if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) ||
-      Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > 500))) throw Error("invalid_creation_fields");
+      Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > (key === "items" ? 4000 : 500)))) throw Error("invalid_creation_fields");
     gate(ctx, intent.module);
     const initial = creationReady({ ruleVersion: DIRECT_CREATION_RULE, requestId: v.requestId, taskId: "", revision: 1, command: v.text.trim(), answers: [], ...intent,
       fields: { ...(v.fields as Record<string, string> | undefined), ...creationFields(intent.module, v.text) }, sources: [], status: "needs_input", missing: [] });
@@ -93,6 +95,10 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
 }
 
 async function perform(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps): Promise<DirectCreation> {
+  if (deps.resolve && !state.result && state.status !== "cancelled") {
+    const resolved = await deps.resolve(state);
+    if (resolved !== state) state = await deps.store.change(scope(ctx), state.requestId, state.revision, async () => resolved);
+  }
   if (state.status !== "ready") return deliver(state, deps);
   await current(ctx, state, deps);
   const saved = await deps.store.change(scope(ctx), state.requestId, state.revision, async original => {
@@ -100,7 +106,7 @@ async function perform(ctx: DirectCreationContext, state: DirectCreation, deps: 
     const written = await deps.write(original);
     if ("issue" in written) return { ...original, status: "needs_input", error: written.issue,
       candidates: written.candidates,
-      missing: written.field && Object.hasOwn(original.fields, written.field) ? [written.field] : original.module === "account" ? ["name"] : ["companyName", "subject"] };
+      missing: written.field && (CREATION_FIELDS[original.module] as readonly string[]).includes(written.field) ? [written.field] : creationRequiredFields(original) };
     return { ...original, result: written.result, status: written.existing ? "existing" : "succeeded" };
   });
   return deliver(saved, deps);

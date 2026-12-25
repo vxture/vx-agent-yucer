@@ -42,7 +42,7 @@ export function PersonForm({ accountId = "", accounts = [], rows, statusLabel, d
   const missing = [!form.accountId && T.account, !form.name.trim() && A.contactName].filter(Boolean);
   const canFill = !initialId && !form.id && !params.has("xyTask") && !params.has("xyForm") && canAssist;
   return <FormPage form={<Section icon="user"><div className="flex flex-col gap-xl">
-    {canFill ? <ContactCreationAssistant value={form} accounts={accounts} scope={draftScope} disabled={submit.pending} edited={edited} manual={manual} controller={extraction} onAssist={onAssist}
+    {canFill ? <ContactCreationAssistant directAllowed={form.status === "active"} value={form} accounts={accounts} scope={draftScope} disabled={submit.pending} edited={edited} manual={manual} controller={extraction} onAssist={onAssist}
       onPatch={patch => setForm(previous => mergeContactSuggestions(previous, patch, edited.current, accounts))}/> : null}
     <FormFields>
       <FormFieldWide><Field><FieldLabel htmlFor="contact-account">{T.account}</FieldLabel>

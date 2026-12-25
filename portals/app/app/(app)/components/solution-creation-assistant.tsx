@@ -7,7 +7,7 @@ export function SolutionCreationAssistant({ products, onAssist = requestSolution
   readonly products: readonly SolutionProductChoice[]; readonly onAssist?: (input: SolutionCreationInput, signal?: AbortSignal) => Promise<SolutionCreationResult>;
 }) {
   const { SOLUTION_CREATION_TEXT: T } = useMessages();
-  return <NativeCreationAssistant {...props} id="solution-creation-input" dataAttribute="data-solution-assistant" labels={T}
+  return <NativeCreationAssistant {...props} directModule="solution" id="solution-creation-input" dataAttribute="data-solution-assistant" labels={T}
     readSeed={readSolutionCreation} onAssist={onAssist}
     parse={text => { const local = solutionDraftFromInput(text); return { patch: local.patch, reply: local.literalOnly ? T.ready : undefined }; }}
     merge={(current, patch, edited) => mergeSolutionSuggestions(current, patch, edited, products)} />;

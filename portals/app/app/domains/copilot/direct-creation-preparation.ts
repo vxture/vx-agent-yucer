@@ -3,13 +3,15 @@ import { REGISTRATION_DRAFT_FIELDS, type RegistrationDraftValues } from "../acco
 import type { RegistrationAssistInput, RegistrationAssistResult } from "../account/registration-service";
 import { LEAD_DRAFT_FIELDS, leadDraftFromInput, type LeadDraftInput, type LeadDraftResult, type LeadDraftValues } from "../signal/lib/lead-draft";
 import { CREATION_FIELDS, type DirectCreation } from "./lib/direct-creation";
+import { prepareReferenceCreation, type ReferenceCreationPreparationDeps } from "./reference-creation-preparation";
 
 /** Business preparation policy belongs to the short domain workflow, not the
  * HTTP adapter. Dependencies are lazy: literal work needs no model token. */
 export async function prepareDirectCreation(state: DirectCreation, deps: {
   customer: (input: RegistrationAssistInput) => Promise<RegistrationAssistResult>;
   lead: (input: LeadDraftInput) => Promise<LeadDraftResult>;
-}): Promise<{ fields: Record<string, string>; sources: string[] }> {
+} & ReferenceCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+  if (state.module !== "account" && state.module !== "lead") return prepareReferenceCreation(state, deps);
   const empty = { fields: {}, sources: [] };
   const patch = (values: object) => Object.fromEntries(Object.entries(values).filter(([key, value]) =>
     (CREATION_FIELDS[state.module] as readonly string[]).includes(key) && typeof value === "string")) as Record<string, string>;

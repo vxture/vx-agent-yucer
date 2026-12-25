@@ -30,6 +30,10 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
+const shortCreationReply = async (url: string, _method: string, body: Record<string, unknown>) => url === "/api/copilot/create" ? Response.json({ ok: true, state: {
+  requestId: body.requestId, taskId: crypto.randomUUID(), revision: 2, command: body.text, answers: [], fields: {}, status: "succeeded",
+  result: { kind: "product", id: crypto.randomUUID(), name: "Actual saved result", number: "QA-1", href: "/catalog/new?id=qa" },
+} }) : undefined;
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 function readClock(t: TestContext) {
   let now = 0;
@@ -1648,21 +1652,22 @@ test("single contact creation carries only current customer context and skips ge
     const opened: { text: string; accountId?: string }[] = [];
     const f = await fixture({ sync: async () => assert.fail("no history or old form prerequisite"), open: () => {}, createContact: (text, accountId) => { opened.push({ text, accountId }); return true; }, createCustomer: () => assert.fail("a contact is not a new customer") });
     try {
-      await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path));
+      await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path)); f.setHook(shortCreationReply);
       const before = f.calls.length; f.client.setInput("Add a contact Alex for Acme"); await f.client.send(); await f.client.send();
-      assert.deepEqual(opened, [{ text: "Add a contact Alex for Acme", accountId: path === "/account" ? undefined : path.split("/")[2] }]);
-      assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, ""); assert.equal(f.client.getSnapshot().busy, false);
+      assert.deepEqual(opened, []); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create");
+      assert.deepEqual(f.calls.at(-1)?.body.fields, path === "/account" ? undefined : { accountId: path.split("/")[2] });
+      assert.equal(f.calls.length, before + 1); assert.equal(f.client.getSnapshot().input, ""); assert.equal(f.client.getSnapshot().busy, false);
     } finally { f.client.suspend(); }
   }
 });
 
-test("single product creation skips general task loading and clears the handed-off input once", async () => {
+test("single product creation calls the short endpoint and clears input once", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no task sync for product creation"), open: () => {}, createProduct: text => { opened.push(text); return true; } });
   try {
-    await f.client.start(f.task.id); await tick();
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply);
     const before = f.calls.length; f.client.setInput("新增产品；产品名称：巡检软件；单位：套"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, ["新增产品；产品名称：巡检软件；单位：套"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 
@@ -1712,24 +1717,24 @@ test("single execution creation uses current campaign and skips general task syn
   } finally { f.client.suspend(); }
 });
 
-test("single segment creation and skips general task synchronization", async () => {
+test("single segment creation calls the short endpoint without generic task synchronization", async () => {
   const opened: { text: string; campaign?: string }[] = [];
   const f = await fixture({ sync: async () => assert.fail("no generic task sync"), open: () => {}, createSegment: text => { opened.push({ text }); return true; } });
   try {
-    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
     f.client.setInput("Add a market segment"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, [{ text: "Add a market segment" }]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 
 
-test("single solution creation skips general task synchronization and repeated sends", async () => {
+test("single solution creation calls the short endpoint without generic task synchronization or repeated sends", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no generic task sync"), open: () => {}, createSolution: text => { opened.push(text); return true; } });
   try {
-    await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply); const before = f.calls.length;
     f.client.setInput("新增方案；名称：巡检组合；产品：巡检软件×2"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, ["新增方案；名称：巡检组合；产品：巡检软件×2"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 

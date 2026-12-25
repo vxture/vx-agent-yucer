@@ -14,7 +14,8 @@
 
 U01由PR975／v0.1.225交付；普通对话明确创建、线索必要续答、原生读回和原结果恢复已生产验证。
 原生基础入口适配及其他语义／异常由本机和真PG覆盖，生产样本／耗时与限制见193 §11。
-原11项统一基本生产1/11，客户基线另列；其他动作仍待后续批次，不能据此称全产品已统一。
+U02已在本机扩展联系人／产品／市场／明确组合四个短动作，原服务、必要续答、受控UI和15项真PG通过，待PR／发布／生产验收。
+原11项统一基本生产仍1/11，客户基线另列；不能据本机候选称全产品已统一。
 
 类别：读＝有权查询／分析；草稿＝私人可编辑内容；常规／重要／本人＝41的业务后果分类；
 禁止＝三模式均不可执行。本人类在对象、事实及后果已由本人明确时不再重复确认，独立审批保留。
@@ -42,7 +43,7 @@ U01由PR975／v0.1.225交付；普通对话明确创建、线索必要续答、�
 | --- | --- | --- | --- | --- |
 | `segment.create` | 新建细分市场 | 常规；名称、合法客群规则，行业不冒充市场 | createNativeSegment；R3-01，原任务也有segment表单 | U02 |
 | `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | upsertSegment／setSegmentStatus；统一动作待接 | U06-A |
-| `product.create` | 新建产品基本资料 | 常规；名称／单位等原必需项，不自动建价格 | upsertProduct；R1-03；任务无product模块，saveProduct缺真实结果ID | U02 |
+| `product.create` | 新建产品基本资料 | 常规；名称／单位等原必需项，不自动建价格 | upsertProduct；R1-03；U02短动作从原服务取真实ID，旧saveProduct不作为其结果依据 | U02 |
 | `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | upsertProduct／setProductStatus；字段效果需适配，不用通用覆盖 | U06-A |
 | `price.change` | 新建／调整／移除价格 | 重要；产品、价目、币种、单位及明确值；原底价审批保留 | setPrice／removePrice；不由product.create顺带执行 | U06-A |
 | `solution.create` | 新建明确产品组合方案 | 常规；匹配现有产品／数量，不另造产品或发报价 | createNativeSolution；R3-02，复用原方案表单 | U02 |
@@ -107,7 +108,7 @@ U01由PR975／v0.1.225交付；普通对话明确创建、线索必要续答、�
 | `account.health` | 重算健康度 | 常规；规则计算，不让模型手写分数 | recomputeHealth；新动作待接 | U06-D |
 | `account.plan_transition` | 经营计划关结／重开 | 重要；当前计划与原因，不等于客户删除 | closeAccountPlan／reopenAccountPlan | U06-D |
 | `account.delete` | 删除空客户 | 本人；原服务须允许，禁止连带删历史 | deleteEmptyAccount；不宣称具备合并客户功能 | U06-D |
-| `contact.create` | 新建联系人及任职 | 常规；姓名、所属主体等必需项；职务不等于采购角色 | upsertContact；R1-02，当前FORM_MODULES无contact，须增真实适配 | U02 |
+| `contact.create` | 新建联系人及任职 | 常规；姓名、所属主体等必需项；职务不等于采购角色 | upsertContact；R1-02；U02短动作接真实person及任职，旧长任务无contact模块 | U02 |
 | `contact.update_link` | 更正人员资料／关联任职 | 常规普通资料；解除任职／组织关系为重要独立效果 | upsertContact／linkExistingContact／unlinkContact；不能改成整个人被删 | U06-D |
 | `opportunity.create` | 新建基础商机 | 常规；客户、需求与原必需项，用户给出的金额可用 | createNativeOpportunity；R2-01；与仅编辑已有单的任务适配区分 | U03 |
 | `opportunity.update_basics` | 改需求／说明 | 常规；只改本单，不漂移客户与原归因 | 既有商机表单及原服务；新授权未接 | U06-D |
@@ -188,5 +189,5 @@ U01由PR975／v0.1.225交付；普通对话明确创建、线索必要续答、�
 新增动作先登记具体效果、原服务能力、必需事实、原权限和结果身份，再在对应业务批次接入。
 
 U00只解决唯一产品口径和接入差额，没有更改FORM_MODULES、风险函数、模式存储、grant、接口或模型提示词。
-客户基线＋原11项＋追加2项逐项映射见193；Contact／Product缺适配和Product结果身份缺口不能略过。
+客户基线＋原11项＋追加2项逐项映射见193；Contact／Product在U02由短动作适配真实结果，生产验收前仍保留缺口。
 全局入口、查询、分析、编辑、正式认定和协作不是这11项的附带“已完成”能力。

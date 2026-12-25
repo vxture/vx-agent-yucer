@@ -9,6 +9,7 @@ import { usePageAssistantSlot } from "./form-assist-slot";
 import { useAssistantVisibility } from "./assistant-visibility";
 import { useNativeDirectCreation } from "./use-native-direct-creation";
 import { XiaoyuDirectCreation } from "./xiaoyu-direct-creation";
+import { CREATION_FIELDS, type CreationModule } from "../../domains/copilot/lib/direct-creation";
 
 type DraftReply<V> = { ok: true; patch: Partial<V>; partial?: boolean } | { ok: false; error: string };
 interface Labels { hint: string; example: string; ready: string; partial: string; working: string; stop: string }
@@ -17,12 +18,13 @@ export interface CreationAssistantProps<V, F extends string> {
   readonly edited: RefObject<Set<F>>; readonly manual: RefObject<Set<F>>;
   readonly controller: RefObject<AbortController | null>;
   readonly onPatch: (patch: Partial<V>) => void;
+  readonly directAllowed?: boolean;
 }
 
 /** Shared conversation mechanics for native quick-create forms.
  * Each form retains its own field rules, request and native business writer. */
 export function NativeCreationAssistant<V, F extends string>({ value, scope, disabled, edited, manual, controller, onPatch,
-  id, dataAttribute, labels, parse, merge, readSeed, onAssist, directLead = false,
+  id, dataAttribute, labels, parse, merge, readSeed, onAssist, directLead = false, directModule, directAllowed = true,
 }: CreationAssistantProps<V, F> & {
   readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant" | "data-product-assistant" | "data-opportunity-assistant" | "data-visit-assistant" | "data-campaign-assistant" | "data-execution-assistant" | "data-segment-assistant" | "data-solution-assistant" | "data-contract-assistant" | "data-project-assistant" | "data-milestone-assistant" | "data-instalment-assistant"; readonly labels: Labels;
   readonly parse: (text: string) => { patch: Partial<V>; reply?: string };
@@ -30,9 +32,11 @@ export function NativeCreationAssistant<V, F extends string>({ value, scope, dis
   readonly readSeed: (scope: string, id: string | null) => { text: string } | null;
   readonly onAssist: (input: { text: string; values: V; manualFields?: readonly F[] }, signal?: AbortSignal) => Promise<DraftReply<V>>;
   readonly directLead?: boolean;
+  readonly directModule?: CreationModule;
 }) {
   const slot = usePageAssistantSlot(), { isOpen } = useAssistantVisibility();
-  const direct = useNativeDirectCreation("lead", directLead);
+  const module = directModule ?? (directLead ? "lead" : null);
+  const direct = useNativeDirectCreation(module ?? "lead", !!module && directAllowed, value);
   const seedId = useSearchParams().get("start");
   const seedApplied = useRef<string | null>(null), mounted = useRef(true), sequence = useRef(0);
   const [text, setText] = useState(""), [busy, setBusy] = useState(false);
@@ -44,8 +48,8 @@ export function NativeCreationAssistant<V, F extends string>({ value, scope, dis
   const send = async (question = text.trim()) => {
     if (!question || question.length > 4000 || disabled || controller.current && !controller.current.signal.aborted) return;
     const directFields = Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .filter(([key, field]) => ["companyName", "subject", "summary", "contactName", "nextFollowUpOn"].includes(key) && (!!field || manual.current.has(key as F)))
-      .map(([key, field]) => [key, String(field ?? "")]));
+      .filter(([key, field]) => module && (CREATION_FIELDS[module] as readonly string[]).includes(key) && (!!field || manual.current.has(key as F)))
+      .map(([key, field]) => [key, Array.isArray(field) ? key === "items" ? JSON.stringify(field) : field.join("\u3001") : String(field ?? "")]));
     if (direct.send(question, directFields)) { setText(""); return; }
     const local = parse(question), manualFields = [...manual.current];
     // An explicit new instruction can revise an earlier value; edits made

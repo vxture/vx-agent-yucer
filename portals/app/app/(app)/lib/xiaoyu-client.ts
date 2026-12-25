@@ -628,6 +628,10 @@ export class XiaoyuClient {
     const state = this.state.direct;
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directCreationIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
+    const page = this.state.pageContext?.object;
+    if (!continuing && directCreationIntent(text)?.module === "contact" && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId")) {
+      fields = { accountId: page.id, ...fields };
+    }
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }
       : { action: "start", requestId, text, ...(fields ? { fields } : {}) });
   }
