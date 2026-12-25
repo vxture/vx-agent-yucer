@@ -99,6 +99,16 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  BASIC_LOOKUP_TEXT: {
+    title: "Quick lookup", help: "Read existing customer and opportunity records. Open the original record to add missing information.",
+    kind: "Record type", account: "Customer", opportunity: "Opportunity", term: "Name or number", placeholder: "Enter the full name or ACC / OPP number",
+    search: "Search", working: "Reading current records...", stop: "Stop", retry: "Search again", empty: "Enter a name or number to view current basic information.",
+    missing: "No accessible record found", missingHint: "Check the full name, number or record type.", choose: "Select one of the records with this name", more: "More records share this name. Use the full record number.",
+    unavailable: "Unable to read right now. Your input is retained; please retry.", denied: "Unable to view these records. Check your sign-in and access.", open: "Open details",
+    readAt: "Read at", notRecorded: "Not recorded", notReadable: "Temporarily unreadable", unsupported: "No separate subindustry field is available",
+    fields: { tier: "Customer tier", industry: "Industry", subindustry: "Subindustry", employeeCount: "Employees", website: "Website", province: "Province", region: "Region", stage: "Current stage", status: "Opportunity status", amount: "Amount", expectedCloseAt: "Expected close", requirement: "Requirement", probability: "Probability" },
+    tiers: { strategic: "Strategic", key: "Key", standard: "Standard" }, statuses: { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" },
+  },
   XIAOYU_ACCOUNT_FACT_TEXT: {
     subindustry: "Subindustry", industry: "Industry", tier: "Customer tier", employeeCount: "Employees",
     website: "Website", province: "Province", region: "Region",

@@ -240,6 +240,9 @@ export class PrismaPipelineStore implements PipelineStore {
       where: {
         workspaceId,
         deletedAt: null,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.name ? { name: filter.name } : {}),
+        ...(filter.opportunityNo ? { opportunityNo: filter.opportunityNo } : {}),
         ...(filter.includeClosed ? {} : { status: "open" }),
         ...(filter.accountId ? { accountId: filter.accountId } : {}),
         ...(filter.stage ? { stage: filter.stage } : {}),

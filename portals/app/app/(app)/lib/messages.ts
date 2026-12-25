@@ -1,3 +1,14 @@
+export const BASIC_LOOKUP_TEXT = {
+  title: "快速查询", help: "直接查看已登记的客户和商机资料。未知资料留空，可打开原记录补充。",
+  kind: "查询对象", account: "客户", opportunity: "商机", term: "名称或编号", placeholder: "输入完整名称或 ACC / OPP 编号",
+  search: "查询", working: "正在读取已登记资料…", stop: "停止", retry: "重新查询", empty: "输入名称或编号，查看当前基础资料。",
+  missing: "未找到当前可访问的记录", missingHint: "请核对完整名称、编号或查询对象。", choose: "找到同名记录，请选择一条", more: "还有其他同名记录，可使用完整编号精确查询。",
+  unavailable: "暂时无法读取，输入已保留，请重试。", denied: "当前无法查看这类资料，请检查登录和访问权限。", open: "打开详情",
+  readAt: "查询时间", notRecorded: "未登记", notReadable: "暂时无法读取", unsupported: "当前尚无独立细分行业字段",
+  fields: { tier: "客户级别", industry: "主行业", subindustry: "细分行业", employeeCount: "员工数", website: "官网", province: "省份", region: "区域", stage: "当前阶段", status: "商机状态", amount: "商机金额", expectedCloseAt: "预计成交", requirement: "需求", probability: "成交概率" },
+  tiers: { strategic: "战略级", key: "关键级", standard: "普通级" }, statuses: { open: "进行中", won: "已赢单", lost: "已输单", abandoned: "已放弃" },
+};
+
 import type { SignalType } from "../../domains/signal/lib/scoring";
 export const XIAOYU_ACCOUNT_FACT_TEXT = {
   subindustry: "细分行业", industry: "主行业", tier: "客户级别", employeeCount: "员工数",
