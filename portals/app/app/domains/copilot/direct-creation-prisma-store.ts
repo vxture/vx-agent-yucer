@@ -5,7 +5,9 @@ import { DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, DIRECT_CREATION_RULE, ty
 import type { DirectCreationStore } from "./direct-creation-store";
 import type { Prisma } from "@prisma/client";
 
-const json = (state: DirectCreation) => ({ text: JSON.stringify(state) });
+// Ordinary notes/seed inheritance can write text only. This outer marker is
+// written by this service and cannot be supplied inside a note's JSON string.
+const json = (state: DirectCreation) => ({ text: JSON.stringify(state), serverOrigin: DIRECT_CREATION_RULE });
 const finished = (s: DirectCreation) => ["succeeded", "existing", "cancelled"].includes(s.status);
 
 /** Uses the existing private task/draft ledger only for this short request.
@@ -21,8 +23,9 @@ export class PrismaDirectCreationStore implements DirectCreationStore {
       where: { ...scope, taskId, draftKey: DIRECT_CREATION_KEY, contractVersion: DIRECT_CREATION_CONTRACT }, orderBy: { revision: "desc" },
     });
     if (!row) return null;
-    const text = (row.content as { text?: unknown })?.text;
-    if (typeof text !== "string") throw Error("invalid_creation_state");
+    const envelope = row.content as { text?: unknown; serverOrigin?: unknown };
+    const text = envelope?.text;
+    if (typeof text !== "string" || envelope.serverOrigin !== DIRECT_CREATION_RULE) throw Error("invalid_creation_state");
     const state = JSON.parse(text) as DirectCreation;
     if (state.taskId !== taskId || state.revision !== row.revision || state.ruleVersion !== DIRECT_CREATION_RULE) throw Error("invalid_creation_state");
     return state;

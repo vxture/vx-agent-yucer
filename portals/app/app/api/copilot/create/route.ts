@@ -3,10 +3,8 @@ import { resolveLocale } from "../../../(app)/lib/i18n/locale";
 import { AtlasClient } from "../../../agent/atlas/client";
 import { RunosClient } from "../../../agent/runos/client";
 import { prepareCustomerDraft } from "../../../domains/account/customer-draft-service";
-import { needsCompanyLookup } from "../../../domains/account/company-lookup";
-import { REGISTRATION_DRAFT_FIELDS, type RegistrationDraftValues } from "../../../domains/account/lib/registration-draft";
 import { prepareLeadDraft } from "../../../domains/signal/lead-draft-service";
-import { LEAD_DRAFT_FIELDS, type LeadDraftValues } from "../../../domains/signal/lib/lead-draft";
+import { prepareDirectCreation } from "../../../domains/copilot/direct-creation-preparation";
 import { getCopilotStore } from "../../../domains/shared/registry";
 import { directCreation } from "../../../domains/copilot/direct-creation-service";
 import { PrismaDirectCreationStore } from "../../../domains/copilot/direct-creation-prisma-store";
@@ -44,22 +42,14 @@ export const POST = (request: Request) => directCreationHttp(request, {
         if (!source) throw Error("creation_result_unavailable");
         return { ...saved, result: { ...saved.result, version: source.version } };
       },
-      prepare: async state => {
-        if (state.module === "account" && (!state.fields.name || !needsCompanyLookup(state.command, state.fields.name) ||
-          /\u53ea(?:\u767b\u8bb0|\u586b|\u4fdd\u5b58)(?:\u540d\u79f0|\u516c\u53f8\u540d)|\u4e0d(?:\u7528|\u8981)(?:\u67e5|\u641c)|\b(?:name only|no research)\b/i.test(state.command))) return { fields: {}, sources: [] };
-        if (state.module === "lead" && state.fields.companyName && state.fields.subject) return { fields: {}, sources: [] };
-        const common = { tenantId: tenantIdOf(session), subjectToken: (await session.accessToken()) ?? undefined,
-          copilotStore: getCopilotStore(), atlasClient: new AtlasClient(), signal: request.signal, deadlineAt: Date.now() + 8000 };
-        if (state.module === "account") {
-          const values = Object.fromEntries(REGISTRATION_DRAFT_FIELDS.map(key => [key, state.fields[key] ?? ""])) as RegistrationDraftValues;
-          const reply = await prepareCustomerDraft({ ...context(session), store: session.stores.account() }, { text: state.command, values }, {
-            ...common, locale: await resolveLocale(), runosClient: new RunosClient(),
-          });
-          return reply.ok ? { fields: Object.fromEntries(Object.entries(reply.patch).filter((entry): entry is [string, string] => typeof entry[1] === "string")), sources: reply.sources.flatMap(source => source.url ? [source.url] : []) } : { fields: {}, sources: [] };
-        }
-        const values = Object.fromEntries(LEAD_DRAFT_FIELDS.map(key => [key, state.fields[key] ?? ""])) as unknown as LeadDraftValues;
-        const reply = await prepareLeadDraft(context(session), { text: state.command, values }, common);
-        return reply.ok ? { fields: Object.fromEntries(Object.entries(reply.patch).filter((entry): entry is [string, string] => typeof entry[1] === "string")), sources: [] } : { fields: {}, sources: [] };
+      prepare: state => {
+        const common = async () => ({ tenantId: tenantIdOf(session), subjectToken: (await session.accessToken()) ?? undefined,
+          copilotStore: getCopilotStore(), atlasClient: new AtlasClient(), signal: request.signal, deadlineAt: Date.now() + 8000 });
+        return prepareDirectCreation(state, {
+          customer: async input => prepareCustomerDraft({ ...context(session), store: session.stores.account() }, input,
+            { ...await common(), locale: await resolveLocale(), runosClient: new RunosClient() }),
+          lead: async input => prepareLeadDraft(context(session), input, await common()),
+        });
       },
     });
   },
