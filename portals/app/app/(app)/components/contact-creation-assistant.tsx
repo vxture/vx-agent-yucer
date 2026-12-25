@@ -10,7 +10,7 @@ export function ContactCreationAssistant({ accounts, onAssist = requestContactDr
   readonly onAssist?: (input: ContactAssistInput, signal?: AbortSignal) => Promise<ContactAssistResult>;
 }) {
   const { CONTACT_CREATION_TEXT: T } = useMessages();
-  return <NativeCreationAssistant {...props} id="contact-creation-input" dataAttribute="data-contact-assistant"
+  return <NativeCreationAssistant {...props} directModule="contact" id="contact-creation-input" dataAttribute="data-contact-assistant"
     labels={{ hint: T.quickHint, example: T.quickExample, ready: T.quickReady, partial: T.quickPartial, working: T.quickWorking, stop: T.quickStop }}
     readSeed={readContactCreation} onAssist={onAssist}
     parse={question => { const local = contactDraftFromInput(question, accounts); return { patch: local.patch, reply: local.literalOnly ? T.quickReady : undefined }; }}

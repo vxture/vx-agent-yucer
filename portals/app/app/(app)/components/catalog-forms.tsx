@@ -176,7 +176,7 @@ export function NewProductForm({
             if (field === "name" || field === "unitId" || field === "typeId" || field === "novelty") { creationEdited.current.add(field); creationManual.current.add(field); }
           }
         }}>
-          {simpleCreate ? canAssist && <ProductCreationAssistant value={{ name, novelty, typeId, unitId }} vocabulary={vocabulary}
+          {simpleCreate ? canAssist && <ProductCreationAssistant directAllowed={code === generatedCode && statuses.find(row => row.id === statusId)?.statusCode === "active"} value={{ name, novelty, typeId, unitId }} vocabulary={vocabulary}
             scope={draftScope} disabled={submit.pending} controller={extraction} edited={creationEdited} manual={creationManual} onAssist={onCreateAssist}
             onPatch={patch => {
               const next = mergeProductSuggestions({ name, novelty, typeId, unitId }, patch, creationEdited.current, vocabulary);

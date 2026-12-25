@@ -151,7 +151,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
     {!native && !review ? assistant : null}
     <XiaoyuFormNotice binding={xyForm}/>
     <FormPage form={<div className="flex flex-col gap-xl" data-segment-form>
-      {native && canAssist ? <NativeCreationAssistant value={values} scope={native.scope} disabled={nativePending} controller={nativeController} edited={edited} manual={manual}
+      {native && canAssist ? <NativeCreationAssistant directModule="segment" directAllowed={Number(priority) === 0 && status === "active"} value={values} scope={native.scope} disabled={nativePending} controller={nativeController} edited={edited} manual={manual}
         id="segment-creation-input" dataAttribute="data-segment-assistant" labels={N} readSeed={readSegmentCreation} onAssist={native.onAssist??requestSegmentDraft}
         parse={text=>{const local=segmentDraftFromInput(text);return {patch:local.patch,reply:local.literalOnly?hasUnmatchedSegmentChoices(local.patch,vocabulary)?N.partial:N.ready:undefined};}}
         merge={(current,patch,fields)=>mergeSegmentSuggestions(current,patch,fields,vocabulary)} onPatch={patch=>setValues(current=>mergeSegmentSuggestions(current,patch,edited.current,vocabulary))}/> : null}

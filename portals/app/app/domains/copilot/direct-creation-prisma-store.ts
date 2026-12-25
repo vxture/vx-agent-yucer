@@ -1,7 +1,7 @@
 import { getPrismaClient, prismaEnabled, withDomainTransaction } from "../../lib/db";
 import { PrismaTaskStore } from "./task-prisma-store";
 import { TASK_RULE_VERSION, type TaskScope } from "./lib/task-contract";
-import { DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, DIRECT_CREATION_RULE, type DirectCreation } from "./lib/direct-creation";
+import { DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, DIRECT_CREATION_RULE, creationSourceObject, type DirectCreation } from "./lib/direct-creation";
 import type { DirectCreationStore } from "./direct-creation-store";
 import type { Prisma } from "@prisma/client";
 
@@ -79,7 +79,10 @@ export class PrismaDirectCreationStore implements DirectCreationStore {
         const last = await db.agentMessage.findFirst({ where: { workspaceId: scope.workspaceId, sessionId: task.sessionId }, orderBy: { seq: "desc" } });
         await db.agentMessage.create({ data: { workspaceId: scope.workspaceId, sessionId: task.sessionId, seq: (last?.seq ?? 0n) + 1n, role: "user", content: next.answers.at(-1)! } });
       }
-      if (next.result?.version) await db.agentTaskReference.create({ data: { ...scope, taskId: task.id, objectKind: next.result.kind, objectId: next.result.id, sourceVersion: next.result.version, role: "target" } });
+      if (next.result?.version) {
+        const object = creationSourceObject(next.result);
+        await db.agentTaskReference.create({ data: { ...scope, taskId: task.id, objectKind: object.kind, objectId: object.id, sourceVersion: next.result.version, role: "target" } });
+      }
       await db.agentTask.updateMany({ where: { ...scope, id: task.id }, data: { status: next.status === "cancelled" ? "cancelled" : next.result ? "completed" : "active", updatedAt: new Date() } });
       return next;
     });

@@ -32,6 +32,16 @@ test("one clear create request uses the short endpoint, has no extra confirmatio
   assert.equal(client.getSnapshot().input, ""); client.suspend();
 });
 
+test("contact creation uses the current customer only as a default and preserves a deliberate blank selection", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", surface: "detail", object: { kind: "account", id: "a" } });
+  await client.sendDirectCreation("新增联系人张三");
+  assert.deepEqual(f.calls[0]?.fields, { accountId: "a" });
+  await client.sendDirectCreation("新增联系人李四", { accountId: "", companyName: "" });
+  assert.deepEqual(f.calls[1]?.fields, { accountId: "", companyName: "" });
+  client.suspend();
+});
+
 test("two send events during one pending request cannot create two business requests", async () => {
   const f = fixture(); let release!: (r: Response) => void;
   f.setHandler(async body => new Promise<Response>(done => { release = done; }));

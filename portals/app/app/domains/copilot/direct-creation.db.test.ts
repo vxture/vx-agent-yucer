@@ -13,12 +13,14 @@ import { directCreation, type DirectCreationDeps } from "./direct-creation-servi
 import { PrismaDirectCreationStore } from "./direct-creation-prisma-store";
 import { writeDirectCreation, readDirectCreationResult } from "./direct-creation-domain";
 import { readTaskSource } from "../../api/copilot/tasks/context";
-import type { DirectCreation } from "./lib/direct-creation";
+import { creationSourceObject, type DirectCreation } from "./lib/direct-creation";
 import { PrismaTaskStore } from "./task-prisma-store";
 import { TASK_RULE_VERSION } from "./lib/task-contract";
+import { resolveReferenceCreation } from "./reference-creation-domain";
+import { getCatalogStore, getStrategyStore } from "../shared/registry";
 
 const url = process.env.DATABASE_URL, skip = url ? false : "no DATABASE_URL";
-test("direct customer and lead workflows use real domain services and atomic scoped request results", { skip }, async t => {
+test("direct creation workflows use real domain services and atomic scoped request results", { skip }, async t => {
   const admin = new Client({ connectionString: process.env.TEST_ADMIN_DATABASE_URL ?? url }); await admin.connect();
   const service = new URL(url!); service.username = "yucer_svc"; service.password = ""; process.env.DATABASE_URL = service.href;
   const ws = randomUUID(), accountStore = new PrismaAccountStore(), signalStore = new PrismaSignalStore();
@@ -28,11 +30,12 @@ test("direct customer and lead workflows use real domain services and atomic sco
     stores: { account: () => accountStore, signal: () => signalStore, pipeline: () => new PrismaPipelineStore() } } as unknown as AppSession;
   const db = await getPrismaClient(), store = new PrismaDirectCreationStore();
   const deps: DirectCreationDeps = { store, refresh: async () => ctx, prepare: async () => ({ fields: {}, sources: [] }),
+    resolve: state => resolveReferenceCreation(session, state),
     result: result => readDirectCreationResult(session, result),
     write: async state => {
       const saved = await writeDirectCreation(session, state);
       if ("issue" in saved) return saved;
-      const source = await readTaskSource(session, { kind: saved.result.kind, id: saved.result.id });
+      const source = await readTaskSource(session, creationSourceObject(saved.result));
       assert.ok(source);
       return { ...saved, result: { ...saved.result, version: source.version } };
     },
@@ -110,6 +113,56 @@ test("direct customer and lead workflows use real domain services and atomic sco
       const lead = (await signalStore.listLeads(ws)).find(row => row.id === saved.result?.id);
       assert.equal(lead?.accountId, null); assert.equal(lead?.companyName, "U01 Duplicate Buyer"); assert.equal(lead?.subject, "Store upgrade");
     });
+    await t.test("an explicit contact saves one actual person and employment, with the scoped customer as its source", async () => {
+      const saved = await start("新增联系人U02Person，公司：U01 Atomic Customer");
+      assert.equal(saved.status, "succeeded"); assert.equal(saved.result?.kind, "contact"); assert.ok(saved.result?.accountId);
+      const people = await accountStore.listContacts(ws, saved.result.accountId);
+      assert.equal(people.length, 1); assert.equal(people[0]!.id, saved.result.id); assert.equal(people[0]!.title, null);
+      assert.equal(people[0]!.mobile, null); assert.match(saved.result.href, /\/contact\/.+\?account=/);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, saved.result.id);
+      assert.equal((await accountStore.listContacts(ws, saved.result.accountId)).length, 1);
+      const refs = await db.agentTaskReference.findMany({ where: { workspaceId: ws, taskId: saved.taskId } });
+      assert.equal(refs[0]?.objectKind, "account"); assert.equal(refs[0]?.objectId, saved.result.accountId);
+    });
+    await t.test("a contact and its employment roll back when the request result cannot be recorded", async () => {
+      const broken = { ...deps, write: async (state: DirectCreation) => { await deps.write(state); throw Error("u02_result_failure"); } };
+      await assert.rejects(directCreation(ctx, { action: "start", requestId: randomUUID(), text: "新增联系人U02Rollback，公司：U01 Atomic Customer" }, broken), /u02_result_failure/);
+      assert.equal((await db.person.findMany({ where: { workspaceId: ws, name: "U02Rollback" } })).length, 0);
+    });
+    await t.test("the configured unit answer creates and independently reads back one real product identity", async () => {
+      await admin.query("INSERT INTO yucer_catalog.product_unit(id,workspace_id,unit_code,name) VALUES($1,$2,'set','套')", [randomUUID(), ws]);
+      const pending = await start("新增产品 U02Product"); assert.deepEqual(pending.missing, ["unitId"]);
+      const saved = await answer(pending, "套"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const rows = await getCatalogStore().listProducts(ws), row = rows.find(p => p.id === saved.result!.id)!;
+      assert.equal(row.name, "U02Product"); assert.equal(row.typeId, null); assert.equal(row.productCode, saved.result.number);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, row.id);
+      assert.equal((await getCatalogStore().listProducts(ws)).length, 1);
+    });
+    await t.test("a name-only market saves the requested scope with no invented selection or research", async () => {
+      const saved = await start("新增细分市场 U02零售企业"); assert.equal(saved.status, "succeeded");
+      const rows = await getStrategyStore().listSegments(ws); assert.equal(rows.length, 1); assert.equal(rows[0]!.id, saved.result?.id);
+      assert.equal(rows[0]!.name, "U02零售企业"); assert.deepEqual(rows[0]!.criteria.industries, []); assert.deepEqual(rows[0]!.criteria.regions, []);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, saved.result?.id);
+    });
+    await t.test("a missing bundle quantity is supplied in the original request and saved with actual product links", async () => {
+      const pending = await start("新增方案；名称：U02组合；产品：U02Product"); assert.deepEqual(pending.missing, ["quantity"]);
+      const saved = await answer(pending, "2"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const products = await getCatalogStore().listProducts(ws), items = await getCatalogStore().listSolutionItems(ws, saved.result.id);
+      assert.deepEqual(items.map(row => [row.productId, row.quantity, row.optional]), [[products[0]!.id, 2, false]]);
+      const solutions = await getCatalogStore().listSolutions(ws); assert.equal(solutions.length, 1); assert.equal(solutions[0]!.summary, null);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, saved.result.id);
+    });
+    await t.test("a bundle header and items roll back together when its result persistence fails", async () => {
+      const broken = { ...deps, write: async (state: DirectCreation) => { await deps.write(state); throw Error("u02_result_failure"); } };
+      await assert.rejects(directCreation(ctx, { action: "start", requestId: randomUUID(), text: "新增方案；名称：U02Rollback；产品：U02Product×2" }, broken), /u02_result_failure/);
+      assert.equal((await getCatalogStore().listSolutions(ws)).some(row => row.name === "U02Rollback"), false);
+    });
+    await t.test("reference-module draft creation and cancellation write no formal records", async () => {
+      const before = await db.person.count({ where: { workspaceId: ws } });
+      const draft = await start("新增联系人U02Draft，公司：U01 Atomic Customer，先不保存"); assert.equal(draft.status, "draft");
+      assert.equal((await answer(draft, "取消")).status, "cancelled");
+      assert.equal(await db.person.count({ where: { workspaceId: ws } }), before);
+    });
   } finally {
     await admin.query("DELETE FROM yucer_agent.agent_task_reference WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_agent.agent_task_draft WHERE workspace_id=$1", [ws]);
@@ -118,6 +171,9 @@ test("direct customer and lead workflows use real domain services and atomic sco
     await admin.query("DELETE FROM yucer_agent.agent_message WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_agent.agent_session WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_pipeline.lead WHERE workspace_id=$1", [ws]);
+    await admin.query("DELETE FROM yucer_core.person WHERE workspace_id=$1", [ws]);
+    await admin.query("DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1", [ws]);
+    for (const table of ["solution", "product", "product_unit", "product_status", "product_type"]) await admin.query(`DELETE FROM yucer_catalog.${table} WHERE workspace_id=$1`, [ws]);
     await admin.query("DELETE FROM yucer_core.account WHERE workspace_id=$1", [ws]);
     await admin.end(); await db.$disconnect();
   }

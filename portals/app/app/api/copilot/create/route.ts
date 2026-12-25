@@ -5,12 +5,18 @@ import { RunosClient } from "../../../agent/runos/client";
 import { prepareCustomerDraft } from "../../../domains/account/customer-draft-service";
 import { prepareLeadDraft } from "../../../domains/signal/lead-draft-service";
 import { prepareDirectCreation } from "../../../domains/copilot/direct-creation-preparation";
-import { getCopilotStore } from "../../../domains/shared/registry";
+import { getCatalogStore, getCopilotStore } from "../../../domains/shared/registry";
 import { directCreation } from "../../../domains/copilot/direct-creation-service";
 import { PrismaDirectCreationStore } from "../../../domains/copilot/direct-creation-prisma-store";
 import { readDirectCreationResult, writeDirectCreation } from "../../../domains/copilot/direct-creation-domain";
 import { readTaskSource } from "../tasks/context";
 import { directCreationHttp } from "./handler";
+import { creationSourceObject } from "../../../domains/copilot/lib/direct-creation";
+import { resolveReferenceCreation } from "../../../domains/copilot/reference-creation-domain";
+import { prepareContactDraft } from "../../../domains/account/contact-draft-service";
+import { prepareProductDraft } from "../../../domains/catalog/product-draft-service";
+import { prepareNativeSegmentDraft } from "../../../domains/strategy/segment-creation-service";
+import { prepareSolutionCreationDraft } from "../../../domains/catalog/solution-creation-service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,6 +28,7 @@ export const POST = (request: Request) => directCreationHttp(request, {
     let live = session;
     return directCreation(context(session), input, {
       store: new PrismaDirectCreationStore(),
+      resolve: state => resolveReferenceCreation(live, state),
       refresh: async () => {
         const next = await resolveFreshAppSession();
         if (!next) return null;
@@ -31,14 +38,14 @@ export const POST = (request: Request) => directCreationHttp(request, {
       result: async result => {
         const visible = await readDirectCreationResult(live, result);
         if (!visible || visible.version) return visible;
-        const source = await readTaskSource(live, { kind: result.kind, id: result.id });
+        const source = await readTaskSource(live, creationSourceObject(result));
         return source ? { ...visible, version: source.version } : null;
       },
       write: async state => {
         request.signal.throwIfAborted();
         const saved = await writeDirectCreation(live, state);
         if ("issue" in saved) return saved;
-        const source = await readTaskSource(live, { kind: saved.result.kind, id: saved.result.id });
+        const source = await readTaskSource(live, creationSourceObject(saved.result));
         if (!source) throw Error("creation_result_unavailable");
         return { ...saved, result: { ...saved.result, version: source.version } };
       },
@@ -49,6 +56,10 @@ export const POST = (request: Request) => directCreationHttp(request, {
           customer: async input => prepareCustomerDraft({ ...context(session), store: session.stores.account() }, input,
             { ...await common(), locale: await resolveLocale(), runosClient: new RunosClient() }),
           lead: async input => prepareLeadDraft(context(session), input, await common()),
+          contact: async input => prepareContactDraft(context(session), input, await common()),
+          product: async input => prepareProductDraft({ ...context(session), store: getCatalogStore() }, input, await common()),
+          segment: async input => prepareNativeSegmentDraft(context(session), input, await common()),
+          solution: async input => prepareSolutionCreationDraft(context(session), input, await common()),
         });
       },
     });

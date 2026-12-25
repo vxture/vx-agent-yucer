@@ -1,14 +1,17 @@
 import { customerNameFromInput, isCustomerCreation } from "../../account/lib/customer-draft";
 import { isLeadCreation, leadDraftFromInput } from "../../signal/lib/lead-draft";
+import { REFERENCE_CREATION_FIELDS, referenceCreationFields, referenceCreationIntent, type ReferenceCreationModule } from "./reference-creation";
+import type { TaskObject } from "./task-contract";
 
 export const DIRECT_CREATION_KEY = "direct-creation";
 // An existing private-draft envelope; the reserved server-owned key and
 // explicit rule version distinguish this ledger from editable user notes.
 export const DIRECT_CREATION_CONTRACT = "private-notes/1";
 export const DIRECT_CREATION_RULE = "xiaoyu-create/1";
-export type CreationModule = "account" | "lead";
+export type CreationModule = "account" | "lead" | ReferenceCreationModule;
 export type CreationStatus = "needs_input" | "draft" | "ready" | "succeeded" | "existing" | "cancelled";
-export interface CreationResult { kind: CreationModule; id: string; name: string; number: string; href: string; version?: string }
+export interface CreationResult { kind: CreationModule; id: string; name: string; number: string; href: string; version?: string; accountId?: string }
+export interface CreationChoice { value: string; label: string }
 export interface DirectCreation {
   ruleVersion: typeof DIRECT_CREATION_RULE;
   requestId: string; taskId: string; revision: number; module: CreationModule;
@@ -17,6 +20,7 @@ export interface DirectCreation {
   missing: string[]; sources: string[]; result?: CreationResult;
   candidates?: CreationResult[];
   error?: string;
+  choices?: Record<string, CreationChoice[]>;
 }
 const draftOnly = /(?:\u5148\u4e0d|\u6682\u4e0d|\u4e0d\u8981|\u522b)(?:\u81ea\u52a8)?(?:\u4fdd\u5b58|\u63d0\u4ea4|\u767b\u8bb0)|\u53ea(?:\u8981)?(?:\u8349\u7a3f|\u586b\u5199)|\u7b49\u6211(?:\u770b|\u786e\u8ba4)|\b(?:draft only|do not save|don't save|wait for me)\b/i;
 const notInstruction = /^(?:["\u201c\u2018]|\u5982\u679c|\u5047\u5982|\u5047\u8bbe|\u6bd4\u5982|\u4f8b\u5982|\u4e3e\u4f8b|\u539f\u6587|\u5f15\u7528|\u7f51\u9875|\u6750\u6599|\u6587\u6863|\u90ae\u4ef6|\b(?:if|suppose|example|quote|document|website)\b)/i;
@@ -27,11 +31,15 @@ const help = /\u5982\u4f55|\u600e\u4e48|\u600e\u6837|\u80fd\u5426|\u80fd\u4e0d\u
 export function directCreationIntent(text: string): { module: CreationModule; perform: boolean } | null {
   const input = text.normalize("NFKC").trim();
   if (!input || input.length > 4000 || notInstruction.test(input) || help.test(input)) return null;
+  const operations = input.match(/(?:\u65b0\u589e|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u521b\u5efa|\u767b\u8bb0)(?:\u4e00[\u4e2a\u4f4d\u5bb6\u6b3e\u5957\u9879])?(?:\u5ba2\u6237\u8054\u7cfb\u4eba|\u5ba2\u6237(?!\u8054\u7cfb\u4eba)|\u8054\u7cfb\u4eba|\u4ea7\u54c1(?!\u7ec4\u5408)|\u65b9\u6848|\u89e3\u51b3\u65b9\u6848|\u7ec6\u5206\u5e02\u573a|\u7ebf\u7d22|\u5546\u673a|\u62dc\u8bbf|\u6d3b\u52a8|\u5408\u540c|\u9879\u76ee)|\b(?:create|add|register)\s+(?:an?\s+)?(?:customer|contact|product|solution|segment|lead|deal|visit|campaign|contract|project)\b/gi);
+  if ((operations?.length ?? 0) > 1) return null;
   const commandStarts = /^(?:(?:\u8bf7\u4f60?|\u9ebb\u70e6\u4f60?|\u5e2e\u6211|\u66ff\u6211|\u7ed9\u6211|\u5e2e\u5fd9|\u6211\u8981|\u6211\u60f3|\u6211\u9700\u8981|\u5c0f\u807f)[,\s]*){0,3}(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)/.test(input) ||
     /^(?:(?:please|can you|could you|would you|help me|xiaoyu)[,\s]+){0,3}(?:create|add|register|new)\b/i.test(input);
-  if (!commandStarts) return null;
+  if (!commandStarts && !/^(?:\u8bf7)?(?:\u7ed9|\u4e3a).{1,255}(?:\u6dfb\u52a0|\u65b0\u589e|\u589e\u52a0|\u767b\u8bb0)\u8054\u7cfb\u4eba/.test(input)) return null;
   const draft = draftOnly.test(input);
   const command = draft ? input.replace(new RegExp(draftOnly.source, "gi"), "") : input;
+  const reference = referenceCreationIntent(command);
+  if (reference) return { module: reference, perform: !draft };
   const account = isCustomerCreation(command), lead = isLeadCreation(command);
   if (account === lead) return null;
   return { module: account ? "account" : "lead", perform: !draft };
@@ -40,9 +48,11 @@ export function directCreationIntent(text: string): { module: CreationModule; pe
 export const CREATION_FIELDS = {
   account: ["name", "website", "creditCode", "province", "region", "industryId", "segmentId", "customerTypeId", "customerSizeId", "customerNatureId", "employeeCount"],
   lead: ["companyName", "subject", "summary", "contactName", "nextFollowUpOn"],
+  ...REFERENCE_CREATION_FIELDS,
 } as const;
 
 export function creationFields(module: CreationModule, text: string): Record<string, string> {
+  if (module !== "account" && module !== "lead") return referenceCreationFields(module, text);
   if (module === "lead") return Object.fromEntries(Object.entries(leadDraftFromInput(text).patch).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   const named = isCustomerCreation(text) || /(?:\u516c\u53f8|\u5ba2\u6237)(?:\u540d\u79f0|\u5168\u79f0)?\s*[:\uff1a]/.test(text);
   const name = named ? customerNameFromInput(text).replace(/(?:\u8fd9\u4e2a|\u8fd9\u5bb6)?\u5ba2\u6237$/, "").trim() : "";
@@ -65,7 +75,7 @@ export function continueCreation(state: DirectCreation, text: string, patch?: Re
   if (draftOnly.test(answer)) next.perform = false;
   else if (submitting) next.perform = true;
   const fields = creationFields(state.module, answer);
-  if (!submitting && !Object.keys(fields).length && state.missing.length === 1 && !directCreationIntent(answer) && !help.test(answer) && !draftOnly.test(answer) &&
+  if (!submitting && !Object.keys(fields).length && state.missing.length === 1 && !patch?.[state.missing[0]!] && !directCreationIntent(answer) && !help.test(answer) && !draftOnly.test(answer) &&
     !/^(?:\u67e5\u8be2|\u67e5\u770b|\u5206\u6790|\u5220\u9664|\u65b0\u589e|\u6dfb\u52a0|\u53d6\u6d88|\u4e0d\u8981|\u5982\u679c|\u4f8b\u5982|\b(?:find|search|analyse|analyze|delete|cancel|do not|how|if)\b)/i.test(answer)) {
     fields[state.missing[0]!] = answer;
     if (state.missing[0] === "subject") fields.summary = answer;
@@ -73,14 +83,29 @@ export function continueCreation(state: DirectCreation, text: string, patch?: Re
   // The current form snapshot may add manual values, but it must not erase
   // the answer just supplied in this message (including a required-field reply).
   for (const [field, value] of Object.entries({ ...patch, ...fields })) {
-    if (!(CREATION_FIELDS[state.module] as readonly string[]).includes(field) || typeof value !== "string" || value.length > 500) throw Error("invalid_creation_fields");
+    if (!(CREATION_FIELDS[state.module] as readonly string[]).includes(field) || typeof value !== "string" || value.length > (field === "items" ? 4000 : 500)) throw Error("invalid_creation_fields");
     next.fields[field] = value.trim();
   }
   return creationReady(next);
 }
 
 export function creationReady(state: DirectCreation): DirectCreation {
-  const required = state.module === "account" ? ["name"] : ["companyName", "subject"];
+  const required = creationRequiredFields(state);
   const missing = required.filter(key => !state.fields[key]?.trim());
   return { ...state, missing, status: missing.length ? "needs_input" : state.perform ? "ready" : "draft" };
+}
+
+export function creationRequiredFields(state: DirectCreation): string[] {
+  if (state.module === "lead") return ["companyName", "subject"];
+  if (state.module === "contact") return ["name", "accountId"];
+  if (state.module === "product") return ["name", "unitId"];
+  return state.module === "solution" ? ["name", "items"] : ["name"];
+}
+
+/** A contact result is the actual person ID. Its source reference is its
+ * scoped customer roster; no new long-task object kind or DB enum is needed. */
+export function creationSourceObject(result: CreationResult): TaskObject {
+  if (result.kind !== "contact") return { kind: result.kind, id: result.id };
+  if (!result.accountId) throw Error("creation_result_unavailable");
+  return { kind: "account", id: result.accountId };
 }

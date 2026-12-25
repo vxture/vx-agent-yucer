@@ -6,6 +6,7 @@ import { getStrategyStore } from "../shared/registry";
 import { getPrismaClient } from "../../lib/db";
 import { lockKey } from "../shared/allocate";
 import type { CreationResult, DirectCreation } from "./lib/direct-creation";
+import { writeReferenceCreation, readReferenceCreationResult } from "./reference-creation-domain";
 
 function base(session: AppSession) {
   return { workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement };
@@ -18,6 +19,7 @@ const sameName = (a: string, b: string) => a.normalize("NFKC").trim().toLowerCas
 /** The same registered services used by native forms own all business writes.
  * Caller owns the transaction that also appends the durable request result. */
 export async function writeDirectCreation(session: AppSession, state: DirectCreation): Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }> {
+  if (state.module !== "account" && state.module !== "lead") return writeReferenceCreation(session, state);
   const ctx = base(session), f = state.fields;
   if (state.module === "account") {
     const db = await getPrismaClient();
@@ -51,6 +53,7 @@ export async function writeDirectCreation(session: AppSession, state: DirectCrea
 }
 
 export async function readDirectCreationResult(session: AppSession, receipt: CreationResult): Promise<CreationResult | null> {
+  if (receipt.kind !== "account" && receipt.kind !== "lead") return readReferenceCreationResult(session, receipt);
   const ctx = base(session);
   if (receipt.kind === "account") {
     const row = await getAccountDetail({ ...ctx, store: session.stores.account() }, receipt.id);
