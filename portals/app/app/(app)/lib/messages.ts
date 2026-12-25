@@ -7636,6 +7636,11 @@ export const PROJECT_ERROR: Record<string, string> = {
 
 export const MILESTONE_ERROR: Record<string, string> = {
   ...GATE_ERROR,
+    invalid_form_fields: "资料格式不正确，请检查后保存。",
+    invalid_date: "请选择有效日期。",
+    creation_changed: "原请求已创建且资料不同，请先打开项目中的原记录。",
+    sequence_taken: "该项目已有这个序号，请换一个序号后保存；原里程碑未修改。",
+    project_settled: "项目已结束，不能新增里程碑。",
   name_required: "里程碑需要一个名称",
   sequence_invalid: "序号是从零开始的整数",
   unknown_status: "未知的里程碑状态",
@@ -11904,6 +11909,36 @@ export const EXECUTION_CREATION_TEXT = {
   unresolvedAssignee: "\u8d1f\u8d23\u4eba\u672a\u552f\u4e00\u5339\u914d\uff0c\u53ef\u624b\u52a8\u9009\u62e9\uff0c\u4e5f\u53ef\u7559\u7a7a\u540e\u4fdd\u5b58\u3002",
   missing: (fields: string) => `\u8bf7\u8865\u5145\uff1a${fields}`,
   matchCampaign: (name: string) => `\u672a\u552f\u4e00\u5339\u914d\u201c${name}\u201d\uff0c\u8bf7\u9009\u62e9\u6240\u5c5e\u6d3b\u52a8\u3002`,
+} as const;
+
+export const MILESTONE_CREATION_TEXT = {
+    noProjects: "还没有可登记里程碑的项目，请先新建交付项目。", newProject: "新建项目",
+    title: "新建里程碑",
+    hint: "输入所属项目和里程碑名称即可登记。日期未知可留空，序号按项目当前顺序建议，可手动修改。",
+    example: "例如：新增里程碑；项目：门店巡检实施；名称：试点部署；日期：2027-01-15",
+    ready: "已填入表单。补齐所属项目和名称即可创建，日期可后补。",
+    partial: "已有资料已保留，可以手动补齐并创建里程碑。",
+    working: "正在整理，可继续编辑或保存。",
+    stop: "停止整理",
+    basics: "基本资料",
+    manage: "管理已有里程碑",
+    sequenceHint: "选择项目后建议现有最大序号加一，可手动修改；重复序号不会覆盖旧记录。",
+    pendingOnly: "仅登记为未开始。日期未知可留空；不会自动记录完成、客户验收或生成回款计划。",
+    saved: "里程碑已创建",
+    savedHint: "已加入所属项目，可查看并继续维护交付计划。",
+    open: "查看所属项目",
+    create: "创建里程碑",
+    cancel: "取消",
+    failed: "暂未完成保存",
+    retained: "资料已保留，可以修改或重试原请求。",
+    invalidSequence: "序号请填0至2147483647的整数。",
+    invalidDate: "请选择有效的计划日期，未知可清空后保存。",
+    longName: "名称最多255个字符。",
+    unavailable: "项目选项暂不可用，请重新打开本页。",
+    separator: "、",
+    missing: (fields: string) => `请补充：${fields}`,
+    unmatched: (name: string) => `未唯一匹配“${name}”，请选择所属项目。`,
+    sequenceValue: (n: number) => `序号 ${n}`,
 } as const;
 
 export const PROJECT_CREATION_TEXT = {

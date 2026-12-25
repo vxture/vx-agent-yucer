@@ -1,3 +1,4 @@
+import { sameMilestoneCreation } from "./lib/milestone-creation";
 import { sameProjectCreation } from "./lib/project-creation";
 import { getPrismaClient } from "../../lib/db";
 import { sameContractCreation } from "./lib/contract-creation";
@@ -144,6 +145,7 @@ export class PrismaDeliveryStore implements DeliveryStore {
     workspaceId: string,
     projectId: string,
     input: MilestoneDraft,
+    createId?: string,
   ): Promise<MilestoneRecord> {
     const p = await getPrismaClient();
     const writable = {
@@ -167,6 +169,19 @@ export class PrismaDeliveryStore implements DeliveryStore {
       );
     }
 
+    if (createId) {
+      return p.$transaction(async tx => {
+        await tx.projectMilestone.createMany({ data: [{ id: createId, workspaceId, projectId, sequence: input.sequence, baselineDueAt: input.baselineDueAt, ...writable }], skipDuplicates: true });
+        const held = await tx.projectMilestone.findUnique({ where: { id: createId, workspaceId, projectId } });
+        if (!held) {
+          if (await tx.projectMilestone.findFirst({ where: { workspaceId, projectId, sequence: input.sequence } })) throw new Error("milestone_sequence_taken");
+          throw new Error("milestone_creation_conflict");
+        }
+        const row = toMilestone(held as Record<string, unknown>);
+        if (!sameMilestoneCreation(row, input)) throw new Error("milestone_creation_conflict");
+        return row;
+      });
+    }
     const row = await p.projectMilestone.upsert({
       where: { projectId_sequence: { projectId, sequence: input.sequence } },
       update: writable,

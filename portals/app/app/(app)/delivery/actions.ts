@@ -245,3 +245,13 @@ export async function deleteInstalment(
   revalidatePath("/collection");
   return { ok: true };
 }
+
+export async function createNativeMilestoneAction(input: import("../../domains/delivery/native-milestone-service").NativeMilestoneInput) {
+  const session = await resolveAppSession();
+  if (!session) return { ok: false as const, error: "not_authenticated" };
+  const { createNativeMilestone } = await import("../../domains/delivery/native-milestone-service");
+  const result = await createNativeMilestone({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement, store: getDeliveryStore() }, input);
+  if (!result.ok) return { ok: false as const, error: result.violations[0]?.code ?? "denied" };
+  revalidatePath("/delivery");
+  return { ok: true as const, milestone: { id: result.value.id, projectId: result.value.projectId, name: result.value.name, sequence: result.value.sequence } };
+}

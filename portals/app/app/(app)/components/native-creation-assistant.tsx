@@ -22,7 +22,7 @@ export interface CreationAssistantProps<V, F extends string> {
 export function NativeCreationAssistant<V, F extends string>({ value, scope, disabled, edited, manual, controller, onPatch,
   id, dataAttribute, labels, parse, merge, readSeed, onAssist,
 }: CreationAssistantProps<V, F> & {
-  readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant" | "data-product-assistant" | "data-opportunity-assistant" | "data-visit-assistant" | "data-campaign-assistant" | "data-execution-assistant" | "data-segment-assistant" | "data-solution-assistant" | "data-contract-assistant" | "data-project-assistant"; readonly labels: Labels;
+  readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant" | "data-product-assistant" | "data-opportunity-assistant" | "data-visit-assistant" | "data-campaign-assistant" | "data-execution-assistant" | "data-segment-assistant" | "data-solution-assistant" | "data-contract-assistant" | "data-project-assistant" | "data-milestone-assistant"; readonly labels: Labels;
   readonly parse: (text: string) => { patch: Partial<V>; reply?: string };
   readonly merge: (current: V, patch: Partial<V>, edited: ReadonlySet<F>) => V;
   readonly readSeed: (scope: string, id: string | null) => { text: string } | null;
