@@ -11,7 +11,7 @@ export interface XiaoyuConversationSession {
   readonly client: XiaoyuClient;
 }
 export interface XiaoyuConversationSessionDeps {
-  readonly create: (remember: (id: string | null) => void, open: (href: string) => void, selected: (id: string) => void) => XiaoyuClient;
+  readonly create: (remember: (id: string | null) => void, open: (href: string) => void, selected: (id: string) => void, scope: string) => XiaoyuClient;
   readonly readPointer: (scope: string) => string | null;
   readonly writePointer: (scope: string, id: string | null) => void;
   readonly open: (href: string) => void;
@@ -100,7 +100,7 @@ export class XiaoyuConversationSessions {
       if (this.foreground === entry) this.deps.open(href);
     }, id => {
       if (this.foreground === entry && !this.resetting) this.deps.selected?.(id);
-    });
+    }, key);
     entry = { session: { key, client }, scope, explicitId, pointerId: explicitId, lastTaskId: explicitId, started: false, starting: null, refreshing: null };
     this.entries.set(key, entry);
     return entry;

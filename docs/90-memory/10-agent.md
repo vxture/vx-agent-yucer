@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：U01客户／线索直接创建本机候选，待正常PR（2026-12-25 PST）
+
+用户明确“U00是不是完成了，可以继续批次U01”。U00 PR974已MERGED30fd06b3，精确主干CI51762989040／CodeQL51762989077／secret51762989013均success，PR实际SonarOK；主干历史15同key实际gate仍单列，不称全绿。
+在ai05d-yucer-reconciliation/yucer从originmain30fd06b3建codex/xiaoyu-u01-direct-creation，U01只客户基础→需求线索。新direct-creation lib/service/domain/PrismaStore及/api/copilot/create，XiaoyuClient和基础native入口接入。明确指令本身授权，不取workspace模式作为重复确认门；原功能权限保留，无autopilot不挡本人明确创建。自主后续未开放，U02至07未实施。
+复用既有task/message/private-notes draft作短请求账本（reserved key direct-creation, rule xiaoyu-create/1），无新DDL或商业键。原始人类消息＋精确字段＋续答＋结果append-only，原createAccount／createLead与结果同事务；来源引用仍验证。外部查询／短抽取在事务外，不装旧任务／记忆／Skill，最多一个主来源一次抽取；只名称可零模型。
+客户同名返回原记录／多个候选只选主体；缺必填续答后执行，未知可选空；只草稿不保存，人工清空保留；已知校验问题返回字段。check只查不写，第二start不抢跑研究／恢复未知写；原输入恢复后不另开第二创建。停止先核对，跨actor/workspace无继承。基础原生表单明确新增共用动作且成功打开真实记录；涉及战略经营计划／层级、线索活动归因／人员指派保留原路径，不悄悄省略。
+本地普通全量5613：4891pass／722条件DBskip／0fail；196相关及新代码最终25聚焦PASS（重叠不可相加）。真实PG18.7当前yucer_svc非super非bypass，6项原服务／并发／回滚／续答／草稿／读回零skip通过；隔离容器网络已清理。90页正式build/types PASS，设计精确锁17.1/14.1/6.0与90page manifest保持。首轮duplicate import已修正；首轮build因已删fixture的.next/dev类型残留失败，清后复验PASS。最终小解析修正以25聚焦与后续精确CI为准，不伪造完整生产证据。
+真实CUA本机受控fixture验证了客户直接结果、线索只补需求并保存、草稿不写、人工改名清空保存、停止check取消；是假回执UI，非真实业务／供应商／P95。fixture和dev服务已删除／停止，tab96已close，无takeover。私有证据xiaoyu-business-design-20261224/u01-20261225/（PG fullDDL／tap、controlled-fixture-source）；/private/tmp/yucer-u01-{related,final-focused,full-final}.tap、build-final.log。待复制最终审查证据、正常提交PR／原CI／发布，production仍v224，0新增生产模型／业务写入。
+193 §11已记6子项与最小生产计划：最多1个QA-U01-20261225-01（非真实客户）只名称客户、1条同公司QA线索，另私人草稿取消、原结果重读；最多1次现有真实客户公开补全返回existing不覆盖／重建。上线与owner本人production审批后才验，不盲重放。原基本11/11＋2/2保持；统一生产仍0/11＋0/2，严格0/3及客户5/6、CT06/P06、商机／拜访／里程碑计时与AI06递延保留。无子代理／跨仓／费用／DS／依赖／DDL／workflow改动。
+
 ## 当前：U00产品契约固化，准备正常文档PR（2026-12-25 PST）
 
 用户明确“按此流程进行优化修正，开始批次U00”。工作树仍ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-business-execution-design，base17035f9c。
