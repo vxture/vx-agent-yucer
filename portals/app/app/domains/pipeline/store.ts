@@ -230,6 +230,9 @@ export interface StageEventRecord {
 }
 
 export interface OpportunityFilter {
+  id?: string;
+  name?: string;
+  opportunityNo?: string;
   /**
    * Whose deals. Added so an account can list its own positions.
    *
@@ -903,6 +906,9 @@ export class InMemoryPipelineStore implements PipelineStore {
     filter: OpportunityFilter = {},
   ): Promise<OpportunityRecord[]> {
     let rows = [...this.opportunities.values()].filter((o) => o.workspaceId === workspaceId);
+    if (filter.id) rows = rows.filter(o => o.id === filter.id);
+    if (filter.name) rows = rows.filter(o => o.name === filter.name);
+    if (filter.opportunityNo) rows = rows.filter(o => o.opportunityNo === filter.opportunityNo);
     if (!filter.includeClosed) rows = rows.filter((o) => o.status === "open");
     if (filter.accountId)
       rows = rows.filter((o) => o.accountId === filter.accountId);

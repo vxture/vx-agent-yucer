@@ -1,5 +1,35 @@
 # Agent entry point
 
+## 当前：AI07-02-01快速查询本机通过，准备正常PR（2026-12-24 PST）
+
+分支codex/quick-business-facts，basea5a2175d。新增/copilot?view=lookup独立短查询及私有POST；完整明确客户/商机基础指令直达，无模型/研究/业务写入/旧任务读取，原任务技能/人工焦点/复杂请求保持。原listAccounts/listPipeline增精确name/no/id过滤，Prisma+内存保持，scope wrapper照旧。
+176相关/原wired PASS，PG18.7全DDL后4零skip/服务角色读取PASS；首次PG夹具缺合法stage修正后复验，无业务门放宽。真实UI客户526ms/商机496ms/无结果393ms单样本非P95，正常助手入口分流并回结果；StrictMode初始化误取消busy卡住及缺WorkspaceContent宽度修正并复验。实际组件5秒迟到/人工输入优先/失败保留重试/同名选1/stop迟到忽略PASS。fixture/dev已清，完整build第二次收尾；首次旧.next/dev/types临时路由残留仅清本树生成类型，不改源码放宽。应用types PASS，shared用已冻结app typescript直跑，pnpm wrapper旧路径失败保留。191计划、189/190/v223报告更新。不要遗失未提交文件；下一正常PR原门/实际Sonar/精确main/正式镜像/owner本人production审批及少量只读生产。原创建11+2基本闭环，旧严格0/3及AI07AI06缺口不变。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。
+
+## 前检查点：v223回款生产通过，下一客户／商机快速查询（2026-12-24 PST）
+
+工作目录ai05d-yucer-reconciliation/yucer，分支codex/quick-business-facts，basea5a2175d。v223 owner批准deploy51720029805成功，verify-deployment.py PASS，镜像/实际主机完整digest/公网一致。唯一QA回款计划已创建，勿重复。project9f58e60f-97c9-4e36-ba81-2bf6955d8c1b+gate1c980b35-1cce-4f14-9c05-526a65e0e696，collection基线0→1，sequence1/CNY125.5/actual空/date空/planned；1整理+1save，人工清空保留。入口1832ms/手改68ms/save1585ms单样本；整理18.076秒上界含采样空档不当provider耗时。生产tab88成功保留/89关，无takeover或后台进程，详production-v223/。
+原核心11/11+追加2/2基本生产样本，严格完整0/3和旧缺口保持。下一191/AI07-02-01仅客户/商机当前档案独立短查询，零模型/零外部研究/零业务写入；不展开历史/关系/分析，不复制旧任务/继承。旧任务验证不改。3docs为上批报告待正常PR并同步189，不新增子代理/跨仓/费用/DS/依赖/DDL/workflow，DS17.1/14.1/6.0保持。
+
+## 当前：v223回款镜像就绪，等待Yucer本人部署审批（2026-12-24 PST）
+
+活跃codex/instalment-v223-production-acceptance，HEAD/originmaina5a2175da4f36d88d903e6eb0052ecf5cd2c56fd，源码冻结。仅本批3docs报告未提交，生产验收后正常报告PR；不要遗失。
+PR971 a0254a30和精确main原六门/CodeQL通过；实际PRSonarOK90.6%dup0，main原15同key历史ERROR新增阻断0。两次CI均ordinary4858pass/715条件skip/0fail、HTTP18、真实PG575admin+145svc=720零skip。本机174相关/7守卫/6真PG/90页构建/app/shared类型与实际受控组件通过。
+v0.1.223正常tag固定a5a2175d，独立build51719090035/1成功。正式回执/原始OCI/实际扫描/本机精确镜像隔离启动及资源清理PASS，Trivy12项含3HIGH、较v222新增0。manifest1326e24087778b6159d021c2db8897480d34b9ed968077cfd46ff7c2b52fed33，configec3021187f1b6553857bf0ee24f35236c9b899b258f15b2c0fd3c8e75ceb81e5，buildTime2026-12-25T03:44:12Z（12-24 PST）。
+正常deploy51720029805 prepare成功，production明确waiting reviewer stonesmoker。链接https://github.com/vxture/vx-agent-yucer/actions/runs/51720029805 。release-v223/release-review.json/deployment-binding/owner-gate-ready留证；session28386到本人gate结束，不重tag/build/dispatch，禁止代理代批。用户批准后先release-v223/verify-deployment.py核owner/实际主机/公网版本。
+生产仍v222，M-02生产0model/0write、六项待验；原11基本11/11+追加1/2（里程碑通过，回款待上线）。所有既有CT06/P06/商机F01–03/拜访F01/客户5of6/M01精确入口/AI07AI06延期保持，严格完整0/3，不扩大为全部AI完成。
+生产验收最多1短整理+1明确QA计划，既有project9f58e60f-97c9-4e36-ba81-2bf6955d8c1b（QA221）+gate1c980b35-1cce-4f14-9c05-526a65e0e696（QA222），先查当前project回款基线。明确100/CNY/2027-01-15预填，busy人工改125.50并清日期；planned/actual空/settled空，不开票到账核销删除或完成验收，勿重建客户/项目/里程碑。生产计划instalment-fast-creation-20261224/production-plan.md。
+计时尽量单次CUA点击+wait+采样，避免跨调用空档；保留未达标和单样本限制。独立/collection?project=ID核一条人工金额/CNY/无date/计划，UUID若DOM不可见勿读React内部或网络状态伪装DOM；以可见project+sequence自然身份说明限制。无生产原始DB查询。
+原StoneSmoker/Ruyin/default上次登录有效，可能需本人恢复；无takeover，tab84里程碑成功结果保留，85/86/87均关，dev/fixture及临时shared link清。代码/DS/依赖/DDL/workflow/跨仓/费用无新增范围，无子代理。新会话先恢复此workspace与检查部署，不重复创建测试样本。
+
+## 当前：M-02 PR971合入，等待精确main复验（2026-12-24 PST）
+
+活跃codex/instalment-v223-production-acceptance，HEAD/originmaina5a2175da4f36d88d903e6eb0052ecf5cd2c56fd；源码冻结，仅本批3docs后续报告。PR971最终a0254a30原六门/CodeQL/实际SonarOK，新覆盖90.6%、重复0；正常squash与已核tree一致。
+最终PR CI普通4858pass/715条件skip/0fail、HTTP18pass，真实PG575admin+145svc=720零skip。实际组件/本机6真PG和174相关/7守卫/90页构建/app/shared类型通过；初次旧测试字段断言/fixture生成types失败均修正留证。
+release-v223/continue-release.py已绑定PR971/a025/base4f51，session28386，日志release-progress.log。等精确main原门和Sonar原15同key，再tagv223/独立build/正式回执OCI/实际扫描比v222/本机隔离启动/正常deploy到owner gate即结束；禁止代批和盲目重复dispatch。首版候选无后续源码变更。
+生产仍v222，M-02生产0model0write。原11基本11/11+追加1/2；既有QA221project9f58e60f-97c9-4e36-ba81-2bf6955d8c1b/QA222gate1c980b35-1cce-4f14-9c05-526a65e0e696作为本项唯一样本父对象。最多1短整理+1明确QA计划，planned/actual空/settled空，date清空和金额人工改125.50；不重复建前项、不到账/开票/核销/删除。
+production-plan在instalment-fast-creation-20261224，入口/整理/保存计时需尽量在单次CUA调用click+wait完成，不能复用M01采样上界宣称达标。登录当时有效，无takeover；生产tab84里程碑结果保留，87本机已关闭，dev/fixture已清。
+所有旧CT06/P06/商机F01–03/拜访F01/客户5of6/M01精确入口/AI07AI06缺口不变，严格完整0/3。本次无子代理/跨仓/费用/DS/依赖/DDL/workflow，DS17.1/14.1/6.0固定。PR附件因chat身份100上限失败，未删现有附件。
+
 ## 当前：M-02本机通过，准备正常候选PR（2026-12-24 PST）
 
 codex/instalment-fast-creation，base4f51eff5，本批代码和3docs未提交。最终174相关/7守卫PASS；首轮HTTP测试旧patch.name断言已修projectRef，完整重跑过，wired原守卫PASS。真实PG最终6零skip/yucer_svc非super非bypass通过，容器网络清。

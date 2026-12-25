@@ -1,5 +1,7 @@
 "use client";
 
+import { stageBasicLookup } from "../lib/basic-lookup";
+import { isLookupPage } from "../../domains/copilot/lib/basic-lookup";
 import { stageInstalmentCreation } from "../lib/instalment-creation";
 import { stageMilestoneCreation } from "../lib/milestone-creation";
 
@@ -38,11 +40,12 @@ interface ContinuityControls {
 }
 const ContinuityContext = createContext<ContinuityControls | null>(null);
 export function useXiaoyuContinuity() { return useContext(ContinuityContext); }
-export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
+export function XiaoyuProvider({ workspaceId, actorSub, enabled: permitted, children }: {
   readonly workspaceId: string; readonly actorSub: string; readonly enabled: boolean; readonly children: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname(), search = useSearchParams().toString();
+  const enabled = permitted && !isLookupPage(pathname, new URLSearchParams(search));
   const visible = useRef<XiaoyuClient | null>(null);
   const [selectionRevision, setSelectionRevision] = useState(0);
   const [sessions] = useState(() => new XiaoyuConversationSessions({
@@ -54,6 +57,10 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
           window.dispatchEvent(new CustomEvent("xiaoyu:sync-forms", {detail: pending}));
           await Promise.all(pending);
           return pending.length > 0;
+        },
+        lookup: text => {
+          if (visible.current !== client) return false;
+          router.push(stageBasicLookup(`${workspaceId}:${actorSub}`, text)); return true;
         },
         createCustomer: text => {
           if (visible.current !== client) return false;

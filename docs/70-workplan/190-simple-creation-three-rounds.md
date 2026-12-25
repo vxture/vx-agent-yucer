@@ -905,3 +905,28 @@ M02–05代表路径通过，M06保存单样本达标，强制失败/取消/连�
 
 M-02最终本机：174相关回归全部通过，7项ASCII/CJK/DS/HTTP守卫通过；初次HTTP旧断言失败已按真实字段修正并完整重跑。wired原守卫通过（首次同进程测试的失败仅旧HTTP断言）。真实PG最终6项零skip通过，覆盖序号32767边界下原请求核验及新请求拒绝；非super/非bypass的yucer_svc与自有容器/网络清理证据已存。
 清理临时fixture生成引用后build-final-v2完整Next生产构建通过，页面目录仍90页/79slots。后续只进行候选发布验证，不把本机结果当作生产验收。原生表单实际受控交互和真实持久化证据分开，不新增研究/上下文读取或额外确认步骤。
+
+### M-02 PR971原检查完成（2026-12-24 PST）
+
+最终heada0254a30996f3087136d63b6b7d8f45c19a5b04a，六项必需检查/CodeQL/实际SonarOK，新覆盖90.6%、重复0。普通4858pass/715条件DBskip/0fail，HTTP18pass，真实PG575admin+145svc=720零skip。
+正常squash合入a5a2175da4f36d88d903e6eb0052ecf5cd2c56fd，tree9438140bea3fa22e73a78e128530ac511ddafadf与已核候选完全相同。精确main复验运行中，尚未tag/build/deploy；原生产v222不变，M-02生产模型0/业务写入0。
+本机完整90页产物检查与app/shared类型均通过，临时共享依赖link已移除；本批只生成报告后续文档，不再混入源码。release-v223编排只在原检查/正式镜像和隔离启动通过后正常dispatch至owner gate，代理不代批。
+原11基本生产11/11+追加1/2保持，M-02六项生产尚待验。下一本人批准后只复用现有QA221项目/QA222关口登记1条明确QA计划并独立读回，原性能/异常缺口不因新版本关闭。
+
+M-02精确maina5a2175d原六门/CodeQL复验通过，ordinary4858pass/715条件skip、HTTP18、真实PG575+145=720零skip与候选一致。实际mainSonar仍原15同key历史ERROR、新增阻断0；v0.1.223正常tag固定此提交，独立正式构建已启动，尚未部署和生产验收。
+
+### M-02 v223正式镜像就绪，等待production本人批准（2026-12-24 PST）
+
+独立build51719090035/1成功；v0.1.223固定a5a2175da4f36d88d903e6eb0052ecf5cd2c56fd，buildTime2026-12-25T03:44:12Z。正式构建回执、原始OCI/标签/提交/manifest/config身份与本机精确镜像隔离启动通过，容器/网络/临时auth清理完成。
+manifest1326e24087778b6159d021c2db8897480d34b9ed968077cfd46ff7c2b52fed33，configec3021187f1b6553857bf0ee24f35236c9b899b258f15b2c0fd3c8e75ceb81e5。实际Trivy保留12项含3HIGH，相比v222新增0，不记为零漏洞。
+正常deploy51720029805从同一tag晋升build51719090035原镜像，validate-release-build成功，production等待stonesmoker本人审批；代理未代批。链接https://github.com/vxture/vx-agent-yucer/actions/runs/51720029805 。CLAUDE.md118–123要求owner本人点击，不能由代理代批。
+当前生产仍v222，本项生产0model/0write，I01–I06尚待验收。批准后核实际部署/主机/公网版本，再复用QA221项目和QA222关口最多1短整理+1明确QA计划、独立清单读回人工金额125.50/CNY/无日期/计划状态，不开票到账、不生成或删除前项。
+原11核心基本生产11/11+追加1/2保持；M-01基本生产已验但精确入口计时缺口保留，M-02上线/真实保存读回后再计追加2/2。旧严格性能/异常及AI07/AI06缺口不因发布完成而关闭。证据release-v223/release-review.json、owner-gate-ready.json，生产结果待后续写入本计划和正常报告PR。
+
+### M-02 v223 生产验收完成（2026-12-24 America/Los_Angeles）
+
+owner stonesmoker本人批准deploy51720029805/1，正式build51719090035/1与v0.1.223／a5a2175d、实际主机完整digest及公网health一致，部署核验PASS。
+原Stone Smoker／Ruyin Studio／default workspace复用QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b和QA222里程碑1c980b35-1cce-4f14-9c05-526a65e0e696；先读回款基线0，只有1短整理＋1原生创建。进入可编辑1832ms，busy人工金额改125.50并清日期68ms，一次保存至明确成功1585ms，均单样本含工具开销。
+独立项目回款清单读回唯一1条sequence1／CNY125.5／实收空／到期空／计划中；UUID未暴露DOM，以project＋sequence自然身份核对，未查React、网络内部或原始DB。只读新建表单确认原project/gate选项ID，无第二次保存。
+整理观察上界18.076秒含工具selector截止和调用间空档，不能称供应商耗时或严格8秒截止；强制失败／重试仅本机证据。首次权益确认失败经正常“重新检查”恢复。未开票、到账、核销、删除或完成验收。
+证据：私有production-v223/acceptance.json、report.md及release-v223/deployment-verification.json。基本生产原11/11＋追加2/2；严格完整仍0/3，CT06/P06、商机F01–03、拜访F01、客户5/6、M01精确入口及AI07/AI06旧缺口保持。下一AI07-02-01客户／商机快速查询。

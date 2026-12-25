@@ -403,6 +403,9 @@ export class PrismaAccountStore implements AccountStore {
       where: {
         workspaceId,
         deletedAt: null,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.name ? { name: filter.name } : {}),
+        ...(filter.accountNo ? { accountNo: filter.accountNo } : {}),
         ...(filter.status ? { status: filter.status } : {}),
         ...(filter.ownerSub ? { ownerSub: filter.ownerSub } : {}),
         ...(filter.segmentId ? { segmentId: filter.segmentId } : {}),

@@ -223,6 +223,9 @@ export interface OpportunityContactRecord {
 }
 
 export interface AccountFilter {
+  id?: string;
+  name?: string;
+  accountNo?: string;
   /** Restrict to one tier - the cadence scan asks only for strategic ones. */
   tier?: AccountTier;
   status?: AccountStatus;
@@ -998,6 +1001,9 @@ export class InMemoryAccountStore implements AccountStore {
     let rows = [...this.accounts.values()]
       .filter((a) => a.workspaceId === workspaceId)
       .map((a) => this.hydrate(a));
+    if (filter.id) rows = rows.filter(a => a.id === filter.id);
+    if (filter.name) rows = rows.filter(a => a.name === filter.name);
+    if (filter.accountNo) rows = rows.filter(a => a.accountNo === filter.accountNo);
     if (filter.status) rows = rows.filter((a) => a.status === filter.status);
     if (filter.ownerSub) rows = rows.filter((a) => a.ownerSub === filter.ownerSub);
     if (filter.segmentId) rows = rows.filter((a) => a.segmentId === filter.segmentId);

@@ -1,7 +1,10 @@
+import { isLookupPage } from "../../domains/copilot/lib/basic-lookup";
+import { BasicLookup } from "../components/basic-lookup";
+import { ViewHeader } from "../components/business-controls";
+import { Banner, ViewLayout } from "@vxture/design-ui";
 import { VisitWorkspace } from "../components/visit-workspace/visit-workspace";
 import { copilotRoute } from "../lib/copilot-route";
 import { nativeTaskEditor } from "./native-editor";
-import { Banner } from "@vxture/design-ui";
 import { redirect } from "next/navigation";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
@@ -14,6 +17,13 @@ export const dynamic = "force-dynamic";
 type Query = { visit?: string; form?: string; task?: string; scope?: string; view?: string; account?: string; ask?: string; opportunity?: string; mode?: string; thread?: string };
 export default async function CopilotPage({ searchParams }: { readonly searchParams: Promise<Query> }) {
   const query = await searchParams;
+  if (isLookupPage("/copilot", { get: key => query[key as keyof Query] ?? null })) {
+    const session = await resolveAppSession();
+    if (!session) return null;
+    const { BASIC_LOOKUP_TEXT: T, XIAOYU_TEXT: X } = await getMessages();
+    if (!can(session.authz, session.entitlement, "copilot.ask", "ui").allowed) return <WorkspaceContent><Banner tone="warning" title={X.accessChanged}/></WorkspaceContent>;
+    return <WorkspaceContent><ViewLayout><ViewHeader title={T.title} help={T.help}/><BasicLookup key={`${session.workspaceId}:${session.user.sub}`} scope={`${session.workspaceId}:${session.user.sub}`}/></ViewLayout></WorkspaceContent>;
+  }
   const route = copilotRoute("/copilot", { get: key => query[key as keyof Query] ?? null });
   if (route === "today") {
     const next = new URLSearchParams();
