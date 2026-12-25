@@ -18,6 +18,8 @@ yucer 的产品定义落在这一层。yucer 是面向企业市场销售的超�
 | `38-position-visit-workspace.md` | 阵地经营目标规格：客户／多商机拜访准备、反馈复盘、协作空间、成果确认与行动闭环；设计完成，PO-00原型待审阅，业务待实施 |
 | `39-account-management-overview.md` | 客户管理主页：身份、联系人、商机、跟进与行动、行业分类及有依据的智能判断；按169分批实施 |
 | `40-capability-matrix.md` | 商业档位 x 能力（tier -> feature key），与 `capability.ts` 一一对应 |
+| `41-xiaoyu-business-execution.md` | U00统一业务契约：明确指令已授权、三模式处理未获准后续、动作／人工事实、最小交互、工具／流程和Runos边界；U01起接运行 |
+| `42-xiaoyu-action-catalog.md` | U00全产品动作目录：五域及协作、动作效果／原服务／未接能力／批次；目录登记不代表功能已接通 |
 | `50-role-permission-catalog.md` | 产品角色/权限目录，与 `local_authz` 种子数据一一对应 |
 | `60-metering-capability-inventory.md` | 计量能力盘点（能测什么），给平台侧的对接输入，不等同于 `40-capability-matrix.md` 的计量裁定 |
 | `70-competitive-gap-analysis.md` | 对标通用 CRM / 销售情报类 / Agent 原生销售工具的功能差距梳理，按域列出差距等级与优先级 |
