@@ -1,5 +1,6 @@
 "use client";
 
+import { stageInstalmentCreation } from "../lib/instalment-creation";
 import { stageMilestoneCreation } from "../lib/milestone-creation";
 
 import { stageProjectCreation } from "../lib/project-creation";
@@ -58,6 +59,10 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled, children }: {
           if (visible.current !== client) return false;
           router.push(stageCustomerCreation(`${workspaceId}:${actorSub}`, text));
           return true;
+        },
+        createInstalment: (text, projectId, accountId) => {
+          if (visible.current !== client) return false;
+          router.push(stageInstalmentCreation(`${workspaceId}:${actorSub}`, text, projectId, accountId)); return true;
         },
         createMilestone: (text, projectId) => {
           if (visible.current !== client) return false;

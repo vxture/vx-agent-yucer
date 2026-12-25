@@ -60,3 +60,9 @@ test("deployment focus preserves the selected version, evidence and reporting sc
   assert.deepEqual(routePageContext("/winloss", "period=Y2026&status=pending&q=Cloud&outcome=lost&dates=undated")?.filters,
     { status: "pending", period: "Y2026", outcome: "lost", dates: "undated", q: "Cloud" });
 });
+
+test("collection roster preserves project focus without changing its creation surface", () => {
+  assert.deepEqual(routePageContext("/collection", `project=${id}`)?.object, {kind:"project",id});
+  assert.equal(routePageContext("/collection/instalment", `project=${id}`)?.object, null);
+  assert.equal(routePageContext("/collection", "project=invalid")?.object, null);
+});

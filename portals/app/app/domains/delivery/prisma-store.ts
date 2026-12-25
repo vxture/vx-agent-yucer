@@ -1,3 +1,4 @@
+import { sameInstalmentCreation } from "./lib/instalment-creation";
 import { sameMilestoneCreation } from "./lib/milestone-creation";
 import { sameProjectCreation } from "./lib/project-creation";
 import { getPrismaClient } from "../../lib/db";
@@ -255,8 +256,22 @@ export class PrismaDeliveryStore implements DeliveryStore {
   async createInstalment(
     workspaceId: string,
     input: { projectId: string; milestoneId: string; sequence: number; plannedAmount: Money; dueAt: Date | null },
+    createId?: string,
   ): Promise<InstalmentRecord> {
     const p = await getPrismaClient();
+    if (createId) {
+      return p.$transaction(async tx => {
+        await tx.revenueSchedule.createMany({ data: [{ id: createId, workspaceId, projectId: input.projectId, milestoneId: input.milestoneId, sequence: input.sequence, plannedAmount: input.plannedAmount.amount, currency: input.plannedAmount.currency, dueAt: input.dueAt, status: "planned" }], skipDuplicates: true });
+        const held = await tx.revenueSchedule.findUnique({ where: { id: createId, workspaceId } });
+        if (!held) {
+          if (await tx.revenueSchedule.findFirst({ where: { workspaceId, projectId: input.projectId, sequence: input.sequence } })) throw new Error("instalment_sequence_taken");
+          throw new Error("instalment_creation_changed");
+        }
+        const record: InstalmentRecord = { id: String(held.id), projectId: String(held.projectId), milestoneId: String(held.milestoneId), sequence: Number(held.sequence), status: held.status as RevenueStatus, plannedAmount: money(Number(String(held.plannedAmount)), String(held.currency)), actualAmount: toMoney(held.actualAmount, String(held.currency)), dueAt: held.dueAt as Date | null, settledAt: held.settledAt as Date | null };
+        if (!sameInstalmentCreation(record, input)) throw new Error("instalment_creation_changed");
+        return record;
+      });
+    }
     const row = await p.revenueSchedule.create({
       data: {
         workspaceId,

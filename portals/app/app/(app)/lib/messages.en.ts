@@ -3154,6 +3154,9 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   INSTALMENT_FORM_ERROR: {
+    creation_changed: "The original request differs from the saved plan. Open the original plan to check it.",
+    invalid_form_fields: "Check the project, milestone, planned amount and currency.",
+    instalment_sequence_full: "The project has reached its instalment sequence limit. Contact an administrator.",
     ...GATE_ERROR,
     project_closed: "A closed or cancelled project takes no new instalments",
     instalment_amount_invalid: "The amount must be above zero",
@@ -10324,5 +10327,18 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   "days": "days",
   "unlinkedProjects": "Direct projects without an opportunity link appear only in current inventory."
 },
+
+  INSTALMENT_CREATION_TEXT: {
+    title: "Add collection plan", hint: "Select a project and milestone and enter the supplied amount. Currency follows the project; the date may be empty.",
+    example: "For example: new instalment; project: Store rollout; milestone: Pilot; amount: 10000; due: 2027-01-15",
+    ready: "Known fields are filled. Complete project, milestone, amount and currency to save; the date can follow later.",
+    partial: "Known fields are kept. Fill required gaps and save the plan.", working: "Organizing. You can keep editing or save.", stop: "Stop organizing", basics: "Plan details",
+    plannedOnly: "Registers a plan only. No invoice, receipt, milestone completion or acceptance is recorded.",
+    saved: "Collection plan created", savedHint: "The plan is saved in this project's collection schedule.", open: "View collection plan", create: "Add to collection plan", cancel: "Cancel",
+    failed: "Not saved yet", retained: "Your details are kept. Adjust them or retry the same request.",
+    invalidAmount: "Enter an amount above zero with up to two decimal places.", invalidCurrency: "Enter a three-letter currency such as CNY or USD.", invalidDate: "Select a valid due date, or clear it if unknown.",
+    noProjects: "No project is available. Register a delivery project first.", newProject: "New project", noGates: "This project has no milestone. Register the known collection gate first.", newMilestone: "New milestone", separator: ", ",
+    missing: (fields: string) => `Complete: ${fields}`, unmatched: (name: string) => `No unique match for "${name}". Select one.`, sequenceValue: (n: number) => `Instalment ${n}`,
+  },
 
 };

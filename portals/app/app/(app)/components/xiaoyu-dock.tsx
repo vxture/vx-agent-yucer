@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { isInstalmentCreationPage } from "../lib/instalment-creation";
 import { isMilestoneCreationPage } from "../lib/milestone-creation";
 import { isProjectCreationPage } from "../lib/project-creation";
 import { isContractCreationPage } from "../lib/contract-creation";
@@ -25,7 +26,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
   const { XIAOYU_TEXT: T } = useMessages();
   const pathname = usePathname();
   const params = useSearchParams();
-  const ownsConversation = isMilestoneCreationPage(pathname, params) || isProjectCreationPage(pathname, params) || isContractCreationPage(pathname, params) || isSolutionCreationPage(pathname, params) || isSegmentCreationPage(pathname,params) || pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || isProductCreationPage(pathname, params) || isOpportunityCreationPage(pathname, params) || isVisitCreationPage(pathname, params) || isCampaignCreationPage(pathname, params) || isExecutionCreationPage(pathname, params);
+  const ownsConversation = isInstalmentCreationPage(pathname,params) || isMilestoneCreationPage(pathname, params) || isProjectCreationPage(pathname, params) || isContractCreationPage(pathname, params) || isSolutionCreationPage(pathname, params) || isSegmentCreationPage(pathname,params) || pathname === "/account/new" || isLeadCreationPage(pathname, params) || isContactCreationPage(pathname, params) || isProductCreationPage(pathname, params) || isOpportunityCreationPage(pathname, params) || isVisitCreationPage(pathname, params) || isCampaignCreationPage(pathname, params) || isExecutionCreationPage(pathname, params);
   const { pageToolsRequest } = useAssistantVisibility();
   const pageAssist = usePageAssistantAvailable();
   const [selectedPage, setSelectedPage] = useState<string | null>(() => ownsConversation ? pathname : null);

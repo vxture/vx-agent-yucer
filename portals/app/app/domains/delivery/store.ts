@@ -1,3 +1,4 @@
+import { sameInstalmentCreation } from "./lib/instalment-creation";
 import { sameMilestoneCreation } from "./lib/milestone-creation";
 import { sameProjectCreation } from "./lib/project-creation";
 import { sameContractCreation } from "./lib/contract-creation";
@@ -209,6 +210,7 @@ export interface DeliveryStore {
   createInstalment(
     workspaceId: string,
     input: { projectId: string; milestoneId: string; sequence: number; plannedAmount: Money; dueAt: Date | null },
+    createId?: string,
   ): Promise<InstalmentRecord>;
   /** Hard delete of one instalment. The service only asks for one still planned. */
   removeInstalment(workspaceId: string, id: string): Promise<boolean>;
@@ -443,9 +445,18 @@ export class InMemoryDeliveryStore implements DeliveryStore {
   async createInstalment(
     workspaceId: string,
     input: { projectId: string; milestoneId: string; sequence: number; plannedAmount: Money; dueAt: Date | null },
+    createId?: string,
   ): Promise<InstalmentRecord> {
+    if (createId) {
+      const held = this.instalments.find(row => row.id === createId);
+      if (held) {
+        if (held.workspaceId !== workspaceId || !sameInstalmentCreation(held, input)) throw new Error("instalment_creation_changed");
+        return { ...held };
+      }
+      if (this.instalments.some(row => row.projectId === input.projectId && row.sequence === input.sequence)) throw new Error("instalment_sequence_taken");
+    }
     const row: InstalmentRecord & { workspaceId: string } = {
-      id: `ins_${++this.seq}`,
+      id: createId ?? `ins_${++this.seq}`,
       workspaceId,
       projectId: input.projectId,
       milestoneId: input.milestoneId,

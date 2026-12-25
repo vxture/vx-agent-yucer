@@ -19,7 +19,7 @@ export interface TaskPageContext {
 export type TaskFocus = { mode: "auto" } | { mode: "none" } | { mode: "manual"; object: TaskObject };
 const kinds: Partial<Record<PageModule, TaskObject["kind"]>> = {
   account: "account", named: "account", pipeline: "opportunity", signal: "signal", lead: "lead", strategy: "strategy",
-  segment: "segment", catalog: "product", solution: "solution", campaign: "campaign", delivery: "project", planning: "sales_plan",
+  segment: "segment", catalog: "product", solution: "solution", campaign: "campaign", delivery: "project", collection: "project", planning: "sales_plan",
 };
 
 export const PAGE_FILTERS = [
@@ -46,7 +46,7 @@ export function routePageContext(path: string, search = ""): TaskPageContext | n
   const module = (surface?.module ?? head ?? "home") as PageModule;
   if (!PAGE_MODULES.includes(module)) return null;
   const params = new URLSearchParams(search);
-  const candidate = [id, params.get("id"), params.get("edit"), params.get("focus"), params.get("execution"), path === "/delivery" ? params.get("project") : null].find(value => value && UUID.test(value));
+  const candidate = [id, params.get("id"), params.get("edit"), params.get("focus"), params.get("execution"), ["/delivery", "/collection"].includes(path) ? params.get("project") : null].find(value => value && UUID.test(value));
   const kind = module === "campaign" && (path === "/campaign/new" || params.has("execution")) ? "execution" : kinds[module];
   const object = candidate && kind ? { kind, id: candidate } : null;
   const tail = path.split("/").filter(Boolean).at(-1);
