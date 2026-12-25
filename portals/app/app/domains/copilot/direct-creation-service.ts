@@ -31,6 +31,14 @@ async function deliver(state: DirectCreation, deps: DirectCreationDeps) {
   if (!result) throw Error("creation_result_unavailable");
   return { ...state, result };
 }
+async function prepareCreation(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps) {
+  // Optional external work stays outside the business transaction. Human
+  // fields and a concurrent cancellation remain authoritative when it ends.
+  let prepared = { fields: {} as Record<string, string>, sources: [] as string[] };
+  try { prepared = await deps.prepare(state); } catch { /* Partial data is useful. */ }
+  return deps.store.change(scope(ctx), state.requestId, state.revision, async original =>
+    creationReady({ ...original, fields: { ...prepared.fields, ...original.fields }, sources: prepared.sources }));
+}
 
 /** Handles one explicitly requested creation and its required-data answers.
  * No autonomy setting, model reply or old conversation can grant this action. */
@@ -53,15 +61,7 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
     // A duplicate start observes the first request. It must not race that
     // request's enrichment or silently resume an interrupted pending write.
     if (!started.created) return deliver(state, deps);
-    // External information and extraction never run inside a DB transaction.
-    // Optional enrichment failure leaves the literal supplied data usable.
-    if (started.created) {
-      let prepared = { fields: {} as Record<string, string>, sources: [] as string[] };
-      try { prepared = await deps.prepare(state); } catch { /* Partial data is useful. */ }
-      state = await deps.store.change(scope(ctx), state.requestId, state.revision, async original => {
-        return creationReady({ ...original, fields: { ...prepared.fields, ...original.fields }, sources: prepared.sources });
-      });
-    }
+    state = await prepareCreation(ctx, state, deps);
     return perform(ctx, state, deps);
   }
   const state = await deps.store.read(scope(ctx), v.requestId);
@@ -74,7 +74,7 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
   }
   if (v.action !== "answer" || typeof v.text !== "string" || typeof v.revision !== "number" || !Number.isInteger(v.revision)) throw Error("invalid_creation_input");
   if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) || Object.values(v.fields).some(value => typeof value !== "string"))) throw Error("invalid_creation_fields");
-  const next = await deps.store.change(scope(ctx), state.requestId, v.revision, async original => {
+  let next = await deps.store.change(scope(ctx), state.requestId, v.revision, async original => {
     const selected = original.module === "account" && !v.fields ? original.candidates?.filter(row => row.number === (v.text as string).trim()) : [];
     if (selected?.length === 1) {
       const result = await deps.result(selected[0]!);
@@ -84,6 +84,11 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
     return continueCreation(original, v.text as string, v.fields as Record<string, string> | undefined);
   });
   if (next.answers.length === state.answers.length && !v.fields) return deliver(next, deps);
+  // A required-name reply completes the original request, including its
+  // request for research. Do not research again on subsequent answers/checks.
+  if (next.module === "account" && !state.fields.name?.trim() && next.fields.name?.trim() && next.status !== "cancelled") {
+    next = await prepareCreation(ctx, next, deps);
+  }
   return perform(ctx, next, deps);
 }
 

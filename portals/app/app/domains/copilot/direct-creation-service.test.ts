@@ -76,6 +76,24 @@ test("a missing company name is asked once and its answer continues the original
   assert.equal(saved.status, "succeeded"); assert.equal(saved.fields.name, "Acme"); assert.equal(f.calls.write, 1);
 });
 
+test("supplying a missing customer name retains the original research request without repeating it", async () => {
+  const f = fixture(), researched: string[] = [];
+  f.deps.prepare = async (state): Promise<{ fields: Record<string, string>; sources: string[] }> => {
+    if (!state.fields.name) return { fields: {}, sources: [] };
+    researched.push(state.fields.name);
+    assert.match(state.command, /资料你查/);
+    return { fields: { website: "https://acme.example/" }, sources: ["https://acme.example/about"] };
+  };
+  const pending = await f.start("增加一个客户，资料你查");
+  assert.deepEqual(pending.missing, ["name"]); assert.deepEqual(researched, []);
+  const saved = await f.answer(pending, "Acme");
+  assert.equal(saved.status, "succeeded"); assert.equal(saved.fields.website, "https://acme.example/");
+  assert.deepEqual(researched, ["Acme"]); assert.equal(f.calls.write, 1);
+  await directCreation(f.ctx, { action: "check", requestId: saved.requestId }, f.deps);
+  await f.start(saved.command, saved.requestId);
+  assert.deepEqual(researched, ["Acme"]); assert.equal(f.calls.write, 1);
+});
+
 test("a company-only lead does not invent demand, and a demand answer needs no extra add instruction", async () => {
   const f = fixture();
   f.deps.prepare = async () => ({ fields: {}, sources: [] });

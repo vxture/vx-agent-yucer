@@ -10,6 +10,8 @@
 真实CUA本机受控fixture验证了客户直接结果、线索只补需求并保存、草稿不写、人工改名清空保存、停止check取消；是假回执UI，非真实业务／供应商／P95。fixture和dev服务已删除／停止，tab96已close，无takeover。私有证据xiaoyu-business-design-20261224/u01-20261225/（PG fullDDL／tap、controlled-fixture-source）；/private/tmp/yucer-u01-{related,final-focused,full-final}.tap、build-final.log。PR975前一head30c01718原六门／CodeQL／实际SonarOK（86.1%、重复0）；最后两文件修正防止可选客户歧义挡线索，待最终提交原CI／发布。自动发布watcher在合并前已停止，无merge/tag/build/deploy。production仍v224，0新增生产模型／业务写入。
 193 §11已记6子项与最小生产计划：最多1个QA-U01-20261225-01（非真实客户）只名称客户、1条同公司QA线索，另私人草稿取消、原结果重读；最多1次现有真实客户公开补全返回existing不覆盖／重建。上线与owner本人production审批后才验，不盲重放。原基本11/11＋2/2保持；统一生产仍0/11＋0/2，严格0/3及客户5/6、CT06/P06、商机／拜访／里程碑计时与AI06递延保留。无子代理／跨仓／费用／DS／依赖／DDL／workflow改动。
 
+最终续答复核修正：先缺名称时不研究，补名后仍执行原请求的资料查询，后续check／重发不重复查。30定向／8真PG／types PASS（新增测试返回类型推断首轮失败已修、最终类型通过）。e4346088 watcher在合并前已终止，PR仍open；接下来冻结新head原CI，禁止拿旧head绿测代替或重复生产样本。
+
 ## 当前：U00产品契约固化，准备正常文档PR（2026-12-25 PST）
 
 用户明确“按此流程进行优化修正，开始批次U00”。工作树仍ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-business-execution-design，base17035f9c。
