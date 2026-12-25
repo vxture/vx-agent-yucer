@@ -1,6 +1,15 @@
 # Agent entry point
 
-## 当前：U01客户／线索PR975最后业务修正，待最终检查与发布（2026-12-25 PST）
+## 当前：U01 v225已上线，基本生产验收通过，文档收尾（2026-12-25 PST）
+
+用户确认U00可继续U01，后本人批准Yucer deploy51779869346；v225已success。用户同时指出0.1.XXX版本粒度，本产品下一U02功能发布目标v0.2.0，后续修复0.2.x、新功能增量再升次版本；本次已批准tag不重命名、不另发版本，见193 §12。
+PR975最终head918db15c正常squash为d563055f8c39f1f47b02ea62d39737956256e252，同测试tree。PR51774848036／main51776853717原六门+CodeQL通过，PR实际SonarOK86.5%dup0；main原15同key实际ERROR新增0。普通4903pass/717条件DBskip/0fail，HTTP18；真PG587admin+145svc=732零skip。本机最终30定向、8真PG为子集勿相加。正式build51779001771/1、回执/OCI/隔离启动清理PASS，Trivy12含3HIGH较224新增0。manifest38e4968c…a0aeb1，config80d73512…20d046，buildTime2026-12-25T11:37:46Z；公网v225/d563055f一致。实际主机pull digest中段被GitHub遮罩，可见段及workflow identity断言通过，不能冒称完整主机digest独立可见。
+原StoneSmoker/Ruyin/default已登录。仅创建1客户QA-U01-20261225-01(非真实客户)ACC0042/id7dc98877-7fd1-473f-8346-caaa5e7ddfae，1线索门店数字化验收需求（QA）LEAD00014/id30b51d9a-33f6-4454-9f71-18fe54d94894；不可重复创建。普通侧栏逐项模式，明确新增额外确认0，线索只问需求续答直接保存，独立native读回。客户41→42、线索13→14，QA前缀各1，草稿无记录；原页刷新同lead result不重建。公司→补问2150ms，补需求→保存2435ms，refresh3711ms，draft1821ms；客户busy1600/success10571上界含采样空档，不能当API耗时/P95。
+私人draft明确不保存，手动编辑名/清官网可操作后退出编辑并取消，无正式写入；生产人工修正保存未做（本机实际组件已有），原生form分支和另两模式生产未测，不额外造记录。已有真实中策资料请求仅1次，返回原ACC0040，无来源显示、不重建；观察14142ms上界含工具空档，不声称公开补全成功或独立provider耗时，不追加平台用量核对。简单名称/字面线索/draft按冻结准备路径零模型；该已有客户研究实际下游次数未独立审计。
+私有u01-20261225/production-v225/acceptance.json、release-v225/deployment-verification.json、U01-progress.md。浏览器tab97当前/lead筛QA，仅1条，已markDeliverable，无takeover；其他旧tab未改。499px生产窄屏截图显示简洁成功和打开记录；未设viewport。没有新子代理/跨仓/费用/DS/依赖/DDL/workflow变更。
+当前worktree仍ai05d-yucer-reconciliation/yucer，验收文档分支codex/xiaoyu-u01-production-acceptance从originmain d563055f创建；本批5docs待正常提交PR/原CI/squash，不切新应用tag。完成U00、U01基本交付；新统一生产1/11（线索）+客户基线另列通过、追加0/2，原11/11+2/2保留。U02至07六主批次待实施。原严格0/3、客户旧5/6及CT06/P06/商机/拜访/M计时/AI06递延不抹掉；成功来源补全、人工修正生产保存/原生form/全三模式/多身份/广泛异常/P95明确仍未验证，基本可用交付不被无限阻塞。
+
+## 历史检查点：U01客户／线索PR975最后业务修正，待最终检查与发布（2026-12-25 PST）
 
 用户明确“U00是不是完成了，可以继续批次U01”。U00 PR974已MERGED30fd06b3，精确主干CI51762989040／CodeQL51762989077／secret51762989013均success，PR实际SonarOK；主干历史15同key实际gate仍单列，不称全绿。
 在ai05d-yucer-reconciliation/yucer从originmain30fd06b3建codex/xiaoyu-u01-direct-creation，U01只客户基础→需求线索。新direct-creation lib/service/domain/PrismaStore及/api/copilot/create，XiaoyuClient和基础native入口接入。明确指令本身授权，不取workspace模式作为重复确认门；原功能权限保留，无autopilot不挡本人明确创建。自主后续未开放，U02至07未实施。
