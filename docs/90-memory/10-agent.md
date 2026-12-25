@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：追加M-01 PR969上下文修正（2026-12-24 PST）
+
+codex/milestone-fast-creation，base d21351ae；初版eb08602b已提交PR969，原CI运行中，尚未合并/tag/build/deploy。已停止旧HEAD的release-v222编排，避免候选变更后继续发布。
+发现/delivery?project=UUID原routePageContext没传当前聚焦项目，已仅对精确/delivery读取project；/delivery/new仍create、不把父项目当正在编辑的里程碑，其他模块不接受该query。
+增加上下文和真实XiaoyuClient路由回归，验证带父项目直达且不走generic sync、不重复发送。新HEAD必须重新原六门/CodeQL/实际Sonar，不复用首版结果。
+此前最终Next build-final-v2完整90页通过，app/shared类型通过；首轮普通4834pass/714条件skip/1fail为重复actions import，已修正并在153相关守卫中通过，仍以最终CI全量为准。真实PG5零skip和实际组件证据保留，无需重做业务样本。
+原生产仍v221，原11基本11/11；M-01生产0model/0write，待正常发布本人审批，再在现有QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b最多1短整理+1里程碑独立读回。回款另批，所有旧严格缺口不变。
+
 ## 当前：追加M-01里程碑本机候选（2026-12-24 PST）
 
 活跃codex/milestone-fast-creation／ai05d-yucer-reconciliation/yucer，base已ff到d21351ae（项目v221生产报告PR968原门和实际Sonar通过，正常squash），所有里程碑源码与本批docs未提交，保留。

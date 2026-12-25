@@ -1749,3 +1749,17 @@ test("single milestone creation skips generic task synchronization and repeated 
   try { await f.client.start(f.task.id); await tick(); const before = f.calls.length; f.client.setInput("new milestone; name: Pilot"); await f.client.send(); await f.client.send(); assert.deepEqual(opened, ["new milestone; name: Pilot"]); assert.equal(f.calls.length, before); }
   finally { f.client.suspend(); }
 });
+
+test("single milestone creation inherits the focused delivery project without task synchronization", async () => {
+  const project = "00000000-0000-4000-a000-000000000001";
+  const opened: { text: string; project?: string }[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, createMilestone: (text, project) => { opened.push({ text, project }); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick();
+    f.client.setPageContext(routePageContext("/delivery", `project=${project}`));
+    const before = f.calls.length;
+    f.client.setInput("new milestone; name: Pilot"); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [{ text: "new milestone; name: Pilot", project }]);
+    assert.equal(f.calls.length, before);
+  } finally { f.client.suspend(); }
+});
