@@ -40,10 +40,11 @@ export async function writeDirectCreation(session: AppSession, state: DirectCrea
   const accounts = can(ctx.holder, ctx.entitlement, "account.view", "data").allowed
     ? await listAccounts({ ...ctx, store: session.stores.account() }) : null;
   const matches = accounts?.ok ? accounts.value.filter(row => sameName(row.name, f.companyName!)) : [];
-  if (matches.length > 1) throw Error("creation_ambiguous_customer");
+  // Customer association is optional for a lead. An ambiguous existing name
+  // must not block recording an otherwise explicit, usable buyer demand.
   const saved = await createLead({ ...ctx, store: session.stores.signal(), accounts: session.stores.account() }, {
     companyName: f.companyName!, subject: f.subject!, summary: f.summary || null, contactName: f.contactName || null,
-    nextFollowUpOn: f.nextFollowUpOn || null, accountId: matches[0]?.id ?? null, contactId: null, ownerSub: null,
+    nextFollowUpOn: f.nextFollowUpOn || null, accountId: matches.length === 1 ? matches[0]!.id : null, contactId: null, ownerSub: null,
   });
   if (!saved.ok) return { issue: saved.violations[0]?.code ?? "creation_refused", field: saved.violations[0]?.field };
   return { result: result("lead", saved.value) };

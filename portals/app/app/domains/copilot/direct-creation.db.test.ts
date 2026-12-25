@@ -103,6 +103,13 @@ test("direct customer and lead workflows use real domain services and atomic sco
       await assert.rejects(directCreation(ctx, { action: "answer", requestId, revision: 1, text: "continue" }, deps), /invalid_creation_state/);
       assert.equal((await accountStore.listAccounts(ws)).some(row => row.name === "Forged"), false);
     });
+    await t.test("an ambiguous optional customer link does not block creation of an explicit lead demand", async () => {
+      await admin.query("INSERT INTO yucer_core.account(id,workspace_id,account_no,name,status,owner_sub) VALUES($1,$3,'QA-LINK-A','U01 Duplicate Buyer','active',$4),($2,$3,'QA-LINK-B','U01 Duplicate Buyer','active',$4)", [randomUUID(), randomUUID(), ws, ctx.sub]);
+      const saved = await start("\u65b0\u589e\u7ebf\u7d22\uff0c\u516c\u53f8\uff1aU01 Duplicate Buyer\uff0c\u9700\u6c42\uff1aStore upgrade");
+      assert.equal(saved.status, "succeeded");
+      const lead = (await signalStore.listLeads(ws)).find(row => row.id === saved.result?.id);
+      assert.equal(lead?.accountId, null); assert.equal(lead?.companyName, "U01 Duplicate Buyer"); assert.equal(lead?.subject, "Store upgrade");
+    });
   } finally {
     await admin.query("DELETE FROM yucer_agent.agent_task_reference WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_agent.agent_task_draft WHERE workspace_id=$1", [ws]);
