@@ -1,0 +1,107 @@
+import { can, type PermissionHolder } from "../../authz/decide";
+import type { Entitlement } from "../../entitlement/types";
+import type { DirectCreationStore } from "./direct-creation-store";
+import { UUID, type TaskScope } from "./lib/task-contract";
+import { creationFields, creationReady, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationResult, type DirectCreation } from "./lib/direct-creation";
+
+export interface DirectCreationContext {
+  workspaceId: string; sub: string; holder: PermissionHolder; entitlement: Entitlement;
+}
+export interface DirectCreationDeps {
+  store: DirectCreationStore;
+  prepare: (state: DirectCreation) => Promise<{ fields: Record<string, string>; sources: string[] }>;
+  write: (state: DirectCreation) => Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }>;
+  result: (result: CreationResult) => Promise<CreationResult | null>;
+  refresh: () => Promise<DirectCreationContext | null>;
+}
+
+const scope = (ctx: DirectCreationContext): TaskScope => ({ workspaceId: ctx.workspaceId, actorSub: ctx.sub });
+function gate(ctx: DirectCreationContext, module: "account" | "lead") {
+  if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
+    !can(ctx.holder, ctx.entitlement, module === "account" ? "account.upsert" : "signal.lead.upsert", "data").allowed) throw Error("creation_denied");
+}
+async function current(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps) {
+  const live = await deps.refresh();
+  if (!live || live.workspaceId !== ctx.workspaceId || live.sub !== ctx.sub) throw Error("creation_denied");
+  gate(live, state.module);
+}
+async function deliver(state: DirectCreation, deps: DirectCreationDeps) {
+  if (!state.result) return state;
+  const result = await deps.result(state.result);
+  if (!result) throw Error("creation_result_unavailable");
+  return { ...state, result };
+}
+async function prepareCreation(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps) {
+  // Optional external work stays outside the business transaction. Human
+  // fields and a concurrent cancellation remain authoritative when it ends.
+  let prepared = { fields: {} as Record<string, string>, sources: [] as string[] };
+  try { prepared = await deps.prepare(state); } catch { /* Partial data is useful. */ }
+  return deps.store.change(scope(ctx), state.requestId, state.revision, async original =>
+    creationReady({ ...original, fields: { ...prepared.fields, ...original.fields }, sources: prepared.sources }));
+}
+
+/** Handles one explicitly requested creation and its required-data answers.
+ * No autonomy setting, model reply or old conversation can grant this action. */
+export async function directCreation(ctx: DirectCreationContext, input: unknown, deps: DirectCreationDeps): Promise<DirectCreation> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("invalid_creation_input");
+  const v = input as Record<string, unknown>;
+  if (Object.keys(v).some(key => !["action", "requestId", "text", "revision", "fields"].includes(key)) || typeof v.requestId !== "string" || !UUID.test(v.requestId)) throw Error("invalid_creation_input");
+  if (v.action === "start") {
+    if (typeof v.text !== "string" || v.revision !== undefined) throw Error("invalid_creation_input");
+    const intent = directCreationIntent(v.text);
+    if (!intent) throw Error("invalid_creation_intent");
+    if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) ||
+      Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > 500))) throw Error("invalid_creation_fields");
+    gate(ctx, intent.module);
+    const initial = creationReady({ ruleVersion: DIRECT_CREATION_RULE, requestId: v.requestId, taskId: "", revision: 1, command: v.text.trim(), answers: [], ...intent,
+      fields: { ...(v.fields as Record<string, string> | undefined), ...creationFields(intent.module, v.text) }, sources: [], status: "needs_input", missing: [] });
+    const started = await deps.store.start(scope(ctx), v.requestId, initial.command, initial);
+    let state = started.state;
+    if (state.result || state.status === "cancelled") return deliver(state, deps);
+    // A duplicate start observes the first request. It must not race that
+    // request's enrichment or silently resume an interrupted pending write.
+    if (!started.created) return deliver(state, deps);
+    state = await prepareCreation(ctx, state, deps);
+    return perform(ctx, state, deps);
+  }
+  const state = await deps.store.read(scope(ctx), v.requestId);
+  if (!state) throw Error("creation_not_found");
+  gate(ctx, state.module);
+  if (v.action === "check") {
+    if (v.text !== undefined || v.fields !== undefined || v.revision !== undefined) throw Error("invalid_creation_input");
+    // A check never resumes pending work or writes business data.
+    return deliver(state, deps);
+  }
+  if (v.action !== "answer" || typeof v.text !== "string" || typeof v.revision !== "number" || !Number.isInteger(v.revision)) throw Error("invalid_creation_input");
+  if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) || Object.values(v.fields).some(value => typeof value !== "string"))) throw Error("invalid_creation_fields");
+  let next = await deps.store.change(scope(ctx), state.requestId, v.revision, async original => {
+    const selected = original.module === "account" && !v.fields ? original.candidates?.filter(row => row.number === (v.text as string).trim()) : [];
+    if (selected?.length === 1) {
+      const result = await deps.result(selected[0]!);
+      if (!result) throw Error("creation_result_unavailable");
+      return { ...original, answers: [...original.answers, v.text as string], result, status: "existing", candidates: undefined };
+    }
+    return continueCreation(original, v.text as string, v.fields as Record<string, string> | undefined);
+  });
+  if (next.answers.length === state.answers.length && !v.fields) return deliver(next, deps);
+  // A required-name reply completes the original request, including its
+  // request for research. Do not research again on subsequent answers/checks.
+  if (next.module === "account" && !state.fields.name?.trim() && next.fields.name?.trim() && next.status !== "cancelled") {
+    next = await prepareCreation(ctx, next, deps);
+  }
+  return perform(ctx, next, deps);
+}
+
+async function perform(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps): Promise<DirectCreation> {
+  if (state.status !== "ready") return deliver(state, deps);
+  await current(ctx, state, deps);
+  const saved = await deps.store.change(scope(ctx), state.requestId, state.revision, async original => {
+    if (original.status !== "ready" || !original.perform) return original;
+    const written = await deps.write(original);
+    if ("issue" in written) return { ...original, status: "needs_input", error: written.issue,
+      candidates: written.candidates,
+      missing: written.field && Object.hasOwn(original.fields, written.field) ? [written.field] : original.module === "account" ? ["name"] : ["companyName", "subject"] };
+    return { ...original, result: written.result, status: written.existing ? "existing" : "succeeded" };
+  });
+  return deliver(saved, deps);
+}

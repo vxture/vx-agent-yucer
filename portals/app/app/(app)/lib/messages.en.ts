@@ -10351,4 +10351,33 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     missing: (fields: string) => `Complete: ${fields}`, unmatched: (name: string) => `No unique match for "${name}". Select one.`, sequenceValue: (n: number) => `Instalment ${n}`,
   },
 
+  DIRECT_CREATION_TEXT: {
+    "working": "Registering. Unknown optional details stay empty.",
+    "unknown": "The result is not verified yet. Your details are kept. Check this request first.",
+    "check": "Check registration result",
+    "missing": "Complete: ",
+    "separator": ", ",
+    "draft": "Draft ready. No business record has been saved.",
+    "ready": "Your details are kept. You can continue registration.",
+    "saved": "Registered",
+    "existing": "This customer already exists. Open the original record.",
+    "cancelled": "Stopped. No further registration will run.",
+    "open": "Open record",
+    "edit": "Edit details",
+    "save": "Save",
+    "cancel": "Cancel",
+    "stop": "Stop",
+    "newRequest": "Continue other work",
+    "name": "Customer name",
+    "website": "Website",
+    "employeeCount": "Employees",
+    "companyName": "Company name",
+    "subject": "Demand title",
+    "summary": "Demand details",
+    "contactName": "Contact",
+    "nextFollowUpOn": "Next follow-up",
+    "sources": "Sources",
+    "optional": "Other unknown details can be added to the record later."
+  },
+
 };

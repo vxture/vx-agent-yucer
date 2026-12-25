@@ -1,4 +1,5 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
+import { directCreationIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
 import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
 import { isMilestoneCreation } from "../../domains/delivery/lib/milestone-creation";
 import { isProjectCreation } from "../../domains/delivery/lib/project-creation";
@@ -53,6 +54,10 @@ type CurrentRead = {
   promise: Promise<boolean>;
 };
 export interface XiaoyuState {
+  direct?: DirectCreation | null;
+  directRequestId?: string | null;
+  directError?: boolean;
+  directQuestion?: string;
   tasks: TaskRecord[];
   historyStatus: HistoryReadStatus;
   bundle: TaskView | null;
@@ -146,10 +151,12 @@ export class XiaoyuClient {
   private readonly inputs = new Map<string, string>();
   private inputWrite: Promise<boolean> | null = null;
   private formContext: (NonNullable<TaskPageContext["form"]> & { targetId: string | null }) | null = null;
+  private directAbort: AbortController | null = null;
   constructor(
     private readonly transport: Transport,
     private readonly remember: (id: string | null) => void,
     private readonly navigation?: {lookup?:(text:string)=>boolean;sync:()=>Promise<boolean | void>;open:(href:string)=>void;selected?:(id:string)=>void;createCustomer?:(text:string)=>boolean;editCustomer?:(id:string,text:string)=>boolean;createLead?:(text:string)=>boolean;createContact?:(text:string,accountId?:string)=>boolean;createProduct?:(text:string)=>boolean;createOpportunity?:(text:string,accountId?:string)=>boolean;createCampaign?:(text:string)=>boolean;createExecution?:(text:string,campaignId?:string)=>boolean;createSegment?:(text:string)=>boolean;createSolution?:(text:string)=>boolean;createInstalment?:(text:string,projectId?:string,accountId?:string)=>boolean;createMilestone?:(text:string,projectId?:string)=>boolean;createProject?:(text:string,accountId?:string,opportunityId?:string)=>boolean;createContract?:(text:string,accountId?:string,opportunityId?:string)=>boolean;createVisit?:(text:string,accountId?:string,opportunityId?:string)=>boolean},
+    private readonly directPointer?: { read: () => string | null; write: (requestId: string | null) => void },
   ) {}
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -239,6 +246,13 @@ export class XiaoyuClient {
       (this.state.bundle?.task.id === bundle.task.id && bundle.task.revision < this.state.bundle.task.revision)) return;
     this.acceptedEpoch++;
     this.selectedId = bundle.task.id;
+    const creation = bundle.drafts.find(d => d.key === DIRECT_CREATION_KEY && d.contractVersion === DIRECT_CREATION_CONTRACT);
+    if (creation) {
+      try {
+        const direct = JSON.parse(creation.text) as DirectCreation;
+        if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) this.update({ direct, directRequestId: direct.requestId, directError: false });
+      } catch { /* No authorization is derived from an unreadable draft. */ }
+    }
     this.remember(bundle.task.id);
     const stored = savedInput(bundle);
     const input = restoreInput ? this.inputs.get(bundle.task.id) ?? stored : this.state.input;
@@ -328,6 +342,11 @@ export class XiaoyuClient {
     }
     void this.refreshList();
     this.update({ loading: false });
+    const requestId = this.directPointer?.read();
+    if (requestId && UUID.test(requestId)) {
+      this.update({ directRequestId: requestId });
+      await this.checkDirectCreation();
+    }
   }
   refreshList(): Promise<void> {
     if (!this.active || this.executionReadPause) return Promise.resolve();
@@ -372,7 +391,8 @@ export class XiaoyuClient {
     const generation = ++this.generation;
     id = id.toLowerCase();
     this.selectedId = id;
-    this.update({ bundle: null, historyStatus: "idle", recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, stopping:undefined, run:null, loading: true, revalidating: false, error: null });
+    this.directPointer?.write(null);
+    this.update({ direct: null, directRequestId: null, directError: false, bundle: null, historyStatus: "idle", recoveryTaskId: null, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, pending: null, creation: null, stopping:undefined, run:null, loading: true, revalidating: false, error: null });
     try {
       const bundle = await this.request<TaskView>(`/${id}`);
       if (generation === this.generation) {
@@ -386,6 +406,8 @@ export class XiaoyuClient {
     if (!current() || this.state.busy || this.state.notesDirty || this.state.forkPending) return;
     this.invalidateExecutionReadPause();
     if (!await this.persistInput() || !this.active || !current()) return;
+    this.directPointer?.write(null);
+    this.update({ direct: null, directRequestId: null, directError: false, directQuestion: undefined });
     this.generation++;
     this.selectedId = null;
     this.remember(null);
@@ -602,7 +624,66 @@ export class XiaoyuClient {
       if (run.finishedAt) await this.refresh();
     } catch (error) { if (generation === this.generation && lifetime === this.lifetime && epoch===this.runEpoch) { if (revoked(error)) this.fail(error); else if (!this.state.run?.finishedAt && this.state.run?.status !== "stop_requested") this.update({ stopping: "unknown" }); } }
   }
+  async sendDirectCreation(text: string, fields?: Record<string, string>) {
+    const state = this.state.direct;
+    const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directCreationIntent(text) || text.trim() === state.command);
+    const requestId = continuing ? state.requestId : crypto.randomUUID();
+    await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }
+      : { action: "start", requestId, text, ...(fields ? { fields } : {}) });
+  }
+  checkDirectCreation = async () => {
+    const requestId = this.state.directRequestId;
+    if (requestId) await this.runDirectCreation({ action: "check", requestId });
+  };
+  stopDirectCreation = () => this.directAbort?.abort();
+  private async runDirectCreation(input: { action: string; requestId: string; text?: string; revision?: number; fields?: Record<string, string> }) {
+    if (!this.active || this.state.busy || this.executionReadPause) return;
+    if (input.action === "start") {
+      // This is a new, scoped business request. Keep the old task in history,
+      // but do not display its plan/results as this creation's workspace.
+      this.generation++;
+      this.selectedId = null;
+      this.remember(null);
+      this.update({ bundle: null, recoveryTaskId: null, direct: null, notes: "", notesDirty: false, loading: false, revalidating: false, error: null });
+    }
+    const lifetime = this.lifetime, generation = this.generation;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    this.directAbort = controller;
+    this.directPointer?.write(input.requestId);
+    this.mutationEpoch++;
+    this.update({ busy: true, directRequestId: input.requestId, directError: false,
+      ...(input.text ? { directQuestion: input.text, input: "", inputDirty: false } : {}) });
+    try {
+      const response = await this.transport("/api/copilot/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal: controller.signal });
+      const reply = await response.json();
+      if (!this.active || lifetime !== this.lifetime || generation !== this.generation) return;
+      if (!response.ok || !reply.ok || reply.state?.requestId !== input.requestId) {
+        if (response.status === 401 || response.status === 403) { this.directPointer?.write(null); this.update({ direct: null, directRequestId: null, directQuestion: undefined }); }
+        if (response.status === 404) { this.directPointer?.write(null); this.update({ directRequestId: null }); }
+        throw Error("creation_unavailable");
+      }
+      this.update({ direct: reply.state, directError: false, directQuestion: undefined, error: null,
+        ...(input.action === "check" && (this.state.input === this.state.directQuestion || this.state.input === reply.state.command) ? { input: "", inputDirty: false } : {}) });
+      if (input.action !== "check") this.inputs.set(this.selectedId ?? "new", this.state.input);
+    } catch {
+      if (this.active && lifetime === this.lifetime && generation === this.generation) this.update({ directError: true,
+        ...(!this.state.input && input.text ? { input: input.text, inputDirty: true } : {}) });
+    } finally {
+      clearTimeout(timeout);
+      if (this.directAbort === controller) this.directAbort = null;
+      if (this.active && lifetime === this.lifetime && generation === this.generation) this.update({ busy: false });
+    }
+  }
   async send() {
+    const direct = this.state.direct;
+    const continuing = direct && !["succeeded", "existing", "cancelled"].includes(direct.status);
+    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && this.state.input.trim() &&
+      (continuing || this.state.focus.mode === "auto" && !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && directCreationIntent(this.state.input))) {
+      if (this.state.directError && this.state.directRequestId) { await this.checkDirectCreation(); return; }
+      await this.sendDirectCreation(this.state.input.trim()); return;
+    }
+    if (this.state.directRequestId && !direct && this.state.directError) { await this.checkDirectCreation(); return; }
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.creation && !this.state.forkPending && !this.state.notesDirty &&
       !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && this.state.focus.mode === "auto" && basicLookupFromInput(this.state.input) && this.navigation?.lookup?.(this.state.input.trim())) {
       this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
@@ -804,6 +885,7 @@ export class XiaoyuClient {
     }
   }
   suspend() {
+    this.directAbort?.abort(); this.directAbort = null;
     this.runEpoch++; this.stopBeforeSend = false; this.stopKey = null;
     this.invalidateExecutionReadPause();
     this.active = false;

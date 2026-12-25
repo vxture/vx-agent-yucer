@@ -1588,18 +1588,24 @@ test("a completion view for another identity or request cannot replace the selec
 });
 
 
-test("explicit customer creation leaves the generic task untouched from the list or an existing customer", async () => {
+test("explicit customer creation calls the short business endpoint and leaves the old task and current customer untouched", async () => {
   for (const path of ["/account", `/account/${crypto.randomUUID()}`]) {
     const opened: string[] = [];
     const f = await fixture({ sync: async () => assert.fail("customer creation needs no old form synchronization"), open: () => {},
       createCustomer: text => { opened.push(text); return true; }, editCustomer: () => assert.fail("new customer intent must never edit the current customer") });
     try {
       await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path));
+      const recordId = crypto.randomUUID();
+      f.setHook(async (url, _method, body) => url === "/api/copilot/create" ? Response.json({ ok: true, state: {
+        requestId: body.requestId, taskId: crypto.randomUUID(), module: "account", revision: 3, command: body.text,
+        answers: [], fields: { name: "Acme" }, status: "succeeded", result: { kind: "account", id: recordId, name: "Acme", number: "ACC-TEST", href: `/account/${recordId}` },
+      } }) : undefined);
       const before = f.calls.length;
       f.client.setInput("Add a customer Acme and complete its details");
       await f.client.send(); await f.client.send();
-      assert.deepEqual(opened, ["Add a customer Acme and complete its details"]);
-      assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+      assert.deepEqual(opened, []);
+      assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create");
+      assert.equal(f.client.getSnapshot().direct?.result?.id, recordId); assert.equal(f.client.getSnapshot().input, "");
       assert.equal(f.client.getSnapshot().busy, false);
     } finally { f.client.suspend(); }
   }
@@ -1616,17 +1622,22 @@ test("current customer enrichment goes straight to its editor without reading th
 });
 
 
-test("single lead creation opens the editable native form without task persistence, old form sync or model work", async () => {
+test("single lead creation uses the short endpoint without old task persistence, old form sync or navigation", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no old task prerequisite"), open: () => {},
     createLead: text => { opened.push(text); return true; }, createCustomer: () => assert.fail("lead must not create a customer") });
   try {
     await f.client.start(f.task.id); await tick();
+    f.setHook(async (url, _method, body) => url === "/api/copilot/create" ? Response.json({ ok: true, state: {
+      requestId: body.requestId, taskId: crypto.randomUUID(), module: "lead", revision: 2, command: body.text,
+      answers: [], fields: { companyName: "Acme", subject: "Store upgrade" }, status: "succeeded", result: { kind: "lead", id: crypto.randomUUID(), name: "Store upgrade", number: "LD-TEST", href: "/lead" },
+    } }) : undefined);
     const before = f.calls.length;
     f.client.setInput("Add a lead for Acme needing a store upgrade");
     await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, ["Add a lead for Acme needing a store upgrade"]);
-    assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []);
+    assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create");
+    assert.equal(f.client.getSnapshot().direct?.result?.name, "Store upgrade"); assert.equal(f.client.getSnapshot().input, "");
     assert.equal(f.client.getSnapshot().busy, false);
   } finally { f.client.suspend(); }
 });

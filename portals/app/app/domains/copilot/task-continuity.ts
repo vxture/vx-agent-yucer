@@ -9,7 +9,7 @@ import type { TaskBundle, TaskStore } from "./task-store";
 export const TASK_CONTINUITY_KEY = "task-continuity";
 export const TASK_CONTINUITY_VERSION = "task-continuity/1";
 export const isReservedTaskDraftKey = (key: string): boolean =>
-  [TASK_CONTINUITY_KEY, "execution-receipt", "task-inheritance", "task-brief"].includes(key);
+  [TASK_CONTINUITY_KEY, "execution-receipt", "task-inheritance", "task-brief", "direct-creation"].includes(key);
 
 /** Read only immutable server execution rows. Confirmation is computed from
  * the persisted grant's confirmedIds, never from a draft or model answer. */

@@ -45,7 +45,7 @@ export function LeadForm({ accounts, campaign, campaigns = [], initial, canCreat
   };
   const source = <Field><FieldLabel>{T.sourceCampaign}</FieldLabel><NativeSelect aria-label={T.sourceCampaign} value={campaignId} disabled={!!initial || submit.pending} onChange={e=>{setCampaignId(e.target.value);setConfirmed(false);}}><option value="">{T.none}</option>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Field>;
   return <FormPage form={<Section icon="target"><div className="flex flex-col gap-xl">
-    {simple && canAssist ? <LeadCreationAssistant value={form} accounts={accounts} scope={draftScope} disabled={submit.pending} edited={edited} manual={manual} controller={extraction} onAssist={onAssist}
+    {simple && canAssist ? <LeadCreationAssistant value={form} directLead={!campaignId && !form.ownerSub && !form.contactId} accounts={accounts} scope={draftScope} disabled={submit.pending} edited={edited} manual={manual} controller={extraction} onAssist={onAssist}
       onPatch={patch => setForm(previous => mergeLeadSuggestions(previous, patch, edited.current, accounts))}/> : null}
     <XiaoyuFormNotice binding={binding}/>
     <LeadFields accounts={accounts} value={form} onChange={update} compact={!!simple} disabled={submit.pending} canCreateAccount={canCreateAccount && !review}/>

@@ -31,6 +31,7 @@ import {
 import { AssistantComposer, AssistantMessage, AssistantTranscript } from "./assistant-conversation";
 import { useXiaoyu, useXiaoyuContinuity } from "./xiaoyu-provider";
 import { XiaoyuTaskContext } from "./xiaoyu-task-context";
+import { XiaoyuDirectCreation } from "./xiaoyu-direct-creation";
 import { TaskBriefPanel } from "./xiaoyu-task-brief";
 import { useMessages } from "../lib/i18n/provider";
 import { workspaceHref } from "../lib/xiaoyu-client";
@@ -305,18 +306,19 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
     <div className={styles.chatBody}>
       <AssistantTranscript key={task?.id ?? "new"} revision={bundle?.messages.length ?? 0} busy={busy}>
         {loading ? <output className="text-body text-muted-foreground">{T.loading}</output> : null}
-        {!loading && !hasMessages && !busy && !s.recoveryTaskId ? <div className={styles.greeting}>
+        {!loading && !hasMessages && !busy && !s.recoveryTaskId && !s.directRequestId ? <div className={styles.greeting}>
           <AgentMark large />
           <h3 className="text-heading-3">{task ? T.readyToDiscuss : T.chatWelcome}</h3>
           <p className="max-w-prose text-body leading-relaxed text-muted-foreground">{task ? T.discussHint : T.chatWelcomeHint}</p>
         </div> : null}
-        {bundle?.messages.map(message => message.role === "assistant"
+        {!s.directRequestId ? bundle?.messages.map(message => message.role === "assistant"
           ? <AgentReply key={message.id}><XiaoyuMarkdown text={message.content} labels={labels} unavailable={F.referenceUnavailable}/></AgentReply>
-          : <AssistantMessage key={message.id} role="user"><p className="whitespace-pre-wrap break-words">{readableText(message.content,labels,F.referenceUnavailable)}</p></AssistantMessage>)}
+          : <AssistantMessage key={message.id} role="user"><p className="whitespace-pre-wrap break-words">{readableText(message.content,labels,F.referenceUnavailable)}</p></AssistantMessage>) : null}
+        <XiaoyuDirectCreation />
         {busy && s.pending && !bundle?.messages.some(m => m.role === "user" && m.content === s.pending?.question) ? (
           <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(s.pending.question,labels,F.referenceUnavailable)}</p></AssistantMessage>
         ) : null}
-        {busy ? <AgentReply><output className="text-body-small text-muted-foreground">{T.thinking}</output></AgentReply> : null}
+        {busy && !s.directRequestId ? <AgentReply><output className="text-body-small text-muted-foreground">{T.thinking}</output></AgentReply> : null}
         {full && outputKey && !busy && !s.error ? <Button variant="ghost" size="md" className="self-start" onClick={showResults}>
           <Icon name="clipboard" size="sm" />{T.viewResults}
         </Button> : null}
@@ -360,7 +362,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
         disabled={frozen || notesDirty} onClick={() => void client.change({ action: "resume", checkpointId: bundle?.checkpoint?.id })}>{T.resume}</Button> : null}
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
-        disabled={executionPending || !!s.creation || !!s.forkPending || ended || paused || !!running} busy={busy}
+        disabled={executionPending || !!s.creation || !!s.forkPending || !s.directRequestId && (ended || paused) || !!running} busy={busy}
         sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(!!basicLookupFromInput(s.input) && s.focus.mode === "auto" || isInstalmentCreation(s.input) || isMilestoneCreation(s.input) || isProjectCreation(s.input) || isContractCreation(s.input) || isSolutionCreation(s.input) || isSegmentCreation(s.input) || isExecutionCreation(s.input) || isCampaignCreation(s.input) || isVisitCreation(s.input) || isOpportunityCreation(s.input) || isProductCreation(s.input) || isContactCreation(s.input) || isLeadCreation(s.input) || isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>

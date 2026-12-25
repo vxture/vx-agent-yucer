@@ -49,7 +49,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled: permitted, chil
   const visible = useRef<XiaoyuClient | null>(null);
   const [selectionRevision, setSelectionRevision] = useState(0);
   const [sessions] = useState(() => new XiaoyuConversationSessions({
-    create: (remember, open, selected) => {
+    create: (remember, open, selected, conversationScope) => {
       const client = new XiaoyuClient((path, init) => fetch(path, init), remember, {
         sync: async () => {
           if (visible.current !== client) return;
@@ -133,6 +133,9 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled: permitted, chil
         },
         open: href => { if (visible.current === client) open(href); },
         selected,
+      }, {
+        read: () => { try { return sessionStorage.getItem(`${pointerKey(workspaceId, actorSub, conversationScope)}:creation`); } catch { return null; } },
+        write: id => { try { const key = `${pointerKey(workspaceId, actorSub, conversationScope)}:creation`; if (id) sessionStorage.setItem(key, id); else sessionStorage.removeItem(key); } catch { /* Only an opaque request pointer is stored. */ } },
       });
       return client;
     },

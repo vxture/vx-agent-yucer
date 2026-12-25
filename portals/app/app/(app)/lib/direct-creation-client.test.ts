@@ -1,0 +1,86 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { XiaoyuClient } from "./xiaoyu-client";
+import { DIRECT_CREATION_RULE, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
+
+function fixture() {
+  const calls: Record<string, unknown>[] = [];
+  let pointer: string | null = null;
+  let handler: (body: Record<string, unknown>, signal?: AbortSignal) => Promise<Response> = async body => Response.json({ ok: true, state: {
+    ruleVersion: DIRECT_CREATION_RULE, requestId: body.requestId, taskId: crypto.randomUUID(), revision: 1, module: "account",
+    command: String(body.text ?? "Add a customer Acme"), answers: [], perform: true, fields: { name: "Acme" }, status: "succeeded", missing: [], sources: [],
+    result: { kind: "account", id: crypto.randomUUID(), name: "Acme", number: "ACC-1", href: "/account/qa" },
+  } });
+  const create = () => new XiaoyuClient(async (url, init) => {
+    if (url !== "/api/copilot/create") return Response.json([]);
+    const body = JSON.parse(String(init?.body)); calls.push(body);
+    return handler(body, init?.signal ?? undefined);
+  }, () => {}, { sync: async () => assert.fail("short creation does not sync old forms"), open: () => assert.fail("no required navigation") },
+  { read: () => pointer, write: id => { pointer = id; } });
+  return { calls, create, setHandler: (next: typeof handler) => { handler = next; }, pointer: () => pointer };
+}
+function pending(requestId: string): DirectCreation {
+  return { ruleVersion: DIRECT_CREATION_RULE, requestId, taskId: crypto.randomUUID(), revision: 2, module: "account", command: "Add a customer Acme",
+    answers: [], perform: true, fields: { name: "Acme" }, status: "ready", missing: [], sources: [] };
+}
+
+test("one clear create request uses the short endpoint, has no extra confirmation and does not navigate", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setInput("Add a customer Acme"); await client.send();
+  assert.equal(f.calls.length, 1); assert.equal(f.calls[0]?.action, "start");
+  assert.equal(client.getSnapshot().direct?.status, "succeeded");
+  assert.equal(client.getSnapshot().input, ""); client.suspend();
+});
+
+test("two send events during one pending request cannot create two business requests", async () => {
+  const f = fixture(); let release!: (r: Response) => void;
+  f.setHandler(async body => new Promise<Response>(done => { release = done; }));
+  const client = f.create(); await client.start(null); client.setInput("Add a customer Acme");
+  const first = client.send(); await client.send(); assert.equal(f.calls.length, 1);
+  release(Response.json({ ok: true, state: pending(String(f.calls[0]!.requestId)) })); await first;
+  assert.equal(client.getSnapshot().busy, false); client.suspend();
+});
+
+test("a lost response checks the same request and the restored original text cannot become a second create", async () => {
+  const f = fixture(); let state: DirectCreation;
+  f.setHandler(async body => {
+    state ??= pending(String(body.requestId));
+    if (body.action === "start") throw Error("response_lost");
+    return Response.json({ ok: true, state });
+  });
+  const client = f.create(); await client.start(null); client.setInput("Add a customer Acme"); await client.send();
+  assert.equal(client.getSnapshot().directError, true); assert.equal(client.getSnapshot().input, "Add a customer Acme");
+  await client.checkDirectCreation();
+  assert.equal(client.getSnapshot().input, ""); assert.equal(f.calls[1]?.action, "check");
+  client.setInput("Add a customer Acme"); await client.send();
+  assert.equal(f.calls[2]?.action, "answer"); assert.equal(f.calls[2]?.requestId, f.calls[0]?.requestId); client.suspend();
+});
+
+test("reload restores only the opaque request pointer and performs a read check, never a new start", async () => {
+  const f = fixture(), first = f.create(); await first.start(null);
+  first.setInput("Add a customer Acme"); await first.send();
+  const id = f.pointer(); first.suspend(); const second = f.create(); await second.start(null);
+  assert.equal(f.calls.length, 2); assert.equal(f.calls[1]?.action, "check"); assert.equal(f.calls[1]?.requestId, id);
+  assert.equal(second.getSnapshot().direct?.status, "succeeded"); second.suspend();
+});
+
+test("native form submissions keep exact supplied fields, including manual clearing, and cannot pass a mode grant", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  await client.sendDirectCreation("Add a customer Acme", { website: "", employeeCount: "0" });
+  assert.deepEqual(f.calls[0]?.fields, { website: "", employeeCount: "0" });
+  assert.equal(f.calls[0]?.mode, undefined); client.suspend();
+});
+
+test("stopping an in-flight request preserves the request identity and check does not start it again", async () => {
+  const f = fixture(); let state: DirectCreation;
+  f.setHandler(async (body, signal) => {
+    state ??= pending(String(body.requestId));
+    if (body.action === "check") return Response.json({ ok: true, state });
+    return new Promise<Response>((_resolve, reject) => signal?.addEventListener("abort", () => reject(Error("aborted")), { once: true }));
+  });
+  const client = f.create(); await client.start(null); client.setInput("Add a customer Acme");
+  const sending = client.send(); client.stopDirectCreation(); await sending;
+  assert.equal(client.getSnapshot().directError, true);
+  await client.checkDirectCreation(); assert.deepEqual(f.calls.map(x => x.action), ["start", "check"]);
+  assert.equal(client.getSnapshot().direct?.status, "ready"); client.suspend();
+});

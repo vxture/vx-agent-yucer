@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Button, Field, FieldLabel, Input, StatusBadge } from "@vxture/design-ui";
+import { useMessages } from "../lib/i18n/provider";
+import { useXiaoyu } from "./xiaoyu-provider";
+import { AssistantMessage } from "./assistant-conversation";
+
+/** The existing Xiaoyu conversation hosts this short business workflow.
+ * There is no second agent, extra confirmation screen or required navigation. */
+export function XiaoyuDirectCreation() {
+  const s = useXiaoyu(), { DIRECT_CREATION_TEXT: T } = useMessages();
+  const [editing, setEditing] = useState(false), [fields, setFields] = useState<Record<string, string>>({});
+  const state = s.direct;
+  if (!state && !s.directRequestId) return null;
+  const saved = state?.result;
+  const keys = state?.module === "account" ? ["name", "website", "employeeCount"] as const
+    : ["companyName", "subject", "summary", "contactName", "nextFollowUpOn"] as const;
+  const startEditing = () => { if (!state) return; s.client.stopDirectCreation(); setFields({ ...state.fields }); setEditing(true); };
+  return <section className="flex flex-col gap-sm" data-xiaoyu-direct-creation>
+    {!state && s.directQuestion ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{s.directQuestion}</p></AssistantMessage> : null}
+    {state ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{state.command}</p></AssistantMessage> : null}
+    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{answer}</p></AssistantMessage>)}
+    <div role="status" className="flex flex-col items-start gap-sm">
+      {s.busy ? <p className="text-body-small text-muted-foreground">{T.working}</p> : null}
+      {s.directError ? <><StatusBadge tone="warning">{T.unknown}</StatusBadge><Button size="default" variant="secondary" disabled={s.busy} onClick={() => void s.client.checkDirectCreation()}>{T.check}</Button></> : null}
+      {!s.busy && !s.directError && saved ? <>
+        <StatusBadge tone="success">{state?.status === "existing" ? T.existing : T.saved}</StatusBadge>
+        <p className="text-body">{saved.name}{saved.number ? ` \u00b7 ${saved.number}` : ""}</p>
+        <p className="text-body-small text-muted-foreground">{T.optional}</p>
+        <Button asChild size="default"><Link href={saved.href}>{T.open}</Link></Button>
+      </> : null}
+      {!s.busy && !s.directError && state && !saved ? <>
+        {state.status === "cancelled" ? <p>{T.cancelled}</p> : <>
+          <p className="text-body">{state.missing.length ? `${T.missing}${state.missing.map(key => T[key as keyof typeof T] ?? key).join(T.separator)}` : state.status === "draft" ? T.draft : T.ready}</p>
+          {state.candidates?.map(row => <Button key={row.id} variant="secondary" size="default" onClick={() => void s.client.sendDirectCreation(row.number)}>{row.name}{" \u00b7 "}{row.number}</Button>)}
+          {Object.entries(state.fields).filter(([key, value]) => keys.includes(key as never) && value).map(([key, value]) => <p key={key} className="text-body-small"><span className="text-muted-foreground">{T[key as keyof typeof T]}: </span>{value}</p>)}
+          {!editing ? <div className="flex flex-wrap gap-xs">
+            <Button size="default" variant="secondary" onClick={startEditing}>{T.edit}</Button>
+            {!state.missing.length ? <Button size="default" onClick={() => void s.client.sendDirectCreation(T.save)}>{T.save}</Button> : null}
+            <Button size="default" variant="ghost" onClick={() => void s.client.sendDirectCreation(T.cancel)}>{T.cancel}</Button>
+          </div> : null}
+        </>}
+      </> : null}
+      {s.busy ? <Button size="default" variant="secondary" onClick={s.client.stopDirectCreation}>{T.stop}</Button> : null}
+    </div>
+    {editing && state && !saved ? <form className="flex flex-col gap-sm" onSubmit={e => { e.preventDefault(); setEditing(false); void s.client.sendDirectCreation(T.save, fields); }}>
+      {keys.map(key => <Field key={key}><FieldLabel htmlFor={`creation-${key}`}>{T[key]}</FieldLabel><Input id={`creation-${key}`} type={key === "nextFollowUpOn" ? "date" : "text"} value={fields[key] ?? ""} maxLength={500} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value }))} /></Field>)}
+      <div className="flex justify-end gap-xs"><Button type="button" size="default" variant="ghost" disabled={s.busy} onClick={() => setEditing(false)}>{T.cancel}</Button><Button size="default" type="submit" disabled={s.busy}>{T.save}</Button></div>
+    </form> : null}
+    {state?.sources.length ? <details className="text-body-small text-muted-foreground"><summary>{T.sources}</summary>{state.sources.map(url => <p key={url}><a href={url} target="_blank" rel="noreferrer" className="break-all underline">{url}</a></p>)}</details> : null}
+  </section>;
+}

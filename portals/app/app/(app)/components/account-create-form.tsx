@@ -27,6 +27,8 @@ import { ViewHeader } from "./business-controls";
 import { createPortal } from "react-dom";
 import { usePageAssistantSlot } from "./form-assist-slot";
 import { AccountRegistrationAssistant, type RegistrationMessage } from "./account-registration-assistant";
+import { useNativeDirectCreation } from "./use-native-direct-creation";
+import { XiaoyuDirectCreation } from "./xiaoyu-direct-creation";
 import { useMessages } from "../lib/i18n/provider";
 import { explainModelPlaneError } from "../lib/model-plane-error";
 import { AccountFields, toAccountFieldValues, toAccountPatch, type AccountFieldVocab, type AccountPatchShape } from "./account-fields";
@@ -56,6 +58,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
   const [relationResult,setRelationResult]=useState<RegistrationHierarchyResult>();
   const [tier, setTier] = useState<AccountTier>(initialTier);
   const [operating, setOperating] = useState(() => operatingValues(defaultPeriod()));
+  const direct = useNativeDirectCreation("account", saveContext === "ordinary" && tier === "standard" && !hierarchy.parentId && !hierarchy.childIds.length);
   const xyForm=useXiaoyuForm("account",null,{...toAccountPatch(values),parentId:hierarchy.parentId||null,childLinks:hierarchy.childIds.map(accountId=>({accountId,expectedParentId:accounts?.find(a=>a.id===accountId)?.parentId??null})),tier,plan:operatingPlan(tier,operating)},fields=>{
     setValues(previous=>({...previous,...toAccountFieldValues({...toAccountPatch(previous),...fields})}));
     if(["standard","key","strategic"].includes(String(fields.tier)))setTier(fields.tier as AccountTier);
@@ -75,7 +78,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
   const [error, setError] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [saveFailure,setSaveFailure]=useState<AccountSaveFailure|null>(null);
-  const busy = saving || !sessionReady;
+  const busy = saving || !sessionReady || direct.busy;
   const submitting = useRef(false);
   const assistInFlight = useRef(false);
   const assistAbort = useRef<AbortController | null>(null);
@@ -97,6 +100,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
   const assist = (initialText?: string, initialValues?: RegistrationDraftValues) => {
     const question = (initialText ?? text).trim();
     if (busy || assistInFlight.current || !question || question.length > 4000) return;
+    if (direct.send(question, Object.fromEntries(REGISTRATION_FIELDS.filter(key => (initialValues ?? current())[key] || manualFields.current.has(key)).map(key => [key, (initialValues ?? current())[key]])))) { setText(""); return; }
     assistInFlight.current = true;
     const snapshot = { ...(initialValues ?? current()) };
     if (!snapshot.name) snapshot.name = customerNameFromInput(question);
@@ -217,6 +221,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
     return adjustment.field in choices ? named(choices[adjustment.field as keyof typeof choices], value) : value;
   };
   const relations = <>
+      {direct.active ? <XiaoyuDirectCreation /> : null}
       {adjustments.length ? <div className="flex flex-col gap-sm" data-registration-adjustments>
         {adjustments.map(adjustment => <div key={`${adjustment.field}-${adjustment.value}`} className="flex flex-wrap items-center gap-sm text-body-small">
           <span className="text-muted-foreground">{labels[adjustment.field]}</span>
