@@ -1,5 +1,38 @@
 # Agent entry point
 
+## 当前：v221项目生产闭环通过，下一追加M-01（2026-12-24 PST）
+
+活跃codex/project-v221-production-acceptance／ai05d-yucer-reconciliation/yucer，HEAD39d7c2f4，3docs报告待正常PR。用户继续下个板块；先项目结案报告，候补按顺序推进里程碑基础登记，独立计数，回款待后续。
+owner本人批准deploy51604413081成功，release-v221/verify-deployment.py PASS；实际主机完整digest与正式OCI一致，公网v221/39d7c2f4/buildTime14:14:50Z。
+原StoneSmoker/Ruyin/default生产只1整理+1创建项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b／QA221-METADATA-20261224，ACC0037；人工nameQA221人工修正保留（非真实项目），CNY/one_off/planning，manager/amount/end/deal空。
+entry1400ms/extract2420ms/manual91ms/save736ms单样本含工具。native72px aside且唯一，人工清空100金额未覆盖。独立tab81聚焦项目未排计划和原编辑读回一致，未edit-save；清单6→7、QA唯一1条。tab80结果deliverable，81关，无takeover；不再创建或调用本项模型。
+production-v221/acceptance.json/report.md已存。原11核心基本11/11，3/3 4/4 4/4；严格完整0/3与CT06/P06/商机F01–03/拜访F01/客户5of6/AI07AI06延期保持。
+追加M-01已列190：给定项目/名称/序号/日期基础登记，日期未知空，序号可明示现有max+1；pendingOnly、不自动完成验收/回款/整套规划。新native create-only stable UUID，不因pair撞号编辑原记录；旧MilestoneForm编辑和task绑定保留。
+初读旧/delivery/new按所有projects逐个projectView读一堆内容，旧MilestoneForm集新建编辑/验收且AssistPanel无短AI。原upsertMilestone按(project,sequence)更新，需给新createId独立插入分支，保持旧路径；不扩旧编辑审计事务问题。生产追加0model0write。
+下一报告正常PR原CI/merge，可同时下一本机实现但先独立feature从main；报告3docs不要遗失。无新子代理/跨仓/费用/DS/依赖/DDL/workflow；DS仍17.1/14.1/6.0固定。
+
+## 当前：v221正式镜像通过，等待Yucer本人部署审批（2026-12-24 PST）
+
+活跃codex/project-v221-production-acceptance，ai05d-yucer-reconciliation/yucer；HEAD/originmain39d7c2f4a4b287ae29f342fab984701c1561887a。仅3份本批报告文档未提交，保留。
+PR967最终5bbcce61及精确main原六门/CodeQL通过，ordinary4823pass/704条件skip、HTTP18，真实PG564+145=709零skip。实际PRSonarOK90.5%dup0、新增issue0；main原15同key历史ERROR、新增0，不能称main全绿。
+v0.1.221正常tag固定39d7c2f4，build51602420312/1success。release-v221正式回执/OCI/扫描通过，12项3HIGH较v220新增0。manifest c45e6581f73674c2bf0e0a1dd032f411932acf5a70a51d1b8b01125eb1a67cda，config32c14ae03228845095806968d6274896d840ec06eee2dac84cb1226cf3e88557，buildTime2026-12-24T14:14:50Z。
+本机精确镜像首次pull180秒网络超时INCOMPLETE保留；同镜像重试隔离启动PASS，容器/网络/临时auth清理。最终证据release-review.json指向ai05-runtime-39d7c2f4-97c11f68；不掩盖第一失败。原continue-release.py因首次超时停，resume-deploy-after-runtime.py只恢复正常dispatch、不重tag/rebuild。
+deploy51604413081 prepare成功，production明确waiting reviewer stonesmoker；owner-gate-ready.json已存。已向用户发本人审批问题，链接https://github.com/vxture/vx-agent-yucer/actions/runs/51604413081 。代理未代批，禁止代批。
+原生产仍v220；项目production模型0/写入0，基本10/11、第三轮3/4，严格完整0/3和全部旧缺口不变。用户批准后先跑release-v221/verify-deployment.py核owner/host/公网health，再按project-fast-creation-20261224/production-plan.md最多1短整理+1QA项目、独立读回，才计11。
+生产QA客户f98c61e4-db0a-445a-a59d-b2b7d1a01f5e ACC0037，项目基线6、QA221无；不重建合同36d48c9e-4725-487e-8db1-978ab82faf66或前项。当前没有takeover、没有本机dev/fixture/测试tab；tab75旧合同结果保留。
+成功链接/delivery?project=ID聚焦展开，编辑/delivery/project?id=ID；不要拼/delivery/ID或把/delivery/new里程碑当项目新建。production真实模型和创建还未执行。
+下一批准后上线与验收，再正常3docs报告PR；无新子代理/跨仓/费用/DS/依赖/DDL/workflow范围。所有exec长运行已到owner gate结束，不要重发deploy或tag。
+
+## 当前：R3-04 PR967已合入，v221发布前主干检查（2026-12-24 PST）
+
+活跃codex/project-v221-production-acceptance，ai05d-yucer-reconciliation/yucer；HEAD/originmain39d7c2f4a4b287ae29f342fab984701c1561887a，源码已冻结。仅后续报告文档可编辑，不能混入新功能。
+PR967最终5bbcce61原六门／CodeQL／实际SonarOK，新覆盖90.5%、重复0、最终新增issue0；普通4823pass/704条件skip、HTTP18pass；真实PG564管理员+145服务共709零skip。正常squash树与已测候选完全相同。
+补充人工商机选择保护其客户归属；保存成功链接复用businessPageHref，实际/delivery?project=ID，不存在/delivery/ID。真实成功组件已验href，导航与目录回归通过；tab79/fixture/dev清理。
+本机build-final-v4完整90页PASS；v3因临时dev生成validator留旧fixture报错，清自有.next/dev/types后顺序复验；shared/app类型均通过。最终139相关回归PASS、本批真PG4零skip且容器网络清。
+精确main CI51599439812进行中。release-v221/continue-release.py正常发布编排session66059，日志release-progress-final.log：等精确main原门和实际Sonar旧15同key，然后tagv221、独立build、正式回执/OCI/Trivy比v220、本机精确镜像隔离启动、dispatch deploy至owner gate，禁止代理代批。若脚本STOPPED_FOR_INSPECTION先读release-progress-error.json，不盲目重跑变更。
+当前生产仍v220，项目生产model0/write0；只读基线6项目、QA221无，原StoneSmoker/Ruyin/default登录当时有效。production-plan在project-fast-creation-20261224/，上线后最多1整理+1明确QA项目，独立读回；合同等前项不得重建。
+基本10/11、第三轮3/4，严格完整0/3及旧缺口保持。无新子代理/跨仓/费用/DS/依赖/DDL/workflow范围。下一production本人审批必须清楚给Yucer仓库链接。
+
 ## 当前：R3-04交付项目本机候选（2026-12-24 PST）
 
 活跃codex/project-fast-creation，ai05d-yucer-reconciliation/yucer，base已ff到合同生产报告PR966 squash a7e81d07d1a50d50f98f1608be561581a9da0297；原六门／CodeQL／实际SonarOK。项目源码和本批文档未提交，保留。
