@@ -27,6 +27,9 @@ const help = /\u5982\u4f55|\u600e\u4e48|\u600e\u6837|\u80fd\u5426|\u80fd\u4e0d\u
 export function directCreationIntent(text: string): { module: CreationModule; perform: boolean } | null {
   const input = text.normalize("NFKC").trim();
   if (!input || input.length > 4000 || notInstruction.test(input) || help.test(input)) return null;
+  const commandStarts = /^(?:(?:\u8bf7\u4f60?|\u9ebb\u70e6\u4f60?|\u5e2e\u6211|\u66ff\u6211|\u7ed9\u6211|\u5e2e\u5fd9|\u6211\u8981|\u6211\u60f3|\u6211\u9700\u8981|\u5c0f\u807f)[,\s]*){0,3}(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)/.test(input) ||
+    /^(?:(?:please|can you|could you|would you|help me|xiaoyu)[,\s]+){0,3}(?:create|add|register|new)\b/i.test(input);
+  if (!commandStarts) return null;
   const draft = draftOnly.test(input);
   const command = draft ? input.replace(new RegExp(draftOnly.source, "gi"), "") : input;
   const account = isCustomerCreation(command), lead = isLeadCreation(command);

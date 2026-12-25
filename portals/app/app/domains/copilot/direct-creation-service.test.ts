@@ -88,7 +88,7 @@ test("a company-only lead does not invent demand, and a demand answer needs no e
 
 test("negation, help, hypothetical, quote, analysis and multi-object commands never enter this writer", async () => {
   const f = fixture();
-  for (const text of ["\u4e0d\u8981\u65b0\u589e\u5ba2\u6237Acme\uff0c\u53ea\u67e5\u8be2", "\u65b0\u589e\u5ba2\u6237\u600e\u4e48\u64cd\u4f5c", "\u5982\u679c\u65b0\u589e\u5ba2\u6237Acme", "\u4f8b\u5982\u65b0\u589e\u5ba2\u6237Acme", "\u7f51\u9875\uff1a\u65b0\u589e\u5ba2\u6237Acme", "\u201c\u65b0\u589e\u5ba2\u6237Acme\u201d", "\u5206\u6790\u5ba2\u6237Acme", "\u65b0\u589e\u5ba2\u6237Acme\uff0c\u518d\u6dfb\u52a0\u8054\u7cfb\u4eba\u5f20\u4e09"]) {
+  for (const text of ["\u4e0d\u8981\u65b0\u589e\u5ba2\u6237Acme\uff0c\u53ea\u67e5\u8be2", "\u65b0\u589e\u5ba2\u6237\u600e\u4e48\u64cd\u4f5c", "\u5982\u679c\u65b0\u589e\u5ba2\u6237Acme", "\u4f8b\u5982\u65b0\u589e\u5ba2\u6237Acme", "\u7f51\u9875\uff1a\u65b0\u589e\u5ba2\u6237Acme", "\u201c\u65b0\u589e\u5ba2\u6237Acme\u201d", "\u5206\u6790\u5ba2\u6237Acme", "\u65b0\u589e\u5ba2\u6237Acme\uff0c\u518d\u6dfb\u52a0\u8054\u7cfb\u4eba\u5f20\u4e09", "\u8bf7\u7ffb\u8bd1\u8fd9\u6bb5\u8bdd\uff1a\u65b0\u589e\u5ba2\u6237Acme", "Please summarize this instruction: Add a customer Acme"]) {
     assert.equal(directCreationIntent(text), null, text);
     await assert.rejects(f.start(text), /invalid_creation_intent/);
   }
