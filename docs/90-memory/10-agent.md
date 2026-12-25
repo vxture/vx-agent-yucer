@@ -1,5 +1,30 @@
 # Agent entry point
 
+## 当前：v224快速查询基本生产验收完成，四docs收尾（2026-12-24 PST）
+
+工作树ai05d-yucer-reconciliation/yucer，分支codex/quick-lookup-v224-production-acceptance，HEAD3b705ba6。用户本人批准deploy51730956029/1，已success；release-v224/verify-deployment.py PASS，实际主机完整manifest34eaa7dd…cc49与正式OCI、独立公网v224/3b705ba6/buildTime05:12:49Z一致，无遮罩限制。禁止重复tag/build/dispatch。
+原StoneSmoker/Ruyin/default正常登录自动恢复。只3次只读查询：普通/account对话“查询客户中策…基本信息”直达，1.529秒含工具/导航，ACC0040已知字段/员工空/细分未支持/正确href；OPP-00034查询0.922秒不含首次导航，已关单/lost/丢单/CNY210000/预计11-26/需求/0%匹配独立基线。分别独立native详情读回；关闭商机当前总览未展示预计日期/概率，两项依上线前原生基线，actualclosed11-25不同字段。不存在OPP999999999一次诚实无结果/输入保留/查询恢复，反馈359ms；终态11.787秒有跨调用空档不能当真实时延。
+Q01–05本批基本及对应local/PG范围通过，Q06严格性能开放：API独立时序/P95/冷登录/生产多身份和广泛异常未测。本机同名/cancel/late/failure不冒称生产反例；桌面1280x720看图通过，窄屏未测。0model/0research/0businesswrite由冻结读服务/测试支持，无供应商日志核对；不编辑/重开/跟进/保存/制造重复。临时tabs94/95已关闭，无takeover。
+production-v224/acceptance.json/report.md及release-v224/deployment-verification.json留证。本轮四docs(index/189/191/memory)仅更新上线与验收；不再发应用版本。文档收尾沿正常PR/原CI/squash，以当前分支对应PR实际状态为准：未合入继续原PR，已MERGED直接下一02-02，不重复建报告PR或生产样本。PR972/精确main六门/CodeQL/724真PG零skipPASS，PRSonarOK85.6%dup0；main原15同keyERROR新增0，Trivy12含3HIGH比223新增0，非全部零问题。
+原三轮11/11+追加2/2基本创建、严格完整0/3及CT06/P06/商机F01–03/拜访F01/客户5of6/里程碑精确入口和其他AI07/AI06延期不变。下一02-02关系原文，其后02-03比较/02-04列表汇总/02-05其他对象/02-06异常。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。DS17.1/14.1/6.0保持。
+
+
+## 历史检查点：v224快速查询镜像通过，等待Yucer本人部署审批（2026-12-24 PST）
+
+活跃codex/quick-lookup-v224-production-acceptance，HEAD/originmain3b705ba6cad1725070814d29616b7ac376c141ec。源码冻结；3docs未提交为本批验收报告，勿丢失。PR972cc5cb233及精确main原六门/CodeQL通过，实际PRSonarOK85.6%dup0；main原15同key历史ERROR新增阻断0。两次CI普通4873pass/716DB条件skip/0fail，HTTP18，真PG579admin+145svc=724零skip。
+v224tag已固定3b705ba6，独立build51730052152/1成功，正式回执/OCI/实际扫描/本机精确镜像隔离启动及清理PASS。manifest34eaa7dd3d61eecaf05287a88a5a439299455ff5c5c4728d8e0242f05185cc49，configb101a70cb8b6f4f623bc28fecf059669eae2c05ea5252a06e7e07233672ee8e6，buildTime2026-12-25T05:12:49Z（12-24PST）。Trivy12含3HIGH，较v223新增0非零漏洞。
+正常deploy51730956029 prepare成功，production waiting requiredReviewer stonesmoker，链接https://github.com/vxture/vx-agent-yucer/actions/runs/51730956029 。release-v224/release-review.json和owner-gate-ready.json留证，continue-release已到gate结束。禁止代理代批/重tag/build/dispatch。用户本人批准后先release-v224/verify-deployment.py核实际owner/hostdigest/health，再少量只读生产查询。
+生产仍v223，本批新查询0model/0businesswrite、生产Q01–06待验。production-plan和baseline在quick-lookup-20261224/：原StoneSmoker/Ruyin/default登录有效，ACC0040/be6974af-2361-4c53-a306-d7d20c03eb85中策普通/信息技术/陕西省/西部/http://www.zcgis.com//员工空；商机06485539-278b-43ff-bc8a-91c273619c50，OPP-00034渠道生态联合增长·预算调整复盘，lost/丢单/CNY210000/预计2026-11-26/概率0。客户及商机各1正常查询+可选1不存在QA号，原生详情只读对照，不建记录/不调model/不查Atlas/Platform费用。
+本机实际UI客户526ms/商机496ms/无结果393ms单样本含工具非P95；正常对话分流通过，StrictMode误取消卡busy/布局宽度均修复复验。迟到/输入优先/失败重试/同名1选/stop实际组件PASS；真PG4零skip含正式无年份编号/各scope，原wired等176+15最终纠正，types/build90pagesPASS。fixture/dev/sharedlink已清。三核心轮11/11+追加2/2基本生产已完成，严格完整0/3及全部旧缺口和其他AI07/AI06未变，无新增子代理/跨仓/DS/依赖/DDL/workflow。DS17.1/14.1/6.0保持。
+
+## 当前：AI07-02-01 PR972合入，等待精确main验证／v224（2026-12-24 PST）
+
+工作树ai05d-yucer-reconciliation/yucer，活跃codex/quick-lookup-v224-production-acceptance，HEAD/originmain3b705ba6cad1725070814d29616b7ac376c141ec。源码冻结；本检查点docs为后续报告，勿丢失。PR972最终cc5cb2331e471b9f75f1f7c268daca6ab51d5b41原六门/CodeQL/实际SonarOK85.6%dup0，normal squash tree一致。普通4873pass/716DB条件skip/0fail，HTTP18，DB579admin+145svc=724零skip。
+release-v224/continue-release.py已绑定972/cc5c/basea5a，session63420，现精确main原CI运行；成功后核原15同keySonar→正常tag224/build→回执OCI/实际扫描vs223/本机隔离启动→deploy本人gate，禁止代批或盲重dispatch。生产仍v223；新查询生产0model/0write/未验。
+本机176相关+15最终纠正/4真实PG/app/shared types/90页build通过。最终实际编号OPP-00034兼容修正+重复DS import守卫修正后CI全过。新独立/copilot?view=lookup，零模型/研究/业务写入，不复制旧task/记忆/继承/权限，原任务规则保留。客户官网/行业/员工数等，商机金额/阶段/需求/概率；同名1选、失败留input重试、stop/迟到忽略。仅完整全名或ACC/OPP编号，复杂子句/技能/人工焦点仍原流程；目录不可读仅stage缺项。
+生产原StoneSmoker/Ruyin/default已只读基线：ACC0040/be6974af-2361-4c53-a306-d7d20c03eb85中策，普通/信息技术/陕西/西部/http://www.zcgis.com//员工数空；商机06485539-278b-43ff-bc8a-91c273619c50，OPP-00034渠道生态联合增长·预算调整复盘，丢单/CNY210000/预计2026-11-26/概率0。production-plan和baseline在quick-lookup-20261224，部署后最多客户/商机各1查询+可选1无记录，不写业务/不调model，原生详情独立对照。tab93生产基线留在商机详情，非takeover；本机tabs90/91错误未标记/92已关，dev/fixture/shared link清。
+原创建11+2基本闭环，严格0/3和旧CT06/P06/商机F01–03/拜访F01/客户5of6/M01preciseentry/AI07AI06缺口不变。无子代理/跨仓/费用/DS/依赖/DDL/workflow，DS17.1/14.1/6.0。PR附件100identity上限失败，未删他项。
+
 ## 当前：AI07-02-01快速查询本机通过，准备正常PR（2026-12-24 PST）
 
 分支codex/quick-business-facts，basea5a2175d。新增/copilot?view=lookup独立短查询及私有POST；完整明确客户/商机基础指令直达，无模型/研究/业务写入/旧任务读取，原任务技能/人工焦点/复杂请求保持。原listAccounts/listPipeline增精确name/no/id过滤，Prisma+内存保持，scope wrapper照旧。
