@@ -1,5 +1,36 @@
 # Agent entry point
 
+## 当前：v222里程碑生产基本闭环，下一回款基础登记（2026-12-24 PST）
+
+活跃codex/milestone-v222-production-acceptance，HEAD00bbb9b4；3docs待正常PR。owner本人批准deploy51711050734成功，release-v222/verify-deployment.py PASS，完整实际主机digest与正式OCI/公网v222/00bbb9b4/buildTime02:34:54Z一致。
+原StoneSmoker/Ruyin/default只1短整理+1QA里程碑，ID1c980b35-1cce-4f14-9c05-526a65e0e696，项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b，人工名QA222人工修正保留（非真实里程碑）、sequence1、pending/due空/completed空。busy改名清日期56ms，保存到明确成功869ms单样本含工具。
+entry上界11598ms和extract上界10379ms有工具调用间采样空档，不记3秒入口达标或真实模型耗时/8秒严格封顶；M01功能通过但性能未测，不重复创建凑数。唯一native72px aside，generic隐藏。
+独立tab85聚焦清单1条sequence1/未开始/未排期，原编辑输入1读回name/pending/due空/completion空未保存；tab86回款新建只读关口选项唯一同ID/name。baselineDue未在生产UI显示，不宣称原始DB核验。84成功deliverable，85/86关，无takeover，无完成验收/回款写入。
+原11基本11/11，追加基本1/2（里程碑通过、回款下一），严格完整0/3与旧CT06/P06/商机F01–03/拜访F01/客户5of6/AI07AI06延期不变；里程碑M01精确入口计时另记缺口。证据production-v222/acceptance.json/report.md。
+下一M-02回款基础登记：/collection/instalment现读所有projects后逐projectView，需短目录projects/milestones各一次并保留明确account/project scope拒绝扩权。字段项目+里程碑+明确正计划金额+币种（沿项目）必填，日期空可存，不能猜金额/百分比分摊或自动开票到账。原createInstalment随机UUID重试会重复；新native stablecreateId/创建唯一，旧业务状态机保持，无DDL。
+本机下一实现可在此报告PR原CI时独立从originmain分支，报告合入后再ff；勿遗失3docs。用户已要求下一模块，不重复请求实施权限。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。
+
+## 当前：v222镜像通过，等待Yucer本人部署审批（2026-12-24 PST）
+
+活跃codex/milestone-v222-production-acceptance，HEAD/originmain00bbb9b45472bfa4bba39cac8228dfa7e906db69。仅3份本批报告文档未提交，保留到生产验收收尾，源码冻结。
+PR969最终4f2a8613及精确main原六门/CodeQL通过；实际PRSonarOK92.4%dup0，main原15同key历史ERROR新增0。ordinary4842pass/709条件skip、HTTP18、真实PG569+145=714零skip，两次精确CI均通过。
+v0.1.222正常tag固定00bbb9b4，独立build51710337065/1成功。正式回执/原始OCI/实际Trivy/本机精确镜像隔离启动PASS，自有容器网络和临时auth均清；扫描12项含3HIGH，较v221新增0，非零漏洞。
+manifest d17daff62e99968f58a44e25adeb6d9ef71c2f087a1cedb828670cc4b71d1761，config14319027ee158b7b9e8133e96be43ecf1e84b1f71057ec86820f9895ceb2879c，buildTime2026-12-25T02:34:54Z（12-24 PST）。release-v222/release-review.json和owner-gate-ready.json已存。
+正常deploy51711050734 prepare成功，production明确waiting reviewer stonesmoker；链接https://github.com/vxture/vx-agent-yucer/actions/runs/51711050734 。continue-release.py已到owner gate结束，禁止重tag/build/dispatch或代批。用户本人批准后先跑release-v222/verify-deployment.py核owner/实际主机/公网health。
+生产仍v221，M-01生产model0/write0。最多1短整理+1QA222里程碑，复用QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b，日期2027-01-15后busy人工清空，名称改QA222人工修正保留（非真实里程碑），pendingOnly；独立/delivery?project=ID和/delivery/new?edit=1&project=ID只读，勿保存旧编辑、完成验收或生成回款。
+原账号CUA上线前只读基线已核Ruyin/default、此项目筹备/未排计划、7项目；tab83关，无takeover，部署后重核基线。tab80保留旧项目成功结果。生产六项尚待验，不能以镜像就绪计通过。
+原11基本生产11/11、追加M-01待上线/回款未实施，严格完整0/3和所有既有缺口保持。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。批准后生产验收再正常3docs报告PR，无需另发应用版本。
+
+## 当前：M-01已合入，v222正式构建（2026-12-24 PST）
+
+活跃codex/milestone-v222-production-acceptance，HEAD/originmain00bbb9b45472bfa4bba39cac8228dfa7e906db69；只做后续3docs报告，源码已冻结。
+PR969最终4f2a8613原六门/CodeQL/实际SonarOK（92.4%新覆盖、重复0）通过，正常squash树相同。精确main原六门/CodeQL通过，实际Sonar原15同key历史ERROR、新增阻断0。
+两次CI各ordinary4842pass/709条件skip/0fail、HTTP18pass，真实PG569admin+145svc=714零skip；本机context额外133pass及typesPASS，既有153/PG5/实际UI证据保留，不相加冒充独立总数。
+v0.1.222正常tag固定00bbb9b4，独立build51710337065/1进行中。release-v222/continue-release.py已绑定最终HEAD，执行至本人生产gate即停止，禁止代批；旧eb08602b编排已停止和归档。
+git HTTPS连接/低速超时，API发布精确同SHA六文件feature commit并force=false；签名GitData只读恢复main精确hash后detached检出，再建此报告分支，远端main未直推/无绕过。
+生产仍v221；原账号CUA只读tab83已核Ruyin/default和QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b筹备/未排计划，7项目，临时页关闭，无model/write。上线后仍需重新核基线，最多1短整理+1明确QA里程碑并独立原编辑读回。
+原11基本生产11/11、追加M-01待生产/回款待后续、严格完整0/3和所有CT06/P06/商机/拜访/客户/AI07AI06旧缺口不变。证据release-v222与milestone-fast-creation-20261224。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。
+
 ## 当前：追加M-01 PR969上下文修正（2026-12-24 PST）
 
 codex/milestone-fast-creation，base d21351ae；初版eb08602b已提交PR969，原CI运行中，尚未合并/tag/build/deploy。已停止旧HEAD的release-v222编排，避免候选变更后继续发布。
