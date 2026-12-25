@@ -46,7 +46,7 @@ export function routePageContext(path: string, search = ""): TaskPageContext | n
   const module = (surface?.module ?? head ?? "home") as PageModule;
   if (!PAGE_MODULES.includes(module)) return null;
   const params = new URLSearchParams(search);
-  const candidate = [id, params.get("id"), params.get("edit"), params.get("focus"), params.get("execution")].find(value => value && UUID.test(value));
+  const candidate = [id, params.get("id"), params.get("edit"), params.get("focus"), params.get("execution"), path === "/delivery" ? params.get("project") : null].find(value => value && UUID.test(value));
   const kind = module === "campaign" && (path === "/campaign/new" || params.has("execution")) ? "execution" : kinds[module];
   const object = candidate && kind ? { kind, id: candidate } : null;
   const tail = path.split("/").filter(Boolean).at(-1);

@@ -1,3 +1,4 @@
+import { sameMilestoneCreation } from "./lib/milestone-creation";
 import { sameProjectCreation } from "./lib/project-creation";
 import { sameContractCreation } from "./lib/contract-creation";
 // D7 delivery persistence port.
@@ -176,6 +177,7 @@ export interface DeliveryStore {
     workspaceId: string,
     projectId: string,
     input: MilestoneDraft,
+    createId?: string,
   ): Promise<MilestoneRecord>;
 
   /**
@@ -361,7 +363,19 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     workspaceId: string,
     projectId: string,
     input: MilestoneDraft,
+    createId?: string,
   ): Promise<MilestoneRecord> {
+    if (createId) {
+      const existing = this.milestones.find(m => m.id === createId);
+      if (existing) {
+        if (existing.workspaceId === workspaceId && existing.projectId === projectId && sameMilestoneCreation(existing, input)) return { ...existing };
+        throw new Error("milestone_creation_conflict");
+      }
+      if (this.milestones.some(m => m.workspaceId === workspaceId && m.projectId === projectId && m.sequence === input.sequence)) throw new Error("milestone_sequence_taken");
+      const created = { ...input, id: createId, projectId, workspaceId };
+      this.milestones.push(created);
+      return { ...created };
+    }
     const held = this.milestones.find(
       (m) =>
         m.workspaceId === workspaceId &&

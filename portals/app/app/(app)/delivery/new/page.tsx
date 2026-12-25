@@ -1,5 +1,8 @@
+import { MilestoneCreationForm } from "../../components/milestone-creation-form";
+import { isMilestoneCreationPage } from "../../lib/milestone-creation";
+import { milestoneCreationChoices } from "../../../domains/delivery/native-milestone-service";
 import { ViewHeader } from "../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -8,7 +11,7 @@ import { can } from "../../../authz/decide";
 import { getDeliveryStore } from "../../../domains/shared/registry";
 import { listProjects, projectView } from "../../../domains/delivery/service";
 import { MilestoneForm } from "../../components/milestone-form";
-import { deleteMilestone, saveMilestone } from "../actions";
+import { createNativeMilestoneAction, deleteMilestone, saveMilestone } from "../actions";
 
 // 录入里程碑 - a page since 2026-09-05 (owner ruling; see /catalog/new for the
 // shape and why the gate redirects). Milestones are read per project through
@@ -19,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function NewMilestonePage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ project?: string }>;
+  readonly searchParams: Promise<{ project?: string; edit?: string; xyTask?: string; xyForm?: string; start?: string }>;
 }) {
   const { DELIVERY_TEXT, DOMAIN_LABEL } = await getMessages();
   const session = await resolveAppSession();
@@ -38,6 +41,15 @@ export default async function NewMilestonePage({
     entitlement: session.entitlement,
     store: getDeliveryStore(),
   };
+  const query = await searchParams;
+  if (isMilestoneCreationPage("/delivery/new", { has: key => Object.hasOwn(query, key) })) {
+    const { MILESTONE_CREATION_TEXT: T } = await getMessages();
+    const choices = await milestoneCreationChoices(ctx);
+    if (!choices.ok) return <EmptyState title={T.unavailable}/>;
+    const initialProjectId = choices.value.find(p => p.id === query.project)?.id;
+    return <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]} current={T.title}/><ViewHeader title={T.title} help={T.hint}/>
+      <MilestoneCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? initialProjectId ?? "new"}`} projects={choices.value} initialProjectId={initialProjectId} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createNativeMilestoneAction}/></ViewLayout>;
+  }
   const projects = await listProjects(ctx, {});
   const rows = projects.ok ? projects.value : [];
 

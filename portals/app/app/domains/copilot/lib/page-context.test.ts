@@ -29,6 +29,18 @@ test("page and focus metadata refuse scope injection, mismatched objects and raw
   assert.equal(isTaskFocus({ mode: "none", object: page.object }), false);
 });
 
+test("delivery roster preserves project display focus only on its registered route", () => {
+  const context = routePageContext("/delivery", `project=${id}&workspaceId=other`)!;
+  assert.deepEqual(context.object, { kind: "project", id });
+  assert.equal(context.view, "detail");
+  assert.ok(isTaskPageContext(context));
+  assert.equal(JSON.stringify(context).includes("workspaceId"), false);
+  assert.equal(routePageContext("/delivery", "project=not-an-id")?.object, null);
+  assert.equal(routePageContext("/delivery/new", `project=${id}`)?.object, null);
+  assert.equal(routePageContext("/delivery/new", `project=${id}`)?.view, "create");
+  assert.equal(routePageContext("/account", `project=${id}`)?.object, null);
+});
+
 test("all reviewed page surfaces declare context without granting native writes",async()=>{
  const {PAGE_SURFACES}=await import("./page-surfaces");assert.equal(PAGE_SURFACES.length,88);
  for(const route of PAGE_SURFACES){const page=routePageContext(route.route.replace(/\[[^\]]+\]/g,id));assert.ok(page,route.route);assert.ok(isTaskPageContext(page),route.route);}

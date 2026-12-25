@@ -1,5 +1,24 @@
 # Agent entry point
 
+## 当前：追加M-01 PR969上下文修正（2026-12-24 PST）
+
+codex/milestone-fast-creation，base d21351ae；初版eb08602b已提交PR969，原CI运行中，尚未合并/tag/build/deploy。已停止旧HEAD的release-v222编排，避免候选变更后继续发布。
+发现/delivery?project=UUID原routePageContext没传当前聚焦项目，已仅对精确/delivery读取project；/delivery/new仍create、不把父项目当正在编辑的里程碑，其他模块不接受该query。
+增加上下文和真实XiaoyuClient路由回归，验证带父项目直达且不走generic sync、不重复发送。新HEAD必须重新原六门/CodeQL/实际Sonar，不复用首版结果。
+此前最终Next build-final-v2完整90页通过，app/shared类型通过；首轮普通4834pass/714条件skip/1fail为重复actions import，已修正并在153相关守卫中通过，仍以最终CI全量为准。真实PG5零skip和实际组件证据保留，无需重做业务样本。
+原生产仍v221，原11基本11/11；M-01生产0model/0write，待正常发布本人审批，再在现有QA221项目9f58e60f-97c9-4e36-ba81-2bf6955d8c1b最多1短整理+1里程碑独立读回。回款另批，所有旧严格缺口不变。
+
+## 当前：追加M-01里程碑本机候选（2026-12-24 PST）
+
+活跃codex/milestone-fast-creation／ai05d-yucer-reconciliation/yucer，base已ff到d21351ae（项目v221生产报告PR968原门和实际Sonar通过，正常squash），所有里程碑源码与本批docs未提交，保留。
+普通/delivery/new走native短填写，?edit=1管理原MilestoneForm，xyTask/xyForm旧路径；全局createMilestone直达，不等task同步。当前页只读projects+milestones各一次，不逐个projectView读无关health/revenue/history。
+字段projectId/projectRef/name/sequence/dueAt；项目名或编号唯一精确匹配，序号明示max+1可改，日期未知空；pendingOnly，不完成验收或回款。字面0model、自由最多1次200tokens，原extractDraftOnce无历史工具研究重试。
+原planMilestone规则，store.upsertMilestone可选4th createId仅新分支insert；stable UUID同内容重试同记录，changed/foreign拒绝，同pair不同ID抛sequence_taken，不改旧记录。旧编辑基准不可改/改期原因/验收保持。真实PG5零skip PASS，yucer_svc非super非bypass、自有DB网络清。
+实际组件字面446ms零callback；首轮日期onChange清空没捕获导致迟到回填，已补onInput并完整重测12秒人工name/project/sequence/date空保留；stop/reopen/save-abort/double1/failed-retained/sameIDretry PASS，controlledsave726ms含600ms非持久化。fixture/dev/tab82清。
+最终153相关与guardPASS。普通full86192进行中，已知1fail single-import（新page两次actions import），已合并并定向过；其余待完成。type最终无错误，next build44444进行中，source期间补helper和noProjects因此最终构建再确认；勿并行Prisma generate。shared类型PASS无临时link残留。
+原11core基本production11/11，生产v221已核；项目QA9f58e60f-97c9-4e36-ba81-2bf6955d8c1b／QA221-METADATA-20261224，原ACC0037。不要重建项目，追加本项productionmodel0/write0。后续最多1短整理+1QA里程碑挂此项目、独立旧编辑只读；production-plan在milestone-fast-creation-20261224/。
+严格完整0/3与旧CT06/P06/商机F01–03/拜访F01/客户5of6/AI07AI06延期保持，追加2项不入原11，回款下一。无新子代理/跨仓/费用/DS/依赖/DDL/workflow，DS固定17.1/14.1/6.0。
+
 ## 当前：v221项目生产闭环通过，下一追加M-01（2026-12-24 PST）
 
 活跃codex/project-v221-production-acceptance／ai05d-yucer-reconciliation/yucer，HEAD39d7c2f4，3docs报告待正常PR。用户继续下个板块；先项目结案报告，候补按顺序推进里程碑基础登记，独立计数，回款待后续。
