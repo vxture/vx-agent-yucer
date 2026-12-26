@@ -1,12 +1,12 @@
 # Agent entry point
 
-## 当前：U02 v0.2.0生产验收发现方案入口，修复v0.2.1中（2026-12-26 PST）
+## 当前：U02 v0.2.1生产基本通过，文档结案PR收尾（2026-12-26 PST）
 
-继续用ai05d-yucer-reconciliation/yucer。PR977已MERGED580c6f29，同head d195bfe3 tree；原六门/CodeQL/PR实际SonarOK84.5%dup0，普通4917pass/717条件skip，真PG594admin+145svc=739全通过；main历史15同key实际ERROR新增0。正式build51797533146，回执/OCI/隔离启动清理PASS，Trivy12含3HIGH较v225新增0。owner已批准deploy51798426546，部署success，完整主机digest387c310b…ba5dc0可见且相同，公网v0.2.0/580c6f29/buildTime2026-12-25T14:10:50Z。不要再问v0.2.0审批。
-已严格各创建1：联系人6a778897-2bda-4b74-855e-4217e8fc3c28属ACC0042；产品68d3f0a0-ab13-4ea7-babe-b7fb7dc30258/PRD-20261226-001；市场4d8694b8-aca2-4053-a9e4-27d425f4b11d/MKT-20261226-001；方案81954ca2-7b19-4459-9743-29b45dfaee3b/SOL-20261226-001含该产品×2标配。姓名/单位/数量必要续答不重问新增；原生可选空读回正确。联系人名册0→1、产品19→20、市场8→9、方案9→10。禁止重建这些样本；后续只重读原结果。联系人/产品/市场完整通过，方案结果URL错误404未结案；当前完整统一4/11＋客户基线、追加0/2，修复复验后才5/11。
-单CUA观察：补问contact1309ms/单位1154/数量947；答复到saved1665/1503/1473；市场1370ms。含工具开销、不含人等待，不是API/P95。另草稿1288ms，人工改名/清邮箱后退出编辑并取消，未增加联系人；未做人工修正生产保存或另两模式，不追认。
-真实缺陷：reference-creation-domain用/solution/id，既有businessPageHref应/solution?solution=id；不仅新写，check结果读回和历史task草稿restore都需投影纠正，历史不可改。新分支codex/xiaoyu-u02-result-navigation从originmain580c6f29，4源码/测试文件候选：原helper用于writer/read和XiaoyuClient.accept历史投影；首候选501233be/PR980六门通过但实际Sonar覆盖55.6%和accept复杂度17拦截，未合并。补必要无权/不存在read与write拒绝回归，抽restoreDirectCreation方法；156相关全通过，域行99.24/branch83.61，type fixture spread已修，待精确新head原CI。自动发布流程遇实际Sonar已停止；更新新head验证后再继续v0.2.1。无DDL/DS/依赖/工作流/跨仓/新子代理。
-生产证据私有xiaoyu-business-design-20261224/u02-20261225/production-v020/acceptance-v020.json和release-v020/deployment-verification.json。tab97原市场详情可恢复原方案result（现仍旧404href），无takeover；修复上线仅刷新原页面并打开原结果，核对计数不新写。U00/U01完成，U02当前，U03至07五批。193 §13及00/189/42同步此次真结果与缺陷，尚未结案。
+继续用ai05d-yucer-reconciliation/yucer，docs-only分支codex/xiaoyu-u02-production-closeout从originmain0901ce1e创建。当前5docs修改，待正常提交/PR/原CI/squash，不再应用tag；不新增子代理/跨仓/费用/DS/依赖/DDL/workflow。
+U02 PR977/v0.2.0（580c6f29）四项真实创建；方案href404由PR980最终fb6c0d91正常squash0901ce1e修复，tree一致。PR980六门/CodeQL/实际SonarOK81.8%dup0/issue0，普通4920pass/717条件skip/0fail，真PG594admin+145svc=739零skip。main实际历史15同keyERROR新增0。正式v0.2.1/build51942584366/1回执/OCI/本机隔离启动清理PASS，Trivy12含3HIGH较v020新增0；owner本人批准deploy51943345866，success，完整主机digest f6729e5d…07257c3可见且相同，公网v021/0901ce1e/buildTime2026-12-26T11:41:32Z。无需重复审批。
+用户已恢复StoneSmoker/Ruyin/default；2026-12-26T12:06:57Z开始最终CUA：原tab97市场页刷新后恢复同方案result新href=/solution?solution=81954ca2-7b19-4459-9743-29b45dfaee3b；实际点击打开原生dialog，无404，SOL-20261226-001，QA产品PRD-20261226-001标配×2，摘要/场景空且未定价。恢复3264ms/打开1708ms单CUA观察含工具开销非API/P95。四类计数contact1/product20且QA行1/segment9且QA1/solution10且QA1；取消草稿不在名册。此次0业务写/0模型/0研究。UI基本验收完成，无takeover；browser-complete已发，tab97当前原QA客户页，无临时viewport。不要重复创建样本。
+本批原QA：联系人6a778897-2bda-4b74-855e-4217e8fc3c28属原ACC0042（7dc98877-7fd1-473f-8346-caaa5e7ddfae）；产品68d3f0a0-ab13-4ea7-babe-b7fb7dc30258/PRD-20261226-001；市场4d8694b8-aca2-4053-a9e4-27d425f4b11d/MKT-20261226-001；方案81954ca2-7b19-4459-9743-29b45dfaee3b/SOL-20261226-001含该产品×2。创建补问contact1309ms/单位1154/数量947，补齐后1665/1503/1473，市场直存1370；不重问新增。另草稿1288ms人工改名/清邮箱后取消无写。生产未额外人工改后保存/切另两模式，不追认，相关本机PASS；原生基础表单/广泛异常/P95旧限制继续。
+证据私有xiaoyu-business-design-20261224/u02-20261225/production-v020/{acceptance-v020,final-verification-v021}.json、progress-20261226.json、release-v021/deployment-verification.json。193 §13、00/189/42/本memory已同步最终六子项基本交付。U00/U01/U02完成，统一基本5/11＋客户基线另列、追加0/2；原11/11+2/2旧样本保持、严格0/3/CT06/P06/客户来源补全/多身份异常/P95不抹掉。剩U03至07五批，下一U03商机→拜访草稿→活动→执行项，尚未启动。
 
 ## 当前：U01 v225已上线，基本生产验收通过，文档收尾（2026-12-25 PST）
 
