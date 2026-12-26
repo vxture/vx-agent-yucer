@@ -18,6 +18,7 @@ import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageConte
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
 import { isContactCreation } from "../../domains/account/lib/contact-draft";
 import { isLeadCreation } from "../../domains/signal/lib/lead-draft";
+import { businessPageHref } from "../../domains/copilot/lib/business-route";
 
 export type TaskView = TaskBundle & {
   currentRuleVersion: string;
@@ -250,7 +251,10 @@ export class XiaoyuClient {
     if (creation) {
       try {
         const direct = JSON.parse(creation.text) as DirectCreation;
-        if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) this.update({ direct, directRequestId: direct.requestId, directError: false });
+        if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) {
+          if (direct.result?.kind === "solution") direct.result = { ...direct.result, href: businessPageHref("solution", direct.result.id)! };
+          this.update({ direct, directRequestId: direct.requestId, directError: false });
+        }
       } catch { /* No authorization is derived from an unreadable draft. */ }
     }
     this.remember(bundle.task.id);

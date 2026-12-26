@@ -9,6 +9,7 @@ import { getCatalogStore, getStrategyStore } from "../shared/registry";
 import { creationReady, type CreationChoice, type CreationResult, type DirectCreation } from "./lib/direct-creation";
 import { creationItems } from "./lib/reference-creation";
 import { contactDraftFromInput } from "../account/lib/contact-draft";
+import { businessPageHref } from "./lib/business-route";
 
 const context = (s: AppSession) => ({ workspaceId: s.workspaceId, sub: s.user.sub, holder: s.authz, entitlement: s.entitlement });
 const canonical = (s: string) => s.normalize("NFKC").trim().toLowerCase();
@@ -107,7 +108,7 @@ export async function writeReferenceCreation(session: AppSession, state: DirectC
     novelty: f.novelty === "new" || f.novelty === "existing" ? f.novelty : null,
     items: creationItems(f.items).map(row => ({ productId: row.productId, quantity: Number(row.quantity), optional: row.optional, note: row.note || null })),
   });
-  return saved.ok ? { result: { kind: "solution", id: saved.value.id, name: saved.value.name, number: saved.value.solutionCode, href: `/solution/${saved.value.id}` } satisfies CreationResult }
+  return saved.ok ? { result: { kind: "solution", id: saved.value.id, name: saved.value.name, number: saved.value.solutionCode, href: businessPageHref("solution", saved.value.id)! } satisfies CreationResult }
     : { issue: saved.violations[0]?.code ?? "creation_refused", field: saved.violations[0]?.field };
 }
 
@@ -124,7 +125,7 @@ export async function readReferenceCreationResult(session: AppSession, result: C
   }
   if (result.kind === "solution") {
     const rows = await listSolutions(catalog), row = rows.ok ? rows.value.find(p => p.solution.id === result.id)?.solution : null;
-    return row ? { ...result, name: row.name, number: row.solutionCode } : null;
+    return row ? { ...result, name: row.name, number: row.solutionCode, href: businessPageHref("solution", row.id)! } : null;
   }
   const rows = await listSegments({ ...ctx, store: getStrategyStore() }), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
   return row ? { ...result, name: row.name, number: row.segmentCode } : null;
