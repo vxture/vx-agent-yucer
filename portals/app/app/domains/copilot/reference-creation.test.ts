@@ -133,6 +133,17 @@ test("reading a historical solution result repairs only its destination and neve
   assert.equal((await f.catalog.listSolutionItems(f.ws, saved.result.id)).length, 1);
 }));
 
+test("unavailable or unauthorized solution results never expose an open-record destination", () => withFixture(async f => {
+  const saved = await f.start("新增方案；名称：测试组合；产品：测试软件×2"); assert.ok(saved.result);
+  assert.equal(await readDirectCreationResult(f.session, { ...saved.result, id: randomUUID() }), null);
+  const denied: AppSession = { ...f.session, authz: { ...f.session.authz, permissions: new Set() } };
+  assert.equal(await readDirectCreationResult(denied, saved.result), null);
+  const draft = await f.start("新增方案；名称：未获准组合；产品：测试软件×2；先不保存");
+  const refused = await writeDirectCreation(denied, draft);
+  assert.ok("issue" in refused); assert.equal(refused.issue, "denied");
+  assert.equal((await f.catalog.listSolutions(f.ws)).length, 1);
+}));
+
 test("all four draft-only requests remain unsaved until the human actually asks to save", () => withFixture(async f => {
   for (const text of ["新增联系人张三，公司：测试客户", "新增产品 测试工具，单位：套", "新增细分市场 零售企业", "新增方案；名称：测试组合；产品：测试软件×2"]) {
     const draft = await f.start(`${text}，先不保存`); assert.equal(draft.status, "draft", text);

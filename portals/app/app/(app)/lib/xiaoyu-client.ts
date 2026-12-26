@@ -240,13 +240,7 @@ export class XiaoyuClient {
     }
     this.update({ error: code, ...(clear ? { tasks: [], historyStatus: "error", bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, stopping:undefined, run:null, loading: false, revalidating: false } : {}) });
   }
-  private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
-    // Every response shares this gate, including private draft writes. A late
-    // read cannot revive a cleared selection or roll back a newer task version.
-    if (!this.active || (this.selectedId ?? this.state.recoveryTaskId) !== bundle.task.id ||
-      (this.state.bundle?.task.id === bundle.task.id && bundle.task.revision < this.state.bundle.task.revision)) return;
-    this.acceptedEpoch++;
-    this.selectedId = bundle.task.id;
+  private restoreDirectCreation(bundle: TaskView) {
     const creation = bundle.drafts.find(d => d.key === DIRECT_CREATION_KEY && d.contractVersion === DIRECT_CREATION_CONTRACT);
     if (creation) {
       try {
@@ -257,6 +251,15 @@ export class XiaoyuClient {
         }
       } catch { /* No authorization is derived from an unreadable draft. */ }
     }
+  }
+  private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
+    // Every response shares this gate, including private draft writes. A late
+    // read cannot revive a cleared selection or roll back a newer task version.
+    if (!this.active || (this.selectedId ?? this.state.recoveryTaskId) !== bundle.task.id ||
+      (this.state.bundle?.task.id === bundle.task.id && bundle.task.revision < this.state.bundle.task.revision)) return;
+    this.acceptedEpoch++;
+    this.selectedId = bundle.task.id;
+    this.restoreDirectCreation(bundle);
     this.remember(bundle.task.id);
     const stored = savedInput(bundle);
     const input = restoreInput ? this.inputs.get(bundle.task.id) ?? stored : this.state.input;
