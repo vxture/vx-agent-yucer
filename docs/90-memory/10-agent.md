@@ -1,8 +1,12 @@
 # Agent entry point
 
-## 当前：U02基础资料四项启动（2026-12-25 PST）
+## 当前：U02 v0.2.0生产验收发现方案入口，修复v0.2.1中（2026-12-26 PST）
 
-用户明确开始U02，分支codex/xiaoyu-u02-reference-creation从originmain73819537创建；PR976已MERGED，旧“待文档PR”记录已由它完成，勿再建U01收尾PR。执行193 §13联系人→产品→细分市场→方案；目标v0.2.0。扩展U01固定动作与原服务，不新DDL/依赖/DS/工作流/商业键；产品与联系人需真实ID，原生特殊状态和自定义编号不省略。四项本机候选／受控UI及15真PG通过，最终相关170项＋3项业务补充通过；全量唯一ASCII失败已单独修复复验，不能冒称该次全绿。当前准备正常PR，本批生产0请求0写入，统一仍1/11＋客户基线另列、追加0/2；完成U00/U01，U02当前，U03至07剩5批。每项真实UI/PG/正常PR检查后生产验收，owner本人部署审批不能代替。最小生产最多QA联系人/产品/市场/方案各1，用原QA客户ACC0042，不重新造客户或线索。不安排新子代理。
+继续用ai05d-yucer-reconciliation/yucer。PR977已MERGED580c6f29，同head d195bfe3 tree；原六门/CodeQL/PR实际SonarOK84.5%dup0，普通4917pass/717条件skip，真PG594admin+145svc=739全通过；main历史15同key实际ERROR新增0。正式build51797533146，回执/OCI/隔离启动清理PASS，Trivy12含3HIGH较v225新增0。owner已批准deploy51798426546，部署success，完整主机digest387c310b…ba5dc0可见且相同，公网v0.2.0/580c6f29/buildTime2026-12-25T14:10:50Z。不要再问v0.2.0审批。
+已严格各创建1：联系人6a778897-2bda-4b74-855e-4217e8fc3c28属ACC0042；产品68d3f0a0-ab13-4ea7-babe-b7fb7dc30258/PRD-20261226-001；市场4d8694b8-aca2-4053-a9e4-27d425f4b11d/MKT-20261226-001；方案81954ca2-7b19-4459-9743-29b45dfaee3b/SOL-20261226-001含该产品×2标配。姓名/单位/数量必要续答不重问新增；原生可选空读回正确。联系人名册0→1、产品19→20、市场8→9、方案9→10。禁止重建这些样本；后续只重读原结果。联系人/产品/市场完整通过，方案结果URL错误404未结案；当前完整统一4/11＋客户基线、追加0/2，修复复验后才5/11。
+单CUA观察：补问contact1309ms/单位1154/数量947；答复到saved1665/1503/1473；市场1370ms。含工具开销、不含人等待，不是API/P95。另草稿1288ms，人工改名/清邮箱后退出编辑并取消，未增加联系人；未做人工修正生产保存或另两模式，不追认。
+真实缺陷：reference-creation-domain用/solution/id，既有businessPageHref应/solution?solution=id；不仅新写，check结果读回和历史task草稿restore都需投影纠正，历史不可改。新分支codex/xiaoyu-u02-result-navigation从originmain580c6f29，4源码/测试文件候选：原helper用于writer/read和XiaoyuClient.accept历史投影；首候选501233be/PR980六门通过但实际Sonar覆盖55.6%和accept复杂度17拦截，未合并。补必要无权/不存在read与write拒绝回归，抽restoreDirectCreation方法；156相关全通过，域行99.24/branch83.61，type fixture spread已修，待精确新head原CI。自动发布流程遇实际Sonar已停止；更新新head验证后再继续v0.2.1。无DDL/DS/依赖/工作流/跨仓/新子代理。
+生产证据私有xiaoyu-business-design-20261224/u02-20261225/production-v020/acceptance-v020.json和release-v020/deployment-verification.json。tab97原市场详情可恢复原方案result（现仍旧404href），无takeover；修复上线仅刷新原页面并打开原结果，核对计数不新写。U00/U01完成，U02当前，U03至07五批。193 §13及00/189/42同步此次真结果与缺陷，尚未结案。
 
 ## 当前：U01 v225已上线，基本生产验收通过，文档收尾（2026-12-25 PST）
 

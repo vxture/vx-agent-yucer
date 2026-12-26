@@ -18,6 +18,7 @@ import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageConte
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
 import { isContactCreation } from "../../domains/account/lib/contact-draft";
 import { isLeadCreation } from "../../domains/signal/lib/lead-draft";
+import { businessPageHref } from "../../domains/copilot/lib/business-route";
 
 export type TaskView = TaskBundle & {
   currentRuleVersion: string;
@@ -239,6 +240,18 @@ export class XiaoyuClient {
     }
     this.update({ error: code, ...(clear ? { tasks: [], historyStatus: "error", bundle: null, recoveryTaskId, notes: "", input: "", inputDirty: false, focus: { mode: "auto" }, notesDirty: false, pending: null, creation: null, stopping:undefined, run:null, loading: false, revalidating: false } : {}) });
   }
+  private restoreDirectCreation(bundle: TaskView) {
+    const creation = bundle.drafts.find(d => d.key === DIRECT_CREATION_KEY && d.contractVersion === DIRECT_CREATION_CONTRACT);
+    if (creation) {
+      try {
+        const direct = JSON.parse(creation.text) as DirectCreation;
+        if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) {
+          if (direct.result?.kind === "solution") direct.result = { ...direct.result, href: businessPageHref("solution", direct.result.id)! };
+          this.update({ direct, directRequestId: direct.requestId, directError: false });
+        }
+      } catch { /* No authorization is derived from an unreadable draft. */ }
+    }
+  }
   private accept(bundle: TaskView, preserveNotes = false, restoreInput = false) {
     // Every response shares this gate, including private draft writes. A late
     // read cannot revive a cleared selection or roll back a newer task version.
@@ -246,13 +259,7 @@ export class XiaoyuClient {
       (this.state.bundle?.task.id === bundle.task.id && bundle.task.revision < this.state.bundle.task.revision)) return;
     this.acceptedEpoch++;
     this.selectedId = bundle.task.id;
-    const creation = bundle.drafts.find(d => d.key === DIRECT_CREATION_KEY && d.contractVersion === DIRECT_CREATION_CONTRACT);
-    if (creation) {
-      try {
-        const direct = JSON.parse(creation.text) as DirectCreation;
-        if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) this.update({ direct, directRequestId: direct.requestId, directError: false });
-      } catch { /* No authorization is derived from an unreadable draft. */ }
-    }
+    this.restoreDirectCreation(bundle);
     this.remember(bundle.task.id);
     const stored = savedInput(bundle);
     const input = restoreInput ? this.inputs.get(bundle.task.id) ?? stored : this.state.input;

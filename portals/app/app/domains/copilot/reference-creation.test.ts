@@ -117,9 +117,31 @@ test("a composition missing quantity asks only for products and quantities, then
   const pending = await f.start("新增方案；名称：测试组合；产品：测试软件");
   assert.deepEqual(pending.missing, ["quantity"]); assert.equal((await f.catalog.listSolutions(f.ws)).length, 0);
   const saved = await f.answer(pending, "2"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+  assert.equal(saved.result.href, `/solution?solution=${saved.result.id}`);
   const rows = await f.catalog.listSolutionItems(f.ws, saved.result.id);
   assert.deepEqual(rows.map(row => [row.productId, row.quantity, row.optional]), [[f.product, 2, false]]);
   assert.equal((await f.catalog.listSolutions(f.ws))[0]!.summary, null);
+}));
+
+test("reading a historical solution result repairs only its destination and never creates or rewrites a record", () => withFixture(async f => {
+  const saved = await f.start("新增方案；名称：测试组合；产品：测试软件×2"); assert.ok(saved.result);
+  const historical = { ...saved.result, href: `/solution/${saved.result.id}` };
+  const read = await readDirectCreationResult(f.session, historical); assert.ok(read);
+  assert.equal(read.id, saved.result.id); assert.equal(read.href, `/solution?solution=${saved.result.id}`);
+  assert.equal(historical.href, `/solution/${saved.result.id}`);
+  assert.equal((await f.catalog.listSolutions(f.ws)).length, 1);
+  assert.equal((await f.catalog.listSolutionItems(f.ws, saved.result.id)).length, 1);
+}));
+
+test("unavailable or unauthorized solution results never expose an open-record destination", () => withFixture(async f => {
+  const saved = await f.start("新增方案；名称：测试组合；产品：测试软件×2"); assert.ok(saved.result);
+  assert.equal(await readDirectCreationResult(f.session, { ...saved.result, id: randomUUID() }), null);
+  const denied: AppSession = { ...f.session, authz: { ...f.session.authz, permissions: new Set() } };
+  assert.equal(await readDirectCreationResult(denied, saved.result), null);
+  const draft = await f.start("新增方案；名称：未获准组合；产品：测试软件×2；先不保存");
+  const refused = await writeDirectCreation(denied, draft);
+  assert.ok("issue" in refused); assert.equal(refused.issue, "denied");
+  assert.equal((await f.catalog.listSolutions(f.ws)).length, 1);
 }));
 
 test("all four draft-only requests remain unsaved until the human actually asks to save", () => withFixture(async f => {

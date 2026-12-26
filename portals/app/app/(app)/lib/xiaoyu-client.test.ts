@@ -4,6 +4,7 @@ import { XiaoyuClient, requestedWorkspaceTask, pageObject, pointerKey, workspace
 import { InMemoryTaskStore } from "../../domains/copilot/task-store";
 import { TASK_RULE_VERSION } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, routePageContext } from "../../domains/copilot/lib/page-context";
+import { DIRECT_CREATION_CONTRACT, DIRECT_CREATION_KEY, DIRECT_CREATION_RULE, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
 async function fixture(navigation?: { lookup?: (text:string)=>boolean; sync: () => Promise<boolean | void>; open: (href: string) => void; selected?: (id:string)=>void; createCustomer?: (text:string)=>boolean; editCustomer?: (id:string,text:string)=>boolean; createLead?: (text:string)=>boolean; createContact?: (text:string,accountId?:string)=>boolean; createProduct?: (text:string)=>boolean; createOpportunity?: (text:string,accountId?:string)=>boolean; createCampaign?: (text:string)=>boolean; createExecution?: (text:string,campaignId?:string)=>boolean; createSegment?: (text:string)=>boolean; createSolution?: (text:string)=>boolean; createContract?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createInstalment?: (text:string,projectId?:string,accountId?:string)=>boolean; createMilestone?: (text:string,projectId?:string)=>boolean; createProject?: (text:string,accountId?:string,opportunityId?:string)=>boolean; createVisit?: (text:string,accountId?:string,opportunityId?:string)=>boolean }) {
   const store = new InMemoryTaskStore(), scope = { workspaceId: "workspace-a", actorSub: "alice" };
   const task = await store.create(scope,"Private planning",TASK_RULE_VERSION,[],crypto.randomUUID());
@@ -35,6 +36,20 @@ const shortCreationReply = async (url: string, _method: string, body: Record<str
   result: { kind: "product", id: crypto.randomUUID(), name: "Actual saved result", number: "QA-1", href: "/catalog/new?id=qa" },
 } }) : undefined;
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test("opening a completed short solution task repairs its old result link without a write or a model request", async () => {
+  const f = await fixture(), id = crypto.randomUUID();
+  const historical: DirectCreation = { ruleVersion: DIRECT_CREATION_RULE, requestId: crypto.randomUUID(), taskId: f.task.id, revision: 4,
+    module: "solution", command: "Create solution QA", answers: [], perform: true, fields: { name: "QA" }, status: "succeeded", missing: [], sources: [],
+    result: { kind: "solution", id, name: "QA", number: "SOL-QA", href: `/solution/${id}` } };
+  await f.store.mutate(f.scope, f.task.id, f.task.revision, { ruleVersion: TASK_RULE_VERSION,
+    draft: { key: DIRECT_CREATION_KEY, text: JSON.stringify(historical), contractVersion: DIRECT_CREATION_CONTRACT } });
+  await f.client.start(f.task.id);
+  assert.equal(f.client.getSnapshot().direct?.result?.href, `/solution?solution=${id}`);
+  assert.ok(f.calls.every(call => call.method === "GET"));
+  assert.equal(JSON.parse((await f.bundle()).drafts.find(d => d.key === DIRECT_CREATION_KEY)!.text).result.href, historical.result!.href);
+  f.client.suspend();
+});
 function readClock(t: TestContext) {
   let now = 0;
   const deadlines: { milliseconds: number; at: number; controller: AbortController }[] = [];
