@@ -1,5 +1,12 @@
 # Agent entry point
 
+## 当前：U05-02客户／商机列表与完整汇总本机验证（2026-12-28）
+
+用户继续U05；工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u05-list-lookup从origin/main abe5146f创建，旧docsPR986的mainCI52290870635已success。仅列表／筛选／完整汇总当前，不重做U05-01，不动v0.5.0。
+同一短查端点＋BasicLookup界面增加list模式，普通完整字面指令零模型，不落旧task。客户名/编号包含＋状态/级别/me；商机名/编号包含＋状态/精确客户/阶段/me，默认open，all明确。完整有权列表不加limit，筛选后count／分币种minor单位汇总再分页10；空金额单计，0保留，安全整数超限返回汇总不可算但保留原行。scope/tenant/原权限保留，stage可选失败保留已知单据，明确stage未知不可假装忽略。
+184专项通过，真PG18.6全DDL＋原svc适配9/9零skip（三页／混币／空与0／关闭／父／同名／范围／实际金额变化／读不写），cluster已清。初次typecheck组件section类型及en spread顺序、测试ctx过窄已修正后通过，未改业务权限。实际UI临时fixture已从app/u05-local-check移除，4067服务45005已停止，.next/dev已清，全量5706中4982pass／724DB条件skip／0fail、90页build/types通过；fixture初始randomID在Next热重载重建导致一次同名选择父失效，已改稳定ID复验选择成功。fixture max-w-6xl在本DS解析80px，改临时内联容器宽度后1280px实际截图复验通过，不是产品布局改动。
+无新DDL／DS／依赖／workflow／跨仓／费用／子代理；生产仍最近v021/0901ce1e、5/11＋客户基线、0/2，U03/U04/U05-01容器部署生产继续延期，不探Docker不dispatchdeploy。私有u05-02/，193§17。实际UI已收尾、临时页已移除，下一正常PR原门／实际Sonar／精确main／v0.6.0功能镜像；不宣称整批U05或生产通过。
+
 ## 当前：U05-01 PR985已合入、精确主干通过，正式镜像完成（2026-12-28）
 
 v0.5.0 build52287257777/1成功，完整回执／ZIP／原helper／tag-main／双registry声明／匿名GHCR身份PASS；manifest8f5c99cb…a2f751b、configfb809a3c…7121541，buildTime2026-12-28T11:39:55Z。Trivy12含3HIGH较v021新增0非零漏洞。容器runtime继续延期，无deploy／生产验收；不宣称全U05完成。docsPR986最终镜像状态增补后须核新head原门，不沿用旧head绿测。

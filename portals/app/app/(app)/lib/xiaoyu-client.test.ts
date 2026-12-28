@@ -1771,6 +1771,16 @@ for (const [command, path, query, expected] of [
   } finally { f.client.suspend(); }
 });
 
+for (const question of ["\u67e5\u770b\u5ba2\u6237\u5217\u8868", "\u7edf\u8ba1\u8fdb\u884c\u4e2d\u5546\u673a\u6570\u91cf\u548c\u91d1\u989d", "\u67e5\u770b\u5ba2\u6237ACC-0042\u7684\u5168\u90e8\u5546\u673a\u5217\u8868"]) test(`literal list query never syncs or sends a generic task: ${question}`, async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no generic task persistence"), open: () => {}, lookup: text => { opened.push(text); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+    f.client.setInput(question); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before);
+  } finally { f.client.suspend(); }
+});
+
 test("standalone basic lookup skips generic task persistence and repeated sends", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, lookup: text => { opened.push(text); return true; } });

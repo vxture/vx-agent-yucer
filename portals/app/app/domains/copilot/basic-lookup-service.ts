@@ -5,6 +5,7 @@ import { readStageDefinitions } from "../pipeline/stage-read-service";
 import { UUID } from "./lib/task-contract";
 import type { LookupInput, LookupRecord, LookupResult } from "./lib/basic-lookup";
 import { readRelatedLookup, validRelatedLookupInput, type RelatedLookupContext } from "./related-lookup-service";
+import { readListLookup } from "./list-lookup-service";
 
 type Context = Omit<AccountContext, "store"> & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
 export type LookupReply = { ok: true; result: LookupResult } | { ok: false; error: "invalid_input" | "denied" | "unavailable" };
@@ -15,6 +16,7 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
+  if (input.mode === "list") return readListLookup(ctx, value);
   if (!Object.keys(input).every(key => ["kind", "term", "id", "section", "offset", "recordId", "textOffset", "version"].includes(key)) ||
     !["account", "opportunity"].includes(input.kind) || typeof input.term !== "string" || !input.term.trim() || input.term.length > 200 ||
     input.id !== undefined && (typeof input.id !== "string" || !UUID.test(input.id)) || !validRelatedLookupInput(input)) return { ok: false, error: "invalid_input" };
