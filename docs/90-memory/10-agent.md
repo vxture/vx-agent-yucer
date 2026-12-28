@@ -1,5 +1,11 @@
 # Agent entry point
 
+## 当前：U05-02侧栏布局补验修正PR989（2026-12-28）
+
+工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-lookup-container-layout从5d7f后复基最新originmain0fab0615。PR988文档最终head238ee8f六门/CodeQL/实际SonarOK后squash0fab0615已合入，旧v0.6.0镜像完整通过但无此后续布局修复。
+最终补查发现BasicLookup控件portal在320px助手侧栏仍受viewport四列规则，改两处class为container auto-fit，原数据/权限/授权/model/业务写不变。真实FormAssistSlotProvider/PageAssistantOutlet+DS本机mock空回执验证dock320/form286、dock390/form356，document1280无横向溢出；不是手机viewport。临时fixture已删、进程47487已停、.next/dev已清；145专项/TypeScript/90页build通过。
+PR989需精确最终head原检查与正常squash；目标修复v0.6.1不移动v0.6.0。后续精确main原门、实际Sonar、正式镜像核验，容器/deploy/生产继续延期不探Docker。本轮不用再为这份说明切独立应用tag；最终私有u05-02/progress.json及release-v061证据为准。U05-03/04/广泛P95异常和U06/U07尚未实施或完成，生产统一5/11+客户基线、追加0/2不变。
+
 ## 当前：U05-02 PR987已合入，主干检查及v0.6.0镜像完成，生产延期（2026-12-28）
 
 v060 build52302366968/1成功，回执／ZIP／原helper／tag-main／双registry声明／匿名GHCR三个引用的manifest/config身份PASS；manifestb5827d98…8cfff79、configa92c5181…539a270c。Trivy12含3HIGH较v021新增0，非零漏洞。容器runtime继续延期，无deploy／生产查询验收；不称整个U05完成。5份状态文档待正常docsPR原门和合并，不为报告另切tag。

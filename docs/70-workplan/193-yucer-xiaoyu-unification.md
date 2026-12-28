@@ -731,3 +731,10 @@ Trivy实际12项含3HIGH，与v0.2.1逐项一致、新增0，不能称零漏洞�
 本批完成的是U05-02代码／CI／镜像阶段；U05-01也已达到该阶段，整个U05仍未完成，U05-03十四类其他对象、U05-04比较、广泛P95／多身份／异常及U06/U07保持开放。
 完成U00/U01/U02；U03/U04/U05-01/U05-02生产尾项延期。最近生产仍v0.2.1／0901ce1e，统一基本5/11＋客户基线、追加0/2不变，没有新增生产业务记录或模型请求。
 后续恢复时复用同一精确镜像完成容器和正常本人部署审批，再执行私有u05-02/production-acceptance-plan.json的少量只读对照，不造新客户／商机。完整证据u05-02/release-v060/formal-image-review.json与progress.json。
+
+### U05-02侧栏布局补验与修正
+
+原镜像v0.6.0及状态文档PR988已合入0fab0615，不能改旧tag。本机进一步检查实际FormAssistSlotProvider／PageAssistantOutlet发现原查询控件按viewport在助手窄栏仍排4列，补为按实际容器auto-fit自动换行；只改basic-lookup及list-lookup-controls两处class，不改读取、权限、模型或写入。
+实际portal＋DS、本机模拟空查询回执验证320px侧栏／286px表单与390px侧栏／356px表单，1280px文档scrollWidth=clientWidth；未改变浏览器viewport，不冒充手机验收。临时fixture和4067进程47487已移除／停止。.next/dev已清，145项相关回归／TypeScript／正式90页build通过。
+修正PR989正常从最新origin/main0fab0615复基，避免落后于已合入的状态文档；精确head六门／CodeQL／实际Sonar仍须正常核验，候选修复版本v0.6.1。v0.6.0镜像不包含此后续修正，不将其当最新UI修复已上线。
+本批业务读取代码和v0.6.0镜像阶段完成，最后侧栏修正原流程继续；生产仍v0.2.1、容器／部署／生产验收延期，整个U05未结案。
