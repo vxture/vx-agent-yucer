@@ -66,7 +66,7 @@ export function CampaignCreationForm({ plans, segments, initialPlanId, initialSe
     <StrategyInfoCard><StrategyInfoContent><p className="break-words text-body">{saved.name}</p><p className="break-all text-body-small text-muted-foreground">{saved.campaignNo}</p></StrategyInfoContent></StrategyInfoCard>
     <div className="flex justify-end"><Button asChild><Link href={`/campaign?focus=${encodeURIComponent(saved.id)}`}>{T.open}</Link></Button></div></div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
-    {canAssist ? <NativeCreationAssistant value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
+    {canAssist ? <NativeCreationAssistant directModule="campaign" value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
       id="campaign-creation-input" dataAttribute="data-campaign-assistant" labels={T} readSeed={readCampaignCreation} onAssist={onAssist}
       parse={text => { const local = campaignDraftFromInput(text); return { patch: local.patch, reply: local.literalOnly ? local.unresolved ? T.partial : T.ready : undefined }; }}
       merge={(current, patch, fields) => mergeCampaignSuggestions(current, patch, fields, choices)} onPatch={patch => setForm(current => mergeCampaignSuggestions(current, patch, edited.current, choices))}/> : null}

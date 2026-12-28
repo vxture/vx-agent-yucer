@@ -17,7 +17,7 @@ import { creationSourceObject, type DirectCreation } from "./lib/direct-creation
 import { PrismaTaskStore } from "./task-prisma-store";
 import { TASK_RULE_VERSION } from "./lib/task-contract";
 import { resolveReferenceCreation } from "./reference-creation-domain";
-import { getCatalogStore, getStrategyStore } from "../shared/registry";
+import { getCatalogStore, getStrategyStore, getVisitStore } from "../shared/registry";
 
 const url = process.env.DATABASE_URL, skip = url ? false : "no DATABASE_URL";
 test("direct creation workflows use real domain services and atomic scoped request results", { skip }, async t => {
@@ -43,6 +43,7 @@ test("direct creation workflows use real domain services and atomic scoped reque
   const start = (text: string, requestId: string = randomUUID()) => directCreation(ctx, { action: "start", requestId, text }, deps);
   const answer = (state: DirectCreation, text: string) => directCreation(ctx, { action: "answer", requestId: state.requestId, revision: state.revision, text }, deps);
   try {
+    await admin.query("INSERT INTO local_authz.member(workspace_id,sub,status) VALUES($1,$2,'active')", [ws, ctx.sub]);
     assert.equal((await db.$queryRaw<Array<{ current_user: string }>>`SELECT current_user`)[0]!.current_user, "yucer_svc");
     await t.test("explicit create returns the actual optional-empty customer and persists the original human event", async () => {
       const state = await start("\u65b0\u589e\u5ba2\u6237\uff1aU01 Atomic Customer");
@@ -163,7 +164,71 @@ test("direct creation workflows use real domain services and atomic scoped reque
       assert.equal((await answer(draft, "取消")).status, "cancelled");
       assert.equal(await db.person.count({ where: { workspaceId: ws } }), before);
     });
+    await t.test("U03 opportunity required-need answer writes the real scoped deal once with optional commercial facts empty", async () => {
+      const pending = await start("新增商机；名称：U03门店系统；客户：U01 Atomic Customer");
+      assert.deepEqual(pending.missing, ["requirement"]);
+      const saved = await answer(pending, "统一库存"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const row = await session.stores.pipeline().getOpportunity(ws, saved.result.id); assert.ok(row);
+      assert.equal(row.accountId, (await accountStore.listAccounts(ws)).find(a => a.name === "U01 Atomic Customer")?.id);
+      assert.equal(row.requirement, "统一库存"); assert.equal(row.amount, null); assert.equal(row.expectedCloseAt, null);
+      assert.equal(row.stage, "qualify"); assert.equal(row.campaignId, null); assert.equal(saved.result.href, `/pipeline/${row.id}`);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, row.id);
+      assert.equal((await session.stores.pipeline().listOpportunities(ws, {})).filter(o => o.name === row.name).length, 1);
+      const refs = await db.agentTaskReference.findMany({ where: { workspaceId: ws, taskId: saved.taskId } });
+      assert.equal(refs[0]?.objectKind, "opportunity"); assert.equal(refs[0]?.objectId, row.id);
+    });
+    await t.test("U03 visit plan and its command receipt share the request transaction without confirmation or feedback", async () => {
+      const deal = (await session.stores.pipeline().listOpportunities(ws, {})).find(o => o.name === "U03门店系统"); assert.ok(deal);
+      const saved = await directCreation(ctx, { action: "start", requestId: randomUUID(), text: "新增拜访；主题：U03需求交流；客户：U01 Atomic Customer；目标：核实需求", fields: { opportunityId: deal.id } }, deps);
+      assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const bundle = await getVisitStore().load(ws, saved.result.id); assert.ok(bundle);
+      assert.equal(bundle.visit.status, "draft"); assert.equal(bundle.visit.confirmedPlanId, null); assert.equal(bundle.feedback.length, 0);
+      assert.deepEqual(bundle.plans[0]?.content.opportunityIds, [deal.id]); assert.equal(bundle.plans[0]?.content.plannedAt, null);
+      assert.equal(bundle.plans[0]?.content.goals[0]?.text, "核实需求"); assert.deepEqual(bundle.plans[0]?.content.attendees, []);
+      assert.equal(saved.result.href, `/copilot?visit=${bundle.visit.id}`);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, bundle.visit.id);
+      assert.equal((await getVisitStore().list(ws, deal.accountId)).length, 1);
+      const refs = await db.agentTaskReference.findMany({ where: { workspaceId: ws, taskId: saved.taskId } }); assert.equal(refs[0]?.objectKind, "account"); assert.equal(refs[0]?.objectId, bundle.visit.accountId);
+    });
+    await t.test("U03 name-only campaign and parent-selected execution save actual draft and pending records with readable result routes", async () => {
+      const campaign = await start("新增营销活动；名称：U03交流会"); assert.equal(campaign.status, "succeeded"); assert.ok(campaign.result);
+      const row = await getStrategyStore().getCampaign(ws, campaign.result.id); assert.ok(row);
+      assert.equal(row.status, "draft"); assert.equal(row.budgetAmount, null); assert.equal(row.ownerSub, null); assert.equal(row.startsAt, null); assert.equal(row.currency, "CNY");
+      assert.equal(campaign.result.href, `/campaign?focus=${row.id}`);
+      const pending = await start("新增活动执行项；标题：U03客户邀约"); assert.deepEqual(pending.missing, ["campaignId"]);
+      const saved = await answer(pending, row.campaignNo); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const executions = await getStrategyStore().listExecutions(ws, row.id); assert.equal(executions.length, 1);
+      const execution = executions[0]!; assert.equal(execution.id, saved.result.id); assert.equal(execution.status, "pending"); assert.equal(execution.actionType, "outreach"); assert.equal(execution.assigneeSub, null); assert.equal(execution.dueAt, null);
+      assert.equal(saved.result.href, `/campaign/new?execution=${execution.id}`);
+      assert.equal((await start(campaign.command, campaign.requestId)).result?.id, row.id);
+      assert.equal((await answer(pending, row.campaignNo)).result?.id, execution.id);
+      assert.equal((await getStrategyStore().listExecutions(ws, row.id)).length, 1);
+      const refs = await db.agentTaskReference.findMany({ where: { workspaceId: ws, taskId: saved.taskId } }); assert.equal(refs[0]?.objectKind, "campaign"); assert.equal(refs[0]?.objectId, row.id);
+    });
+    await t.test("all four U03 business writes roll back if their durable result fails, and checking never resumes them", async () => {
+      const before = { opportunities: (await session.stores.pipeline().listOpportunities(ws, {})).length, visits: (await getVisitStore().list(ws)).length, campaigns: (await getStrategyStore().listCampaigns(ws)).length };
+      const campaign = (await getStrategyStore().listCampaigns(ws)).find(c => c.name === "U03交流会"); assert.ok(campaign);
+      const executionCount = (await getStrategyStore().listExecutions(ws, campaign.id)).length;
+      const commands = ["新增商机；名称：U03回滚商机；客户：U01 Atomic Customer；需求：统一库存", "新增拜访；主题：U03回滚拜访；客户：U01 Atomic Customer", "新增活动；名称：U03回滚活动", `新增执行项；标题：U03回滚执行；活动：${campaign.campaignNo}`];
+      for (const text of commands) {
+        const requestId = randomUUID(), broken = { ...deps, write: async (state: DirectCreation) => { const written = await deps.write(state); assert.ok("result" in written); throw Error("u03_result_failure"); } };
+        await assert.rejects(directCreation(ctx, { action: "start", requestId, text }, broken), /u03_result_failure/);
+        const checked = await directCreation(ctx, { action: "check", requestId }, deps); assert.equal(checked.status, "ready"); assert.equal(checked.result, undefined);
+      }
+      assert.equal((await session.stores.pipeline().listOpportunities(ws, {})).length, before.opportunities);
+      assert.equal((await getVisitStore().list(ws)).length, before.visits); assert.equal((await getStrategyStore().listCampaigns(ws)).length, before.campaigns);
+      assert.equal((await getStrategyStore().listExecutions(ws, campaign.id)).length, executionCount);
+    });
+    await t.test("U03 supplied foreign and settled parents remain selectable gaps, never business writes", async () => {
+      const draft = await directCreation(ctx, { action: "start", requestId: randomUUID(), text: "新增执行项；标题：U03不越界", fields: { campaignId: randomUUID() } }, deps);
+      assert.deepEqual(draft.missing, ["campaignId"]);
+      for (const text of ["新增商机；名称：U03不越界；客户：不存在；需求：统一库存", "新增拜访；主题：U03不越界；客户：不存在"]) {
+        const pending = await start(text); assert.ok(pending.missing.includes("accountId")); assert.equal(pending.result, undefined);
+        assert.equal((await answer(pending, "取消")).status, "cancelled");
+      }
+    });
   } finally {
+    await admin.query("BEGIN"); await admin.query("SET CONSTRAINTS ALL DEFERRED");
     await admin.query("DELETE FROM yucer_agent.agent_task_reference WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_agent.agent_task_draft WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_agent.agent_task_checkpoint WHERE workspace_id=$1", [ws]);
@@ -174,7 +239,13 @@ test("direct creation workflows use real domain services and atomic scoped reque
     await admin.query("DELETE FROM yucer_core.person WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1", [ws]);
     for (const table of ["solution", "product", "product_unit", "product_status", "product_type"]) await admin.query(`DELETE FROM yucer_catalog.${table} WHERE workspace_id=$1`, [ws]);
+    for (const table of ["visit_command_receipt", "visit_opportunity_scope", "visit_plan_revision", "visit"]) await admin.query(`DELETE FROM yucer_field.${table} WHERE workspace_id=$1`, [ws]);
+    await admin.query("DELETE FROM yucer_pipeline.opportunity WHERE workspace_id=$1", [ws]);
+    await admin.query("DELETE FROM yucer_gtm.campaign_execution WHERE workspace_id=$1", [ws]);
+    await admin.query("DELETE FROM yucer_gtm.campaign WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_core.account WHERE workspace_id=$1", [ws]);
+    await admin.query("DELETE FROM local_authz.member WHERE workspace_id=$1", [ws]);
+    await admin.query("COMMIT");
     await admin.end(); await db.$disconnect();
   }
 });

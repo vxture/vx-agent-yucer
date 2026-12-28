@@ -19,12 +19,13 @@ export interface CreationAssistantProps<V, F extends string> {
   readonly controller: RefObject<AbortController | null>;
   readonly onPatch: (patch: Partial<V>) => void;
   readonly directAllowed?: boolean;
+  readonly directContext?: Record<string, string>;
 }
 
 /** Shared conversation mechanics for native quick-create forms.
  * Each form retains its own field rules, request and native business writer. */
 export function NativeCreationAssistant<V, F extends string>({ value, scope, disabled, edited, manual, controller, onPatch,
-  id, dataAttribute, labels, parse, merge, readSeed, onAssist, directLead = false, directModule, directAllowed = true,
+  id, dataAttribute, labels, parse, merge, readSeed, onAssist, directLead = false, directModule, directAllowed = true, directContext,
 }: CreationAssistantProps<V, F> & {
   readonly id: string; readonly dataAttribute: "data-lead-assistant" | "data-contact-assistant" | "data-product-assistant" | "data-opportunity-assistant" | "data-visit-assistant" | "data-campaign-assistant" | "data-execution-assistant" | "data-segment-assistant" | "data-solution-assistant" | "data-contract-assistant" | "data-project-assistant" | "data-milestone-assistant" | "data-instalment-assistant"; readonly labels: Labels;
   readonly parse: (text: string) => { patch: Partial<V>; reply?: string };
@@ -36,7 +37,7 @@ export function NativeCreationAssistant<V, F extends string>({ value, scope, dis
 }) {
   const slot = usePageAssistantSlot(), { isOpen } = useAssistantVisibility();
   const module = directModule ?? (directLead ? "lead" : null);
-  const direct = useNativeDirectCreation(module ?? "lead", !!module && directAllowed, value);
+  const direct = useNativeDirectCreation(module ?? "lead", !!module && directAllowed, { value, directContext });
   const seedId = useSearchParams().get("start");
   const seedApplied = useRef<string | null>(null), mounted = useRef(true), sequence = useRef(0);
   const [text, setText] = useState(""), [busy, setBusy] = useState(false);
@@ -50,7 +51,7 @@ export function NativeCreationAssistant<V, F extends string>({ value, scope, dis
     const directFields = Object.fromEntries(Object.entries(value as Record<string, unknown>)
       .filter(([key, field]) => module && (CREATION_FIELDS[module] as readonly string[]).includes(key) && (!!field || manual.current.has(key as F)))
       .map(([key, field]) => [key, Array.isArray(field) ? key === "items" ? JSON.stringify(field) : field.join("\u3001") : String(field ?? "")]));
-    if (direct.send(question, directFields)) { setText(""); return; }
+    if (direct.send(question, { ...directContext, ...directFields })) { setText(""); return; }
     const local = parse(question), manualFields = [...manual.current];
     // An explicit new instruction can revise an earlier value; edits made
     // during this request must always beat the eventual reply.

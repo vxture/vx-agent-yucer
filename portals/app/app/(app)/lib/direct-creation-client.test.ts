@@ -94,3 +94,28 @@ test("stopping an in-flight request preserves the request identity and check doe
   await client.checkDirectCreation(); assert.deepEqual(f.calls.map(x => x.action), ["start", "check"]);
   assert.equal(client.getSnapshot().direct?.status, "ready"); client.suspend();
 });
+
+test("four sales workflows use the same short endpoint and original request continuation", async () => {
+  const commands = ["新增商机；名称：库存管理；客户：测试客户；需求：统一库存", "新增拜访；客户：测试客户；主题：需求交流", "新增营销活动；名称：需求交流会", "新增活动执行项；标题：客户邀约；活动：需求交流会"];
+  for (const text of commands) {
+    const f = fixture(), client = f.create(); await client.start(null); client.setInput(text); await client.send();
+    assert.equal(f.calls.length, 1); assert.equal(f.calls[0]?.action, "start"); assert.equal(f.calls[0]?.text, text); client.suspend();
+  }
+});
+test("opportunity and visit customer defaults remain optional and deliberate clearing survives", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", surface: "detail", object: { kind: "account", id: "original" } });
+  await client.sendDirectCreation("新增商机；名称：库存管理；需求：统一库存"); assert.deepEqual(f.calls[0]?.fields, { accountId: "original" });
+  await client.sendDirectCreation("新增拜访；主题：需求交流", { accountId: "", companyName: "" }); assert.deepEqual(f.calls[1]?.fields, { accountId: "", companyName: "" });
+  client.suspend();
+});
+test("a current campaign or opportunity supplies only the relevant parent, with explicit blanks taking precedence", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setPageContext({ contractVersion: "page-context/1", module: "campaign", view: "detail", surface: "detail", object: { kind: "campaign", id: "campaign" } });
+  await client.sendDirectCreation("新增执行项；标题：客户邀约"); assert.deepEqual(f.calls[0]?.fields, { campaignId: "campaign" });
+  await client.sendDirectCreation("新增执行项；标题：二次邀约", { campaignId: "" }); assert.deepEqual(f.calls[1]?.fields, { campaignId: "" });
+  client.setPageContext({ contractVersion: "page-context/1", module: "pipeline", view: "detail", surface: "detail", object: { kind: "opportunity", id: "opportunity" } });
+  await client.sendDirectCreation("新增拜访；主题：需求交流"); assert.deepEqual(f.calls[2]?.fields, { opportunityId: "opportunity" });
+  await client.sendDirectCreation("新增拜访；主题：另一交流；客户：其他客户"); assert.equal(f.calls[3]?.fields, undefined);
+  client.suspend();
+});

@@ -1,3 +1,5 @@
+import { isSalesCreation } from "./lib/sales-creation";
+import { prepareSalesCreation, type SalesCreationPreparationDeps } from "./sales-creation-preparation";
 import { needsCompanyLookup } from "../account/company-lookup";
 import { REGISTRATION_DRAFT_FIELDS, type RegistrationDraftValues } from "../account/lib/registration-draft";
 import type { RegistrationAssistInput, RegistrationAssistResult } from "../account/registration-service";
@@ -10,7 +12,8 @@ import { prepareReferenceCreation, type ReferenceCreationPreparationDeps } from 
 export async function prepareDirectCreation(state: DirectCreation, deps: {
   customer: (input: RegistrationAssistInput) => Promise<RegistrationAssistResult>;
   lead: (input: LeadDraftInput) => Promise<LeadDraftResult>;
-} & ReferenceCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+} & ReferenceCreationPreparationDeps & SalesCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+  if (isSalesCreation(state.module)) return prepareSalesCreation(state, deps);
   if (state.module !== "account" && state.module !== "lead") return prepareReferenceCreation(state, deps);
   const empty = { fields: {}, sources: [] };
   const patch = (values: object) => Object.fromEntries(Object.entries(values).filter(([key, value]) =>

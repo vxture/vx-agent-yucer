@@ -1,5 +1,5 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
-import { directCreationIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
+import { creationFields, directCreationIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
 import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
 import { isMilestoneCreation } from "../../domains/delivery/lib/milestone-creation";
 import { isProjectCreation } from "../../domains/delivery/lib/project-creation";
@@ -635,8 +635,10 @@ export class XiaoyuClient {
     const state = this.state.direct;
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directCreationIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
-    const page = this.state.pageContext?.object;
-    if (!continuing && directCreationIntent(text)?.module === "contact" && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId")) {
+    const page = this.state.pageContext?.object, module = directCreationIntent(text)?.module;
+    if (!continuing && module === "execution" && this.state.focus.mode === "auto" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
+    if (!continuing && module === "visit" && this.state.focus.mode === "auto" && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields("visit", text).companyName) fields = { opportunityId: page.id, ...fields };
+    if (!continuing && ["contact", "opportunity", "visit"].includes(directCreationIntent(text)?.module ?? "") && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId")) {
       fields = { accountId: page.id, ...fields };
     }
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }
