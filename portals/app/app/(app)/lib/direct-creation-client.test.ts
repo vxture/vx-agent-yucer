@@ -119,3 +119,11 @@ test("a current campaign or opportunity supplies only the relevant parent, with 
   await client.sendDirectCreation("新增拜访；主题：另一交流；客户：其他客户"); assert.equal(f.calls[3]?.fields, undefined);
   client.suspend();
 });
+test("explicit collection project overrides customer page defaults, while deliberate empty project selection stays empty", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", surface: "detail", object: { kind: "account", id: "a" } });
+  await client.sendDirectCreation("新增回款计划；项目：PRJ-OTHER；金额：100"); assert.equal(f.calls[0]?.fields, undefined);
+  client.setPageContext({ contractVersion: "page-context/1", module: "delivery", view: "detail", surface: "detail", object: { kind: "project", id: "p" } });
+  await client.sendDirectCreation("新增里程碑；名称：方案确认", { projectId: "", projectRef: "" });
+  assert.deepEqual(f.calls[1]?.fields, { projectId: "", projectRef: "" }); client.suspend();
+});

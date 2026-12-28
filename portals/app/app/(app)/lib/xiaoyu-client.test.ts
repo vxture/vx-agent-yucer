@@ -1754,55 +1754,20 @@ test("single solution creation calls the short endpoint without generic task syn
 });
 
 
-test("single contract creation keeps explicit account focus without generic task sync", async () => {
-  const opened: {text:string;account?:string;opportunity?:string}[] = [];
-  const f = await fixture({sync:async()=>assert.fail("no generic sync"),open:()=>{},createContract:(text,account,opportunity)=>{opened.push({text,account,opportunity});return true;}});
+for (const [command, path, query, expected] of [
+  ["新增合同；名称：资料登记；编号：HT-1", "/account/00000000-0000-4000-a000-000000000001", "", { accountId: "00000000-0000-4000-a000-000000000001" }],
+  ["新增项目；名称：资料登记；编号：PRJ-1", "/account/00000000-0000-4000-a000-000000000001", "", { accountId: "00000000-0000-4000-a000-000000000001" }],
+  ["new milestone; name: Pilot", "/delivery", "project=00000000-0000-4000-a000-000000000001", { projectId: "00000000-0000-4000-a000-000000000001" }],
+  ["new instalment; amount: 100", "/collection", "project=00000000-0000-4000-a000-000000000001", { projectId: "00000000-0000-4000-a000-000000000001" }],
+  ["new instalment", "/account/00000000-0000-4000-a000-000000000001", "", { accountId: "00000000-0000-4000-a000-000000000001" }],
+] as const) test(`settlement short creation inherits necessary page defaults without sync or duplicate send: ${command}`, async () => {
+  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => assert.fail("no required form navigation") });
   try {
-    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/account/00000000-0000-4000-a000-000000000001")); const before=f.calls.length;
-    f.client.setInput("新增合同；名称：资料登记；编号：HT-1"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened,[{text:"新增合同；名称：资料登记；编号：HT-1",account:"00000000-0000-4000-a000-000000000001",opportunity:undefined}]); assert.equal(f.calls.length,before);
-  } finally {f.client.suspend();}
-});
-
-test("single project creation keeps explicit account focus without generic task sync", async () => {
-  const opened: {text:string;account?:string;opportunity?:string}[] = [];
-  const f = await fixture({sync:async()=>assert.fail("no generic sync"),open:()=>{},createProject:(text,account,opportunity)=>{opened.push({text,account,opportunity});return true;}});
-  try {
-    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/account/00000000-0000-4000-a000-000000000001")); const before=f.calls.length;
-    f.client.setInput("\u65b0\u589e\u9879\u76ee\uff1b\u540d\u79f0\uff1a\u8d44\u6599\u767b\u8bb0\uff1b\u7f16\u53f7\uff1aPRJ-1"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened,[{text:"\u65b0\u589e\u9879\u76ee\uff1b\u540d\u79f0\uff1a\u8d44\u6599\u767b\u8bb0\uff1b\u7f16\u53f7\uff1aPRJ-1",account:"00000000-0000-4000-a000-000000000001",opportunity:undefined}]); assert.equal(f.calls.length,before);
-  } finally {f.client.suspend();}
-});
-
-test("single milestone creation skips generic task synchronization and repeated sends", async () => {
-  const opened: string[] = [];
-  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, createMilestone: text => { opened.push(text); return true; } });
-  try { await f.client.start(f.task.id); await tick(); const before = f.calls.length; f.client.setInput("new milestone; name: Pilot"); await f.client.send(); await f.client.send(); assert.deepEqual(opened, ["new milestone; name: Pilot"]); assert.equal(f.calls.length, before); }
-  finally { f.client.suspend(); }
-});
-
-test("single milestone creation inherits the focused delivery project without task synchronization", async () => {
-  const project = "00000000-0000-4000-a000-000000000001";
-  const opened: { text: string; project?: string }[] = [];
-  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, createMilestone: (text, project) => { opened.push({ text, project }); return true; } });
-  try {
-    await f.client.start(f.task.id); await tick();
-    f.client.setPageContext(routePageContext("/delivery", `project=${project}`));
-    const before = f.calls.length;
-    f.client.setInput("new milestone; name: Pilot"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, [{ text: "new milestone; name: Pilot", project }]);
-    assert.equal(f.calls.length, before);
-  } finally { f.client.suspend(); }
-});
-
-test("single instalment creation carries collection project or account without generic sync", async () => {
-  const project = "00000000-0000-4000-a000-000000000001", opened: {text:string;project?:string;account?:string}[] = [];
-  const f = await fixture({ sync: async () => assert.fail("no generic sync"), open: () => {}, createInstalment: (text, project, account) => { opened.push({ text, project, account }); return true; } });
-  try {
-    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/collection", `project=${project}`)); const before = f.calls.length;
-    f.client.setInput("new instalment; amount: 100"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, [{ text: "new instalment; amount: 100", project, account: undefined }]); assert.equal(f.calls.length, before);
-    f.client.setPageContext(routePageContext(`/account/${project}`)); f.client.setInput("new instalment"); await f.client.send(); assert.equal(opened[1]?.account, project);
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply);
+    f.client.setPageContext(routePageContext(path, query)); const before = f.calls.length;
+    f.client.setInput(command); await f.client.send(); await f.client.send();
+    assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create");
+    assert.deepEqual(f.calls.at(-1)?.body.fields, expected); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 

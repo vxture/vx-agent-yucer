@@ -1,3 +1,5 @@
+import { isSettlementCreation } from "./lib/settlement-creation";
+import { prepareSettlementCreation, type SettlementCreationPreparationDeps } from "./settlement-creation-preparation";
 import { isSalesCreation } from "./lib/sales-creation";
 import { prepareSalesCreation, type SalesCreationPreparationDeps } from "./sales-creation-preparation";
 import { needsCompanyLookup } from "../account/company-lookup";
@@ -12,7 +14,8 @@ import { prepareReferenceCreation, type ReferenceCreationPreparationDeps } from 
 export async function prepareDirectCreation(state: DirectCreation, deps: {
   customer: (input: RegistrationAssistInput) => Promise<RegistrationAssistResult>;
   lead: (input: LeadDraftInput) => Promise<LeadDraftResult>;
-} & ReferenceCreationPreparationDeps & SalesCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+} & ReferenceCreationPreparationDeps & SalesCreationPreparationDeps & SettlementCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+  if (isSettlementCreation(state.module)) return prepareSettlementCreation(state, deps);
   if (isSalesCreation(state.module)) return prepareSalesCreation(state, deps);
   if (state.module !== "account" && state.module !== "lead") return prepareReferenceCreation(state, deps);
   const empty = { fields: {}, sources: [] };

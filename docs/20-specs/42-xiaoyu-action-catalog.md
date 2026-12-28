@@ -1,6 +1,6 @@
 # 42 - 小聿业务动作目录与接入差额
 
-日期：2026-12-26 America/Los_Angeles。状态：**U00已固化；U01客户／线索及U02四项基础资料已上线并取得基本生产闭环**。
+日期：2026-12-28 America/Los_Angeles。状态：**U00已固化；U01客户／线索及U02四项基础资料已上线并取得基本生产闭环**。
 授权语义唯一引用[41](41-xiaoyu-business-execution.md)，人机边界见[30 §7](30-business-rules.md)、
 [ADR-047](../30-design/decisions/ADR-047-explicit-business-instructions-authorize-actions.md)。
 批次统一在[193](../70-workplan/193-yucer-xiaoyu-unification.md)跟踪。
@@ -17,6 +17,7 @@ U01由PR975／v0.1.225交付；普通对话明确创建、线索必要续答、�
 U02四个短动作由PR977／v0.2.0上线，739真PG通过；四项实际对话创建、必要续答和原生回读通过。
 方案结果入口404已由PR980／v0.2.1修正，原任务恢复和点击原生抽屉、产品×2及唯一记录生产复验通过。
 统一基本生产5/11＋客户基线另列、追加0/2，不能据此称全产品已统一；单样本耗时和其他模式／异常限制见193 §13。
+U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项履约基础创建本机实现／PG／受控UI通过，最终CI和发布待完成，见193 §15。
 
 类别：读＝有权查询／分析；草稿＝私人可编辑内容；常规／重要／本人＝41的业务后果分类；
 禁止＝三模式均不可执行。本人类在对象、事实及后果已由本人明确时不再重复确认，独立审批保留。
@@ -145,7 +146,7 @@ U02四个短动作由PR977／v0.2.0上线，739真PG通过；四项实际对话�
 | `project.create` | 新建交付项目 | 常规；归属明确，不自动签署／赢单／验收 | createNativeProject；R3-04 | U04 |
 | `project.update` | 改项目安排 | 常规描述；责任／日期等按重要效果 | editProject；冻结归属不漂移 | U06-E |
 | `project.cancel` | 取消项目 | 本人；具体对象和后果 | cancelProject；原依赖约束保留 | U06-E |
-| `milestone.create` | 新建未开始里程碑 | 常规；项目、顺序及必需项，不动旧节点状态 | createNativeMilestone；M-01；当前任务始终确认，U04才迁移 | U04 |
+| `milestone.create` | 新建未开始里程碑 | 常规；项目、顺序及必需项，不动旧节点状态 | createNativeMilestone；M-01；U04短请求候选按明确新增直接登记，旧任务执行队列仍由U07收口 | U04 |
 | `milestone.plan` | 改里程碑计划／顺序 | 重要；明确节点、顺序、计划值 | upsertMilestone；保留原顺序约束 | U06-E |
 | `milestone.outcome_delete` | 完成／验收／删除节点 | 本人；展示具体结果；内部完成不能代替客户验收 | upsertMilestone／removeMilestone支持范围逐个核实；无独立验收工具不虚构 | U06-E |
 | `instalment.create` | 新建回款计划 | 重要；项目、币种、明确计划金额和关口 | createNativeInstalment；M-02；不是实收 | U04 |
