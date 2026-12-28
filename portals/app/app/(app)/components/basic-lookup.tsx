@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { Banner, Button, Card, CardContent, Field, FieldLabel, Input, NativeSelect } from "@vxture/design-ui";
 import { basicLookupFromInput, type LookupInput, type LookupKind, type LookupResult } from "../../domains/copilot/lib/basic-lookup";
+import { RelatedLookupResults } from "./related-lookup-results";
+import { RELATED_LOOKUP_SECTIONS, type RelatedLookupSection } from "../../domains/copilot/lib/related-lookup";
 import { readBasicLookupSeed, requestBasicLookup } from "../lib/basic-lookup";
 import { useMessages } from "../lib/i18n/provider";
 import { usePageAssistantSlot } from "./form-assist-slot";
@@ -14,16 +16,18 @@ import { useAssistantVisibility } from "./assistant-visibility";
 export function BasicLookup({ scope, read = requestBasicLookup }: {
   readonly scope: string; readonly read?: typeof requestBasicLookup;
 }) {
-  const { BASIC_LOOKUP_TEXT: T } = useMessages(), slot = usePageAssistantSlot(), { isOpen } = useAssistantVisibility();
+  const { BASIC_LOOKUP_TEXT: T, RELATED_LOOKUP_TEXT: R } = useMessages(), slot = usePageAssistantSlot(), { isOpen } = useAssistantVisibility();
   const seedId = useSearchParams().get("start"), applied = useRef<string | null>(null);
   const [kind, setKind] = useState<LookupKind>("account"), [term, setTerm] = useState("");
+  const [section, setSection] = useState<RelatedLookupSection | "">("");
+  const [detailRecordId, setDetailRecordId] = useState<string | undefined>();
   const [result, setResult] = useState<LookupResult | null>(null), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null), sequence = useRef(0), mounted = useRef(true);
   const stop = () => { sequence.current++; request.current?.abort(); request.current = null; setBusy(false); };
   const search = async (input: LookupInput) => {
     stop();
     const run = ++sequence.current, controller = new AbortController(); request.current = controller;
-    setKind(input.kind); setTerm(input.term); setResult(null); setError(null); setBusy(true);
+    setKind(input.kind); setTerm(input.term); setSection(input.section ?? ""); setDetailRecordId(input.recordId); setResult(null); setError(null); setBusy(true);
     try {
       const answer = await read(input, controller.signal);
       if (sequence.current !== run || controller.signal.aborted) return;
@@ -47,9 +51,10 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     return () => { mounted.current = false; document.removeEventListener("visibilitychange", hide); queueMicrotask(() => { if (!mounted.current) { sequence.current++; request.current?.abort(); } }); };
   }, []);
   const edit = () => { stop(); setResult(null); setError(null); };
-  const controls = <form className="grid grid-cols-1 items-end gap-md md:grid-cols-[minmax(8rem,1fr)_minmax(12rem,3fr)_auto]" onSubmit={event => { event.preventDefault(); if (term.trim()) void search({ kind, term: term.trim() }); }} data-basic-lookup-input>
+  const controls = <form className="grid grid-cols-1 items-end gap-md md:grid-cols-[minmax(7rem,1fr)_minmax(12rem,3fr)_minmax(9rem,1fr)_auto]" onSubmit={event => { event.preventDefault(); if (term.trim()) void search({ kind, term: term.trim(), ...(section ? { section } : {}) }); }} data-basic-lookup-input>
     <Field><FieldLabel htmlFor="basic-lookup-kind">{T.kind}</FieldLabel><NativeSelect id="basic-lookup-kind" value={kind} onChange={event => { edit(); setKind(event.target.value as LookupKind); }}><option value="account">{T.account}</option><option value="opportunity">{T.opportunity}</option></NativeSelect></Field>
     <Field><FieldLabel htmlFor="basic-lookup-term">{T.term}</FieldLabel><Input id="basic-lookup-term" value={term} maxLength={200} placeholder={T.placeholder} onChange={event => { edit(); setTerm(event.target.value); }}/></Field>
+    <Field><FieldLabel htmlFor="basic-lookup-section">{R.section}</FieldLabel><NativeSelect id="basic-lookup-section" value={section} onChange={event => { edit(); setSection(event.target.value as RelatedLookupSection | ""); }}><option value="">{R.basic}</option>{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field>
     <div className="flex justify-end gap-sm">{busy ? <Button type="button" variant="secondary" onClick={stop}>{T.stop}</Button> : null}<Button type="submit" disabled={!term.trim() || busy}>{T.search}</Button></div>
   </form>;
   const valueText = (field: Extract<LookupResult, { state: "found" }>["fields"][number]) => {
@@ -67,10 +72,10 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     {error ? <Banner tone="warning" title={error}/> : null}
     {!result && !busy && !error ? <p className="text-body text-muted-foreground">{T.empty}</p> : null}
     {result?.state === "missing" ? <Banner tone="warning" title={T.missing} description={T.missingHint}/> : null}
-    {result?.state === "choose" ? <Card><CardContent className="flex flex-col items-start gap-md"><p>{T.choose}</p>{result.candidates.map(row => <Button key={row.id} type="button" variant="secondary" onClick={() => void search({ kind: result.kind, term, id: row.id })}>{row.name} / {row.number}</Button>)}{result.more ? <p className="text-body-small text-muted-foreground">{T.more}</p> : null}</CardContent></Card> : null}
+    {result?.state === "choose" ? <Card><CardContent className="flex flex-col items-start gap-md"><p>{T.choose}</p>{result.candidates.map(row => <Button key={row.id} type="button" variant="secondary" onClick={() => void search({ kind: result.kind, term, id: row.id, ...(section ? { section } : {}) })}>{row.name} / {row.number}</Button>)}{result.more ? <p className="text-body-small text-muted-foreground">{T.more}</p> : null}</CardContent></Card> : null}
     {result?.state === "found" ? <Card><CardContent className="flex flex-col gap-lg">
       <div className="flex flex-wrap items-center gap-sm"><h2 className="text-heading-3">{result.record.name}</h2><span className="text-body-small text-muted-foreground">{result.record.number}</span><Button asChild variant="secondary" className="ml-auto"><Link href={result.record.href}>{T.open}</Link></Button></div>
-      <dl className="grid grid-cols-1 gap-lg md:grid-cols-2">{result.fields.map(field => <div key={field.key} className="min-w-0"><dt className="text-body-small text-muted-foreground">{T.fields[field.key]}</dt><dd className="whitespace-pre-wrap break-words text-body">{valueText(field)}</dd></div>)}</dl>
+      {result.related ? <RelatedLookupResults page={result.related} detailRecordId={detailRecordId} read={patch => void search({ kind: result.kind, term, id: result.record.id, section: result.related!.section, ...patch })}/> : <dl className="grid grid-cols-1 gap-lg md:grid-cols-2">{result.fields.map(field => <div key={field.key} className="min-w-0"><dt className="text-body-small text-muted-foreground">{T.fields[field.key]}</dt><dd className="whitespace-pre-wrap break-words text-body">{valueText(field)}</dd></div>)}</dl>}
       <p className="text-body-small text-muted-foreground">{T.readAt}: <time dateTime={result.readAt}>{new Date(result.readAt).toLocaleTimeString()}</time></p>
     </CardContent></Card> : null}
   </div>;

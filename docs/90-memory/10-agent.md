@@ -1,5 +1,14 @@
 # Agent entry point
 
+## 当前：U05-01关联资料快速查询本机验证，U03/U04生产继续延期（2026-12-28）
+
+用户继续推进且再次延期容器验证。不探测／重启Docker、不dispatchdeploy；生产最近仍v021/0901ce1e，统一基本5/11＋客户基线、追加0/2不变。U04 docs PR984已合入a0ba51f7，精确mainCI52274284522 success。
+工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u05-related-lookup从origin/main a0ba51f7创建。U05按193 §16分01关联原文／02筛选汇总／03其他对象／04同客户商机比较／05随项异常效率；仅01实施中，不宣称整批完成。
+复用/api/copilot/lookup与全局对话短查分流，五类联系人／跟进原文／承诺／采购角色关系／竞争登记，明确完整指令零模型／研究／业务写，复杂请求仍原对话。父对象原权限和成员范围、正式拜访多商机来源闭包保留。非跟进仅查父对象商机，联系人不展开商机；跟进有权集合单请求缓存。
+每页10，摘录240／正文分段1600，版本变化明确重新查，来源始终标示客户或具体商机。商机联系人只代表客户名册；角色不串单，竞争名称暂不可读仍返回原已知登记，不查历史胜率。无DDL／DS／依赖／workflow／跨仓／费用或子代理。
+本机实际组件受控回执验证13联系人10＋3分页、2430原文两段到末尾、版本变化、同名选择保留section、中文角色及0值、空／拒绝／失败／停止／编辑清旧结果；1280px无横溢，未增加手机验收。模拟回执UI与真实PG持久化检查分开，fixture与4067服务已移除／停止。真实PG、全量回归、build及正常PR证据继续补齐。
+证据私有xiaoyu-business-design-20261224/u05-01/；当前没有U05 commit/PR/tag/deploy。完成U00/U01/U02；U03/U04代码／CI／镜像完成、生产未完成；U05-01当前，其余U05及U06/U07待做。旧性能／多身份／异常和AI06递延不抹掉。
+
 ## 当前：U04源码／CI／v0.4.0镜像交付完成；U03与U04未生产结案（2026-12-28）
 
 继续用ai05d-yucer-reconciliation/yucer。U04应用PR983 testedhead4e6920a6已squash合入a6b3d736，tree47535448完全一致。当前docs-only分支codex/xiaoyu-u04-image-stage-report从origin/main a6b3d736创建，4份状态文档更新；不再切应用tag。私有xiaoyu-business-design-20261224/u04/progress.json及release-v040/。

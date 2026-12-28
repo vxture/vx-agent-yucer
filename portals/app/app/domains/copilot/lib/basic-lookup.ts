@@ -1,17 +1,20 @@
+import { relatedLookupFromInput, type RelatedLookupSection, type RelatedLookupPage } from "./related-lookup";
 export type LookupKind = "account" | "opportunity";
-export interface LookupInput { kind: LookupKind; term: string; id?: string }
+export interface LookupInput { kind: LookupKind; term: string; id?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string }
 export interface LookupRecord { id: string; name: string; number: string; href: string }
 export type LookupField = "tier" | "industry" | "subindustry" | "employeeCount" | "website" | "province" | "region" | "stage" | "status" | "amount" | "expectedCloseAt" | "requirement" | "probability";
 export type LookupResult =
   | { state: "missing"; kind: LookupKind }
   | { state: "choose"; kind: LookupKind; candidates: LookupRecord[]; more: boolean }
-  | { state: "found"; kind: LookupKind; record: LookupRecord; fields: Array<{ key: LookupField; value: string | number | null; currency?: string; unavailable?: boolean }>; readAt: string };
+  | { state: "found"; kind: LookupKind; record: LookupRecord; fields: Array<{ key: LookupField; value: string | number | null; currency?: string; unavailable?: boolean }>; readAt: string; related?: RelatedLookupPage };
 export const isLookupPage = (path: string, params: { get: (key: string) => string | null }) => path === "/copilot" && params.get("view") === "lookup" && !["task", "form", "xyTask", "xyForm", "visit", "ask", "thread", "mode", "account", "opportunity"].some(key => params.get(key) !== null);
 
 /** A complete standalone request only. Names remain data; no history, inferred
  * pronouns, analysis, external lookup, write or unknown clause is discarded. */
 export function basicLookupFromInput(question: string): LookupInput | null {
   if (!question.trim() || question.length > 500) return null;
+  const related = relatedLookupFromInput(question);
+  if (related) return related;
   const bare = question.trim().match(/^(?:\u8bf7)?(?:\u67e5\u8be2|\u67e5\u770b|\u67e5\u4e00\u4e0b|\u67e5\u4e0b|\u67e5)\s*(\u5ba2\u6237|\u516c\u53f8|\u5546\u673a)\s*([^\s\u201c\u201d"\u3002\uff0c,;\uff1b\n]{1,200}?)(?:\u7684)?(?:\u57fa\u672c\u4fe1\u606f|\u57fa\u7840\u8d44\u6599|\u57fa\u672c\u8d44\u6599)[\u3002?\uff1f]?$/);
   if (bare && !/\u5f53\u524d|\u8fd9\u4e2a|\u521a\u624d|\u4ee5\u4e0a|\u548c|\u4ee5\u53ca|\u5e76|\u7136\u540e|\u518d/.test(bare[2]!)) return { kind: bare[1] === "\u5546\u673a" ? "opportunity" : "account", term: bare[2]! };
   let rest = question.trim();
