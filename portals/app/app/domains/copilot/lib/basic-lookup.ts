@@ -1,9 +1,11 @@
 import { relatedLookupFromInput, type RelatedLookupSection, type RelatedLookupPage } from "./related-lookup";
+import { listLookupFromInput, type ListLookupFilters, type ListLookupPage } from "./list-lookup";
 export type LookupKind = "account" | "opportunity";
-export interface LookupInput { kind: LookupKind; term: string; id?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string }
+export interface LookupInput { kind: LookupKind; term: string; id?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string; mode?: "list"; filters?: ListLookupFilters }
 export interface LookupRecord { id: string; name: string; number: string; href: string }
 export type LookupField = "tier" | "industry" | "subindustry" | "employeeCount" | "website" | "province" | "region" | "stage" | "status" | "amount" | "expectedCloseAt" | "requirement" | "probability";
 export type LookupResult =
+  | { state: "list"; kind: LookupKind; page: ListLookupPage; readAt: string }
   | { state: "missing"; kind: LookupKind }
   | { state: "choose"; kind: LookupKind; candidates: LookupRecord[]; more: boolean }
   | { state: "found"; kind: LookupKind; record: LookupRecord; fields: Array<{ key: LookupField; value: string | number | null; currency?: string; unavailable?: boolean }>; readAt: string; related?: RelatedLookupPage };
@@ -13,6 +15,8 @@ export const isLookupPage = (path: string, params: { get: (key: string) => strin
  * pronouns, analysis, external lookup, write or unknown clause is discarded. */
 export function basicLookupFromInput(question: string): LookupInput | null {
   if (!question.trim() || question.length > 500) return null;
+  const list = listLookupFromInput(question);
+  if (list) return list;
   const related = relatedLookupFromInput(question);
   if (related) return related;
   const bare = question.trim().match(/^(?:\u8bf7)?(?:\u67e5\u8be2|\u67e5\u770b|\u67e5\u4e00\u4e0b|\u67e5\u4e0b|\u67e5)\s*(\u5ba2\u6237|\u516c\u53f8|\u5546\u673a)\s*([^\s\u201c\u201d"\u3002\uff0c,;\uff1b\n]{1,200}?)(?:\u7684)?(?:\u57fa\u672c\u4fe1\u606f|\u57fa\u7840\u8d44\u6599|\u57fa\u672c\u8d44\u6599)[\u3002?\uff1f]?$/);

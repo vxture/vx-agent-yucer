@@ -99,6 +99,66 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  LIST_LOOKUP_TEXT: {
+  "mode": "Lists and totals",
+  "keyword": "Name or number contains",
+  "keywordHint": "Leave blank for all matching records",
+  "status": "Status",
+  "owner": "Owner",
+  "anyOwner": "All owners",
+  "me": "Owned by me",
+  "tier": "Customer tier",
+  "anyTier": "All tiers",
+  "account": "Customer",
+  "accountHint": "Exact customer name or ACC number; optional",
+  "stage": "Opportunity stage",
+  "stageHint": "Exact stage name; optional",
+  "accounts": "Customers",
+  "opportunities": "Opportunities",
+  "total": "Complete result",
+  "order": "Number ascending",
+  "amounts": "Totals by currency",
+  "amount": "Amount",
+  "complete": "Amounts cover all authorized opportunities matching these filters, independently of the displayed page. Currencies stay separate; no exchange rates are applied.",
+  "known": "Amounts recorded",
+  "missingAmount": "Amounts missing",
+  "sumUnavailable": "Total exceeds exact calculation range; view the original records",
+  "notRecorded": "Not recorded",
+  "notReadable": "Unavailable",
+  "closeDate": "Expected close",
+  "showing": "Showing",
+  "previous": "Previous",
+  "more": "Next",
+  "refresh": "Search again",
+  "moreCandidates": "More duplicate names exist. Enter a customer number.",
+  "stagesUnavailable": "Stage names are unavailable. Readable opportunities and amounts are preserved.",
+  "ready": "Search directly; optional filters may be left blank.",
+  "statuses": {
+    "all": "All statuses",
+    "prospect": "Prospect",
+    "active": "Active",
+    "dormant": "Dormant",
+    "churned": "Churned",
+    "open": "Open",
+    "won": "Won",
+    "lost": "Lost",
+    "abandoned": "Abandoned"
+  },
+  "tiers": {
+    "strategic": "Strategic",
+    "key": "Key",
+    "standard": "Standard"
+  },
+  "states": {
+    "empty": "No records match these filters.",
+    "changed": "The filtered results changed. Search again before continuing.",
+    "choose_parent": "Choose the customer with this name.",
+    "parent_missing": "This customer is missing or unavailable. Check the exact name or number.",
+    "filter_unavailable": "The customer or stage filter is unavailable. Retry or clear that filter.",
+    "stage_missing": "No stage matches. Enter the exact stage name from the system."
+  }
+},
+
   RELATED_LOOKUP_TEXT: {
   "fitMet": "Met",
   "namesUnavailable": "Some competitor names are unavailable. Readable competition entries and buying criteria are still shown.",
