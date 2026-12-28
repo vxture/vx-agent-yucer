@@ -1781,3 +1781,14 @@ test("standalone basic lookup skips generic task persistence and repeated sends"
     assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before);
   } finally { f.client.suspend(); }
 });
+
+for (const section of ["\u8054\u7cfb\u4eba", "\u8ddf\u8fdb\u539f\u6587", "\u627f\u8bfa", "\u51b3\u7b56\u94fe", "\u7ade\u4e89\u8bb0\u5f55"]) test(`standalone related read stays out of generic model/task execution: ${section}`, async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no task sync"), open: () => {}, lookup: text => { opened.push(text); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+    const question = `\u67e5\u8be2\u5ba2\u6237ACC-0042\u7684${section}`;
+    f.client.setInput(question); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+  } finally { f.client.suspend(); }
+});

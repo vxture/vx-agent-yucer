@@ -14,7 +14,6 @@ test("analysis, changes, context-dependent work, multiple subjects and unknown c
     '\u67e5\u8be2\u5546\u673aOPP-2026-0001\u7684\u91d1\u989d\u5e76\u4fee\u6539\u4e3a100',
     '\u67e5\u770b\u5ba2\u6237\u201cAcme\u201d\u548c\u201cOther\u201d\u7684\u884c\u4e1a',
     '\u67e5\u770b\u5f53\u524d\u5ba2\u6237\u57fa\u672c\u4fe1\u606f',
-    '\u67e5\u8be2\u5546\u673aOPP-2026-0001\u7684\u51b3\u7b56\u94fe',
     '\u4e0d\u8981\u67e5\u8be2\u5ba2\u6237\u201cAcme\u201d\u7684\u884c\u4e1a',
     '\u67e5\u8be2\u5ba2\u6237Acme\u5e76\u65b0\u5efa\u5546\u673a\u7684\u57fa\u672c\u4fe1\u606f',
   ]) assert.equal(basicLookupFromInput(question), null, question);

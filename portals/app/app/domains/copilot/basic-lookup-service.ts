@@ -4,8 +4,9 @@ import { listPipeline, type PipelineContext } from "../pipeline/service";
 import { readStageDefinitions } from "../pipeline/stage-read-service";
 import { UUID } from "./lib/task-contract";
 import type { LookupInput, LookupRecord, LookupResult } from "./lib/basic-lookup";
+import { readRelatedLookup, validRelatedLookupInput, type RelatedLookupContext } from "./related-lookup-service";
 
-type Context = Omit<AccountContext, "store"> & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"] };
+type Context = Omit<AccountContext, "store"> & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
 export type LookupReply = { ok: true; result: LookupResult } | { ok: false; error: "invalid_input" | "denied" | "unavailable" };
 
 /** Fresh standalone reads, never a task/analysis snapshot or a business write.
@@ -14,9 +15,9 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
-  if (!Object.keys(input).every(key => ["kind", "term", "id"].includes(key)) ||
+  if (!Object.keys(input).every(key => ["kind", "term", "id", "section", "offset", "recordId", "textOffset", "version"].includes(key)) ||
     !["account", "opportunity"].includes(input.kind) || typeof input.term !== "string" || !input.term.trim() || input.term.length > 200 ||
-    input.id !== undefined && (typeof input.id !== "string" || !UUID.test(input.id))) return { ok: false, error: "invalid_input" };
+    input.id !== undefined && (typeof input.id !== "string" || !UUID.test(input.id)) || !validRelatedLookupInput(input)) return { ok: false, error: "invalid_input" };
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed) return { ok: false, error: "denied" };
   const term = input.term.trim(), kind = input.kind;
   const numbered = (kind === "account" ? /^ACC-\d{4,12}$/i : /^OPP-(?:\d{4}-)?\d{4,12}$/i).test(term);
@@ -31,6 +32,7 @@ export async function readBasicLookup(ctx: Context, value: unknown): Promise<Loo
     if (!selected.value.length) return { ok: true, result: { state: "missing", kind } };
     if (selected.value.length > 1) return { ok: true, result: { state: "choose", kind, candidates: selected.value.slice(0, 20).map(identity), more: selected.value.length > 20 } };
     const row = selected.value[0]!;
+    if (input.section) return { ok: true, result: { state: "found", kind, record: identity(row), fields: [], readAt: new Date().toISOString(), related: await readRelatedLookup(ctx, input, row) } };
     let fields: Extract<LookupResult, { state: "found" }>["fields"];
     if ("accountNo" in row) {
       fields = (["tier", "industry", "employeeCount", "website", "province", "region"] as const).map(key => ({ key, value: row[key] ?? null }));
