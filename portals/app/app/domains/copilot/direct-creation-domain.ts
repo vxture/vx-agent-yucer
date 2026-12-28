@@ -1,3 +1,5 @@
+import { isSalesCreation } from "./lib/sales-creation";
+import { writeSalesCreation, readSalesCreationResult } from "./sales-creation-domain";
 import { can } from "../../authz/decide";
 import type { AppSession } from "../../(app)/lib/session";
 import { createAccount, getAccountDetail, listAccounts } from "../account/service";
@@ -19,6 +21,7 @@ const sameName = (a: string, b: string) => a.normalize("NFKC").trim().toLowerCas
 /** The same registered services used by native forms own all business writes.
  * Caller owns the transaction that also appends the durable request result. */
 export async function writeDirectCreation(session: AppSession, state: DirectCreation): Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }> {
+  if (isSalesCreation(state.module)) return writeSalesCreation(session, state);
   if (state.module !== "account" && state.module !== "lead") return writeReferenceCreation(session, state);
   const ctx = base(session), f = state.fields;
   if (state.module === "account") {
@@ -53,6 +56,7 @@ export async function writeDirectCreation(session: AppSession, state: DirectCrea
 }
 
 export async function readDirectCreationResult(session: AppSession, receipt: CreationResult): Promise<CreationResult | null> {
+  if (isSalesCreation(receipt.kind)) return readSalesCreationResult(session, receipt);
   if (receipt.kind !== "account" && receipt.kind !== "lead") return readReferenceCreationResult(session, receipt);
   const ctx = base(session);
   if (receipt.kind === "account") {

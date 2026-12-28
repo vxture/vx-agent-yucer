@@ -1687,38 +1687,38 @@ test("single product creation calls the short endpoint and clears input once", a
 });
 
 
-test("explicit opportunity creation opens one native form without creating a generic task", async () => {
+test("explicit opportunity creation uses one short request without creating a generic task", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no task sync for opportunity creation"), open: () => {}, createOpportunity: text => { opened.push(text); return true; } });
   try {
-    await f.client.start(f.task.id); await tick();
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply);
     const before = f.calls.length; f.client.setInput("新增商机 门店巡检"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, ["新增商机 门店巡检"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 
 
-test("single visit creation carries only the current object without task graph work", async () => {
+test("single visit creation carries only the current object to its short request without task graph work", async () => {
   for (const path of ["/account", `/account/${crypto.randomUUID()}`, `/pipeline/${crypto.randomUUID()}`]) {
     const opened: { text: string; account?: string; opportunity?: string }[] = [];
     const f = await fixture({ sync: async () => assert.fail("no task or form sync for a visit draft"), open: () => {}, createVisit: (text, account, opportunity) => { opened.push({ text, account, opportunity }); return true; } });
     try {
-      await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext(path)); const before = f.calls.length;
+      await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply); f.client.setPageContext(routePageContext(path)); const before = f.calls.length;
       f.client.setInput("Create a visit for Acme"); await f.client.send(); await f.client.send();
-      assert.deepEqual(opened, [{ text: "Create a visit for Acme", account: path.startsWith("/account/") ? path.split("/")[2] : undefined, opportunity: path.startsWith("/pipeline/") ? path.split("/")[2] : undefined }]);
-      assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+      assert.deepEqual(opened, []);
+      assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
     } finally { f.client.suspend(); }
   }
 });
 
 
-test("single campaign creation skips general task history and opens one native form", async () => {
+test("single campaign creation skips general task history and uses one short request", async () => {
   const opened: string[] = [];
   const f = await fixture({ sync: async () => assert.fail("no generic task sync"), open: () => {}, createCampaign: text => { opened.push(text); return true; } });
   try {
-    await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply); const before = f.calls.length;
     f.client.setInput("新增营销活动；名称：春季交流会"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, ["新增营销活动；名称：春季交流会"]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 
@@ -1726,9 +1726,9 @@ test("single execution creation uses current campaign and skips general task syn
   const opened: { text: string; campaign?: string }[] = [];
   const f = await fixture({ sync: async () => assert.fail("no generic task sync"), open: () => {}, createExecution: (text, campaign) => { opened.push({ text, campaign }); return true; } });
   try {
-    await f.client.start(f.task.id); await tick(); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
+    await f.client.start(f.task.id); await tick(); f.setHook(shortCreationReply); f.client.setPageContext(routePageContext("/campaign", "focus=00000000-0000-4000-a000-000000000001")); const before = f.calls.length;
     f.client.setInput("Add an execution item"); await f.client.send(); await f.client.send();
-    assert.deepEqual(opened, [{ text: "Add an execution item", campaign: "00000000-0000-4000-a000-000000000001" }]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+    assert.deepEqual(opened, []); assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1)?.url, "/api/copilot/create"); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
 

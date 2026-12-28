@@ -8,7 +8,7 @@ export function OpportunityCreationAssistant({ vocabulary, onAssist = requestOpp
   readonly onAssist?: (input: OpportunityCreationInput, signal?: AbortSignal) => Promise<OpportunityCreationResult>;
 }) {
   const { OPPORTUNITY_CREATION_TEXT: T } = useMessages();
-  return <NativeCreationAssistant {...props} id="opportunity-creation-input" dataAttribute="data-opportunity-assistant"
+  return <NativeCreationAssistant {...props} directModule="opportunity" id="opportunity-creation-input" dataAttribute="data-opportunity-assistant"
     labels={{ hint: T.hint, example: T.example, ready: T.ready, partial: T.partial, working: T.working, stop: T.stop }}
     readSeed={readOpportunityCreation} onAssist={onAssist}
     parse={question => { const local = opportunityDraftFromInput(question, vocabulary); return { patch: local.patch, reply: local.literalOnly ? T.ready : undefined }; }}

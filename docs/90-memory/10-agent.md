@@ -1,5 +1,9 @@
 # Agent entry point
 
+## 当前：U03销售事项统一创建实施中
+
+工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u03-sales-creation从origin/main0765e48b（U02结案PR981）创建。U02已完成，不重建原样本。按193 §14实施商机→拜访draft→活动draft→执行项，目标v0.3.0。复用原短流程／服务／事务，只问必要事实；当前未上线，统一基本5/11＋客户基线另列、追加0/2。U04至07四主批次剩余。无新子代理／跨仓／DDL／DS／依赖／workflow／费用工作。四项已接，155项短链路/客户源客户端定向通过；真实本机PG18.6完整DDL+yucer_svc20项零skip通过。实际React/DS本机受控假回执四类+取消通过、fixture/dev已移除；不冒充生产或持久化证据。Docker engine请求超时，不重启用户引擎，后续镜像隔离启动尚待。全量/构建/PR/实际Sonar待完成。
+
 ## 当前：U02 v0.2.1生产基本通过，文档结案PR收尾（2026-12-26 PST）
 
 继续用ai05d-yucer-reconciliation/yucer，docs-only分支codex/xiaoyu-u02-production-closeout从originmain0901ce1e创建。当前5docs修改，待正常提交/PR/原CI/squash，不再应用tag；不新增子代理/跨仓/费用/DS/依赖/DDL/workflow。

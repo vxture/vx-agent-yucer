@@ -53,7 +53,7 @@ export function ExecutionCreationForm({ campaigns, initialCampaignId, draftScope
     <StrategyInfoCard><StrategyInfoContent><p className="break-words text-body">{saved.title}</p><p className="text-body-small text-muted-foreground">{campaigns.find(c => c.id === saved.campaignId)?.name}</p></StrategyInfoContent></StrategyInfoCard>
     <div className="flex justify-end"><Button asChild><Link href={`/campaign?focus=${encodeURIComponent(saved.campaignId)}`}>{T.open}</Link></Button></div></div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
-    {canAssist ? <NativeCreationAssistant value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
+    {canAssist ? <NativeCreationAssistant directModule="execution" value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
       id="execution-creation-input" dataAttribute="data-execution-assistant" labels={T} readSeed={readExecutionCreation} onAssist={onAssist}
       parse={text => { const local = executionDraftFromInput(text); return { patch: local.patch, reply: local.literalOnly ? local.unresolved ? T.partial : T.ready : undefined }; }}
       merge={(current, patch, fields) => mergeExecutionSuggestions(current, patch, fields, choices)} onPatch={patch => setForm(current => mergeExecutionSuggestions(current, patch, edited.current, choices))}/> : null}

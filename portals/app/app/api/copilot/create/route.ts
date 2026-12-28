@@ -18,6 +18,11 @@ import { prepareProductDraft } from "../../../domains/catalog/product-draft-serv
 import { prepareNativeSegmentDraft } from "../../../domains/strategy/segment-creation-service";
 import { prepareSolutionCreationDraft } from "../../../domains/catalog/solution-creation-service";
 
+import { prepareOpportunityDraft } from "../../../domains/pipeline/opportunity-draft-service";
+import { prepareVisitDraft } from "../../../domains/account/visit-draft-service";
+import { prepareCampaignDraft } from "../../../domains/campaign/creation-service";
+import { prepareExecutionDraft } from "../../../domains/campaign/execution-creation-service";
+
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const context = (s: AppSession) => ({ workspaceId: s.workspaceId, sub: s.user.sub, holder: s.authz, entitlement: s.entitlement });
@@ -59,6 +64,10 @@ export const POST = (request: Request) => directCreationHttp(request, {
           contact: async input => prepareContactDraft(context(session), input, await common()),
           product: async input => prepareProductDraft({ ...context(session), store: getCatalogStore() }, input, await common()),
           segment: async input => prepareNativeSegmentDraft(context(session), input, await common()),
+          opportunity: async input => prepareOpportunityDraft(context(session), input, await common()),
+          visit: async input => prepareVisitDraft(context(session), input, await common()),
+          campaign: async input => prepareCampaignDraft(context(session), input, await common()),
+          execution: async input => prepareExecutionDraft(context(session), input, await common()),
           solution: async input => prepareSolutionCreationDraft(context(session), input, await common()),
         });
       },

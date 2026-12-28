@@ -2,7 +2,7 @@ import { can, type PermissionHolder } from "../../authz/decide";
 import type { Entitlement } from "../../entitlement/types";
 import type { DirectCreationStore } from "./direct-creation-store";
 import { UUID, type TaskScope } from "./lib/task-contract";
-import { creationFields, creationReady, creationRequiredFields, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
+import { creationFieldLimit, creationFields, creationReady, creationRequiredFields, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
 
 export interface DirectCreationContext {
   workspaceId: string; sub: string; holder: PermissionHolder; entitlement: Entitlement;
@@ -18,7 +18,7 @@ export interface DirectCreationDeps {
 
 const scope = (ctx: DirectCreationContext): TaskScope => ({ workspaceId: ctx.workspaceId, actorSub: ctx.sub });
 function gate(ctx: DirectCreationContext, module: CreationModule) {
-  const permission = { account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert" } as const;
+  const permission = { account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert", opportunity: "pipeline.opportunity.create", visit: "account.interaction.record", campaign: "campaign.upsert", execution: "campaign.execution.upsert" } as const;
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
     !can(ctx.holder, ctx.entitlement, permission[module], "data").allowed) throw Error("creation_denied");
 }
@@ -53,7 +53,7 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
     const intent = directCreationIntent(v.text);
     if (!intent) throw Error("invalid_creation_intent");
     if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) ||
-      Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > (key === "items" ? 4000 : 500)))) throw Error("invalid_creation_fields");
+      Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > creationFieldLimit(key)))) throw Error("invalid_creation_fields");
     gate(ctx, intent.module);
     const initial = creationReady({ ruleVersion: DIRECT_CREATION_RULE, requestId: v.requestId, taskId: "", revision: 1, command: v.text.trim(), answers: [], ...intent,
       fields: { ...(v.fields as Record<string, string> | undefined), ...creationFields(intent.module, v.text) }, sources: [], status: "needs_input", missing: [] });

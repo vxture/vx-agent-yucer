@@ -6,21 +6,24 @@ import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge, Textarea }
 import { useMessages } from "../lib/i18n/provider";
 import { useXiaoyu } from "./xiaoyu-provider";
 import { AssistantMessage } from "./assistant-conversation";
-import { CREATION_FIELDS } from "../../domains/copilot/lib/direct-creation";
+import { CREATION_FIELDS, creationFieldLimit } from "../../domains/copilot/lib/direct-creation";
 import { creationItemsText } from "../../domains/copilot/lib/reference-creation";
 
 /** The existing Xiaoyu conversation hosts this short business workflow.
  * There is no second agent, extra confirmation screen or required navigation. */
 export function XiaoyuDirectCreation() {
-  const s = useXiaoyu(), { DIRECT_CREATION_TEXT: T } = useMessages();
+  const s = useXiaoyu(), { DIRECT_CREATION_TEXT: T, VISIT_CREATION_TEXT: V, CAMPAIGN_TEXT: C } = useMessages();
   const [editing, setEditing] = useState(false), [fields, setFields] = useState<Record<string, string>>({});
   const state = s.direct;
   if (!state && !s.directRequestId) return null;
   const saved = state?.result;
   const keys: readonly string[] = state?.module === "account" ? ["name", "website", "employeeCount"]
-    : state ? CREATION_FIELDS[state.module].filter(key => !["quantity", "companyName", "productIds", "solutionIds"].includes(key) || state.module === "lead") : [];
-  const label = (key: string) => key === "name" && state?.module !== "account" ? state?.module === "contact" ? T.contactName : T.recordName : T[key as keyof typeof T] ?? T.recordName;
-  const display = (key: string, value: string) => key === "items" ? creationItemsText(value) : state?.choices?.[key]?.find(row => row.value === value)?.label ?? value;
+    : state ? CREATION_FIELDS[state.module].filter(key => !["quantity", "companyName", "productIds", "solutionIds", "territoryName", "opportunityName", "planName", "segmentName", "ownerName", "campaignName", "assigneeName"].includes(key) || state.module === "lead") : [];
+  const referenceNames: Record<string, string> = { accountId: "companyName", territoryId: "territoryName", opportunityId: "opportunityName", planId: "planName", segmentId: "segmentName", ownerSub: "ownerName", campaignId: "campaignName", assigneeSub: "assigneeName" };
+  const selection = (key: string, value: string) => ({ [key]: value, ...(referenceNames[key] ? { [referenceNames[key]!]: "" } : {}) });
+  const label = (key: string) => key === "title" && state?.module === "execution" ? T.executionTitle : key === "subject" && state?.module === "visit" ? T.visitSubject : key === "name" && state?.module !== "account" ? state?.module === "contact" ? T.contactName : T.recordName : T[key as keyof typeof T] ?? T.recordName;
+  const options = (key: string) => state?.choices?.[key] ?? (key === "mode" ? [{ value: "solo", label: V.solo }, { value: "partner", label: V.partner }] : key === "actionType" ? Object.entries(C.executionTypeLabel).map(([value, label]) => ({ value, label })) : key === "channel" && state?.module === "campaign" ? Object.entries(C.channelLabel).map(([value, label]) => ({ value, label })) : undefined);
+  const display = (key: string, value: string) => key === "items" ? creationItemsText(value) : options(key)?.find(row => row.value === value)?.label ?? value;
   const startEditing = () => { if (!state) return; s.client.stopDirectCreation(); setFields({ ...state.fields, ...(state.module === "solution" ? { items: creationItemsText(state.fields.items) } : {}) }); setEditing(true); };
   return <section className="flex flex-col gap-sm" data-xiaoyu-direct-creation>
     {!state && s.directQuestion ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{s.directQuestion}</p></AssistantMessage> : null}
@@ -40,7 +43,7 @@ export function XiaoyuDirectCreation() {
           <p className="text-body">{state.missing.length ? `${T.missing}${state.missing.map(label).join(T.separator)}` : state.status === "draft" ? T.draft : T.ready}</p>
           {state.missing.filter(key => key !== "items" && state.choices?.[key]).map(key => <Field key={key}><FieldLabel htmlFor={`creation-choice-${key}`}>{label(key)}</FieldLabel>
             <NativeSelect id={`creation-choice-${key}`} value="" onChange={event => {
-              if (event.target.value) void s.client.sendDirectCreation(T.selected, { [key]: event.target.value, ...(key === "accountId" ? { companyName: "" } : {}) });
+              if (event.target.value) void s.client.sendDirectCreation(T.selected, selection(key, event.target.value));
             }}><option value="">{T.choose}</option>{state.choices![key]!.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</NativeSelect>
           </Field>)}
           {state.candidates?.map(row => <Button key={row.id} variant="secondary" size="default" onClick={() => void s.client.sendDirectCreation(row.number)}>{row.name}{" \u00b7 "}{row.number}</Button>)}
@@ -58,10 +61,10 @@ export function XiaoyuDirectCreation() {
     </div>
     {editing && state && !saved ? <form className="flex flex-col gap-sm" onSubmit={e => { e.preventDefault(); setEditing(false); void s.client.sendDirectCreation(T.save, fields); }}>
       {keys.map(key => <Field key={key}><FieldLabel htmlFor={`creation-${key}`}>{label(key)}</FieldLabel>
-        {state.choices?.[key] && key !== "items" ? <NativeSelect id={`creation-${key}`} value={fields[key] ?? ""} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value, ...(key === "accountId" ? { companyName: "" } : {}) }))}>
-          <option value="">{T.choose}</option>{state.choices[key]!.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</NativeSelect>
-          : key === "items" ? <Textarea id={`creation-${key}`} value={fields[key] ?? ""} maxLength={4000} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value }))}/>
-          : <Input id={`creation-${key}`} type={key === "nextFollowUpOn" ? "date" : "text"} value={fields[key] ?? ""} maxLength={500} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value }))} />}
+        {options(key) && key !== "items" ? <NativeSelect id={`creation-${key}`} value={fields[key] ?? ""} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, ...selection(key, e.target.value) }))}>
+          <option value="">{T.choose}</option>{options(key)!.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</NativeSelect>
+          : ["items", "requirement", "goal"].includes(key) ? <Textarea id={`creation-${key}`} value={fields[key] ?? ""} maxLength={creationFieldLimit(key)} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value }))}/>
+          : <Input id={`creation-${key}`} type={["nextFollowUpOn", "expectedCloseAt", "startsAt", "endsAt", "dueAt"].includes(key) ? "date" : key === "plannedAt" ? "datetime-local" : "text"} value={fields[key] ?? ""} maxLength={creationFieldLimit(key)} disabled={s.busy} onChange={e => setFields(previous => ({ ...previous, [key]: e.target.value }))} />}
       </Field>)}
       <div className="flex justify-end gap-xs"><Button type="button" size="default" variant="ghost" disabled={s.busy} onClick={() => setEditing(false)}>{T.cancel}</Button><Button size="default" type="submit" disabled={s.busy}>{T.save}</Button></div>
     </form> : null}

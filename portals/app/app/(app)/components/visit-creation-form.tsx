@@ -63,7 +63,7 @@ export function VisitCreationForm({ accounts, initialAccountId, initialOpportuni
     <div className="flex flex-wrap justify-end gap-sm"><Button asChild variant="secondary"><Link href={`/account/${saved.accountId}`}>{T.backAccount}</Link></Button><Button asChild><Link href={`/copilot?visit=${saved.id}&account=${saved.accountId}`}>{T.open}</Link></Button></div>
   </div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
-    {canAssist ? <NativeCreationAssistant value={form} scope={draftScope} disabled={pending} edited={edited} manual={manual} controller={controller}
+    {canAssist ? <NativeCreationAssistant directModule="visit" value={form} directContext={{ opportunityId: initialOpportunity?.accountId === form.accountId ? linkedOpportunity : "" }} scope={draftScope} disabled={pending} edited={edited} manual={manual} controller={controller}
       id="visit-creation-input" dataAttribute="data-visit-assistant" labels={T}
       readSeed={readVisitCreation} onAssist={onAssist}
       parse={text => { const draft = visitDraftFromInput(text, accounts); return { patch: draft.patch, reply: draft.literalOnly ? draft.unresolved ? T.partial : T.ready : undefined }; }}
