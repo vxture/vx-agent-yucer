@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：U05-01 PR985已合入、精确主干通过，正式镜像完成（2026-12-28）
+
+v0.5.0 build52287257777/1成功，完整回执／ZIP／原helper／tag-main／双registry声明／匿名GHCR身份PASS；manifest8f5c99cb…a2f751b、configfb809a3c…7121541，buildTime2026-12-28T11:39:55Z。Trivy12含3HIGH较v021新增0非零漏洞。容器runtime继续延期，无deploy／生产验收；不宣称全U05完成。docsPR986最终镜像状态增补后须核新head原门，不沿用旧head绿测。
+
+工作树ai05d-yucer-reconciliation/yucer；源码PR985 head78a0ca1a正常squash75b01786，tree7262b6ef一致。PR六门／CodeQL／实际SonarOK88.8%dup0；mainCI52283856751／CodeQL52283855490成功，main实际Sonar仍原15同keyERROR新增0。CI普通4975pass／718DB条件skip／0fail、609admin＋145svc＝754真PG零skip；本机4970／723条件skip、156专项／10本地化、10真PG、90pagebuild通过，范围交叠不相加。
+当前状态文档分支codex/xiaoyu-u05-image-stage-report从originmain75b01786创建；正常docsPR，不为报告另发应用版本。目标v0.5.0仅U05-01功能增量，正式build/镜像证据已完成，不把整个U05记完成。
+U03/U04容器、部署和生产尾项继续按用户延期，不重探Docker，不代批、不dispatchdeploy。生产最近仍v021/0901ce1e、统一5/11＋客户基线、追加0/2。U05-02筛选汇总／03其他对象／04商机比较／05广泛P95多身份及U06/U07待做。私有u05-01/{progress.json,production-acceptance-plan.json,release-v050/}。
+
 ## 当前：U05-01关联资料快速查询本机验证，U03/U04生产继续延期（2026-12-28）
 
 用户继续推进且再次延期容器验证。不探测／重启Docker、不dispatchdeploy；生产最近仍v021/0901ce1e，统一基本5/11＋客户基线、追加0/2不变。U04 docs PR984已合入a0ba51f7，精确mainCI52274284522 success。
