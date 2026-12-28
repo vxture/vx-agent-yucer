@@ -636,9 +636,10 @@ export class XiaoyuClient {
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directCreationIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
     const page = this.state.pageContext?.object, module = directCreationIntent(text)?.module;
+    if (!continuing && ["milestone", "instalment"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "project" && !Object.hasOwn(fields ?? {}, "projectId")) fields = { projectId: page.id, ...fields };
     if (!continuing && module === "execution" && this.state.focus.mode === "auto" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
-    if (!continuing && module === "visit" && this.state.focus.mode === "auto" && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields("visit", text).companyName) fields = { opportunityId: page.id, ...fields };
-    if (!continuing && ["contact", "opportunity", "visit"].includes(directCreationIntent(text)?.module ?? "") && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId")) {
+    if (!continuing && ["visit", "contract", "project"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields(module!, text).companyName) fields = { opportunityId: page.id, ...fields };
+    if (!continuing && ["contact", "opportunity", "visit", "contract", "project", "instalment"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId") && !(module === "instalment" && (fields?.projectId || creationFields(module, text).projectRef))) {
       fields = { accountId: page.id, ...fields };
     }
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }

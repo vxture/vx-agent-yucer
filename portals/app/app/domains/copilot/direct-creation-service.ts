@@ -18,7 +18,7 @@ export interface DirectCreationDeps {
 
 const scope = (ctx: DirectCreationContext): TaskScope => ({ workspaceId: ctx.workspaceId, actorSub: ctx.sub });
 function gate(ctx: DirectCreationContext, module: CreationModule) {
-  const permission = { account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert", opportunity: "pipeline.opportunity.create", visit: "account.interaction.record", campaign: "campaign.upsert", execution: "campaign.execution.upsert" } as const;
+  const permission = { account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert", opportunity: "pipeline.opportunity.create", visit: "account.interaction.record", campaign: "campaign.upsert", execution: "campaign.execution.upsert", contract: "delivery.contract.upsert", project: "delivery.project.upsert", milestone: "delivery.milestone.upsert", instalment: "delivery.revenue.upsert" } as const;
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
     !can(ctx.holder, ctx.entitlement, permission[module], "data").allowed) throw Error("creation_denied");
 }

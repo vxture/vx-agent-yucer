@@ -1,3 +1,7 @@
+import { prepareInstalmentCreationDraft } from "../../../domains/delivery/instalment-creation-service";
+import { prepareMilestoneCreationDraft } from "../../../domains/delivery/milestone-creation-service";
+import { prepareProjectCreationDraft } from "../../../domains/delivery/project-creation-service";
+import { prepareContractCreationDraft } from "../../../domains/delivery/contract-creation-service";
 import { resolveFreshAppSession, tenantIdOf, type AppSession } from "../../../(app)/lib/session";
 import { resolveLocale } from "../../../(app)/lib/i18n/locale";
 import { AtlasClient } from "../../../agent/atlas/client";
@@ -68,6 +72,10 @@ export const POST = (request: Request) => directCreationHttp(request, {
           visit: async input => prepareVisitDraft(context(session), input, await common()),
           campaign: async input => prepareCampaignDraft(context(session), input, await common()),
           execution: async input => prepareExecutionDraft(context(session), input, await common()),
+          contract: async input => prepareContractCreationDraft(context(session), input, await common()),
+          project: async input => prepareProjectCreationDraft(context(session), input, await common()),
+          milestone: async input => prepareMilestoneCreationDraft(context(session), input, await common()),
+          instalment: async input => prepareInstalmentCreationDraft(context(session), input, await common()),
           solution: async input => prepareSolutionCreationDraft(context(session), input, await common()),
         });
       },

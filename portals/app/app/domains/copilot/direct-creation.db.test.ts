@@ -17,7 +17,7 @@ import { creationSourceObject, type DirectCreation } from "./lib/direct-creation
 import { PrismaTaskStore } from "./task-prisma-store";
 import { TASK_RULE_VERSION } from "./lib/task-contract";
 import { resolveReferenceCreation } from "./reference-creation-domain";
-import { getCatalogStore, getStrategyStore, getVisitStore } from "../shared/registry";
+import { getCatalogStore, getStrategyStore, getVisitStore, getDeliveryStore } from "../shared/registry";
 
 const url = process.env.DATABASE_URL, skip = url ? false : "no DATABASE_URL";
 test("direct creation workflows use real domain services and atomic scoped request results", { skip }, async t => {
@@ -227,6 +227,45 @@ test("direct creation workflows use real domain services and atomic scoped reque
         assert.equal((await answer(pending, "取消")).status, "cancelled");
       }
     });
+    await t.test("U04 contract number answer saves draft metadata and the scoped account anchor exactly once", async () => {
+      const pending = await start("新增合同；客户：U01 Atomic Customer；名称：U04合同"); assert.deepEqual(pending.missing, ["contractNo"]);
+      const saved = await answer(pending, "U04-HT-1"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const row = await getDeliveryStore().getContract(ws, saved.result.id); assert.ok(row);
+      assert.equal(row.status, "draft"); assert.equal(row.totalAmount, null); assert.equal(row.termStart, null); assert.equal(row.signedAt, null); assert.equal(row.noticeDays, 30);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, row.id);
+      const refs = await db.agentTaskReference.findMany({ where: { workspaceId: ws, taskId: saved.taskId } });
+      assert.equal(refs[0]?.objectKind, "account"); assert.equal(refs[0]?.objectId, row.accountId);
+    });
+    await t.test("U04 project delivery type answer saves the original planning project without fictional commercial facts", async () => {
+      const pending = await start("新增项目；客户：U01 Atomic Customer；名称：U04部署；编号：U04-PRJ-1"); assert.deepEqual(pending.missing, ["engagementType"]);
+      const saved = await answer(pending, "类型：一次性"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const row = await getDeliveryStore().getProject(ws, saved.result.id); assert.ok(row);
+      assert.equal(row.status, "planning"); assert.equal(row.engagementType, "one_off"); assert.equal(row.contractAmount, null); assert.equal(row.endsAt, null); assert.equal(row.managerSub, null);
+      assert.equal((await getDeliveryStore().listMilestones(ws, row.id)).length, 0); assert.equal((await getDeliveryStore().listInstalments(ws, row.id)).length, 0);
+      assert.equal((await start(saved.command, saved.requestId)).result?.id, row.id);
+    });
+    await t.test("U04 milestone and amount continuation persist actual pending/planned children without completion or cash receipt", async () => {
+      const milestone = await start("新增里程碑；项目：U04-PRJ-1；名称：U04方案确认"); assert.equal(milestone.status, "succeeded"); assert.ok(milestone.result);
+      const parent = (await getDeliveryStore().listProjects(ws)).find(p => p.projectNo === "U04-PRJ-1"); assert.ok(parent);
+      const gate = (await getDeliveryStore().listMilestones(ws, parent.id))[0]!;
+      assert.equal(gate.id, milestone.result.id); assert.equal(gate.sequence, 1); assert.equal(gate.status, "pending"); assert.equal(gate.acceptance, null); assert.equal(gate.completedAt, null);
+      const pending = await start("新增回款计划；项目：U04-PRJ-1；里程碑：U04方案确认"); assert.deepEqual(pending.missing, ["plannedAmount"]);
+      const saved = await answer(pending, "200"); assert.equal(saved.status, "succeeded"); assert.ok(saved.result);
+      const row = (await getDeliveryStore().listInstalments(ws, parent.id))[0]!;
+      assert.equal(row.id, saved.result.id); assert.equal(row.milestoneId, gate.id); assert.equal(row.status, "planned"); assert.equal(row.plannedAmount.amount, 200); assert.equal(row.plannedAmount.currency, parent.currency); assert.equal(row.actualAmount, null); assert.equal(row.settledAt, null);
+      assert.equal((await start(milestone.command, milestone.requestId)).result?.id, gate.id); assert.equal((await answer(pending, "200")).result?.id, row.id);
+      assert.equal((await getDeliveryStore().listInstalments(ws, parent.id)).length, 1);
+    });
+    await t.test("all four U04 writes roll back with their failed result receipt; checks cannot replay them", async () => {
+      const counts = async () => [await getDeliveryStore().listContracts(ws), await getDeliveryStore().listProjects(ws), await getDeliveryStore().listMilestones(ws), await getDeliveryStore().listInstalments(ws)].map(r => r.length);
+      const before = await counts();
+      for (const text of ["新增合同；客户：U01 Atomic Customer；名称：U04回滚合同；编号：U04-HT-R", "新增项目；客户：U01 Atomic Customer；名称：U04回滚项目；编号：U04-PRJ-R；类型：一次性", "新增里程碑；项目：U04-PRJ-1；名称：U04回滚节点", "新增回款计划；项目：U04-PRJ-1；里程碑：U04方案确认；金额：30"]) {
+        const requestId = randomUUID(), broken = { ...deps, write: async (state: DirectCreation) => { const written = await deps.write(state); assert.ok("result" in written); throw Error("u04_result_failure"); } };
+        await assert.rejects(directCreation(ctx, { action: "start", requestId, text }, broken), /u04_result_failure/);
+        const checked = await directCreation(ctx, { action: "check", requestId }, deps); assert.equal(checked.status, "ready"); assert.equal(checked.result, undefined);
+      }
+      assert.deepEqual(await counts(), before);
+    });
   } finally {
     await admin.query("BEGIN"); await admin.query("SET CONSTRAINTS ALL DEFERRED");
     await admin.query("DELETE FROM yucer_agent.agent_task_reference WHERE workspace_id=$1", [ws]);
@@ -240,6 +279,7 @@ test("direct creation workflows use real domain services and atomic scoped reque
     await admin.query("DELETE FROM yucer_gtm.market_segment WHERE workspace_id=$1", [ws]);
     for (const table of ["solution", "product", "product_unit", "product_status", "product_type"]) await admin.query(`DELETE FROM yucer_catalog.${table} WHERE workspace_id=$1`, [ws]);
     for (const table of ["visit_command_receipt", "visit_opportunity_scope", "visit_plan_revision", "visit"]) await admin.query(`DELETE FROM yucer_field.${table} WHERE workspace_id=$1`, [ws]);
+    for (const table of ["revenue_schedule", "project_milestone", "project", "contract"]) await admin.query(`DELETE FROM yucer_delivery.${table} WHERE workspace_id=$1`, [ws]);
     await admin.query("DELETE FROM yucer_pipeline.opportunity WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_gtm.campaign_execution WHERE workspace_id=$1", [ws]);
     await admin.query("DELETE FROM yucer_gtm.campaign WHERE workspace_id=$1", [ws]);

@@ -53,7 +53,7 @@ export function ProjectCreationForm({accounts,opportunities,initialAccountId,ini
   const lengths:Partial<Record<ProjectCreationField,number>>={projectNo:64,name:255};
   const input=(key:"projectNo"|"name"|"currency"|"contractAmount"|"endsAt",label:string,required=false,type="text")=><Field><FieldLabel required={required} htmlFor={`project-create-${key}`}>{label}</FieldLabel><Input id={`project-create-${key}`} type={type} aria-required={required||undefined} maxLength={lengths[key]} value={form[key]} disabled={pending} onInput={e=>set(key,e.currentTarget.value)} onChange={e=>set(key,e.target.value)}/></Field>;
   return <FormPage form={<div className="flex flex-col gap-xl">
-    {canAssist?<NativeCreationAssistant value={form} scope={scope} disabled={pending} edited={edited} manual={manual} controller={controller} id="project-creation-input" dataAttribute="data-project-assistant" labels={T} readSeed={readProjectCreation} onAssist={onAssist}
+    {canAssist?<NativeCreationAssistant directModule="project" value={form} scope={scope} disabled={pending} edited={edited} manual={manual} controller={controller} id="project-creation-input" dataAttribute="data-project-assistant" labels={T} readSeed={readProjectCreation} onAssist={onAssist}
       parse={text=>{const local=projectDraftFromInput(text);return {patch:local.patch,reply:local.literalOnly?T.ready:undefined};}}
       merge={(current,patch,touched)=>mergeProjectSuggestions(current,patch,touched,choices)} onPatch={patch=>setForm(current=>mergeProjectSuggestions(current,patch,edited.current,choices))}/>:null}
     <Section title={T.basics} action={<Tag tone="neutral">{T.planning}</Tag>}><StrategyInfoCard><StrategyInfoContent><FormFields>

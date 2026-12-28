@@ -1,8 +1,12 @@
 # Agent entry point
 
-## 当前：U03销售事项统一创建实施中
+## 当前：U04本机实现完成，最终回归及交付进行中；U03生产尾项延期（2026-12-28）
 
-工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u03-sales-creation从origin/main0765e48b（U02结案PR981）创建。U02已完成，不重建原样本。按193 §14实施商机→拜访draft→活动draft→执行项，目标v0.3.0。复用原短流程／服务／事务，只问必要事实；当前未上线，统一基本5/11＋客户基线另列、追加0/2。U04至07四主批次剩余。无新子代理／跨仓／DDL／DS／依赖／workflow／费用工作。四项已接，155项短链路/客户源客户端定向通过；真实本机PG18.6完整DDL+yucer_svc20项零skip通过。实际React/DS本机受控假回执四类+取消通过、fixture/dev已移除；不冒充生产或持久化证据。Docker engine请求超时，不重启用户引擎，后续镜像隔离启动尚待。全量/构建/PR/实际Sonar待完成。
+用ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u04-settlement-creation从origin/main efd43d39创建；按193 §15做合同→项目→新里程碑→回款计划，目标v0.4.0。明确新增三模式额外确认0，只补原必需事实；原native服务／事务／范围与状态不变，字面零模型，不做无关上下文或分析。无新子代理／DDL／DS／依赖／workflow／跨仓／费用。
+U03不是整批完成：PR982已合入efd43d39（测试head f017f903、tree一致），PR及main六门／CodeQL通过，PR实际SonarOK89.5%dup0；main15同key历史ERROR新增0，上传504单job重跑成功。CI普通4941pass／717条件DBskip／0fail；真PG599admin+145svc=744零skip，本机PG20及90页build通过。
+v0.3.0正式build52256728347/attempt1成功，回执／artifact ZIP／匿名GHCR manifest/config身份通过；Trivy12含3HIGH较v021新增0。manifest269787a5…c9250a5。用户明确“先完成镜像构建，容器验证继续延期”；Docker engine超时，未重启用户引擎、无容器启动PASS、未dispatch deploy、未生产四项创建，不得当U03完成。最新公网health仍v021/0901ce1e。私有xiaoyu-business-design-20261224/u03/{progress.json,release-v030/}可续，无需重跑CI或重建原样本。
+U04四项短创建源码已接入、原生四表单共享；专项155pass，PG18.6全DDL svc事务24/24零skip，实际React/DS受控UI四对话＋四原生入口／修正／清空／取消通过（9模拟成功回执非持久化）。fixture和4067服务已移除；初次full1个非UUID fixture失败已修正复验，初次build新增测试module误写project已改delivery。最终full4950pass／722条件DBskip／0fail、build90页通过，待正常提交／PR／CI／tag；未deploy；私有u04/证据单列。
+U00/U01/U02完成；当前U04，U03发布／生产尾项保持；U05至07三主批次剩余。统一生产仍5/11＋客户基线、追加0/2。U03四项生产完成才9/11，U04两核心及两追加再分别计数；本机候选不能冒充生产。
 
 ## 当前：U02 v0.2.1生产基本通过，文档结案PR收尾（2026-12-26 PST）
 
