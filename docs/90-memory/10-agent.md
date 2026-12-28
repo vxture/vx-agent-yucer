@@ -1,12 +1,15 @@
 # Agent entry point
 
-## 当前：U04本机实现完成，最终回归及交付进行中；U03生产尾项延期（2026-12-28）
+## 当前：U04源码／CI／v0.4.0镜像交付完成；U03与U04未生产结案（2026-12-28）
 
-用ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u04-settlement-creation从origin/main efd43d39创建；按193 §15做合同→项目→新里程碑→回款计划，目标v0.4.0。明确新增三模式额外确认0，只补原必需事实；原native服务／事务／范围与状态不变，字面零模型，不做无关上下文或分析。无新子代理／DDL／DS／依赖／workflow／跨仓／费用。
-U03不是整批完成：PR982已合入efd43d39（测试head f017f903、tree一致），PR及main六门／CodeQL通过，PR实际SonarOK89.5%dup0；main15同key历史ERROR新增0，上传504单job重跑成功。CI普通4941pass／717条件DBskip／0fail；真PG599admin+145svc=744零skip，本机PG20及90页build通过。
-v0.3.0正式build52256728347/attempt1成功，回执／artifact ZIP／匿名GHCR manifest/config身份通过；Trivy12含3HIGH较v021新增0。manifest269787a5…c9250a5。用户明确“先完成镜像构建，容器验证继续延期”；Docker engine超时，未重启用户引擎、无容器启动PASS、未dispatch deploy、未生产四项创建，不得当U03完成。最新公网health仍v021/0901ce1e。私有xiaoyu-business-design-20261224/u03/{progress.json,release-v030/}可续，无需重跑CI或重建原样本。
-U04四项短创建源码已接入、原生四表单共享；专项155pass，PG18.6全DDL svc事务24/24零skip，实际React/DS受控UI四对话＋四原生入口／修正／清空／取消通过（9模拟成功回执非持久化）。fixture和4067服务已移除；初次full1个非UUID fixture失败已修正复验，初次build新增测试module误写project已改delivery。最终full4950pass／722条件DBskip／0fail、build90页通过，待正常提交／PR／CI／tag；未deploy；私有u04/证据单列。
-U00/U01/U02完成；当前U04，U03发布／生产尾项保持；U05至07三主批次剩余。统一生产仍5/11＋客户基线、追加0/2。U03四项生产完成才9/11，U04两核心及两追加再分别计数；本机候选不能冒充生产。
+继续用ai05d-yucer-reconciliation/yucer。U04应用PR983 testedhead4e6920a6已squash合入a6b3d736，tree47535448完全一致。当前docs-only分支codex/xiaoyu-u04-image-stage-report从origin/main a6b3d736创建，4份状态文档更新；不再切应用tag。私有xiaoyu-business-design-20261224/u04/progress.json及release-v040/。
+四项合同／项目／里程碑／回款计划共用短请求与原native服务，明确新增三模式额外确认0，原权限／成员范围／生命周期／事务保留，字面零模型、其他最多一次原短抽取。无DDL／DS／依赖／workflow／跨仓／费用／新子代理。
+本机全量4950pass／722DB条件skip／0fail、专项155pass、真PG18.6全DDL svc原请求事务24/24零skip、90页build及类型通过。实际React/DS四对话＋四原生助手入口／修正／清空／取消走查通过，9模拟成功回执非生产；fixture和4067服务已删除。初始fixture非UUID及测试page-context模块误写已修正；残留.next/dev类型清理后build复验通过。
+PR及主干原六门／CodeQL通过；CI4955pass／717DB条件skip／0fail、603admin+145svc=748真PG零skip。PR实际SonarOK新coverage87.1%dup0；主干实际ERROR原15同key新增0，不称全绿。PR CI52264967945，mainCI52267550269，mainCodeQL52267550192。
+v0.4.0 formalbuild52270567565/attempt1成功，回执／artifactZIP／原helper／tag-main归属／声明双registry／匿名GHCR manifest-config身份通过；manifest27aef7aa…45502d1、config44b87226…fb40e2。Trivy12含3HIGH与v021逐项一致新增0，非零漏洞。
+用户要求容器验证延期，U04没有重探或重启Docker、无应用runtimePASS、未dispatchdeploy、未生产四项创建。生产仍v021/0901ce1e。下一恢复Docker后复用v040原镜像验证、走正常owner本人GitHub审批再生产验收，不可代理代批。
+U03 PR982／efd43d39代码、CI、v0.3.0 build52256728347原镜像已完成；runtime/deploy/四项生产样本及结案仍未完成，旧tag不移动。v040包含U03代码但不自动补齐验收。旧u03/release-v030/证据保留。
+完成U00/U01/U02；U03/U04代码／CI／镜像完成但生产尾项未完；U05至U07三主批次未实施。统一生产仍5/11＋客户基线、追加0/2，U03四项生产过后才9/11、U04再补核心11/11和追加2/2；不得用本机通过冒充线上。旧性能／异常及AI06递延保留。
 
 ## 当前：U02 v0.2.1生产基本通过，文档结案PR收尾（2026-12-26 PST）
 
