@@ -30,7 +30,7 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | --- | --- | --- | --- | --- |
 | `business.read_basic` | 当前对象档案 | 读；仅所需字段，缺项／无权／失败分开 | [basic-lookup-service](../../portals/app/app/domains/copilot/basic-lookup-service.ts)已有客户／商机短查；其他对象按原查询适配 | U05 |
 | `business.read_related` | 关联、跟进和原文 | 读；逐对象范围，摘录不能冒充全文 | [related-lookup-service](../../portals/app/app/domains/copilot/related-lookup-service.ts)复用快速查询，客户／商机五类关联资料按需零模型读取；U05-01 PR985及原PR／主干检查完成，v0.5.0正式镜像完成，生产未验 | U05 |
-| `business.aggregate` | 列表、比较、漏斗与汇总 | 读；完整筛选、分页、周期／币种，禁止首屏推全量 | U05-02复用原客户／商机列表，完整有权集合先筛选／汇总再分页、币种分别展示；本机验证中；比较／其他对象未完成 | U05 |
+| `business.aggregate` | 列表、比较、漏斗与汇总 | 读；完整筛选、分页、周期／币种，禁止首屏推全量 | U05-02 PR987合入及原PR／主干检查完成；完整有权集合先筛选／汇总再分页，币种分别展示；v0.6.0正式镜像完成、生产未验，比较／其他对象未完成 | U05 |
 | `business.research` | 外部资料 | 读；一个合适主来源足够即停，可选失败不挡建档 | [customer-draft-service](../../portals/app/app/domains/account/customer-draft-service.ts)等专用流程；连接器按需 | U01/U05 |
 | `business.prepare` | 表单／材料草稿 | 草稿；不写正式业务，人工输入和清空优先 | [draft-extraction](../../portals/app/app/domains/shared/draft-extraction.ts)、各原生表单 | U01至U04 |
 | `execution.result` | 原动作真实结果 | 读；按原请求／回执核对，未知不重建 | [execution-service](../../portals/app/app/domains/copilot/execution-service.ts)及各已有createId路径；缺身份逐项补 | U01至U04/U07 |

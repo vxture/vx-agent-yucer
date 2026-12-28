@@ -1,5 +1,14 @@
 # Agent entry point
 
+## 当前：U05-02 PR987已合入，主干检查及v0.6.0镜像完成，生产延期（2026-12-28）
+
+v060 build52302366968/1成功，回执／ZIP／原helper／tag-main／双registry声明／匿名GHCR三个引用的manifest/config身份PASS；manifestb5827d98…8cfff79、configa92c5181…539a270c。Trivy12含3HIGH较v021新增0，非零漏洞。容器runtime继续延期，无deploy／生产查询验收；不称整个U05完成。5份状态文档待正常docsPR原门和合并，不为报告另切tag。
+
+源码head218549cb正常squash5d7f774b，tree2ecc5b7d一致，PR六门／CodeQL／实际SonarOK90.8%dup0；mainCI52299130243／CodeQL52299130234通过，实际mainSonar原15同keyERROR新增0。PR普通4987pass／719DB条件skip／0fail、614admin＋145svc＝759真PG零skip；本机4982／724skip、184专项、9真PG和90页build通过，范围交叠不相加。
+Git HTTPS fetch持续timeout，GitHub官方已验证签名payload同步精确main commit到本机，hash／tree／parent与已验版本一致、remote main复核一致，只更新本地origin/main，未远端改代码或流程。工作树ai05d-yucer-reconciliation/yucer；当前docs分支codex/xiaoyu-u05-02-delivery-report从origin/main5d7f774b创建。
+本批U05-02客户／商机列表筛选、完整有权结果count和分币种minor合计再分页10、原单来源、版本变化与空／可选阶段失败已交付源码；v0.6.0精确镜像已核验，完整证据在私有u05-02/release-v060/。正常docsPR跟踪，本批不另发报告应用版本。
+容器／deploy／生产继续延期，不探Docker、不dispatchdeploy。生产最近v021/0901ce1e、统一5/11＋客户基线、追加0/2；U03/U04/U05-01和本U05-02生产尾项待。U05-03共14其他对象分组已梳理但未实施，U05-04比较、广泛P95异常、U06/U07仍开放。不称整批U05完成。
+
 ## 当前：U05-02客户／商机列表与完整汇总本机验证（2026-12-28）
 
 用户继续U05；工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u05-list-lookup从origin/main abe5146f创建，旧docsPR986的mainCI52290870635已success。仅列表／筛选／完整汇总当前，不重做U05-01，不动v0.5.0。
