@@ -50,6 +50,7 @@ import {
   PlanSolutionUnavailableError,
   PlanProductUnavailableError,
   SegmentReferencedError,
+  type StrategyBasicFilter, type StrategyBasicRecord,
   type CampaignRecord,
   type CampaignFilter,
   type ExecutionFilter,
@@ -232,6 +233,13 @@ async function persistPlanSelection<T>(write: () => Promise<T>): Promise<RuleRes
     if (!(error instanceof PlanSolutionUnavailableError)) throw error;
     return fail(violation("solution_not_selectable", "solution unavailable for selection", "solutionIds"));
   }
+}
+
+/** Pure basic lookup; no option initialization or associated business snapshots. */
+export async function readStrategyBasics(ctx: StrategyContext, filter: StrategyBasicFilter): Promise<RuleResult<StrategyBasicRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "strategy.plan.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.readPlanBasics(ctx.workspaceId, filter));
 }
 
 export async function listPlans(

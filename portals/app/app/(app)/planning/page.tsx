@@ -1,3 +1,6 @@
+import { readSalesTargetBasics } from "../../domains/copilot/planning-lookup-service";
+import { PlanningTargetSource } from "../components/planning-lookup-reading";
+import { UUID } from "../../domains/copilot/lib/task-contract";
 import { EmptyState, ViewLayout } from "@vxture/design-ui";
 import { resolveAppSession } from "../lib/session";
 import { lockedPage } from "../components/locked-page";
@@ -26,13 +29,14 @@ export default async function PlanningPage({
     revision?: string | string[];
     period?: string | string[];
     preview?: string | string[];
+    target?: string | string[];
   }>;
 }) {
   const session = await resolveAppSession();
   if (!session) return null;
   const locked = lockedPage(session, "planning");
   if (locked) return locked;
-  const { year: suppliedYear, region, revision, period, preview } = await searchParams;
+  const { year: suppliedYear, region, revision, period, preview, target } = await searchParams;
   const {
     PLAN_VERSION_ERROR: E,
     SHELL_TEXT,
@@ -45,6 +49,13 @@ export default async function PlanningPage({
     Array.isArray(period) || Array.isArray(preview) || (preview !== undefined && preview !== "1")
   )
     return <EmptyState title={AT.contextMissing} />;
+  if (target !== undefined) {
+    if (typeof target !== "string" || !UUID.test(target)) return <EmptyState title={AT.contextMissing}/>;
+    const result = await readSalesTargetBasics({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement,
+      scope: session.scope, planningStore: getPlanningStore }, target);
+    if (!result.ok || result.result.state !== "found") return <EmptyState title={AT.contextMissing}/>;
+    return <ViewLayout><PlanningTargetSource result={result.result}/></ViewLayout>;
+  }
   if (session.scope.kind !== "workspace")
     return region || revision ? (
       <EmptyState title={AT.contextMissing} />

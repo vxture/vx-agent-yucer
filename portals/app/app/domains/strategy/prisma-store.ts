@@ -23,6 +23,7 @@ import type {
 import type { NewCampaignDraft } from "./lib/campaign";
 import {
   StrategyVersionError,
+  strategyBasic, type StrategyBasicFilter, type StrategyBasicRecord,
   type StrategyPublication, type PublishPlanCommand, type PlanWriteGuard,
   PlanMarketUnavailableError,
   PlanSolutionUnavailableError,
@@ -111,6 +112,19 @@ export class PrismaStrategyStore implements StrategyStore {
     const p = await getPrismaClient();
     const {id: _id, code,...fields} = input;
     await p.strategyType.upsert({where:{workspaceId_code:{workspaceId,code}},create:{workspaceId,code,...fields},update:{...fields,updatedAt:new Date()}});
+  }
+
+  async readPlanBasics(workspaceId: string, filter: StrategyBasicFilter): Promise<StrategyBasicRecord[]> {
+    const db = await getPrismaClient();
+    const rows = await db.strategyPlan.findMany({ where: { workspaceId, ...(filter.id ? { id: filter.id } : {}),
+      OR: [{ name: filter.term }, { planNo: filter.term }, { publishedSnapshot: { path: ["name"], equals: filter.term } },
+        { lineageRoot: { numberAliases: { some: { legacyNo: filter.term } } } }] },
+      select: { id: true, workspaceId: true, planNo: true, name: true, period: true, status: true, versionNo: true,
+        objective: true, approvedAt: true, publishedSnapshot: true, strategyType: true },
+      orderBy: [{ period: "desc" }, { createdAt: "desc" }] });
+    return rows.map(row => strategyBasic({ ...row, status: row.status as PlanStatus,
+      publishedSnapshot: row.publishedSnapshot as StrategyPublication | null,
+      strategyType: row.strategyType ? toStrategyType(row.strategyType) : null }));
   }
 
   async listPlans(

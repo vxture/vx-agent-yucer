@@ -43,6 +43,13 @@ export async function listTargets(
   return ok(await ctx.store.listTargets(ctx.workspaceId, filter));
 }
 
+/** Read one original effective target, without achievement/forecast expansion. */
+export async function readSalesTarget(ctx: PlanningContext, id: string): Promise<RuleResult<TargetRecord | null>> {
+  const gate = can(ctx.holder, ctx.entitlement, "planning.target.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.getTarget(ctx.workspaceId, id));
+}
+
 export async function listTerritories(
   ctx: PlanningContext,
   opts: { includeRetired?: boolean } = {},
