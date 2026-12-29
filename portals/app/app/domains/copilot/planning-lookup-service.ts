@@ -76,7 +76,9 @@ export async function readPlanningLookup(ctx: PlanningLookupContext, value: unkn
 
 /** Original target read destination also works without the assistant feature. */
 export async function readSalesTargetBasics(ctx: PlanningLookupContext, termInput: string, id?: string, readAt = new Date().toISOString()): Promise<LookupReply> {
+  if (typeof termInput !== "string" || id !== undefined && typeof id !== "string") return { ok: false, error: "invalid_input" };
   const kind = "sales_target", raw = termInput.trim();
+  id = id?.toLowerCase();
   if (!raw || raw.length > PLANNING_LOOKUP_TERM_LIMIT || id !== undefined && !UUID.test(id)) return { ok: false, error: "invalid_input" };
   if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "planning.target.view", "data").allowed) return { ok: false, error: "denied" };
   const missing = (): LookupReply => ({ ok: true, result: { state: "missing", kind } });

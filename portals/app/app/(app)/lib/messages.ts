@@ -235,6 +235,7 @@ export const DELIVERY_LOOKUP_TEXT = {
 } as const;
 
 export const BASIC_LOOKUP_TEXT = {
+  loginRequired: "登录已过期，请恢复登录后重新查询。", signIn: "恢复登录",
   title: "快速查询", help: "直接查看已登记的客户、商机、产品、方案、细分市场、线索、信号、营销活动、销售规划和交付资料。未知资料留空，可打开原记录补充。",
   kind: "查询对象", account: "客户", opportunity: "商机", product: "产品", solution: "方案", segment: "细分市场", lead: "线索", signal: "信号", campaign: "营销活动", execution: "活动执行项", term: "名称或编号", placeholder: "输入完整名称或业务编号",
   search: "查询", working: "正在读取已登记资料…", stop: "停止", retry: "重新查询", empty: "输入名称或编号，查看当前基础资料。",

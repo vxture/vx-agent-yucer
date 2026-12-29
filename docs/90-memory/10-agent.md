@@ -1,5 +1,16 @@
 # Agent entry point
 
+## 当前：U05-05身份／异常／效率本机矩阵通过（2026-12-29）
+
+PR996首headf63914af六门／CodeQL及811真PG通过，但实际Sonar维护性B、18项长JSX嵌套条件／括号／optional chain提示，已阻止合并。覆盖89.2%dup0、BUG0/VULN0。仅拆平触及表达式后最终head须重跑原CI及实际Sonar；不得沿用首head为质量门通过。
+
+工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-read-reliability从fresh origin/main718f15d5创建。上组PR995／v0.12.0 build52488545634/1源码CI镜像完成；原门及803真PG、实际PRSonarOK92%dup0，main15同key历史ERROR新增0，Trivy12含3HIGH新增0。旧上组待CI段落属历史。
+本组同一短查修复严格runtime kind／native target输入、取消早于会话刷新、全回执private no-store、401独立登录与原returnTo、畸形成功包失败、已选对象原id重试及关联资料局部重读；前端pagehide／hidden取消、迟到响应不覆盖新结果、执行项／期次编辑保留原父id。原权限workspace／成员scope和历史来源闭包不变，零model／history／task／context／业务写。
+319专项、67真实PG18.6全DDL原svc零skip通过，两租户alice/bob/manager交错并发、ownership和source变化、9表只读快照；六类每类100服务＋100本机HTTP样本，HTTP P95 8.349—17.266ms，5路100样本P95 37.645ms、6表快照不变。不含OIDC刷新／Next／生产网络，非全对象／生产P95。
+实际中英BasicLookup＋比较＋原服务fixture通过原id重试／停止／忽略abort迟回／登录／单列局部恢复／离页返回、320与390侧栏；未点击登录／真实hidden切换。3fixture已删、dev31983停、tab12闭、.nextdev清。全量／types／90页build继续，目标修复v0.12.1未提交PR/tag。私有u05-05/；193§24和00／189／42已同步。
+U00/01/02完成；U03/U04/U05-01/02/03全14/U05-04源码CI镜像完成但生产尾项延期，U05-05本组继续；U06/U07开放。容器/deploy/生产依用户延期，不探Docker不dispatchdeploy；最近验证生产v021/0901ce1e、统一5/11＋客户基线、追加0/2不变。无新子代理／跨仓／费用／DS／依赖／DDL／workflow。
+
+
 ## 当前：U05-04同客户商机比较本机通过，原PR准备（2026-12-29）
 
 工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-opportunity-compare从fresh origin/main e44d1105创建。PR994／v0.11.0 build52476905208/1最后四类源码CI镜像已完成，U05-03达14/14；原六门CodeQL及795真PG通过，PR实际SonarOK92.4%dup0，main15同keyERROR新增0，Trivy12含3HIGH新增0。旧“待CI”均历史。
