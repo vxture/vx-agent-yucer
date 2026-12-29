@@ -1,3 +1,4 @@
+import type { SegmentTextField } from "./lib/segment-text-limits";
 import { sameSegmentCreation } from "./lib/segment-creation";
 import { currentStrategyPlans } from "./lib/current-plans";
 export { currentStrategyPlans } from "./lib/current-plans";
@@ -201,6 +202,7 @@ export interface TerritoryAttainmentSnapshotInput {
 export interface DiagnosticSnapshotFilter { trustedOnly?: boolean; since?: Date }
 
 export interface StrategyStore {
+  patchSegmentText(workspaceId: string, id: string, field: SegmentTextField, value: string): Promise<SegmentRecord | null>;
   listStrategyOptions(workspaceId: string): Promise<import("./lib/strategy-result").StrategyOption[]>;
   saveStrategyOption(workspaceId: string, input: import("./lib/strategy-result").StrategyOption): Promise<void>;
   listStrategyTypes(workspaceId: string): Promise<StrategyType[]>;
@@ -570,6 +572,15 @@ export class InMemoryStrategyStore implements StrategyStore {
     return [...this.segments.values()]
       .filter((g) => g.workspaceId === workspaceId && (!filter?.id || g.id === filter.id) && (!filter?.term || g.name === filter.term || g.segmentCode === filter.term))
       .sort(by(asc((g: SegmentRecord) => g.priority), asc((g: SegmentRecord) => g.segmentCode)));
+  }
+
+  async patchSegmentText(workspaceId: string, id: string, field: SegmentTextField, value: string): Promise<SegmentRecord | null> {
+    if (!["name", "needSummary", "customerNeed", "buyingScenario", "expectedOutcome", "entryBarrier"].includes(field)) throw Error("invalid_segment_text_field");
+    const row = this.segments.get(id);
+    if (!row || row.workspaceId !== workspaceId) return null;
+    if (field === "name") row.name = value;
+    else row.criteria = { ...row.criteria, [field]: value };
+    return structuredClone(row);
   }
 
   async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {

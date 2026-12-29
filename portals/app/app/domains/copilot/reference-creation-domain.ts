@@ -1,3 +1,4 @@
+import { resolveCatalogUpdate } from "./catalog-update-domain";
 import { isSettlementCreation } from "./lib/settlement-creation";
 import { resolveSettlementCreation } from "./settlement-creation-domain";
 import { isSalesCreation } from "./lib/sales-creation";
@@ -5,7 +6,7 @@ import { resolveSalesCreation } from "./sales-creation-domain";
 import type { AppSession } from "../../(app)/lib/session";
 import { listAccounts, upsertContact } from "../account/service";
 import { readContactView } from "../account/contact-read";
-import { listProductUnits, listProductTypes, listProducts, listSolutions, upsertProduct } from "../catalog/service";
+import { listProductUnits, listProductTypes, listProducts, listSolutionBasics, upsertProduct } from "../catalog/service";
 import { createNativeSolution } from "../catalog/native-solution-service";
 import { listSegments } from "../strategy/service";
 import { createNativeSegment } from "../strategy/native-segment-service";
@@ -75,6 +76,7 @@ async function resolveSolution(session: AppSession, state: DirectCreation) {
 }
 /** Each action resolves only its current, necessary workspace references. */
 export async function resolveReferenceCreation(session: AppSession, state: DirectCreation): Promise<DirectCreation> {
+  if (state.catalogUpdate) return resolveCatalogUpdate(session, state);
   if (isSettlementCreation(state.module)) return resolveSettlementCreation(session, state);
   if (isSalesCreation(state.module)) return resolveSalesCreation(session, state);
   if (state.module === "contact") return resolveContact(session, state);
@@ -126,13 +128,13 @@ export async function readReferenceCreationResult(session: AppSession, result: C
     return view.ok ? { ...result, name: view.value.contact.name } : null;
   }
   if (result.kind === "product") {
-    const rows = await listProducts(catalog), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
+    const rows = await listProducts(catalog, { id: result.id }), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
     return row ? { ...result, name: row.name, number: row.productCode } : null;
   }
   if (result.kind === "solution") {
-    const rows = await listSolutions(catalog), row = rows.ok ? rows.value.find(p => p.solution.id === result.id)?.solution : null;
+    const rows = await listSolutionBasics(catalog, { id: result.id }), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
     return row ? { ...result, name: row.name, number: row.solutionCode, href: businessPageHref("solution", row.id)! } : null;
   }
-  const rows = await listSegments({ ...ctx, store: getStrategyStore() }), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
+  const rows = await listSegments({ ...ctx, store: getStrategyStore() }, { id: result.id }), row = rows.ok ? rows.value.find(p => p.id === result.id) : null;
   return row ? { ...result, name: row.name, number: row.segmentCode } : null;
 }

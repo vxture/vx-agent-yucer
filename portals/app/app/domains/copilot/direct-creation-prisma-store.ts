@@ -72,7 +72,7 @@ export class PrismaDirectCreationStore implements DirectCreationStore {
       if (latest?.status !== "active") throw Error("creation_not_active");
       if (revision !== state.revision) throw Error("creation_changed");
       const changed = await work(structuredClone(state));
-      if (changed.command !== state.command || changed.module !== state.module || changed.requestId !== state.requestId || changed.taskId !== state.taskId) throw Error("creation_request_changed");
+      if (changed.command !== state.command || changed.module !== state.module || changed.requestId !== state.requestId || changed.taskId !== state.taskId || JSON.stringify(changed.catalogUpdate) !== JSON.stringify(state.catalogUpdate)) throw Error("creation_request_changed");
       const next = { ...changed, revision: state.revision + 1 };
       await db.agentTaskDraft.create({ data: { ...scope, taskId: task.id, draftKey: DIRECT_CREATION_KEY, contractVersion: DIRECT_CREATION_CONTRACT, revision: next.revision, content: json(next) as Prisma.InputJsonValue } });
       if (next.answers.length > state.answers.length) {

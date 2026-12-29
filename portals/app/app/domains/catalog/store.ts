@@ -189,9 +189,13 @@ export type PriceDraft = Omit<PriceEntryRecord, "id" | "workspaceId" | "supersed
   readonly supersedesId?: string | null;
 };
 
+export type CatalogTextPatch = { id: string; value: string } & (
+  { kind: "product"; field: "name" } | { kind: "solution"; field: "name" | "summary" | "scenario" });
+
 export interface CatalogFilter { id?: string; term?: string }
 
 export interface CatalogStore {
+  patchText(workspaceId: string, patch: CatalogTextPatch): Promise<ProductRecord | SolutionRecord | null>;
   listProducts(workspaceId: string, filter?: CatalogFilter): Promise<ProductRecord[]>;
   listSolutions(workspaceId: string, filter?: CatalogFilter): Promise<SolutionRecord[]>;
   listSolutionItems(workspaceId: string, solutionId: string): Promise<SolutionItemRecord[]>;
@@ -420,6 +424,21 @@ export class InMemoryCatalogStore implements CatalogStore {
       .filter((p) => p.workspaceId === workspaceId && p.productId === productId && p.currency === currency)
       .sort((a, b) => b.effectiveAt.getTime() - a.effectiveAt.getTime());
     return rows[0] ?? null;
+  }
+
+  async patchText(workspaceId: string, patch: CatalogTextPatch): Promise<ProductRecord | SolutionRecord | null> {
+    if (patch.kind === "product") {
+      if (patch.field !== "name") throw Error("invalid_catalog_text_field");
+      const row = this.products.find(p => p.workspaceId === workspaceId && p.id === patch.id);
+      if (!row) return null;
+      row.name = patch.value; return { ...row };
+    }
+    if (patch.kind !== "solution" || !["name", "summary", "scenario"].includes(patch.field)) throw Error("invalid_catalog_text_field");
+    const row = this.solutions.find(p => p.workspaceId === workspaceId && p.id === patch.id);
+    if (!row) return null;
+    if (patch.field === "name") row.name = patch.value;
+    else row[patch.field] = patch.value || null;
+    return { ...row };
   }
 
   async upsertProduct(

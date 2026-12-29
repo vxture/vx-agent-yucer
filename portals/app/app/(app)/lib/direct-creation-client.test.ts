@@ -127,3 +127,31 @@ test("explicit collection project overrides customer page defaults, while delibe
   await client.sendDirectCreation("新增里程碑；名称：方案确认", { projectId: "", projectRef: "" });
   assert.deepEqual(f.calls[1]?.fields, { projectId: "", projectRef: "" }); client.suspend();
 });
+
+
+test("catalog corrections from every surface use the same zero-history short endpoint without page defaults", async () => {
+  const f = fixture(), client = f.create(); await client.start(null);
+  client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", surface: "detail", object: { kind: "account", id: crypto.randomUUID() } });
+  for (const text of ["把产品 PRD-0001 的名称改为 New product", "方案 SOL-0001 的简介改为 New summary", "细分市场 MKT-0001 的客户痛点改为 New need"]) {
+    client.setInput(text); await client.send();
+    const request = f.calls.at(-1)!; assert.equal(request.action, "start"); assert.equal(request.text, text); assert.equal(request.fields, undefined);
+    assert.equal(client.getSnapshot().busy, false);
+  }
+  assert.equal(f.calls.length, 3); client.suspend();
+});
+
+test("an explicit new correction replaces the pending operation rather than becoming its missing field", async () => {
+  const f = fixture();
+  f.setHandler(async body => Response.json({ ok: true, state: { ...pending(String(body.requestId)), module: "solution", command: body.text ?? "Original", catalogUpdate: { field: "summary", originalTarget: "SOL-0001" }, fields: { targetRef: "SOL-0001" }, status: "needs_input", missing: ["value"] } }));
+  const client = f.create(); await client.start(null); client.setInput("方案 SOL-0001 的简介改为"); await client.send();
+  client.setInput("产品 PRD-0001 的名称改为 New product"); await client.send();
+  assert.equal(f.calls[1]?.action, "start"); assert.notEqual(f.calls[0]?.requestId, f.calls[1]?.requestId); client.suspend();
+});
+
+
+test("a stopped correction that never reached the server clears its dead request but retains editable input", async () => {
+  const f=fixture(),command="方案 SOL-0001 的简介改为 New";
+  f.setHandler(async body=>{if(body.action==="start")throw Error("aborted before server");return Response.json({ok:false},{status:404});});
+  const client=f.create();await client.start(null);client.setInput(command);await client.send();assert.equal(client.getSnapshot().directError,true);
+  await client.checkDirectCreation();assert.equal(client.getSnapshot().directRequestId,null);assert.equal(client.getSnapshot().direct,null);assert.equal(client.getSnapshot().input,command);client.suspend();
+});

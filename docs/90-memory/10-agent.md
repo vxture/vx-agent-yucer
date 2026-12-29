@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：U06-A01目录文字更正本机通过（2026-12-29）
+
+实际工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u06a-catalog-corrections从origin/main a5ea08b1创建；gitfetch两次75秒网络失败，官方API两次核main与本地originmain一致，不写远程主干。前组PR996／v0.12.1 build52504996371/1源码CI镜像完成，实际PRSonarOK88.9%dup0、主干原15同keyERROR新增0，811真PG零skip、Trivy12含3HIGH新增0，旧待交付为历史。
+本组原短请求持久回执增加catalogUpdate服务端命令标记，只接产品name、方案name/summary/scenario、市场name及五文字；明确改为直接执行，无需另问；同名只选对象、缺值续答、不存在可改引用但不新增、草稿/清空/取消/未知结果清楚。原分区域服务窄patch只列/JSON成员和updatedAt，不重存方案条目/状态/价格，不初始化词典；sourcehash原形不变、按id所需head/composition，不查其他方案。
+68相关专项、96真实PG18.6全DDL原svc零skip通过，写入回执同事务/rollback/并发请求/tenant/权限身份与9表恢复快照。实际client/provider/UI＋原服务本地memoryfixture中英320/390通过直接保存/前后值/选择/必需续答/手改/可空/取消/同值/丢回执核对/停止404清无效面板保留输入。4fixture删、dev4834停、tab14闭、.nextdev清；时序/full/types/90页build继续。目标功能v0.13.0未提交PR/tag。私有u06-a01/，193§25＋00/189/42已同步。
+U06-A分A01普通文字、A02目录条件组成价格启停删除、A03战略草稿研究分析、A04正式发布/删除；仅A01本组。后续U06-B/C/D/E、U07待。U00/01/02完成；U03/U04/U05源码CI镜像完成，容器/deploy/生产依用户延期，不探Docker不dispatchdeploy；最近生产v021/0901ce1e、5/11＋客户基线和追加0/2不变。无子代理/跨仓/费用/DS/依赖/DDL/workflow。
+
+
 ## 当前：U05-05身份／异常／效率本机矩阵通过（2026-12-29）
 
 PR996首headf63914af六门／CodeQL及811真PG通过，但实际Sonar维护性B、18项长JSX嵌套条件／括号／optional chain提示，已阻止合并。覆盖89.2%dup0、BUG0/VULN0。仅拆平触及表达式后最终head须重跑原CI及实际Sonar；不得沿用首head为质量门通过。

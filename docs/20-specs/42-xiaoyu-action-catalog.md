@@ -1,7 +1,7 @@
 # 42 - 小聿业务动作目录与接入差额
 
-当前U05-05：跨身份／异常恢复与效率矩阵已完成本机验证，319专项、67真实PG18全DDL原svc零skip及实际组件通过。选定客户失败原位重试、401独立登录提示、停止／编辑／离页取消与迟到响应丢弃已修正；原权限与来源闭包保持。修复目标v0.12.1，全量回归／原PR／CI／正式镜像继续。
-U05-04由PR995合入718f15d5，v0.12.0 build52488545634/1回执／OCI／扫描核验完成；原检查和803真实PG通过，PR实际SonarOK92.0%dup0、main原15同key历史ERROR新增0，Trivy12含3HIGH新增0。U05本组本机六类HTTP P95为8.349—17.266ms、5路并发37.645ms，不含登录刷新／Next／生产网络。容器／部署／生产依用户延期，最近验证生产仍v0.2.1；U06／U07开放。详[193 §24](../70-workplan/193-yucer-xiaoyu-unification.md#24-u05-05跨身份异常恢复与效率矩阵)。
+当前U06-A01：目录文字更正已实施并完成本机业务走查，产品名称、方案名称／简介／适用场景、细分市场名称和五项文字描述，明确“改为”直接执行；同名只选对象，缺项补后沿原授权，原字段定点修改。68相关专项、96真实PG18全DDL原svc零skip和实际中英文对话通过；全量／原PR／CI／v0.13.0功能镜像继续。
+U05-05由PR996合入a5ea08b1，v0.12.1 build52504996371/1正式镜像核验完成；PR实际SonarOK88.9%dup0、精确main原15同key历史ERROR新增0，811真实PG零skip，Trivy12含3HIGH新增0。U00／01／02完成；U03／04／U05各项源码CI镜像完成，容器／部署／生产依用户延期，最近验证生产仍v0.2.1。U06其余和U07开放。详[193 §25](../70-workplan/193-yucer-xiaoyu-unification.md#25-u06-a01目录普通文字更正)。
 
 以下为历史检查点，当前状态以上文及193末节为准。
 
@@ -63,12 +63,12 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
 | --- | --- | --- | --- | --- |
 | `segment.create` | 新建细分市场 | 常规；名称、合法客群规则，行业不冒充市场 | createNativeSegment；R3-01，原任务也有segment表单 | U02 |
-| `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | upsertSegment／setSegmentStatus；统一动作待接 | U06-A |
+| `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | U06-A01先接名称／五项文字；筛选、关联及setSegmentStatus仍待A02 | U06-A |
 | `product.create` | 新建产品基本资料 | 常规；名称／单位等原必需项，不自动建价格 | upsertProduct；R1-03；U02短动作从原服务取真实ID，旧saveProduct不作为其结果依据 | U02 |
-| `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | upsertProduct／setProductStatus；字段效果需适配，不用通用覆盖 | U06-A |
+| `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | U06-A01名称定点更正；分类／单位及setProductStatus仍待A02，不用通用覆盖 | U06-A |
 | `price.change` | 新建／调整／移除价格 | 重要；产品、价目、币种、单位及明确值；原底价审批保留 | setPrice／removePrice；不由product.create顺带执行 | U06-A |
 | `solution.create` | 新建明确产品组合方案 | 常规；匹配现有产品／数量，不另造产品或发报价 | createNativeSolution；R3-02，复用原方案表单 | U02 |
-| `solution.update` | 改方案组成／启停 | 重要；范围及组合明确，不重写既有报价 | upsertSolution／setSolutionStatus；统一动作待接 | U06-A |
+| `solution.update` | 改方案组成／启停 | 重要；范围及组合明确，不重写既有报价 | U06-A01名称／简介／场景定点更正；组成／setSolutionStatus仍待A02 | U06-A |
 | `strategy.draft` | 新建／修订战略草稿 | 常规；范围、周期、假设与事实分开 | createPlan／editPlan／reviseStrategy；原任务strategy表单 | U06-A |
 | `strategy.analyse` | 市场、产品组合与战略诊断 | 读；相关证据与建议，不变组织目标 | 原诊断／analysePriceBook／analyseSolutionSet；Runos按需 | U06-A |
 | `strategy.publish` | 发布战略版本 | 本人；精确版本、组织范围和原审批资格 | publishStrategy；原任务publish路径；新授权未接 | U06-A |

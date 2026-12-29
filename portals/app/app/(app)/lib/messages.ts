@@ -12390,3 +12390,36 @@ export const DIRECT_CREATION_TEXT = {
   "sources": "\u8d44\u6599\u6765\u6e90",
   "optional": "\u5176\u4ed6\u672a\u77e5\u4fe1\u606f\u53ef\u5728\u8bb0\u5f55\u4e2d\u7ee7\u7eed\u8865\u5145\u3002"
 } as const;
+
+export const CATALOG_UPDATE_TEXT = {
+  "working": "正在保存修改…",
+  "unknown": "修改结果暂未核实，内容已保留。请核对原请求。",
+  "check": "核对修改结果",
+  "saved": "已修改",
+  "unchanged": "内容已一致，无需重复修改",
+  "before": "保存前",
+  "after": "保存后",
+  "empty": "空",
+  "receipt": "以上为本次请求核对的前后内容，当前资料可打开原记录查看。",
+  "cancelled": "已取消，本次未保存修改。",
+  "draft": "修改草稿已准备，尚未保存。",
+  "needed": "只需补充以下信息，即可继续原修改。",
+  "correct": "请更正此字段后继续，其他资料会保留。",
+  "notFound": "未找到原记录，或该记录已不可访问。请更正名称／编号，不会另建记录。",
+  "more": "同名记录较多，请使用准确编号，或选择下方记录。",
+  "target": "记录名称或编号",
+  "choose": "选择要修改的记录",
+  "value": "新内容",
+  "save": "保存修改",
+  "onlyField": "仅修改上述字段；其他资料保持原值。",
+  "fields": {
+    "name": "名称",
+    "summary": "简介",
+    "scenario": "适用场景",
+    "needSummary": "共性需求",
+    "customerNeed": "客户痛点",
+    "buyingScenario": "采购场景",
+    "expectedOutcome": "预期成果",
+    "entryBarrier": "进入门槛"
+  }
+} as const;

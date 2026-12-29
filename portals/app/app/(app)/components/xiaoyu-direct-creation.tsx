@@ -1,5 +1,7 @@
 "use client";
 
+import { catalogUpdateIntent } from "../../domains/copilot/lib/catalog-update";
+import { XiaoyuCatalogUpdate } from "./xiaoyu-catalog-update";
 import { useState } from "react";
 import Link from "next/link";
 import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge, Textarea } from "@vxture/design-ui";
@@ -17,6 +19,7 @@ export function XiaoyuDirectCreation() {
   const [editing, setEditing] = useState(false), [fields, setFields] = useState<Record<string, string>>({});
   const state = s.direct;
   if (!state && !s.directRequestId) return null;
+  if (state?.catalogUpdate || !state && catalogUpdateIntent(s.directQuestion ?? "")) return <XiaoyuCatalogUpdate key={s.directRequestId}/>;
   const saved = state?.result;
   const keys: readonly string[] = state?.module === "account" ? ["name", "website", "employeeCount"]
     : state ? CREATION_FIELDS[state.module].filter(key => !["quantity", "companyName", "productIds", "solutionIds", "territoryName", "opportunityName", "planName", "segmentName", "ownerName", "campaignName", "assigneeName", "managerName", "projectRef", "milestoneRef"].includes(key) || state.module === "lead").filter(key => state.module !== "instalment" || key !== "accountId") : [];

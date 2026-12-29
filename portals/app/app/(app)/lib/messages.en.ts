@@ -10589,6 +10589,38 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     missing: (fields: string) => `Complete: ${fields}`, unmatched: (name: string) => `No unique match for "${name}". Select one.`, sequenceValue: (n: number) => `Instalment ${n}`,
   },
 
+  CATALOG_UPDATE_TEXT: {
+  "working": "Saving the correction…",
+  "unknown": "The result is not yet verified. Your correction is retained. Check the original request.",
+  "check": "Check correction result",
+  "saved": "Updated",
+  "unchanged": "Already matches; no repeated change",
+  "before": "Before save",
+  "after": "After save",
+  "empty": "Empty",
+  "receipt": "These are the values verified for this request. Open the original record for its current information.",
+  "cancelled": "Cancelled. This request did not save a correction.",
+  "draft": "Correction draft is ready. It has not been saved.",
+  "needed": "Complete only the details below to continue the original correction.",
+  "correct": "Correct this field to continue. Other information is retained.",
+  "notFound": "The original record was not found or is no longer accessible. Correct its name or number; no new record will be created.",
+  "more": "Several records match. Use the exact number or choose a record below.",
+  "target": "Record name or number",
+  "choose": "Choose the record to update",
+  "value": "New text",
+  "save": "Save changes",
+  "onlyField": "Only the indicated field changes; other information keeps its original value.",
+  "fields": {
+    "name": "Name",
+    "summary": "Summary",
+    "scenario": "Scenario",
+    "needSummary": "Shared need",
+    "customerNeed": "Customer pain",
+    "buyingScenario": "Buying scenario",
+    "expectedOutcome": "Expected outcome",
+    "entryBarrier": "Entry barrier"
+  }
+},
   DIRECT_CREATION_TEXT: {
   "contractNo": "Contract number",
   "projectNo": "Project number",

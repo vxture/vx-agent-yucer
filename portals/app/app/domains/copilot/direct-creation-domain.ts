@@ -1,3 +1,4 @@
+import { writeCatalogUpdate } from "./catalog-update-domain";
 import { isSettlementCreation } from "./lib/settlement-creation";
 import { writeSettlementCreation, readSettlementCreationResult } from "./settlement-creation-domain";
 import { isSalesCreation } from "./lib/sales-creation";
@@ -23,6 +24,7 @@ const sameName = (a: string, b: string) => a.normalize("NFKC").trim().toLowerCas
 /** The same registered services used by native forms own all business writes.
  * Caller owns the transaction that also appends the durable request result. */
 export async function writeDirectCreation(session: AppSession, state: DirectCreation): Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }> {
+  if (state.catalogUpdate) return writeCatalogUpdate(session, state);
   if (isSettlementCreation(state.module)) return writeSettlementCreation(session, state);
   if (isSalesCreation(state.module)) return writeSalesCreation(session, state);
   if (state.module !== "account" && state.module !== "lead") return writeReferenceCreation(session, state);
