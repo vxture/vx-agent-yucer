@@ -1,3 +1,5 @@
+import { isDeliveryLookupKind } from "./lib/delivery-lookup";
+import { readDeliveryLookup, type DeliveryLookupContext } from "./delivery-lookup-service";
 import { isPlanningLookupKind } from "./lib/planning-lookup";
 import { readPlanningLookup, type PlanningLookupContext } from "./planning-lookup-service";
 import { isMarketingLookupKind } from "./lib/marketing-lookup";
@@ -15,7 +17,7 @@ import type { LookupInput, LookupRecord, LookupResult } from "./lib/basic-lookup
 import { readRelatedLookup, validRelatedLookupInput, type RelatedLookupContext } from "./related-lookup-service";
 import { readListLookup } from "./list-lookup-service";
 
-type Context = Omit<AccountContext, "store"> & CatalogLookupContext & DemandLookupContext & PlanningLookupContext & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
+type Context = Omit<AccountContext, "store"> & CatalogLookupContext & DemandLookupContext & PlanningLookupContext & DeliveryLookupContext & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
 export type LookupReply = { ok: true; result: LookupResult } | { ok: false; error: "invalid_input" | "denied" | "unavailable" };
 
 /** Fresh standalone reads, never a task/analysis snapshot or a business write.
@@ -24,6 +26,7 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
+  if (isDeliveryLookupKind(input.kind)) return readDeliveryLookup(ctx, value);
   if (isPlanningLookupKind(input.kind)) return readPlanningLookup(ctx, value);
   if (isMarketingLookupKind(input.kind)) return readMarketingLookup(ctx, value);
   if (isDemandLookupKind(input.kind)) return readDemandLookup(ctx, value);

@@ -11,6 +11,7 @@ import type { NewProjectDraft } from "./lib/project";
 import { DEFAULT_RENEWAL_POLICY, type EngagementType, type RenewalPolicy } from "./lib/renewal";
 import type { ContractDraft, ContractStatus, PlannedContractLine, RenewalEventType } from "./lib/contract";
 import type {
+  ContractBasicFilter, ContractBasicRecord, InstalmentReadFilter,
   ContractLinePatch,
   ContractLineRecord,
   ContractPatch,
@@ -59,6 +60,8 @@ export class PrismaDeliveryStore implements DeliveryStore {
     const rows = await p.project.findMany({
       where: {
         workspaceId,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.term ? { OR: [{ name: filter.term }, { projectNo: filter.term }, ...(/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(filter.term) ? [{ id: filter.term }] : [])] } : {}),
         ...(filter.status ? { status: filter.status } : {}),
         ...(filter.accountId ? { accountId: filter.accountId } : {}),
         ...(filter.managerSub ? { managerSub: filter.managerSub } : {}),
@@ -305,10 +308,10 @@ export class PrismaDeliveryStore implements DeliveryStore {
     return res.count > 0;
   }
 
-  async listInstalments(workspaceId: string, projectId?: string): Promise<InstalmentRecord[]> {
+  async listInstalments(workspaceId: string, projectId?: string, filter?: InstalmentReadFilter): Promise<InstalmentRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.revenueSchedule.findMany({
-      where: { workspaceId, ...(projectId === undefined ? {} : { projectId }) },
+      where: { workspaceId, ...(projectId === undefined ? {} : { projectId }), ...(filter?.id ? { id: filter.id } : {}), ...(filter?.sequence === undefined ? {} : { sequence: filter.sequence }) },
       orderBy: { sequence: "asc" },
     });
     return rows.map((r: Record<string, unknown>) => {
@@ -408,6 +411,14 @@ export class PrismaDeliveryStore implements DeliveryStore {
      every head in one `IN`. No Prisma relation is declared between the two
      models (the schema mirrors the DDL table-for-table and nothing more), so
      the join is done here, once. */
+
+  async listContractBasics(workspaceId: string, filter: ContractBasicFilter = {}): Promise<ContractBasicRecord[]> {
+    const db = await getPrismaClient();
+    const rows = await db.contract.findMany({ where: { workspaceId, ...(filter.id ? { id: filter.id } : {}),
+      ...(filter.term ? { OR: [{ name: filter.term }, { contractNo: filter.term }, ...(/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(filter.term) ? [{ id: filter.term }] : [])] } : {}) },
+      orderBy: [{ termEnd: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }] });
+    return rows.map(row => toContract(row as unknown as Record<string, unknown>));
+  }
 
   async listContracts(workspaceId: string, filter: { accountId?: string } = {}): Promise<ContractRecord[]> {
     const p = await getPrismaClient();

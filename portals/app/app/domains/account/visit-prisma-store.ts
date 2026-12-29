@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { getPrismaClient, withDomainTransaction } from "../../lib/db";
 import { assertWritable } from "../shared/column-locks";
 import type { VisitPlanContent, VisitStatus } from "./lib/visit";
-import type { VisitAction, VisitActionResult, VisitFeedbackRevision, VisitPlanRevision, VisitReceipt, VisitRecord, VisitStore, VisitStoredBundle } from "./visit-store";
+import type { VisitAction, VisitActionResult, VisitFeedbackRevision, VisitPlanRevision, VisitReceipt, VisitRecord, VisitStore, VisitStoredBundle, VisitReadFilter } from "./visit-store";
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 
 export class PrismaVisitStore implements VisitStore {
@@ -30,8 +30,8 @@ export class PrismaVisitStore implements VisitStore {
       feedback:feedback.map(row => ({...row,opportunityIds:scopes.filter(scope => scope.feedbackRevisionId === row.id).map(scope => scope.opportunityId).sort()})),
       actions:actions.map(row => {const result=results.find(result=>result.actionId===row.id)??null;return {...row,status:result?"done":"pending",result};})};
   }
-  async list(workspaceId: string, accountId?: string): Promise<VisitRecord[]> {
-    const rows = await (await getPrismaClient()).visit.findMany({where:{workspaceId,...(accountId ? {accountId} : {})},orderBy:{updatedAt:"desc"}});
+  async list(workspaceId: string, accountId?: string, filter?: VisitReadFilter): Promise<VisitRecord[]> {
+    const rows = await (await getPrismaClient()).visit.findMany({where:{workspaceId,...(accountId ? {accountId} : {}),...(filter?.id?{id:filter.id}:{}),...(filter?.term?{OR:[{subject:filter.term},{visitNo:filter.term},...(/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(filter.term)?[{id:filter.term}]:[])]}:{})},orderBy:{updatedAt:"desc"}});
     return rows.map(row => ({...row,status:row.status as VisitStatus}));
   }
   async create(visit: VisitRecord) { await (await getPrismaClient()).visit.create({data:visit}); }

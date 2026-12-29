@@ -9,7 +9,7 @@ import { isChannel } from "./lib/commitment";
 import { fail, ok, violation, type RuleResult } from "../shared/result";
 import { readVisitPlan, visitAttendees, visitDemand, visitId, visitIds, visitInstant, visitObject, visitText,
   VisitInputError, type VisitAttendee, type VisitPlanContent } from "./lib/visit";
-import type { VisitBundle, VisitMutationResult, VisitPlanRevision, VisitReceipt, VisitRecord, VisitStore, VisitStoredBundle } from "./visit-store";
+import type { VisitReadFilter, VisitBasicRecord, VisitBundle, VisitMutationResult, VisitPlanRevision, VisitReceipt, VisitRecord, VisitStore, VisitStoredBundle } from "./visit-store";
 
 export interface VisitContext {
   workspaceId: string; sub: string; holder: PermissionHolder; entitlement: Entitlement;
@@ -136,6 +136,22 @@ export async function createVisit(ctx: VisitContext, input: unknown): Promise<Ru
 }
 export async function readVisit(ctx: VisitContext, id: string): Promise<RuleResult<VisitBundle>> {
   return guarded(async () => {gate(ctx);return ctx.store.transaction(() => bundle(ctx,visitId(id,"visitId")));});
+}
+/** Exact basic reads still verify full historical parent/source closure. No
+ * feedback text, member directory, advice or current-page context is loaded. */
+export async function readVisitBasics(ctx: VisitContext, filter: VisitReadFilter): Promise<RuleResult<VisitBasicRecord[]>> {
+  return guarded(() => ctx.store.transaction(async () => {
+    gate(ctx);
+    const result: VisitBasicRecord[] = [];
+    for (const row of await ctx.store.list(ctx.workspaceId, undefined, filter)) {
+      try {
+        const b = await stored(ctx, row.id);
+        const plan = b.plans.find(p => p.id === b.visit.currentPlanId) ?? null;
+        result.push({ visit: b.visit, plan });
+      } catch (error) { if (!(error instanceof VisitInputError)) throw error; }
+    }
+    return result;
+  }));
 }
 export async function listVisits(ctx: VisitContext, filter: {accountId?:string;opportunityId?:string} = {}): Promise<RuleResult<VisitRecord[]>> {
   return guarded(() => ctx.store.transaction(async () => {

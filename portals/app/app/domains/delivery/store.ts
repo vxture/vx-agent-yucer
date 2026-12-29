@@ -145,7 +145,12 @@ export type ContractLinePatch = Partial<
   Pick<PlannedContractLine, "quantity" | "unitPrice" | "amount" | "currency" | "termEnd">
 >;
 
+export interface ContractBasicFilter { id?: string; term?: string }
+export type ContractBasicRecord = Omit<ContractRecord, "lines" | "events" | "renewedBy">;
+export interface InstalmentReadFilter { id?: string; sequence?: number }
+
 export interface ProjectFilter {
+  id?: string; term?: string;
   status?: string;
   accountId?: string;
   managerSub?: string;
@@ -155,6 +160,7 @@ export interface ProjectFilter {
 }
 
 export interface DeliveryStore {
+  listContractBasics(workspaceId: string, filter?: ContractBasicFilter): Promise<ContractBasicRecord[]>;
   listProjects(workspaceId: string, filter?: ProjectFilter): Promise<ProjectRecord[]>;
   getProject(workspaceId: string, id: string): Promise<ProjectRecord | null>;
   /** Null when the number is taken - the service says so by name. */
@@ -205,7 +211,7 @@ export interface DeliveryStore {
   listMilestoneChanges(workspaceId: string, projectId: string): Promise<MilestoneChangeRecord[]>;
   /** Hard delete of one gate. The service only asks for one nothing relies on. */
   removeMilestone(workspaceId: string, id: string): Promise<boolean>;
-  listInstalments(workspaceId: string, projectId?: string): Promise<InstalmentRecord[]>;
+  listInstalments(workspaceId: string, projectId?: string, filter?: InstalmentReadFilter): Promise<InstalmentRecord[]>;
   /** The sequence is chosen by the service; (project, sequence) is unique. */
   createInstalment(
     workspaceId: string,
@@ -302,7 +308,7 @@ export class InMemoryDeliveryStore implements DeliveryStore {
   }
 
   async listProjects(workspaceId: string, filter: ProjectFilter = {}): Promise<ProjectRecord[]> {
-    let rows = [...this.projects.values()].filter((p) => p.workspaceId === workspaceId);
+    let rows = [...this.projects.values()].filter((p) => p.workspaceId === workspaceId && (!filter.id || p.id === filter.id) && (!filter.term || p.name === filter.term || p.projectNo === filter.term || p.id === filter.term));
     if (filter.status) rows = rows.filter((p) => p.status === filter.status);
     if (filter.accountId) rows = rows.filter((p) => p.accountId === filter.accountId);
     if (filter.managerSub) rows = rows.filter((p) => p.managerSub === filter.managerSub);
@@ -479,9 +485,9 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     return true;
   }
 
-  async listInstalments(workspaceId: string, projectId?: string): Promise<InstalmentRecord[]> {
+  async listInstalments(workspaceId: string, projectId?: string, filter?: InstalmentReadFilter): Promise<InstalmentRecord[]> {
     return this.instalments
-      .filter((i) => i.workspaceId === workspaceId && (projectId === undefined || i.projectId === projectId))
+      .filter((i) => i.workspaceId === workspaceId && (projectId === undefined || i.projectId === projectId) && (!filter?.id || i.id === filter.id) && (filter?.sequence === undefined || i.sequence === filter.sequence))
       .sort((a, b) => a.sequence - b.sequence);
   }
 
@@ -515,6 +521,11 @@ export class InMemoryDeliveryStore implements DeliveryStore {
     this.renewalEvents.push(row);
     const { workspaceId: _ws, ...out } = row;
     return out;
+  }
+
+  async listContractBasics(workspaceId: string, filter: ContractBasicFilter = {}): Promise<ContractBasicRecord[]> {
+    return [...this.contracts.values()].filter(c => c.workspaceId === workspaceId && (!filter.id || c.id === filter.id) &&
+      (!filter.term || c.id === filter.term || c.name === filter.term || c.contractNo === filter.term)).map(c => ({ ...c }));
   }
 
   async listContracts(workspaceId: string, filter: { accountId?: string } = {}): Promise<ContractRecord[]> {

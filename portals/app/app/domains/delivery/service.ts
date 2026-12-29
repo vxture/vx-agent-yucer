@@ -57,6 +57,7 @@ import {
 } from "./lib/revenue";
 import { money, type Money } from "../shared/money";
 import type {
+  ContractBasicFilter, ContractBasicRecord, InstalmentReadFilter,
   ContractLineRecord,
   ContractRecord,
   DeliveryStore,
@@ -124,6 +125,28 @@ export async function setAgeingCutoffs(
 
   await ctx.store.setAgeingCutoffs(ctx.workspaceId, plan.value);
   return ok([...plan.value]);
+}
+
+/** Basic contract heads only: no lines, renewal events or derived portfolio. */
+export async function readContractBasics(ctx: DeliveryContext, filter: ContractBasicFilter): Promise<RuleResult<ContractBasicRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "delivery.contract.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.listContractBasics(ctx.workspaceId, filter));
+}
+
+/** Selected project's recorded instalment facts, without collection analysis. */
+export async function readProjectInstalments(ctx: DeliveryContext, projectId: string, filter: InstalmentReadFilter): Promise<RuleResult<InstalmentRecord[]>> {
+  const revenue = can(ctx.holder, ctx.entitlement, "delivery.revenue.view", "data");
+  if (!revenue.allowed) return denied(revenue);
+  const gate = can(ctx.holder, ctx.entitlement, "delivery.project.view", "data");
+  if (!gate.allowed) return denied(gate);
+  if (!await ctx.store.getProject(ctx.workspaceId, projectId)) return fail(violation("not_found", "project not found", "projectId"));
+  const rows = await ctx.store.listInstalments(ctx.workspaceId, projectId, filter);
+  if (!rows.length) return ok(rows);
+  const gates = await ctx.store.listMilestones(ctx.workspaceId, projectId);
+  if (rows.some(row => !gates.some(g => g.id === row.milestoneId && g.projectId === projectId)))
+    return fail(violation("read_failed", "instalment milestone source unavailable"));
+  return ok(rows);
 }
 
 export async function listProjects(
