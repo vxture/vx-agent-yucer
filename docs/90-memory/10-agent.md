@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：U05-03最后四类本机通过，准备原PR（2026-12-29）
+
+实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-delivery-reads从fresh origin/main ce6f4eda创建。PR993／v0.10.0 build52466672364/1源码CI镜像完成，原六门CodeQL及786真PG通过；PR实际SonarOK88.5%dup0，main15同key历史ERROR新增0，Trivy同12含3HIGH新增0。旧上组待CI为历史。
+本组visit／contract／project／instalment同一短查：拜访原历版／前次source closure不省略；合同纯head、项目不projectView、回款明确父项目后精确期次／id，原权限workspace及scoped客户商机保留。无model／旧task／context／业务写，0NULL／计划实收分列，原生资料组件原业务门不另需copilot。
+186专项、13真实PG18.6全DDL原svc零skip、11表快照不变通过。实际组件中英文、同名父子、终态、零空、失败停止编辑、320/390侧栏与原生contract/project/instalment通过；非手机／P95或完整拜访工作板。fixtures清理、dev4577停、.next/dev清。全量与90页build进行，未commit／PR／tag；目标v0.11.0。私有u05-03-delivery/。
+本组完成后U05-03为14/14源码CI镜像，整个U05未完成；U05-04／05与U06/U07仍开放。容器／deploy／生产依用户延期，不探Docker不dispatchdeploy；生产最近v021/0901ce1e、统一5/11＋客户基线、追加0/2不变。不动DS／依赖／DDL／workflow／跨仓／费用，不新建子代理。
+
+
 
 
 ## 当前：U05-03第四组战略／销售规划／销售目标本机通过（2026-12-29）

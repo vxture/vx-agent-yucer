@@ -37,13 +37,15 @@ export interface VisitBundle extends Omit<VisitStoredBundle, "feedback"> {
   feedback: (VisitFeedbackRevision & { interaction: InteractionRecord })[];
 }
 export type VisitMutationResult = VisitBundle & { receipt: VisitReceipt; replayed: boolean };
+export interface VisitReadFilter { id?: string; term?: string }
+export interface VisitBasicRecord { visit: VisitRecord; plan: VisitPlanRevision | null }
 export interface VisitStore {
   readonly persisted: boolean;
   transaction<T>(work: () => Promise<T>): Promise<T>;
   lock(workspaceId: string, actorSub: string, requestId: string, visitId?: string): Promise<void>;
   receipt(workspaceId: string, actorSub: string, requestId: string): Promise<VisitReceipt | null>;
   load(workspaceId: string, visitId: string): Promise<VisitStoredBundle | null>;
-  list(workspaceId: string, accountId?: string): Promise<VisitRecord[]>;
+  list(workspaceId: string, accountId?: string, filter?: VisitReadFilter): Promise<VisitRecord[]>;
   create(visit: VisitRecord): Promise<void>;
   update(workspaceId: string, visitId: string, revision: number, patch: Pick<VisitRecord,"status"|"currentPlanId"|"confirmedPlanId"|"latestFeedbackId">): Promise<boolean>;
   appendPlan(plan: VisitPlanRevision): Promise<void>;
@@ -79,8 +81,8 @@ export class InMemoryVisitStore implements VisitStore {
     return copy({visit,plans:this.plans.filter(row => row.visitId === visitId),feedback:this.feedback.filter(row => row.visitId === visitId),
       actions:this.actions.filter(row => row.visitId === visitId).map(row => {const result=this.results.find(result=>result.actionId===row.id)??null;return {...row,status:result?"done" as const:"pending" as const,result};})});
   }
-  async list(workspaceId: string, accountId?: string) {
-    return copy([...this.visits.values()].filter(row => row.workspaceId === workspaceId && (!accountId || row.accountId === accountId)).sort((a,b) => b.updatedAt.getTime()-a.updatedAt.getTime()));
+  async list(workspaceId: string, accountId?: string, filter?: VisitReadFilter) {
+    return copy([...this.visits.values()].filter(row => row.workspaceId === workspaceId && (!accountId || row.accountId === accountId) && (!filter?.id || row.id === filter.id) && (!filter?.term || row.subject === filter.term || row.visitNo === filter.term || row.id === filter.term)).sort((a,b) => b.updatedAt.getTime()-a.updatedAt.getTime()));
   }
   async create(visit: VisitRecord) { if (this.visits.has(visit.id)) throw Error("visit_exists"); this.visits.set(visit.id,copy(visit)); }
   async update(workspaceId: string, visitId: string, revision: number, patch: Pick<VisitRecord,"status"|"currentPlanId"|"confirmedPlanId"|"latestFeedbackId">) {

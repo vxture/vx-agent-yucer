@@ -189,14 +189,30 @@ export const PLANNING_LOOKUP_TEXT = {
   moreTargets: "还有其他目标，可按已知记录标识精确查询。", recordId: "记录标识", back: "返回销售规划",
 } as const;
 
+export const DELIVERY_LOOKUP_TEXT = {
+  visit: "拜访", contract: "合同", project: "交付项目", instalment: "回款计划",
+  parent: "所属项目", parentHint: "输入项目完整名称或编号", parentRequired: "请补充所属项目，即可读取这期回款计划。",
+  parentMissing: "未找到当前可访问的所属项目", chooseParent: "找到同名项目，请先选择所属项目",
+  term: "期次或记录标识", termHint: "例如 1，或已知记录标识", sequence: (n: string | number) => `第${n}期`,
+  more: "还有其他同名记录，可按原编号或已知记录标识精确查询。",
+  visitStatus: { draft: "草稿", scheduled: "已安排", occurred: "已发生", closed: "已结束", cancelled: "已取消" },
+  contractStatus: { draft: "草稿", active: "生效", terminated: "已终止" },
+  planState: { draft: "未确认草稿", confirmed: "已确认准备" }, recorded: "已登记",
+  contractOrigin: { renewal: "续约档案", registered: "独立登记" },
+  engagement: { one_off: "一次性交付", subscription: "订阅交付" },
+  contractHint: "这里只展示系统已登记的合同资料，不代表系统完成了法律签署。",
+  revenueHint: "计划金额与实收分别显示；登记状态、到期和到账日期均沿原记录，不推断已经付款。",
+  back: "返回客户资料", record: "原记录资料",
+} as const;
+
 export const BASIC_LOOKUP_TEXT = {
-  title: "快速查询", help: "直接查看已登记的客户、商机、产品、方案、细分市场、线索、信号、营销活动和销售规划资料。未知资料留空，可打开原记录补充。",
+  title: "快速查询", help: "直接查看已登记的客户、商机、产品、方案、细分市场、线索、信号、营销活动、销售规划和交付资料。未知资料留空，可打开原记录补充。",
   kind: "查询对象", account: "客户", opportunity: "商机", product: "产品", solution: "方案", segment: "细分市场", lead: "线索", signal: "信号", campaign: "营销活动", execution: "活动执行项", term: "名称或编号", placeholder: "输入完整名称或业务编号",
   search: "查询", working: "正在读取已登记资料…", stop: "停止", retry: "重新查询", empty: "输入名称或编号，查看当前基础资料。",
   missing: "未找到当前可访问的记录", missingHint: "请核对完整名称、编号或查询对象。", choose: "找到同名记录，请选择一条", more: "还有其他同名记录，可使用完整编号精确查询。",
   unavailable: "暂时无法读取，输入已保留，请重试。", denied: "当前无法查看这类资料，请检查登录和访问权限。", open: "打开详情",
   readAt: "查询时间", notRecorded: "未登记", notReadable: "暂时无法读取", unsupported: "当前尚无独立细分行业字段",
-  fields: { tier: "客户级别", industry: "主行业", subindustry: "细分行业", employeeCount: "员工数", website: "官网", province: "省份", region: "区域", stage: "当前阶段", status: "状态", amount: "商机金额", expectedCloseAt: "预计成交", requirement: "需求", probability: "成交概率", productType: "产品类型", unit: "计价单位", catalogStatus: "产品状态", novelty: "新旧分类", firstPublishedAt: "首次发布", summary: "方案概述", scenario: "适用场景", priority: "优先级", industries: "目标行业", regions: "目标区域", sizes: "客户规模", needSummary: "需求概述", customerNeed: "客户需求", buyingScenario: "购买场景", expectedOutcome: "预期改善", entryBarrier: "进入门槛", companyName: "公司名称（原记录）", leadSubject: "线索主题", contactName: "联系人", leadStatus: "线索状态", leadSummary: "线索摘要", leadOrigin: "原始来源类型", storedScore: "已登记评分", nextFollowUpOn: "下次跟进", createdAt: "登记时间", signalStatus: "信号状态", signalType: "信号类型", signalSource: "原始来源", sourceRef: "来源引用", detectedAt: "发现时间", evidenceSummary: "原始摘要", campaignStatus: "活动状态", channel: "渠道", startsAt: "开始日期", endsAt: "结束日期", budgetAmount: "登记预算", campaignOwner: "活动负责人", executionStatus: "执行状态", actionType: "行动类型", dueAt: "到期日期", assignee: "执行负责人", strategyStatus: "战略状态", strategyTypeName: "战略类型", period: "周期", objective: "战略目标", versionNo: "版本", publication: "发布状态", approvedAt: "批准时间", planningState: "所选版本", planningClosed: "年度状态", effectiveAt: "生效时间", assumptions: "规划假设", targetMetric: "目标指标", targetStatus: "目标状态", targetScope: "责任范围", targetScopeName: "责任对象", targetMoney: "计划金额", targetCount: "计划客户数", targetSource: "目标来源" },
+  fields: { tier: "客户级别", industry: "主行业", subindustry: "细分行业", employeeCount: "员工数", website: "官网", province: "省份", region: "区域", stage: "当前阶段", status: "状态", amount: "商机金额", expectedCloseAt: "预计成交", requirement: "需求", probability: "成交概率", productType: "产品类型", unit: "计价单位", catalogStatus: "产品状态", novelty: "新旧分类", firstPublishedAt: "首次发布", summary: "方案概述", scenario: "适用场景", priority: "优先级", industries: "目标行业", regions: "目标区域", sizes: "客户规模", needSummary: "需求概述", customerNeed: "客户需求", buyingScenario: "购买场景", expectedOutcome: "预期改善", entryBarrier: "进入门槛", companyName: "公司名称（原记录）", leadSubject: "线索主题", contactName: "联系人", leadStatus: "线索状态", leadSummary: "线索摘要", leadOrigin: "原始来源类型", storedScore: "已登记评分", nextFollowUpOn: "下次跟进", createdAt: "登记时间", signalStatus: "信号状态", signalType: "信号类型", signalSource: "原始来源", sourceRef: "来源引用", detectedAt: "发现时间", evidenceSummary: "原始摘要", campaignStatus: "活动状态", channel: "渠道", startsAt: "开始日期", endsAt: "结束日期", budgetAmount: "登记预算", campaignOwner: "活动负责人", executionStatus: "执行状态", actionType: "行动类型", dueAt: "到期日期", assignee: "执行负责人", strategyStatus: "战略状态", strategyTypeName: "战略类型", period: "周期", objective: "战略目标", versionNo: "版本", publication: "发布状态", approvedAt: "批准时间", planningState: "所选版本", planningClosed: "年度状态", effectiveAt: "生效时间", assumptions: "规划假设", targetMetric: "目标指标", targetStatus: "目标状态", targetScope: "责任范围", targetScopeName: "责任对象", targetMoney: "计划金额", targetCount: "计划客户数", targetSource: "目标来源", visitStatus: "拜访状态", visitRevision: "记录修订", visitPlanState: "准备版本", visitPlannedAt: "计划拜访时间", visitLocation: "地点", durationMinutes: "计划时长（分钟）", visitGoals: "本版拜访目标", visitFeedback: "反馈登记", visitSource: "前次拜访来源", registeredAccount: "所属客户", linkedOpportunity: "关联商机", contractStatus: "档案状态", registeredContractAmount: "登记合同金额", signedAt: "登记签署日期", termStart: "起始日期", termEnd: "到期日期", noticeDays: "提前通知天数", contractOrigin: "档案来源", projectStatus: "项目状态", registeredProjectAmount: "登记合同金额", engagementType: "交付类型", projectManager: "项目负责人", instalmentSequence: "期次", revenueStatus: "登记回款状态", plannedRevenue: "计划回款金额", actualRevenue: "已登记实收金额", settledAt: "登记到账日期" },
   tiers: { strategic: "战略级", key: "关键级", standard: "普通级" }, statuses: { open: "进行中", won: "已赢单", lost: "已输单", abandoned: "已放弃", active: "启用", paused: "暂停", retired: "已停用" },
   parentCampaign: "所属活动", parentHint: "输入活动完整名称或编号", parentRequired: "请补充所属活动，即可读取这个执行项。", parentMissing: "未找到当前可访问的所属活动", chooseParent: "找到同名活动，请先选择所属活动", moreExecutions: "还有同名执行项，可按已知记录标识查询或打开所属活动。",
   leadOrigins: { manual: "直接登记", signal: "信号转入", campaign: "营销活动", signal_campaign: "信号／营销活动" },

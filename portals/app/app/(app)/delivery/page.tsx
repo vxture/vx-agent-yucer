@@ -1,3 +1,6 @@
+import { readDeliveryRecord } from "../../domains/copilot/delivery-lookup-service";
+import { UUID } from "../../domains/copilot/lib/task-contract";
+import { DeliveryRecordSource } from "../components/delivery-lookup-reading";
 import { fail, violation } from "../../domains/shared/result";
 import { Card, CardContent, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
 import { resolveAppSession } from "../lib/session";
@@ -29,11 +32,21 @@ export const dynamic = "force-dynamic";
 // failing engagement stays green until it is a crisis.
 
 export default async function DeliveryPage({ searchParams }: {
-  readonly searchParams: Promise<{ project?: string }>;
+  readonly searchParams: Promise<{ project?: string; read?: string; record?: string }>;
 }) {
   const { DELIVERY_TEXT, SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
+  const query = await searchParams;
+  if (query.read !== undefined) {
+    if (typeof query.read !== "string" || !["contract", "project", "instalment"].includes(query.read) || typeof query.record !== "string" || !UUID.test(query.record) ||
+      query.read === "instalment" && (typeof query.project !== "string" || !UUID.test(query.project))) return <EmptyState title={SHELL_TEXT.loadFailed}/>;
+    const result = await readDeliveryRecord({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement,
+      accounts: session.stores.account(), pipeline: session.stores.pipeline(), deliveryStore: getDeliveryStore },
+      { kind: query.read, term: query.record, ...(query.read === "instalment" ? { parentTerm: query.project } : {}) });
+    if (!result.ok || result.result.state !== "found") return <EmptyState title={SHELL_TEXT.loadFailed}/>;
+    return <ViewLayout><DeliveryRecordSource result={result.result}/></ViewLayout>;
+  }
   // Not bought: the upgrade template in place of the page (owner 2026-09-28).
   const locked = lockedPage(session, "delivery");
   if (locked) return locked;

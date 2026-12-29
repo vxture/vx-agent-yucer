@@ -1829,3 +1829,8 @@ for(const question of ["查询战略“Exact strategy”的基本信息","查询
  const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
  try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
 });
+
+for(const question of ["查询拜访“Exact visit”的基本信息","查询合同“Exact contract”的金额","查询项目“Exact project”的状态","查询项目“Exact project”的回款计划第1期的金额"]) test(`delivery read routes directly without generic task/model work: ${question}`,async()=>{
+ const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
+ try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
+});

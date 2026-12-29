@@ -49,3 +49,9 @@ test("planning literal reads preserve exact name, year, period and all requested
  for(const [q,input] of [["查询战略“Same strategy”的基本信息",{kind:"strategy",term:"Same strategy"}],["查看战略STR-QA的版本",{kind:"strategy",term:"STR-QA"}],["查询销售规划2027年的版本",{kind:"sales_plan",term:"2027"}],["查看销售规划2027",{kind:"sales_plan",term:"2027"}],["查询销售目标2027Q1的目标值",{kind:"sales_target",term:"2027Q1"}]] as const) assert.deepEqual(basicLookupFromInput(q),input);
  for(const q of ["查询当前战略的基本信息","查询战略“A”和“B”的版本","查询销售规划2027并发布","查询销售规划2027的达成分析","查询销售规划明年的版本","查询销售目标2027Q1并修改的基本信息","查询战略“A”的目标值","查询销售目标2027的版本","不要查询销售规划2027","查看销售规划1999"]) assert.equal(basicLookupFromInput(q),null,q);
 });
+
+
+test("delivery literal reads keep exact object, original identifiers and explicit instalment project",()=>{
+ for(const [q,v] of [["查询拜访“Same visit”的基本信息",{kind:"visit",term:"Same visit"}],["查看合同CTR-ONE的金额",{kind:"contract",term:"CTR-ONE"}],["查看交付项目“Same project”的状态",{kind:"project",term:"Same project"}],["查询项目“Same project”的回款计划第1期的金额",{kind:"instalment",term:"1",parentTerm:"Same project"}],["查询回款计划第1期的状态",{kind:"instalment",term:"1"}],["查询回款计划1",{kind:"instalment",term:"1"}]] as const)assert.deepEqual(basicLookupFromInput(q),v);
+ for(const q of ["查询当前合同的基本信息","查询合同“A”和“B”的状态","查看项目“A”的回款分析","查询项目“A”的回款计划第1期并收款","查询回款计划全部的状态","不要查询拜访“A”的基本信息","查询拜访“A”的金额","查询合同“A”的金额并修改","查询项目当前项目的回款计划第1期"])assert.equal(basicLookupFromInput(q),null,q);
+});
