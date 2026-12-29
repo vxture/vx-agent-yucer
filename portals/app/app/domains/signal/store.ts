@@ -100,6 +100,9 @@ export interface NewLead {
 }
 
 export interface SignalFilter {
+  /** Exact lookup predicates; conjunctive with the original workspace/scope. */
+  id?: string;
+  term?: string;
   status?: SignalStatus;
   signalType?: SignalType;
   accountId?: string;
@@ -109,6 +112,8 @@ export interface SignalFilter {
 }
 
 export interface LeadFilter {
+  id?: string;
+  term?: string;
   status?: LeadStatus;
   ownerSub?: string;
   limit?: number;
@@ -251,7 +256,7 @@ export class InMemorySignalStore implements SignalStore {
   }
 
   async listSignals(workspaceId: string, filter: SignalFilter = {}): Promise<SignalRecord[]> {
-    let rows = [...this.signals.values()].filter((s) => s.workspaceId === workspaceId);
+    let rows = [...this.signals.values()].filter((s) => s.workspaceId === workspaceId && (!filter.id || s.id === filter.id) && (!filter.term || s.subject === filter.term || s.id === filter.term));
     if (filter.status) rows = rows.filter((s) => s.status === filter.status);
     if (filter.signalType) rows = rows.filter((s) => s.signalType === filter.signalType);
     if (filter.accountId) rows = rows.filter((s) => s.accountId === filter.accountId);
@@ -326,7 +331,7 @@ export class InMemorySignalStore implements SignalStore {
   }
 
   async listLeads(workspaceId: string, filter: LeadFilter = {}): Promise<LeadRecord[]> {
-    let rows = [...this.leads.values()].filter((l) => l.workspaceId === workspaceId);
+    let rows = [...this.leads.values()].filter((l) => l.workspaceId === workspaceId && (!filter.id || l.id === filter.id) && (!filter.term || l.companyName === filter.term || l.subject === filter.term || l.leadNo === filter.term));
     if (filter.status) rows = rows.filter((l) => l.status === filter.status);
     if (filter.ownerSub) rows = rows.filter((l) => l.ownerSub === filter.ownerSub);
     rows.sort(by(desc((l: LeadRecord) => l.score, { nulls: "last" })));

@@ -1,5 +1,12 @@
 # Agent entry point
 
+## 当前：U05-03次组线索／信号本机验证（2026-12-28 PST）
+
+实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-demand-reads从origin/main8168fc46创建，remote main逐项API核实相同；两次fetch一次超时一次停滞主动终止，无remote变更。PR990首组已正常合入8168fc46，原六门／CodeQL／实际PRSonarOK89.7%dup0、main原15同keyERROR新增0，CI5006pass/720DB条件skip/0fail＋765真实PG零skip；v0.7.0 build52432920812/1回执OCI扫描通过，Trivy同12含3HIGH新增0。没有部署。
+本次lead/signal复用同一短查，原session.stores.signal范围：lead成员过滤、signal原工作空间共享；精确name/code/subject＋id，原状态／来源和NULL保留，只读已登记score；无模型／history／context／外部研究／业务写，原生focus链接不改业务。信号无业务编号，候选显示来源＋时间，255字主题支持；长摘要1600明确截断，rawpayload不外露，日期locale可读。人工小写LEAD／大写UUID规范化测试刚追加。
+初182专项／11真实PG18.6全DDL svc零skip通过，2表快照不变、cluster清理。实际BasicLookup＋原read服务／内存stores中英文／窄栏／失败停止／原生LeadList和SignalQueue focus走查通过；fixture/read/data模块已删，dev64333停，.next/dev清。全量和90页build运行，未提交／PR／tag；目标v0.8.0。私有u05-03-demand/保存UI／PG证据。
+本组完成后U05-03为5/14，余9类＋U05-04／广泛P95异常／U06/U07待。容器／部署／生产依用户延期，不探Docker不dispatchdeploy。生产仍v021/0901ce1e，统一5/11＋客户基线、追加0/2；不新增跨仓／费用／DS／依赖／DDL／workflow／子代理。
+
 ## 当前：U05-03目录资料首组三对象本机验证（2026-12-28 PST）
 
 实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-catalog-reads从最新origin/main f39e3c92创建。PR989已合入f39e3c92，原门／实际Sonar／v0.6.1 build52313780253/1及正式镜像身份、扫描较v021新增0通过，容器／部署／生产未做；旧段落“待CI”属历史。

@@ -1,3 +1,5 @@
+import { isDemandLookupKind } from "./lib/demand-lookup";
+import { readDemandLookup, type DemandLookupContext } from "./demand-lookup-service";
 import { isCatalogLookupKind } from "./lib/catalog-lookup";
 import { readCatalogLookup, type CatalogLookupContext } from "./catalog-lookup-service";
 import { can } from "../../authz/decide";
@@ -9,7 +11,7 @@ import type { LookupInput, LookupRecord, LookupResult } from "./lib/basic-lookup
 import { readRelatedLookup, validRelatedLookupInput, type RelatedLookupContext } from "./related-lookup-service";
 import { readListLookup } from "./list-lookup-service";
 
-type Context = Omit<AccountContext, "store"> & CatalogLookupContext & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
+type Context = Omit<AccountContext, "store"> & CatalogLookupContext & DemandLookupContext & { accounts: AccountContext["store"]; pipeline: PipelineContext["store"]; field?: RelatedLookupContext["field"] };
 export type LookupReply = { ok: true; result: LookupResult } | { ok: false; error: "invalid_input" | "denied" | "unavailable" };
 
 /** Fresh standalone reads, never a task/analysis snapshot or a business write.
@@ -18,6 +20,7 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
+  if (isDemandLookupKind(input.kind)) return readDemandLookup(ctx, value);
   if (isCatalogLookupKind(input.kind)) return readCatalogLookup(ctx, value);
   if (input.mode === "list") return readListLookup(ctx, value);
   if (!Object.keys(input).every(key => ["kind", "term", "id", "section", "offset", "recordId", "textOffset", "version"].includes(key)) ||
