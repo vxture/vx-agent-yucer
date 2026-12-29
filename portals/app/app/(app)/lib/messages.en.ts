@@ -10924,7 +10924,18 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     "im": "Instant message",
     "best_case": "Best case",
     "commit": "Commit",
-    "omitted": "Omitted"
+    "omitted": "Omitted",
+    "lost_to_competitor": "Lost to a competitor",
+    "no_decision": "No purchase decision",
+    "timing": "Timing",
+    "pain": "Customer pain",
+    "metrics": "Measurable value",
+    "status_quo": "Current situation and alternatives",
+    "decision_process": "Decision process",
+    "paper_process": "Procurement and signing process",
+    "buyer": "Defined by the buyer",
+    "rfp": "RFP requirement",
+    "unmet": "Unmet"
   },
   "errors": {
     "operation_target_missing": "No accessible original record found. Correct its name or number.",

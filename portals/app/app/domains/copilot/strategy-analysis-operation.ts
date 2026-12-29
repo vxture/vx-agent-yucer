@@ -1,8 +1,8 @@
 import type { AppSession } from "../../(app)/lib/session";
 import type { PlanRecord } from "../strategy/store";
 import { strategyDiagnosticSnapshots } from "../strategy/service";
-import { getStrategyStore } from "../shared/registry";
-import { readOperationLookup } from "./operation-lookup";
+import { getStrategyStore, getCatalogStore } from "../shared/registry";
+import { listProducts, listSolutionBasics, readProductLookupVocabulary } from "../catalog/service";
 import type { CreationResult } from "./lib/direct-creation";
 
 /** Current registered evidence only; no model, external search or target writes. */
@@ -13,16 +13,25 @@ export async function strategyOperationAnalysis(s: AppSession, plan: PlanRecord)
   ];
   const markets=plan.targetMarkets??[],products=[...new Set([...(plan.productIds??[]),...markets.flatMap(m=>m.productIds??[])])],solutions=[...new Set([...plan.solutionIds,...markets.flatMap(m=>m.solutionIds)])];
   details.push({key:"selectedProducts",value:products.length},{key:"selectedSolutions",value:solutions.length});
+  const catalog = { workspaceId: s.workspaceId, sub: s.user.sub, holder: s.authz, entitlement: s.entitlement, store: getCatalogStore() };
+  const vocabulary = products.length ? await readProductLookupVocabulary(catalog).catch(() => null) : null;
+  const readInspection = async (kind: "product" | "solution", id: string) => {
+    if (kind === "product") {
+      const rows = await listProducts(catalog, { id }), row = rows.ok ? rows.value[0] : null;
+      if (!row) return null;
+      const status = vocabulary?.ok ? vocabulary.value.statuses?.find(item => item.id === row.statusId)?.name : null;
+      return { name: row.name, status: status ?? "unavailable" };
+    }
+    const rows = await listSolutionBasics(catalog, { id }), row = rows.ok ? rows.value[0] : null;
+    return row ? { name: row.name, status: row.status, scenario: row.scenario } : null;
+  };
   const inspect=async(kind:"product"|"solution",ids:string[])=>{
-    const rows=await Promise.allSettled(ids.slice(0,20).map(id=>readOperationLookup(s,{kind,term:id,id})));
-    for(let i=0;i<rows.length;i++){
-      const row=rows[i]!,read=row.status==="fulfilled"&&row.value.ok&&row.value.result.state==="found"?row.value.result:null;
+    const rows=await Promise.allSettled(ids.slice(0,20).map(id=>readInspection(kind,id)));
+    for(const row of rows){
+      const read=row.status==="fulfilled"?row.value:null;
       if(!read){details.push({key:kind==="product"?"productInspection":"solutionInspection",value:"unavailable"});continue;}
-      const status=read.fields.find(field=>field.key===(kind==="product"?"catalogStatus":"status"))?.value;
-      details.push({key:kind==="product"?"productInspection":"solutionInspection",subject:read.record.name,value:status??"unavailable"});
-      if(kind==="solution"){
-        const scenario=read.fields.find(field=>field.key==="scenario");if(!scenario?.value)details.push({key:"portfolioGap",subject:read.record.name,value:"no_scenario"});
-      }
+      details.push({key:kind==="product"?"productInspection":"solutionInspection",subject:read.name,value:read.status});
+      if(kind==="solution" && !("scenario" in read && read.scenario))details.push({key:"portfolioGap",subject:read.name,value:"no_scenario"});
     }
     if(ids.length>20)details.push({key:"uninspectedCount",value:ids.length-20});
   };

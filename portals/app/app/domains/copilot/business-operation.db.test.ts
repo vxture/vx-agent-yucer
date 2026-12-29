@@ -209,6 +209,20 @@ test("explicit management tools commit through the original service role and req
       assert.equal((await getDeliveryStore().getContract(ws,renewed.result!.id))?.renewedFromContractId,row.id);
       const outcome=await start(`认定合同续约结果 ${row.contractNo}；续约结果:downgraded；原因:Reduced seats`);assert.equal(outcome.status,"succeeded",JSON.stringify(outcome));
     });
+    await t.test("strategy diagnosis reads actual linked IDs without name guessing or solution composition queries", async()=>{
+      const catalog=getCatalogStore(),product=(await catalog.listProducts(ws))[0]!;
+      const {upsertSolution}=await import("../catalog/service"),{createPlan}=await import("../strategy/service");
+      const base={workspaceId:ws,sub:ctx.sub,holder:ctx.holder,entitlement:ctx.entitlement};
+      const solution=await upsertSolution({...base,store:catalog},{solutionCode:"SOL-U06-ANALYSIS",name:"Linked solution",summary:null,scenario:null,status:"active",items:[{productId:product.id,quantity:1,optional:false,note:null}]});
+      assert.ok(solution.ok);if(!solution.ok)return;
+      const plan=await createPlan({...base,store:getStrategyStore(),catalog},{planNo:"STR-U06-ANALYSIS",name:"Linked portfolio",period:"2027",objective:"Keep partial evidence useful",ownerSub:null,productIds:[product.id],solutionIds:[solution.value.id]});
+      assert.ok(plan.ok);if(!plan.ok)return;
+      const result=await start(`分析战略 ${plan.value.planNo}`);assert.equal(result.status,"succeeded",JSON.stringify(result));
+      assert.ok(result.result?.details?.some(row=>row.key==="productInspection"&&row.subject===product.name));
+      assert.ok(result.result?.details?.some(row=>row.key==="solutionInspection"&&row.subject===solution.value.name&&row.value==="active"));
+      assert.ok(result.result?.details?.some(row=>row.key==="portfolioGap"&&row.value==="no_scenario"));
+      const recovered=await directCreation(ctx,{action:"check",requestId:result.requestId},deps);assert.deepEqual(recovered.result,result.result);
+    });
     await t.test("management keeps own-scope reads, live authority and transfer receipts separate",async()=>{
       const a=(await getAccountStore().listAccounts(ws)).find(row=>row.name==="U06 Buyer")!;
       const before=await getAccountStore().getAccount(ws,a.id);

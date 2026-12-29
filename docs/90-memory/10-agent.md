@@ -1,11 +1,13 @@
 # Agent entry point
 
 
-## 当前：U06 全范围连续推进中（2026-12-29）
+## 当前：U06五域代码及本机验证完成，PR998交付门
 
-用户要求整体完成U06，不要每组停下等指令；A02/A03/A04/B/C/D/E均已接候选并继续全量、PR／原CI／正式镜像，不能此时结束为小组交付。U07独立，容器／deploy／生产延期保留，不探Docker或dispatchdeploy。A01 PR997／66d56661／v0.13.0 build52523816500/1源码CI镜像完成，原820真PG、PRSonarOK85.4%dup0，主干15同key历史ERROR新增0、Trivy同12含3HIGH新增0。
-实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u06-continuous，基线66d56661仍与官方API核实main一致。未提交候选勿遗失。A02原状态窄写、单位分类组成市场规则关联价目删除；strategy/planning/marketing/field/delivery具名短操作共用原DirectCreationStore，不另建agent或框架。118相关真实PG18全DDL原svc零skip、64专项普通回归和中英实际对话通过；最终全量普通17882、原CI双通道PG36109正在运行；旧全量普通重复扫描耗时已中断，wired.test仅缓存不可变源码清洗结果，未删改断言，独立coverage运行8.23秒通过。旧PG runner误用管理员身份触发原svc断言，已停删自有cluster，改用原db-test-lanes admin/service执行，不放宽断言。UI四个临时文件已归档删除，dev91833已停、tab16闭、.next/dev清。types／151表数据架构／DS原pin通过；实际完整回归及构建仍待，不冒称已上线。
-重要原生问题已修：新management不再走默认当前年旧analysis来源（原权限／域读回＋真实ID同事务回执）；规划补充说明先存draft正文再让原函数封存／校验token与hash；线索deleteLead由nested batch改为callback顺序await以加入同一原事务。目录A01旧source hash和长任务闭包不变。结果路径改为原生实际选择器，避免404。原生尚无的回款计划重写不开放；外部研究和拜访报告生成／选段发布继续原有专用流程，不取消其来源／正式发布规则。剩余U07新旧入口及模式收敛，生产各批尾项仍延期。私有u06-continuous/progress.json与193§26为当前台账。无新子代理／跨仓／费用／DS／依赖／DDL／workflow。
+用户要求整体完成U06，不逐组停等；本轮实现78个具名管理操作及目录维护，A02/A03/A04/B/C/D/E均已接原服务。PR998为唯一交付入口，功能版本v0.14.0，原六门／CodeQL／实际PR Sonar通过后正常squash、精确main与独立build核验。容器／deploy／生产依用户延期，不探Docker、不dispatchdeploy，不自动转U07。最近验证生产v0.2.1／0901ce1e，统一5/11＋客户基线、追加0/2不变。
+工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u06-continuous基于fresh origin/main66d56661。首head60b07f82原六门／CodeQL通过，实际Sonar仅新覆盖78.5%低于80%阻断（可靠／安全／维护A、dup0）。已新增真实业务分支验证，不改原门／排除配置；补验找出关联产品／方案ID误作名称使诊断显示不可用的问题，改按原native权限精确id只读，不额外取方案组成。另补11项处置原因／证据槽位中英标签。最终head必须重新通过原CI和实际Sonar，不能沿用首head。
+本机完整普通5185pass／733条件DBskip／0fail，原CI双通道真实PG697admin＋145svc＝842零skip、cluster停删；最新补修48普通及119真实PG原svc零skip／类型通过，自有cluster停删。90页正式build与数据架构151表／DS等静态门通过。旧普通wired重复扫描仅缓存不可变清洗源码，不减断言；旧PG错误runner误用admin触发svc断言已停删，最终按原db-test-lanes双通道，不改断言。
+短操作复用原DirectCreationStore／业务同事务回执，原权限、workspace／成员范围、合法状态、发布token／hash和原始血缘保留；新management不装配无关默认当前年旧analysis来源。规划说明先存draft再由原函数封存；线索嵌套batch改callback顺序await保留原子性；结果原生链接及子项真实ID保持。原长任务source闭包、外部研究及拜访报告生成／选段发布继续原专用流程；无原生支持的回款计划重写不开放任意字段工具。
+实际原provider／client／UI隔离fixture中英320／390窄栏已验补项／手改／成功／未知／取消；临时路由已删、dev停止、tab16闭、.next/dev清。不是手机viewport、真实OIDC或生产P95。私有u06-continuous/progress.json及delivery-report.md保存最终精确PR／main／镜像证据。无新子代理／Platform／Atlas／费用／DS／依赖／lockfile／DDL／workflow。
 
 ## 当前：U06-A01目录文字更正本机通过（2026-12-29）
 

@@ -218,3 +218,56 @@ test("price removal requires an exact eligible entry, keeps the active price, an
   const active=(await f.catalog.listPrices(f.ws))[0]!;
   const refused=await f.start(`删除产品 PRD-0001 的价目 ${active.id}`);assert.equal(refused.status,"needs_input");assert.equal((await f.catalog.listPrices(f.ws)).length,1);
 });
+
+
+test("invalid and ambiguous catalogue choices preserve the record and accept a precise corrective answer", async () => {
+  const f = fixture(), product = (await f.catalog.listProducts(f.ws))[0]!, unit = randomUUID();
+  f.catalog.seed({ units: [
+    { id: product.unitId, workspaceId: f.ws, unitCode: "set", name: "Shared", sortOrder: 1 },
+    { id: unit, workspaceId: f.ws, unitCode: "year", name: "Shared", sortOrder: 2 },
+  ], statuses: [
+    { id: product.statusId, workspaceId: f.ws, statusCode: "active", name: "Available", description: null, sortOrder: 1 },
+    { id: randomUUID(), workspaceId: f.ws, statusCode: "retired", name: "Withdrawn", description: null, sortOrder: 2 },
+  ] });
+  const ambiguous = await f.start("产品 PRD-0001 的计价单位改为 Shared");
+  assert.equal(ambiguous.status, "needs_input");
+  assert.deepEqual((await f.catalog.listProducts(f.ws))[0], product);
+  const corrected = await f.answer(ambiguous, "保存修改", { value: unit });
+  assert.equal(corrected.status, "succeeded");
+  const retired = await f.start("产品 PRD-0001 的状态改为 Withdrawn");
+  assert.equal(retired.status, "succeeded");
+  assert.equal((await f.catalog.listProducts(f.ws))[0]?.unitId, unit);
+  assert.equal((await f.start("产品 PRD-0001 的状态改为 Unknown")).status, "needs_input");
+  assert.equal((await f.start("启用产品 PRD-0001")).status, "succeeded");
+  assert.equal((await f.start("启用产品 PRD-0001")).status, "succeeded");
+});
+
+test("malformed commercial facts never append a price or replace a solution composition", async () => {
+  const f = fixture(), prices = await f.catalog.listPrices(f.ws), items = await f.catalog.listSolutionItems(f.ws, f.solution);
+  for (const raw of [
+    "币种:CNY，币种:EUR，目录价:100，底价:80", "币种:CNY，目录价:100，底价:-1",
+    "币种:CNY，目录价:100，底价:80，最低价:bad", "币种:CNY，目录价:100，底价:80，生效日期:2027-02-30",
+    "币种:CNY，目录价:100，底价:101", "币种:CNY，目录价:100，底价:80，未知:1",
+  ]) {
+    const held = await f.start("产品 PRD-0001 的价格改为 " + raw);
+    assert.equal(held.status, "needs_input", raw);
+    assert.deepEqual(await f.catalog.listPrices(f.ws), prices);
+  }
+  for (const raw of ["Unknown × 2", "PRD-0001 × 0"]) {
+    const held = await f.start("方案 SOL-0001 的组成改为 " + raw);
+    assert.equal(held.status, "needs_input");
+    assert.deepEqual(await f.catalog.listSolutionItems(f.ws, f.solution), items);
+  }
+});
+
+test("market references resolve exact registered objects and failed replacements keep every existing relationship", async () => {
+  const f = fixture(), before = structuredClone((await f.strategy.listSegments(f.ws))[0]!);
+  for (const [field, value] of [["关联产品", "PRD-0001"], ["关联方案", "SOL-0001"]]) {
+    assert.equal((await f.start(`细分市场 MKT-0001 的${field}改为 ${value}`)).status, "succeeded");
+    const saved = structuredClone((await f.strategy.listSegments(f.ws))[0]!);
+    assert.equal((await f.start(`细分市场 MKT-0001 的${field}改为 Unknown`)).status, "needs_input");
+    assert.deepEqual((await f.strategy.listSegments(f.ws))[0], saved);
+  }
+  assert.deepEqual((await f.strategy.listSegments(f.ws))[0]?.productIds, before.productIds);
+  assert.deepEqual((await f.strategy.listSegments(f.ws))[0]?.solutionIds, before.solutionIds);
+});

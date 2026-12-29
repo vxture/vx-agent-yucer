@@ -12780,7 +12780,18 @@ export const BUSINESS_OPERATION_TEXT = {
     "im": "\u5373\u65f6\u6c9f\u901a",
     "best_case": "\u6700\u4f73\u60c5\u51b5",
     "commit": "\u627f\u8bfa",
-    "omitted": "\u6392\u9664"
+    "omitted": "\u6392\u9664",
+    "lost_to_competitor": "\u8f93\u7ed9\u7ade\u4e89\u5bf9\u624b",
+    "no_decision": "\u672a\u4f5c\u91c7\u8d2d\u51b3\u5b9a",
+    "timing": "\u65f6\u673a\u4e0d\u5408\u9002",
+    "pain": "\u5ba2\u6237\u75db\u70b9",
+    "metrics": "\u91cf\u5316\u4ef7\u503c",
+    "status_quo": "\u73b0\u72b6\u4e0e\u66ff\u4ee3\u65b9\u5f0f",
+    "decision_process": "\u51b3\u7b56\u6d41\u7a0b",
+    "paper_process": "\u91c7\u8d2d\u7b7e\u7ea6\u6d41\u7a0b",
+    "buyer": "\u4e70\u65b9\u63d0\u51fa",
+    "rfp": "\u62db\u6807\u6587\u4ef6\u8981\u6c42",
+    "unmet": "\u672a\u6ee1\u8db3"
   },
   "errors": {
     "operation_target_missing": "\u672a\u627e\u5230\u53ef\u8bbf\u95ee\u7684\u539f\u5bf9\u8c61\uff0c\u8bf7\u66f4\u6b63\u540d\u79f0\u6216\u7f16\u53f7\u3002",
