@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { Banner, Button, Card, CardContent, Field, FieldLabel, Input, NativeSelect } from "@vxture/design-ui";
 import { basicLookupFromInput, type LookupInput, type LookupKind, type LookupResult } from "../../domains/copilot/lib/basic-lookup";
+import { isCatalogLookupKind } from "../../domains/copilot/lib/catalog-lookup";
+import { CatalogLookupComposition } from "./catalog-lookup-composition";
 import { ListLookupControls } from "./list-lookup-controls";
 import { ListLookupResults } from "./list-lookup-results";
 import type { ListLookupFilters } from "../../domains/copilot/lib/list-lookup";
@@ -56,9 +58,9 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
   }, []);
   const edit = () => { stop(); setResult(null); setError(null); };
   const controls = <form className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-md" onSubmit={event => { event.preventDefault(); if (section === "list" || term.trim()) void search({ kind, term: term.trim(), ...(section === "list" ? { mode: "list", filters } : section ? { section } : {}) }); }} data-basic-lookup-input>
-    <Field><FieldLabel htmlFor="basic-lookup-kind">{T.kind}</FieldLabel><NativeSelect id="basic-lookup-kind" value={kind} onChange={event => { edit(); setKind(event.target.value as LookupKind); setFilters({}); }}><option value="account">{T.account}</option><option value="opportunity">{T.opportunity}</option></NativeSelect></Field>
+    <Field><FieldLabel htmlFor="basic-lookup-kind">{T.kind}</FieldLabel><NativeSelect id="basic-lookup-kind" value={kind} onChange={event => { edit(); setKind(event.target.value as LookupKind); setSection(""); setFilters({}); }}><option value="account">{T.account}</option><option value="opportunity">{T.opportunity}</option><option value="product">{T.product}</option><option value="solution">{T.solution}</option><option value="segment">{T.segment}</option></NativeSelect></Field>
     <Field><FieldLabel htmlFor="basic-lookup-term">{section === "list" ? L.keyword : T.term}</FieldLabel><Input id="basic-lookup-term" value={term} maxLength={200} placeholder={section === "list" ? L.keywordHint : T.placeholder} onChange={event => { edit(); setTerm(event.target.value); }}/></Field>
-    <Field><FieldLabel htmlFor="basic-lookup-section">{R.section}</FieldLabel><NativeSelect id="basic-lookup-section" value={section} onChange={event => { edit(); setSection(event.target.value as RelatedLookupSection | "list" | ""); setFilters({}); }}><option value="">{R.basic}</option><option value="list">{L.mode}</option>{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field>
+    {!isCatalogLookupKind(kind) ? <Field><FieldLabel htmlFor="basic-lookup-section">{R.section}</FieldLabel><NativeSelect id="basic-lookup-section" value={section} onChange={event => { edit(); setSection(event.target.value as RelatedLookupSection | "list" | ""); setFilters({}); }}><option value="">{R.basic}</option><option value="list">{L.mode}</option>{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field> : null}
     <div className="flex justify-end gap-sm">{busy ? <Button type="button" variant="secondary" onClick={stop}>{T.stop}</Button> : null}<Button type="submit" disabled={section !== "list" && !term.trim() || busy}>{T.search}</Button></div>
     {section === "list" ? <ListLookupControls kind={kind} filters={filters} change={next => { edit(); setFilters(next); }}/> : null}
   </form>;
@@ -67,6 +69,7 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     if (field.value === null || field.value === "") return T.notRecorded;
     if (field.key === "tier") return T.tiers[field.value as keyof typeof T.tiers] ?? T.notReadable;
     if (field.key === "status") return T.statuses[field.value as keyof typeof T.statuses] ?? T.notReadable;
+    if (field.key === "novelty") return T.novelties[field.value as keyof typeof T.novelties] ?? T.notReadable;
     if (field.key === "probability") return `${field.value}%`;
     if (field.key === "amount") return `${field.currency ?? ""} ${field.value}`;
     return String(field.value);
@@ -82,6 +85,7 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     {result?.state === "found" ? <Card><CardContent className="flex flex-col gap-lg">
       <div className="flex flex-wrap items-center gap-sm"><h2 className="text-heading-3">{result.record.name}</h2><span className="text-body-small text-muted-foreground">{result.record.number}</span><Button asChild variant="secondary" className="ml-auto"><Link href={result.record.href}>{T.open}</Link></Button></div>
       {result.related ? <RelatedLookupResults page={result.related} detailRecordId={detailRecordId} read={patch => void search({ kind: result.kind, term, id: result.record.id, section: result.related!.section, ...patch })}/> : <dl className="grid grid-cols-1 gap-lg md:grid-cols-2">{result.fields.map(field => <div key={field.key} className="min-w-0"><dt className="text-body-small text-muted-foreground">{T.fields[field.key]}</dt><dd className="whitespace-pre-wrap break-words text-body">{valueText(field)}</dd></div>)}</dl>}
+      {result.composition ? <CatalogLookupComposition value={result.composition} href={result.record.href}/> : null}
       <p className="text-body-small text-muted-foreground">{T.readAt}: <time dateTime={result.readAt}>{new Date(result.readAt).toLocaleTimeString()}</time></p>
     </CardContent></Card> : null}
   </div>;

@@ -28,6 +28,7 @@ import { denied } from "../pipeline/service";
 import {
   SolutionInUseError,
   type CatalogStore,
+  type CatalogFilter,
   type DiscountApprovalRecord,
   type OpportunityLineRecord,
   type PriceEntryRecord,
@@ -81,11 +82,37 @@ export interface SolutionView {
 }
 
 export async function listProducts(
-  ctx: CatalogContext,
+  ctx: CatalogContext, filter?: CatalogFilter,
 ): Promise<RuleResult<ProductRecord[]>> {
   const gate = can(ctx.holder, ctx.entitlement, "catalog.product.view", "data");
   if (!gate.allowed) return denied(gate);
-  return ok(await ctx.store.listProducts(ctx.workspaceId));
+  return ok(await ctx.store.listProducts(ctx.workspaceId, filter));
+}
+
+/** Exact, non-seeding reads for a single record surface. Composition is fetched
+ * only after disambiguation; the full catalogue roster remains unchanged. */
+export async function listSolutionBasics(ctx: CatalogContext, filter?: CatalogFilter): Promise<RuleResult<SolutionRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "catalog.solution.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.listSolutions(ctx.workspaceId, filter));
+}
+
+export async function readSolutionComposition(ctx: CatalogContext, solutionId: string): Promise<RuleResult<SolutionItemRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "catalog.solution.view", "data");
+  if (!gate.allowed) return denied(gate);
+  return ok(await ctx.store.listSolutionItems(ctx.workspaceId, solutionId));
+}
+
+/** Unlike the roster helpers these reads never initialise vocabulary rows. */
+export async function readProductLookupVocabulary(ctx: CatalogContext): Promise<RuleResult<{ types: ProductTypeRecord[] | null; units: ProductUnitRecord[] | null; statuses: ProductStatusRecord[] | null }>> {
+  const gate = can(ctx.holder, ctx.entitlement, "catalog.product.view", "data");
+  if (!gate.allowed) return denied(gate);
+  const [types, units, statuses] = await Promise.all([
+    ctx.store.listProductTypes(ctx.workspaceId).catch(() => null),
+    ctx.store.listProductUnits(ctx.workspaceId).catch(() => null),
+    ctx.store.listStatusConfigs(ctx.workspaceId).catch(() => null),
+  ]);
+  return ok({ types, units, statuses });
 }
 
 /**

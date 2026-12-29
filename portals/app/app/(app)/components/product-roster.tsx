@@ -147,13 +147,17 @@ export function ProductRoster({
      necessarily know it has been retired; that is often the answer they came
      for. The 分类 filter is the second axis because it is the only column
      with a small, closed set of values. */
-  const [query, setQuery] = useState(() => products.find(p => p.id === params.get("product"))?.name ?? "");
+  const focusedProduct = products.find(p => p.id === params.get("product"));
+  const [query, setQuery] = useState(() => focusedProduct?.name ?? "");
   const [view, setView] = useCollectionView("list");
   const [typeFilter, setTypeFilter] = useState("");
   const family = typeFilter === "" ? null : typeFamily(types, typeFilter);
   const summary = useSummaryFilter();
   const selectSummary = (value: string) => { setQuery(""); setTypeFilter(""); setSelected([]); summary.select(value); };
   const match = (p: ProductRecord) => {
+    // An exact record link must also reveal a retired product. Editing search
+    // or a filter returns to the ordinary roster lifecycle groups.
+    if (focusedProduct && query === focusedProduct.name && !typeFilter && summary.value === "all") return p.id === focusedProduct.id;
     const code = codeOf(p);
     if (summary.value === "history" ? code !== "retired" : code === "retired") return false;
     if (summary.value === "active" && code !== "active" || summary.value === "development" && code !== "in_development") return false;
@@ -440,7 +444,7 @@ export function ProductRoster({
               value={query}
               placeholder={CATALOG_TEXT.productSearchHint}
               aria-label={TABLE_TOOLBAR_TEXT.searchLabel}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); updateQuery("product", null); }}
             />
           </SearchSlot>
         }

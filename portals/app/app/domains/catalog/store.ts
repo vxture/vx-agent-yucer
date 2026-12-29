@@ -189,9 +189,11 @@ export type PriceDraft = Omit<PriceEntryRecord, "id" | "workspaceId" | "supersed
   readonly supersedesId?: string | null;
 };
 
+export interface CatalogFilter { id?: string; term?: string }
+
 export interface CatalogStore {
-  listProducts(workspaceId: string): Promise<ProductRecord[]>;
-  listSolutions(workspaceId: string): Promise<SolutionRecord[]>;
+  listProducts(workspaceId: string, filter?: CatalogFilter): Promise<ProductRecord[]>;
+  listSolutions(workspaceId: string, filter?: CatalogFilter): Promise<SolutionRecord[]>;
   listSolutionItems(workspaceId: string, solutionId: string): Promise<SolutionItemRecord[]>;
   /** The entry in force for a product, or null when it is not priced. */
   priceFor(workspaceId: string, productId: string, currency: string): Promise<PriceEntryRecord | null>;
@@ -393,17 +395,17 @@ export class InMemoryCatalogStore implements CatalogStore {
     if (input.approvals) this.approvals = [...input.approvals];
   }
 
-  async listProducts(workspaceId: string): Promise<ProductRecord[]> {
+  async listProducts(workspaceId: string, filter?: CatalogFilter): Promise<ProductRecord[]> {
     // Catalogue order, code as the tiebreak so rows still carrying the DDL's
     // default 0 come out deterministically.
     return this.products
-      .filter((p) => p.workspaceId === workspaceId)
+      .filter((p) => p.workspaceId === workspaceId && (!filter?.id || p.id === filter.id) && (!filter?.term || p.name === filter.term || p.productCode === filter.term))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.productCode.localeCompare(b.productCode));
   }
 
-  async listSolutions(workspaceId: string): Promise<SolutionRecord[]> {
+  async listSolutions(workspaceId: string, filter?: CatalogFilter): Promise<SolutionRecord[]> {
     return this.solutions
-      .filter((s) => s.workspaceId === workspaceId)
+      .filter((s) => s.workspaceId === workspaceId && (!filter?.id || s.id === filter.id) && (!filter?.term || s.name === filter.term || s.solutionCode === filter.term))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.solutionCode.localeCompare(b.solutionCode));
   }
 

@@ -55,6 +55,7 @@ import {
   type PlanRecord,
   type SegmentCoverageSnapshotInput,
   type SegmentRecord,
+  type SegmentFilter,
   type StrategyStore,
   type TerritoryAttainmentSnapshotInput,
 } from "./store";
@@ -721,11 +722,11 @@ export async function strategyDiagnosticSnapshots(
 }
 
 export async function listSegments(
-  ctx: StrategyContext,
+  ctx: StrategyContext, filter?: SegmentFilter,
 ): Promise<RuleResult<SegmentRecord[]>> {
   const gate = can(ctx.holder, ctx.entitlement, "strategy.segment.view", "data");
   if (!gate.allowed) return denied(gate);
-  return ok(await ctx.store.listSegments(ctx.workspaceId));
+  return ok(await ctx.store.listSegments(ctx.workspaceId, filter));
 }
 
 export async function upsertSegment(
