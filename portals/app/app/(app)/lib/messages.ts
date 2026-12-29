@@ -1,3 +1,32 @@
+export const COMPARE_LOOKUP_TEXT = {
+  "remove": "移除",
+  "title": "商机比较",
+  "customer": "所属客户",
+  "customerHint": "输入客户完整名称或编号",
+  "ready": "先输入客户，选择 2—4 个商机即可比较。",
+  "hint": "只并排展示已登记事实，金额保留原币种；各单资料按需读取，客户关系会单独标注。",
+  "select": "选择 2—4 个商机",
+  "selected": "已选",
+  "total": "有权商机",
+  "compare": "开始比较",
+  "reselect": "重新选择商机",
+  "empty": "该客户下尚无可查看的商机。",
+  "details": "本单关联资料",
+  "notLoaded": "按需选择，不预先加载",
+  "reload": "重新查询",
+  "more": "同名结果较多，请改用商机编号。",
+  "states": {
+    "choose_parent": "找到同名客户，请选择所属客户。",
+    "parent_missing": "当前找不到该客户或无法查看，请核对名称或编号。",
+    "changed": "商机清单已变化，请重新查询后再选择。"
+  },
+  "itemStates": {
+    "choose": "找到同名商机，请选择一条。",
+    "missing": "当前客户下找不到这条商机或无法查看；其他商机结果已保留。",
+    "unavailable": "这条商机暂时无法读取；其他商机结果已保留。",
+    "duplicate": "这条商机已选入比较，请选择另一条。"
+  }
+} as const;
 export const LIST_LOOKUP_TEXT = {
   "mode": "列表与汇总",
   "keyword": "名称或编号包含",

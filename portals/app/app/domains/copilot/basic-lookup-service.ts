@@ -1,3 +1,4 @@
+import { readOpportunityComparison } from "./opportunity-compare-service";
 import { isDeliveryLookupKind } from "./lib/delivery-lookup";
 import { readDeliveryLookup, type DeliveryLookupContext } from "./delivery-lookup-service";
 import { isPlanningLookupKind } from "./lib/planning-lookup";
@@ -26,6 +27,8 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
+  if (typeof input.kind !== "string") return { ok: false, error: "invalid_input" };
+  if (input.mode === "compare") return readOpportunityComparison(ctx, value);
   if (isDeliveryLookupKind(input.kind)) return readDeliveryLookup(ctx, value);
   if (isPlanningLookupKind(input.kind)) return readPlanningLookup(ctx, value);
   if (isMarketingLookupKind(input.kind)) return readMarketingLookup(ctx, value);

@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：U05-04同客户商机比较本机通过，原PR准备（2026-12-29）
+
+工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-opportunity-compare从fresh origin/main e44d1105创建。PR994／v0.11.0 build52476905208/1最后四类源码CI镜像已完成，U05-03达14/14；原六门CodeQL及795真PG通过，PR实际SonarOK92.4%dup0，main15同keyERROR新增0，Trivy12含3HIGH新增0。旧“待CI”均历史。
+本组同一lookup compare模式，明确客户后选2—4商机，原account/pipeline/copilot gates和scoped父子；选项10分页、跨页已选可移除、同名只问对应项、单项未知保留其他。原状态／金额币种／0NULL／概率／需求，关联资料各单按需原服务，客户关系明确；零model／研究／旧task／context／业务写。选择清单和关联资料不查不用的阶段；原互动原文历史scope闭包仍保留。
+198专项、12真PG18.6全DDL原svc零skip、10表快照不变和清理通过。实际组件中英／320/390侧栏、父子同名／跨页／最多4／移除／角色区分／本单承诺／零未知／失败停止编辑通过，非手机或P95；fixtures及.next/dev清理、dev74117停止。最后补无引号客户解析和新seed/提交清旧已选由最终回归核验，非所有UI重跑。全量及90页build继续，未提交PR/tag；目标v0.12.0，私有u05-04/。
+U00/01/02完成；U03/U04/U05-01/02/03源码CI镜像完成，U05-04本组继续，U05-05广泛P95/身份/异常及U06/U07开放。容器/deploy/生产依用户延期，不探Docker不dispatchdeploy，最近验证生产v021/0901ce1e、统一5/11＋客户基线、追加0/2不变。无新子代理/跨仓/费用/DS/依赖/DDL/workflow。
+
+
 ## 当前：U05-03最后四类本机通过，准备原PR（2026-12-29）
 
 实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-delivery-reads从fresh origin/main ce6f4eda创建。PR993／v0.10.0 build52466672364/1源码CI镜像完成，原六门CodeQL及786真PG通过；PR实际SonarOK88.5%dup0，main15同key历史ERROR新增0，Trivy同12含3HIGH新增0。旧上组待CI为历史。

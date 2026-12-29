@@ -99,6 +99,35 @@ const companyPlanningText = {
 
 export const en: Dictionary = {
   ...(zh as unknown as Dictionary),
+  COMPARE_LOOKUP_TEXT: {
+    "remove": "Remove",
+    "title": "Opportunity comparison",
+    "customer": "Customer",
+    "customerHint": "Exact customer name or number",
+    "ready": "Enter a customer and select 2 to 4 opportunities.",
+    "hint": "Recorded facts only. Amounts retain their own currencies. Related records load on demand; customer relationships are labelled separately.",
+    "select": "Select 2 to 4 opportunities",
+    "selected": "Selected",
+    "total": "Visible opportunities",
+    "compare": "Compare",
+    "reselect": "Change opportunities",
+    "empty": "No visible opportunities for this customer.",
+    "details": "Related records for this opportunity",
+    "notLoaded": "Choose when needed",
+    "reload": "Read again",
+    "more": "Many matches. Use the opportunity number.",
+    "states": {
+      "choose_parent": "Select the matching customer.",
+      "parent_missing": "Customer not found or unavailable. Check the exact name or number.",
+      "changed": "The opportunity list changed. Read again before selecting."
+    },
+    "itemStates": {
+      "choose": "Select the matching opportunity.",
+      "missing": "Not found or unavailable under this customer. Other results are retained.",
+      "unavailable": "This opportunity is temporarily unavailable. Other results are retained.",
+      "duplicate": "This opportunity is already selected. Choose another."
+    }
+  },
   LIST_LOOKUP_TEXT: {
   "mode": "Lists and totals",
   "keyword": "Name or number contains",

@@ -3,17 +3,18 @@ import Link from "next/link";
 import { Button } from "@vxture/design-ui";
 import type { LookupInput } from "../../domains/copilot/lib/basic-lookup";
 import type { RelatedLookupPage, RelatedRow } from "../../domains/copilot/lib/related-lookup";
-import { useMessages } from "../lib/i18n/provider";
+import { useLocale, useMessages } from "../lib/i18n/provider";
 
 export function RelatedLookupResults({ page, detailRecordId, read }: {
   readonly page: RelatedLookupPage; readonly detailRecordId?: string;
   readonly read: (input: Pick<LookupInput, "offset" | "recordId" | "textOffset" | "version">) => void;
 }) {
-  const { RELATED_LOOKUP_TEXT: T } = useMessages();
+  const { RELATED_LOOKUP_TEXT: T } = useMessages(), locale = useLocale();
   const value = (field: RelatedRow["fields"][number]) => field.value === null || field.value === "" ? T.notRecorded
     : field.key === "fit" && field.value === "met" ? T.fitMet
     : typeof field.value === "boolean" ? field.value ? T.yes : T.no
-    : ["title", "department", "email", "mobile", "wechat", "fitNote", "occurredAt", "dueAt"].includes(field.key) ? String(field.value)
+    : field.key === "occurredAt" || field.key === "dueAt" ? new Date(String(field.value)).toLocaleString(locale, { hour12: false })
+    : ["title", "department", "email", "mobile", "wechat", "fitNote"].includes(field.key) ? String(field.value)
     : T.values[String(field.value) as keyof typeof T.values] ?? String(field.value);
   return <section className="flex min-w-0 flex-col gap-lg" data-related-lookup>
     <div className="flex flex-wrap items-center gap-sm"><h3 className="text-heading-3">{T.sections[page.section]}</h3>{page.total !== undefined ? <span className="text-body-small text-muted-foreground">{page.total}</span> : null}</div>
