@@ -30,6 +30,8 @@ import {
   SegmentReferencedError,
   type CampaignPatch,
   type CampaignRecord,
+  type CampaignFilter,
+  type ExecutionFilter,
   type ExecutionRecord,
   type PlanRecord,
   type PlanCreate,
@@ -267,12 +269,14 @@ export class PrismaStrategyStore implements StrategyStore {
 
   async listCampaigns(
     workspaceId: string,
-    filter: { planId?: string; status?: CampaignStatus } = {},
+    filter: CampaignFilter = {},
   ): Promise<CampaignRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.campaign.findMany({
       where: {
         workspaceId,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.term ? { OR: [{ name: filter.term }, { campaignNo: filter.term }] } : {}),
         ...(filter.planId ? { planId: filter.planId } : {}),
         ...(filter.status ? { status: filter.status } : {}),
       },
@@ -486,10 +490,11 @@ export class PrismaStrategyStore implements StrategyStore {
     }
   }
 
-  async listExecutions(workspaceId: string, campaignId: string): Promise<ExecutionRecord[]> {
+  async listExecutions(workspaceId: string, campaignId: string, filter?: ExecutionFilter): Promise<ExecutionRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.campaignExecution.findMany({
-      where: { workspaceId, campaignId },
+      where: { workspaceId, campaignId, ...(filter?.id ? { id: filter.id } : {}),
+        ...(filter?.term ? { OR: [{ title: filter.term }, ...(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(filter.term) ? [{ id: filter.term }] : [])] } : {}) },
       orderBy: { dueAt: "asc" },
     });
     return rows.map((r: Record<string, unknown>) => toExecution(r));

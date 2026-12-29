@@ -1,22 +1,26 @@
+import { marketingLookupFromInput, type MarketingLookupKind } from "./marketing-lookup";
 import { demandLookupFromInput, type DemandLookupKind } from "./demand-lookup";
 import { catalogLookupFromInput, type CatalogLookupKind, type LookupComposition } from "./catalog-lookup";
 import { relatedLookupFromInput, type RelatedLookupSection, type RelatedLookupPage } from "./related-lookup";
 import { listLookupFromInput, type ListLookupFilters, type ListLookupPage } from "./list-lookup";
-export type LookupKind = "account" | "opportunity" | CatalogLookupKind | DemandLookupKind;
-export interface LookupInput { kind: LookupKind; term: string; id?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string; mode?: "list"; filters?: ListLookupFilters }
-export interface LookupRecord { id: string; name: string; number: string; href: string; evidence?: { source: string; detectedAt: string } }
-export type LookupField = "tier" | "industry" | "subindustry" | "employeeCount" | "website" | "province" | "region" | "stage" | "status" | "amount" | "expectedCloseAt" | "requirement" | "probability" | "productType" | "unit" | "catalogStatus" | "novelty" | "firstPublishedAt" | "summary" | "scenario" | "priority" | "industries" | "regions" | "sizes" | "needSummary" | "customerNeed" | "buyingScenario" | "expectedOutcome" | "entryBarrier" | "companyName" | "leadSubject" | "contactName" | "leadStatus" | "leadOrigin" | "leadSummary" | "storedScore" | "nextFollowUpOn" | "createdAt" | "signalStatus" | "signalType" | "signalSource" | "sourceRef" | "detectedAt" | "evidenceSummary";
+export type LookupKind = "account" | "opportunity" | CatalogLookupKind | DemandLookupKind | MarketingLookupKind;
+export interface LookupInput { kind: LookupKind; term: string; id?: string; parentTerm?: string; parentId?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string; mode?: "list"; filters?: ListLookupFilters }
+export interface LookupRecord { id: string; name: string; number: string; href: string; evidence?: { source: string; detectedAt: string }; execution?: { actionType: string; status: string; dueAt: string | null } }
+export type LookupField = "tier" | "industry" | "subindustry" | "employeeCount" | "website" | "province" | "region" | "stage" | "status" | "amount" | "expectedCloseAt" | "requirement" | "probability" | "productType" | "unit" | "catalogStatus" | "novelty" | "firstPublishedAt" | "summary" | "scenario" | "priority" | "industries" | "regions" | "sizes" | "needSummary" | "customerNeed" | "buyingScenario" | "expectedOutcome" | "entryBarrier" | "companyName" | "leadSubject" | "contactName" | "leadStatus" | "leadOrigin" | "leadSummary" | "storedScore" | "nextFollowUpOn" | "createdAt" | "signalStatus" | "signalType" | "signalSource" | "sourceRef" | "detectedAt" | "evidenceSummary" | "campaignStatus" | "channel" | "startsAt" | "endsAt" | "budgetAmount" | "campaignOwner" | "executionStatus" | "actionType" | "dueAt" | "assignee";
 export type LookupResult =
   | { state: "list"; kind: LookupKind; page: ListLookupPage; readAt: string }
-  | { state: "missing"; kind: LookupKind }
-  | { state: "choose"; kind: LookupKind; candidates: LookupRecord[]; more: boolean }
-  | { state: "found"; kind: LookupKind; record: LookupRecord; fields: Array<{ key: LookupField; value: string | number | null; currency?: string; unavailable?: boolean; truncated?: boolean }>; readAt: string; related?: RelatedLookupPage; composition?: LookupComposition };
+  | { state: "need_parent"; kind: "execution" }
+  | { state: "missing"; kind: LookupKind; missingParent?: boolean }
+  | { state: "choose"; kind: LookupKind; candidates: LookupRecord[]; more: boolean; selection?: "parent" }
+  | { state: "found"; kind: LookupKind; record: LookupRecord; fields: Array<{ key: LookupField; value: string | number | null; currency?: string; unavailable?: boolean; truncated?: boolean }>; readAt: string; related?: RelatedLookupPage; composition?: LookupComposition; parent?: LookupRecord };
 export const isLookupPage = (path: string, params: { get: (key: string) => string | null }) => path === "/copilot" && params.get("view") === "lookup" && !["task", "form", "xyTask", "xyForm", "visit", "ask", "thread", "mode", "account", "opportunity"].some(key => params.get(key) !== null);
 
 /** A complete standalone request only. Names remain data; no history, inferred
  * pronouns, analysis, external lookup, write or unknown clause is discarded. */
 export function basicLookupFromInput(question: string): LookupInput | null {
   if (!question.trim() || question.length > 500) return null;
+  const marketing = marketingLookupFromInput(question);
+  if (marketing) return marketing;
   const demand = demandLookupFromInput(question);
   if (demand) return demand;
   const catalog = catalogLookupFromInput(question);

@@ -798,3 +798,31 @@ Trivy12项含3HIGH、较v0.2.1新增0，非零漏洞。容器／deploy／生产�
 真实LeadList原组件focus打开指定线索抽屉；SignalQueue原组件focus打开已忽略信号原始证据。fixture只读隔离记录，不依赖生产、未点任何业务写动作；320px／390px侧栏表单286／356px、1280px文档无横溢，不等同手机viewport或P95。
 临时fixture／read路由／数据模块已移除，开发session64333已停止、.next/dev清理；全量回归和正式90页build进行中，最终原PR／精确CI／镜像待完成。不升级DS／依赖，不改DDL／workflow／Platform／Atlas／费用，不新增子代理。
 生产仍最近v0.2.1／0901ce1e，统一5/11＋客户基线、追加0/2不变；U00/U01/U02已完成，U03/U04/U05-01/U05-02和U05-03首组三类代码／CI／镜像完成、生产尾项延期。余9类／U05-04比较／广泛P95多身份异常／U06/U07保持开放，不称整个U05完成。
+
+
+### U05-03第二组最终代码／CI／镜像结果
+
+PR991最终head e9ab9bfbfd44df1f9f932a4db920005e024e12d7正常squash为30d292efdd9dfda2e2167f696a429199d4435770，tree e847df7f628c7b19e641fd25fdd35a1680c60ac1一致。PR CI52436873421／CodeQL52436873379、精确main CI52438875670／CodeQL52438875651原检查通过；PR实际SonarOK，新覆盖93.7%、重复0，main仍历史15同keyERROR新增0。
+普通CI5027pass／721数据库条件skip／0fail；真实PG627管理员＋145服务角色＝772、零skip。本机全量5022pass／726条件skip／0fail，186专项及末次25定向为交叠子集，11真实PG、90页build通过，不与CI相加。
+v0.8.0 build52441322464／attempt1成功，原回执／ZIP／helper／tag-main／声明双registry及匿名GHCR身份核验通过。manifest sha256:c7810ba9b808823e43d6c1701d19583033ec9b2b3eaf390dc7d549bdd7a5758c；config sha256:40170705d9119bcc6c0f3fb6c67b647d772c6d0644c29efcc0eb17258f8ce1b2。Trivy12含3HIGH、较v0.2.1新增0，非零漏洞。
+容器／部署／生产继续延期，未新增业务写入或模型请求；本子组使U05-03代码／CI／镜像达5/14，不是U05结案。完整私有u05-03-demand/progress.json及release-v080/。
+
+## 20. U05-03第三组：营销活动与执行项
+
+同一小聿、同一短查询接口增加campaign／execution；完整字面指令零模型、零外部研究、零旧task／history／context装配。未知分析或写入子句仍交原对话，不截掉后续意图。本组代码完成后覆盖7/14；目标功能版本v0.9.0，原PR／CI和正式镜像阶段逐项登记，不自动部署。
+
+| 要求 | 最小业务结果 | 当前验收 |
+|------|--------------|----------|
+| M01 活动精确读取 | 完整名称或原编号，原状态／渠道／日期／预算币种；取消和草稿不隐藏，0与NULL不同 | 本机专项／真实PG通过 |
+| M02 执行项所属活动 | 未给活动仅补一个事实；同名先选活动再选执行项，不从历史猜父对象 | 实际组件中英文通过 |
+| M03 权限及父子闭包 | 原copilot.ask、campaign.view、campaign.execution.view及当前workspace；每次同时重查名称与选择id；只读所选父下执行项 | 专项／真实PG通过 |
+| M04 部分结果 | 日期／预算可空；未解析负责人或执行人时保留其他字段，不暴露成员sub，不加载全成员目录 | 专项通过 |
+| M05 真实来源 | 原生活动抽屉；执行项以所属活动＋原id定位并滚动高亮，无业务编号不伪造 | 原CampaignWorkspace实际组件通过 |
+| M06 简单界面与效率 | 同一DS表单、失败留输入、停止、编辑清结果；窄栏320／390自动换行；不读归因／商机／ROI | 本机通过；广泛P95待验 |
+
+复用原StrategyStore／PrismaStore的可选精确filter，旧无filter调用不变；campaign按workspace AND id AND (name OR campaignNo)，execution按workspace AND campaignId AND id AND (title OR合法UUID)。新增只读readCampaignExecutions沿原活动及执行项门并核父，不调用campaignReturn或attributedOpportunities。
+活动／执行项原工作空间共享规则保留，不凭空加成员owner限制；客户／商机原scope也不改变。候选最多20且明确有更多，选择后重新核原父和当前权限，父删除不谎称子为空，后端失败不谎称无结果。
+本机183项相关专项通过；真实PostgreSQL18.6全DDL／原Prisma／yucer_svc11/11零skip，读取前后活动和执行项完整快照一致，独立cluster清理。实际BasicLookup／DS／原readBasicLookup及隔离内存stores中英文、父子同名、终态、空值、零EUR、失败／停止／编辑通过；原生抽屉第20项定位可见。320／390侧栏表单286／356px，1280px文档无横溢，非手机viewport或P95验收。
+临时fixture／read路由／数据模块和.next/dev已清理，4067开发服务已停止。全量回归、正式build和原PR／精确main／镜像继续，不将本机或原生PG计作应用容器或生产通过。
+容器／部署／生产依既有决定延期，不探Docker、不dispatchdeploy。生产最近仍v0.2.1／0901ce1e、统一5/11＋客户基线、追加0/2；U00／U01／U02完成，U03／U04及U05前序代码／CI／镜像完成、生产尾项待。其余7类为战略／销售规划／销售目标／拜访／合同／交付项目／回款计划，另U05-04比较、U05-05广泛P95／多身份／异常及U06／U07保持开放。
+本组无新子代理／DDL／DS／依赖／workflow／跨仓／费用改动。私有证据u05-03-marketing/，后续恢复容器后用最终精确镜像完成正常本人部署审批及少量只读生产对照。

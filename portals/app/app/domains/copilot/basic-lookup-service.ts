@@ -1,3 +1,5 @@
+import { isMarketingLookupKind } from "./lib/marketing-lookup";
+import { readMarketingLookup } from "./marketing-lookup-service";
 import { isDemandLookupKind } from "./lib/demand-lookup";
 import { readDemandLookup, type DemandLookupContext } from "./demand-lookup-service";
 import { isCatalogLookupKind } from "./lib/catalog-lookup";
@@ -20,6 +22,7 @@ export type LookupReply = { ok: true; result: LookupResult } | { ok: false; erro
 export async function readBasicLookup(ctx: Context, value: unknown): Promise<LookupReply> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "invalid_input" };
   const input = value as LookupInput;
+  if (isMarketingLookupKind(input.kind)) return readMarketingLookup(ctx, value);
   if (isDemandLookupKind(input.kind)) return readDemandLookup(ctx, value);
   if (isCatalogLookupKind(input.kind)) return readCatalogLookup(ctx, value);
   if (input.mode === "list") return readListLookup(ctx, value);

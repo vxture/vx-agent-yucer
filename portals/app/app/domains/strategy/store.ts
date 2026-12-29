@@ -124,6 +124,9 @@ export interface CampaignPatch {
   endsAt?: Date | null;
 }
 
+export interface CampaignFilter { id?: string; term?: string; planId?: string; status?: CampaignStatus }
+export interface ExecutionFilter { id?: string; term?: string }
+
 export interface CampaignRecord {
   id: string;
   workspaceId: string;
@@ -237,7 +240,7 @@ export interface StrategyStore {
 
   listCampaigns(
     workspaceId: string,
-    filter?: { planId?: string; status?: CampaignStatus },
+    filter?: CampaignFilter,
   ): Promise<CampaignRecord[]>;
   getCampaign(workspaceId: string, id: string): Promise<CampaignRecord | null>;
   /** Null when the number is taken - the service says so by name. */
@@ -248,7 +251,7 @@ export interface StrategyStore {
     patch: CampaignPatch,
   ): Promise<boolean>;
 
-  listExecutions(workspaceId: string, campaignId: string): Promise<ExecutionRecord[]>;
+  listExecutions(workspaceId: string, campaignId: string, filter?: ExecutionFilter): Promise<ExecutionRecord[]>;
   /**
    * Create an execution, or edit one by id.
    *
@@ -457,9 +460,9 @@ export class InMemoryStrategyStore implements StrategyStore {
 
   async listCampaigns(
     workspaceId: string,
-    filter: { planId?: string; status?: CampaignStatus } = {},
+    filter: CampaignFilter = {},
   ): Promise<CampaignRecord[]> {
-    let rows = [...this.campaigns.values()].filter((c) => c.workspaceId === workspaceId);
+    let rows = [...this.campaigns.values()].filter((c) => c.workspaceId === workspaceId && (!filter.id || c.id === filter.id) && (!filter.term || c.name === filter.term || c.campaignNo === filter.term));
     if (filter.planId) rows = rows.filter((c) => c.planId === filter.planId);
     if (filter.status) rows = rows.filter((c) => c.status === filter.status);
     rows.sort(by(desc((c: CampaignRecord) => c.startsAt, { nulls: "last" })));
@@ -598,9 +601,9 @@ export class InMemoryStrategyStore implements StrategyStore {
     return true;
   }
 
-  async listExecutions(workspaceId: string, campaignId: string): Promise<ExecutionRecord[]> {
+  async listExecutions(workspaceId: string, campaignId: string, filter?: ExecutionFilter): Promise<ExecutionRecord[]> {
     return this.executions
-      .filter((e) => e.workspaceId === workspaceId && e.campaignId === campaignId)
+      .filter((e) => e.workspaceId === workspaceId && e.campaignId === campaignId && (!filter?.id || e.id === filter.id) && (!filter?.term || e.title === filter.term || e.id === filter.term))
       .sort(by(asc((e: ExecutionRecord) => e.dueAt)));
   }
 
