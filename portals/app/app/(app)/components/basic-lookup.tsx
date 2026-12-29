@@ -55,7 +55,9 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     try {
       const answer = await read(input, controller.signal);
       if (sequence.current !== run || controller.signal.aborted) return;
-      if (answer.ok) setResult(answer.result); else setError(answer.error === "login_required" ? "login_required" : answer.error === "denied" ? "denied" : "unavailable");
+      if (answer.ok) setResult(answer.result);
+      else if (answer.error === "login_required" || answer.error === "denied") setError(answer.error);
+      else setError("unavailable");
     } catch { if (sequence.current === run && !controller.signal.aborted) setError("unavailable"); }
     finally { if (sequence.current === run) { request.current = null; setBusy(false); } }
   };
@@ -77,10 +79,26 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
     return () => { mounted.current = false; document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", leave); queueMicrotask(() => { if (!mounted.current) { sequence.current++; request.current?.abort(); } }); };
   }, []);
   const edit = () => { stop(); setResult(null); setError(null); };
+  const errorTitles = { login_required: T.loginRequired, denied: T.denied, unavailable: T.unavailable };
+  let termLabel: string = T.term, termHint: string = T.placeholder, termLimit = 200;
+  if (section === "compare") { termLabel = C.customer; termHint = C.customerHint; }
+  else if (kind === "instalment") { termLabel = D.term; termHint = D.termHint; }
+  else if (kind === "sales_plan") { termLabel = P.year; termHint = P.yearHint; }
+  else if (kind === "sales_target") { termLabel = P.targetTerm; termHint = P.targetHint; }
+  else if (section === "list") { termLabel = L.keyword; termHint = L.keywordHint; }
+  if (isDeliveryLookupKind(kind)) termLimit = DELIVERY_LOOKUP_TERM_LIMIT;
+  else if (isPlanningLookupKind(kind)) termLimit = PLANNING_LOOKUP_TERM_LIMIT;
+  else if (isMarketingLookupKind(kind)) termLimit = MARKETING_LOOKUP_TERM_LIMIT;
+  else if (isDemandLookupKind(kind)) termLimit = DEMAND_LOOKUP_TERM_LIMIT;
+  const changeTerm = (value: string) => {
+    edit(); setTerm(value);
+    if (kind !== "execution" && kind !== "instalment") { setParentId(undefined); }
+    setCompareSelections([]);
+  };
   const controls = <form className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-md" onSubmit={event => { event.preventDefault(); if (section === "compare") setCompareSelections([]); if (section === "list" || term.trim()) void search({ kind, term: term.trim(), ...((kind === "execution" || kind === "instalment") && parentTerm.trim() ? { parentTerm: parentTerm.trim(), ...(parentId ? { parentId } : {}) } : {}), ...(section === "compare" ? { mode: "compare" as const } : section === "list" ? { mode: "list" as const, filters } : section ? { section } : {}) }); }} data-basic-lookup-input>
     <Field><FieldLabel htmlFor="basic-lookup-kind">{T.kind}</FieldLabel><NativeSelect id="basic-lookup-kind" value={kind} onChange={event => { edit(); setKind(event.target.value as LookupKind); setSection(""); setCompareSelections([]); setParentTerm(""); setParentId(undefined); setFilters({}); }}><option value="account">{T.account}</option><option value="opportunity">{T.opportunity}</option><option value="product">{T.product}</option><option value="solution">{T.solution}</option><option value="segment">{T.segment}</option><option value="lead">{T.lead}</option><option value="signal">{T.signal}</option><option value="campaign">{T.campaign}</option><option value="execution">{T.execution}</option><option value="strategy">{P.strategy}</option><option value="sales_plan">{P.sales_plan}</option><option value="sales_target">{P.sales_target}</option><option value="visit">{D.visit}</option><option value="contract">{D.contract}</option><option value="project">{D.project}</option><option value="instalment">{D.instalment}</option></NativeSelect></Field>
     {kind === "execution" || kind === "instalment" ? <Field><FieldLabel htmlFor="basic-lookup-parent">{kind === "instalment" ? D.parent : T.parentCampaign}</FieldLabel><Input id="basic-lookup-parent" value={parentTerm} maxLength={MARKETING_LOOKUP_TERM_LIMIT} placeholder={kind === "instalment" ? D.parentHint : T.parentHint} onChange={event => { edit(); setParentTerm(event.target.value); setParentId(undefined); }}/></Field> : null}
-    <Field><FieldLabel htmlFor="basic-lookup-term">{section === "compare" ? C.customer : kind === "instalment" ? D.term : kind === "sales_plan" ? P.year : kind === "sales_target" ? P.targetTerm : section === "list" ? L.keyword : T.term}</FieldLabel><Input id="basic-lookup-term" value={term} maxLength={isDeliveryLookupKind(kind) ? DELIVERY_LOOKUP_TERM_LIMIT : isPlanningLookupKind(kind) ? PLANNING_LOOKUP_TERM_LIMIT : isMarketingLookupKind(kind) ? MARKETING_LOOKUP_TERM_LIMIT : isDemandLookupKind(kind) ? DEMAND_LOOKUP_TERM_LIMIT : 200} placeholder={section === "compare" ? C.customerHint : kind === "instalment" ? D.termHint : kind === "sales_plan" ? P.yearHint : kind === "sales_target" ? P.targetHint : section === "list" ? L.keywordHint : T.placeholder} onChange={event => { edit(); setTerm(event.target.value); if (kind !== "execution" && kind !== "instalment") setParentId(undefined); setCompareSelections([]); }}/></Field>
+    <Field><FieldLabel htmlFor="basic-lookup-term">{termLabel}</FieldLabel><Input id="basic-lookup-term" value={term} maxLength={termLimit} placeholder={termHint} onChange={event => changeTerm(event.target.value)}/></Field>
     {(kind === "account" || kind === "opportunity") ? <Field><FieldLabel htmlFor="basic-lookup-section">{R.section}</FieldLabel><NativeSelect id="basic-lookup-section" value={section} onChange={event => { edit(); setSection(event.target.value as RelatedLookupSection | "list" | "compare" | ""); setFilters({}); setCompareSelections([]); setParentId(undefined); }}><option value="">{R.basic}</option><option value="list">{L.mode}</option>{kind === "opportunity" ? <option value="compare">{C.title}</option> : null}{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field> : null}
     <div className="flex justify-end gap-sm">{busy ? <Button type="button" variant="secondary" onClick={stop}>{T.stop}</Button> : null}<Button type="submit" disabled={section !== "list" && !term.trim() || busy}>{T.search}</Button></div>
     {section === "list" ? <ListLookupControls kind={kind} filters={filters} change={next => { edit(); setFilters(next); }}/> : null}
@@ -112,7 +130,7 @@ export function BasicLookup({ scope, read = requestBasicLookup }: {
   return <div className="flex flex-col gap-lg" data-basic-lookup>
     {slot && isOpen ? createPortal(controls, slot) : <Card><CardContent>{controls}</CardContent></Card>}
     {busy ? <output role="status" className="text-body text-muted-foreground">{T.working}</output> : null}
-    {error ? <div className="flex flex-col items-start gap-md"><Banner tone="warning" title={error === "login_required" ? T.loginRequired : error === "denied" ? T.denied : T.unavailable}/>{error === "login_required" ? <Button asChild variant="secondary"><a href={lookupSignInHref()}>{T.signIn}</a></Button> : null}{lastInput.current ? <Button variant="secondary" onClick={() => void search(lastInput.current!)}>{T.retry}</Button> : null}</div> : null}
+    {error ? <div className="flex flex-col items-start gap-md"><Banner tone="warning" title={errorTitles[error]}/>{error === "login_required" ? <Button asChild variant="secondary"><a href={lookupSignInHref()}>{T.signIn}</a></Button> : null}{lastInput.current ? <Button variant="secondary" onClick={() => void search(lastInput.current!)}>{T.retry}</Button> : null}</div> : null}
     {!result && !busy && !error ? <p className="text-body text-muted-foreground">{section === "compare" ? C.ready : section === "list" ? L.ready : T.empty}</p> : null}
     {result?.state === "need_parent" ? <Banner tone="info" title={result.kind === "instalment" ? D.parentRequired : T.parentRequired}/> : null}
     {result?.state === "missing" ? <Banner tone="warning" title={result.missingParent ? result.kind === "instalment" ? D.parentMissing : T.parentMissing : T.missing} description={T.missingHint}/> : null}

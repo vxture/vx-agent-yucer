@@ -2,6 +2,8 @@
 
 ## 当前：U05-05身份／异常／效率本机矩阵通过（2026-12-29）
 
+PR996首headf63914af六门／CodeQL及811真PG通过，但实际Sonar维护性B、18项长JSX嵌套条件／括号／optional chain提示，已阻止合并。覆盖89.2%dup0、BUG0/VULN0。仅拆平触及表达式后最终head须重跑原CI及实际Sonar；不得沿用首head为质量门通过。
+
 工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-read-reliability从fresh origin/main718f15d5创建。上组PR995／v0.12.0 build52488545634/1源码CI镜像完成；原门及803真PG、实际PRSonarOK92%dup0，main15同key历史ERROR新增0，Trivy12含3HIGH新增0。旧上组待CI段落属历史。
 本组同一短查修复严格runtime kind／native target输入、取消早于会话刷新、全回执private no-store、401独立登录与原returnTo、畸形成功包失败、已选对象原id重试及关联资料局部重读；前端pagehide／hidden取消、迟到响应不覆盖新结果、执行项／期次编辑保留原父id。原权限workspace／成员scope和历史来源闭包不变，零model／history／task／context／业务写。
 319专项、67真实PG18.6全DDL原svc零skip通过，两租户alice/bob/manager交错并发、ownership和source变化、9表只读快照；六类每类100服务＋100本机HTTP样本，HTTP P95 8.349—17.266ms，5路100样本P95 37.645ms、6表快照不变。不含OIDC刷新／Next／生产网络，非全对象／生产P95。

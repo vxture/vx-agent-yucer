@@ -14,6 +14,7 @@ function CompareDetails({ parent, record, read }: { readonly parent: LookupRecor
   const [section, setSection] = useState<RelatedLookupSection | "">(""), [page, setPage] = useState<RelatedLookupPage | null>(null);
   const [detailReadAt, setDetailReadAt] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
+  const errorTitles: Readonly<Record<string, string>> = { login_required: T.loginRequired, denied: T.denied };
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [detail, setDetail] = useState<string | undefined>();
   const active = useRef<AbortController | null>(null), sequence = useRef(0);
   const stop = () => { sequence.current++; active.current?.abort(); active.current = null; setBusy(false); };
@@ -30,7 +31,7 @@ function CompareDetails({ parent, record, read }: { readonly parent: LookupRecor
     try {
       const result = await read({ kind: "opportunity", mode: "compare", term: parent.number, id: parent.id, selections: [{ term: record.number, id: record.id }], section: next, ...patch }, controller.signal);
       if (run !== sequence.current || controller.signal.aborted) return;
-      if (!result.ok) { setLoginRequired(result.error === "login_required"); setError(result.error === "login_required" ? T.loginRequired : result.error === "denied" ? T.denied : T.unavailable); }
+      if (!result.ok) { setLoginRequired(result.error === "login_required"); setError(errorTitles[result.error] ?? T.unavailable); }
       else if (result.result.state === "comparison" && result.result.comparison.parent?.id === parent.id) {
         const item = result.result.comparison.items[0];
         if (item?.state === "found" && item.record?.id === record.id && item.related) { setPage(item.related); setDetailReadAt(result.result.readAt); }
