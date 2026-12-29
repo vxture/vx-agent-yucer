@@ -1813,3 +1813,9 @@ for (const kind of ["\u4ea7\u54c1", "\u65b9\u6848", "\u7ec6\u5206\u5e02\u573a"])
     assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
+
+for (const kind of ["\u7ebf\u7d22","\u4fe1\u53f7"]) test(`demand read uses the shared fast lookup without generic persistence: ${kind}`,async()=>{
+ const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
+ try{await f.client.start(f.task.id);await tick();const before=f.calls.length;const question=`\u67e5\u8be2${kind}\u201cExact subject\u201d\u7684\u57fa\u672c\u4fe1\u606f`;
+ f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
+});

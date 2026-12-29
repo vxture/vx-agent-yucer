@@ -175,14 +175,16 @@ export const RELATED_LOOKUP_TEXT = {
 } as const;
 
 export const BASIC_LOOKUP_TEXT = {
-  title: "快速查询", help: "直接查看已登记的客户、商机、产品、方案和细分市场资料。未知资料留空，可打开原记录补充。",
-  kind: "查询对象", account: "客户", opportunity: "商机", product: "产品", solution: "方案", segment: "细分市场", term: "名称或编号", placeholder: "输入完整名称或业务编号",
+  title: "快速查询", help: "直接查看已登记的客户、商机、产品、方案、细分市场、线索和信号资料。未知资料留空，可打开原记录补充。",
+  kind: "查询对象", account: "客户", opportunity: "商机", product: "产品", solution: "方案", segment: "细分市场", lead: "线索", signal: "信号", term: "名称或编号", placeholder: "输入完整名称或业务编号",
   search: "查询", working: "正在读取已登记资料…", stop: "停止", retry: "重新查询", empty: "输入名称或编号，查看当前基础资料。",
   missing: "未找到当前可访问的记录", missingHint: "请核对完整名称、编号或查询对象。", choose: "找到同名记录，请选择一条", more: "还有其他同名记录，可使用完整编号精确查询。",
   unavailable: "暂时无法读取，输入已保留，请重试。", denied: "当前无法查看这类资料，请检查登录和访问权限。", open: "打开详情",
   readAt: "查询时间", notRecorded: "未登记", notReadable: "暂时无法读取", unsupported: "当前尚无独立细分行业字段",
-  fields: { tier: "客户级别", industry: "主行业", subindustry: "细分行业", employeeCount: "员工数", website: "官网", province: "省份", region: "区域", stage: "当前阶段", status: "状态", amount: "商机金额", expectedCloseAt: "预计成交", requirement: "需求", probability: "成交概率", productType: "产品类型", unit: "计价单位", catalogStatus: "产品状态", novelty: "新旧分类", firstPublishedAt: "首次发布", summary: "方案概述", scenario: "适用场景", priority: "优先级", industries: "目标行业", regions: "目标区域", sizes: "客户规模", needSummary: "需求概述", customerNeed: "客户需求", buyingScenario: "购买场景", expectedOutcome: "预期改善", entryBarrier: "进入门槛" },
+  fields: { tier: "客户级别", industry: "主行业", subindustry: "细分行业", employeeCount: "员工数", website: "官网", province: "省份", region: "区域", stage: "当前阶段", status: "状态", amount: "商机金额", expectedCloseAt: "预计成交", requirement: "需求", probability: "成交概率", productType: "产品类型", unit: "计价单位", catalogStatus: "产品状态", novelty: "新旧分类", firstPublishedAt: "首次发布", summary: "方案概述", scenario: "适用场景", priority: "优先级", industries: "目标行业", regions: "目标区域", sizes: "客户规模", needSummary: "需求概述", customerNeed: "客户需求", buyingScenario: "购买场景", expectedOutcome: "预期改善", entryBarrier: "进入门槛", companyName: "公司名称（原记录）", leadSubject: "线索主题", contactName: "联系人", leadStatus: "线索状态", leadSummary: "线索摘要", leadOrigin: "原始来源类型", storedScore: "已登记评分", nextFollowUpOn: "下次跟进", createdAt: "登记时间", signalStatus: "信号状态", signalType: "信号类型", signalSource: "原始来源", sourceRef: "来源引用", detectedAt: "发现时间", evidenceSummary: "原始摘要" },
   tiers: { strategic: "战略级", key: "关键级", standard: "普通级" }, statuses: { open: "进行中", won: "已赢单", lost: "已输单", abandoned: "已放弃", active: "启用", paused: "暂停", retired: "已停用" },
+  leadOrigins: { manual: "直接登记", signal: "信号转入", campaign: "营销活动", signal_campaign: "信号／营销活动" },
+  moreSignals: "还有其他同名信号，可按已知记录标识查询或打开信号清单。", excerpt: "仅显示摘要前段，完整内容请打开原记录。",
   novelties: { new: "新增", existing: "存量" },
   composition: "方案组成", quantity: "数量", required: "标准项", optional: "可选项", noItems: "未登记组成产品", moreItems: (shown: number, total: number) => `显示 ${shown} / ${total} 项，完整组成请打开详情。`,
 };

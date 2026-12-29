@@ -6,4 +6,4 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const POST = (request: Request) => basicLookupHttp(request, { session: resolveFreshAppSession,
   read: (s, input) => readBasicLookup({ workspaceId: s.workspaceId, sub: s.user.sub, holder: s.authz, entitlement: s.entitlement,
-    accounts: s.stores.account(), pipeline: s.stores.pipeline(), catalogStore: getCatalogStore, strategyStore: getStrategyStore, field: getFieldStore }, input) });
+    accounts: s.stores.account(), pipeline: s.stores.pipeline(), signalStore: s.stores.signal, catalogStore: getCatalogStore, strategyStore: getStrategyStore, field: getFieldStore }, input) });

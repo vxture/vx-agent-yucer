@@ -84,6 +84,8 @@ export class PrismaSignalStore implements SignalStore {
     const rows = await p.signal.findMany({
       where: {
         workspaceId,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.term ? { OR: [{ subject: filter.term }, ...(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(filter.term) ? [{ id: filter.term }] : [])] } : {}),
         ...(filter.status ? { status: filter.status } : {}),
         ...(filter.signalType ? { signalType: filter.signalType } : {}),
         ...(filter.accountId ? { accountId: filter.accountId } : {}),
@@ -165,6 +167,8 @@ export class PrismaSignalStore implements SignalStore {
     const rows = await p.lead.findMany({
       where: {
         workspaceId,
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.term ? { OR: [{ companyName: filter.term }, { subject: filter.term }, { leadNo: filter.term }] } : {}),
         ...(filter.status ? { status: filter.status } : {}),
         ...(filter.ownerSub ? { ownerSub: filter.ownerSub } : {}),
       },
