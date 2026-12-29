@@ -1,3 +1,4 @@
+import { opportunityCompareFromInput, type CompareSelection, type OpportunityComparison } from "./opportunity-compare";
 import { deliveryLookupFromInput, type DeliveryLookupKind, type DeliveryLookupChoice } from "./delivery-lookup";
 import { planningLookupFromInput, type PlanningLookupKind, type PlanningLookupDetails, type TargetLookupIdentity } from "./planning-lookup";
 import { marketingLookupFromInput, type MarketingLookupKind } from "./marketing-lookup";
@@ -6,10 +7,11 @@ import { catalogLookupFromInput, type CatalogLookupKind, type LookupComposition 
 import { relatedLookupFromInput, type RelatedLookupSection, type RelatedLookupPage } from "./related-lookup";
 import { listLookupFromInput, type ListLookupFilters, type ListLookupPage } from "./list-lookup";
 export type LookupKind = "account" | "opportunity" | CatalogLookupKind | DemandLookupKind | MarketingLookupKind | PlanningLookupKind | DeliveryLookupKind;
-export interface LookupInput { kind: LookupKind; term: string; id?: string; parentTerm?: string; parentId?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string; mode?: "list"; filters?: ListLookupFilters }
+export interface LookupInput { kind: LookupKind; term: string; id?: string; parentTerm?: string; parentId?: string; section?: RelatedLookupSection; offset?: number; recordId?: string; textOffset?: number; version?: string; mode?: "list" | "compare"; selections?: CompareSelection[]; filters?: ListLookupFilters }
 export interface LookupRecord { id: string; name: string; number: string; href: string; evidence?: { source: string; detectedAt: string }; target?: TargetLookupIdentity; strategyVersion?: number | null; delivery?: DeliveryLookupChoice; execution?: { actionType: string; status: string; dueAt: string | null } }
 export type LookupField = "tier" | "industry" | "subindustry" | "employeeCount" | "website" | "province" | "region" | "stage" | "status" | "amount" | "expectedCloseAt" | "requirement" | "probability" | "productType" | "unit" | "catalogStatus" | "novelty" | "firstPublishedAt" | "summary" | "scenario" | "priority" | "industries" | "regions" | "sizes" | "needSummary" | "customerNeed" | "buyingScenario" | "expectedOutcome" | "entryBarrier" | "companyName" | "leadSubject" | "contactName" | "leadStatus" | "leadOrigin" | "leadSummary" | "storedScore" | "nextFollowUpOn" | "createdAt" | "signalStatus" | "signalType" | "signalSource" | "sourceRef" | "detectedAt" | "evidenceSummary" | "campaignStatus" | "channel" | "startsAt" | "endsAt" | "budgetAmount" | "campaignOwner" | "executionStatus" | "actionType" | "dueAt" | "assignee" | "strategyStatus" | "strategyTypeName" | "period" | "objective" | "versionNo" | "publication" | "approvedAt" | "planningState" | "planningClosed" | "effectiveAt" | "assumptions" | "targetMetric" | "targetStatus" | "targetScope" | "targetScopeName" | "targetMoney" | "targetCount" | "targetSource" | "visitStatus" | "visitRevision" | "visitPlanState" | "visitPlannedAt" | "visitLocation" | "durationMinutes" | "visitGoals" | "visitFeedback" | "visitSource" | "registeredAccount" | "linkedOpportunity" | "contractStatus" | "registeredContractAmount" | "signedAt" | "termStart" | "termEnd" | "noticeDays" | "contractOrigin" | "projectStatus" | "registeredProjectAmount" | "engagementType" | "projectManager" | "instalmentSequence" | "revenueStatus" | "plannedRevenue" | "actualRevenue" | "settledAt";
 export type LookupResult =
+  | { state: "comparison"; kind: "opportunity"; comparison: OpportunityComparison; readAt: string }
   | { state: "list"; kind: LookupKind; page: ListLookupPage; readAt: string }
   | { state: "need_parent"; kind: "execution" | "instalment" }
   | { state: "missing"; kind: LookupKind; missingParent?: boolean }
@@ -21,6 +23,8 @@ export const isLookupPage = (path: string, params: { get: (key: string) => strin
  * pronouns, analysis, external lookup, write or unknown clause is discarded. */
 export function basicLookupFromInput(question: string): LookupInput | null {
   if (!question.trim() || question.length > 500) return null;
+  const compare = opportunityCompareFromInput(question);
+  if (compare) return compare;
   const delivery = deliveryLookupFromInput(question);
   if (delivery) return delivery;
   const planning = planningLookupFromInput(question);

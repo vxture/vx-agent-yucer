@@ -1834,3 +1834,8 @@ for(const question of ["查询拜访“Exact visit”的基本信息","查询合
  const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
  try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
 });
+
+for (const question of ["比较客户“Acme”的商机", "比较客户ACC-0042的商机OPP-00034和OPP-00035"]) test(`same-customer comparison takes the same zero-task/model lookup route: ${question}`, async () => {
+  const opened: string[] = []; const f = await fixture({ sync: async () => assert.fail("no task sync"), open: () => {}, lookup: text => { opened.push(text); return true; } });
+  try { await f.client.start(f.task.id); await tick(); const before = f.calls.length; f.client.setInput(question); await f.client.send(); await f.client.send(); assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, ""); } finally { f.client.suspend(); }
+});
