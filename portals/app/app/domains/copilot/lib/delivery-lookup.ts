@@ -1,6 +1,6 @@
 export type DeliveryLookupKind = "visit" | "contract" | "project" | "instalment";
 export const DELIVERY_LOOKUP_TERM_LIMIT = 255;
-export const isDeliveryLookupKind = (kind: unknown): kind is DeliveryLookupKind => ["visit", "contract", "project", "instalment"].includes(String(kind));
+export const isDeliveryLookupKind = (kind: unknown): kind is DeliveryLookupKind => typeof kind === "string" && ["visit", "contract", "project", "instalment"].includes(kind);
 export interface DeliveryLookupChoice { status: string; sequence?: number; dueAt?: string | null }
 
 export function instalmentSequence(term: string): number | undefined {

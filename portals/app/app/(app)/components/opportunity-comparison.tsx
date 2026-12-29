@@ -5,7 +5,7 @@ import { Banner, Button, Card, CardContent, Checkbox, Field, FieldLabel, NativeS
 import type { LookupInput, LookupRecord } from "../../domains/copilot/lib/basic-lookup";
 import type { CompareItem, CompareRecord, CompareSelection, OpportunityComparison } from "../../domains/copilot/lib/opportunity-compare";
 import { RELATED_LOOKUP_SECTIONS, type RelatedLookupSection, type RelatedLookupPage } from "../../domains/copilot/lib/related-lookup";
-import type { requestBasicLookup } from "../lib/basic-lookup";
+import { lookupSignInHref, type requestBasicLookup } from "../lib/basic-lookup";
 import { useMessages } from "../lib/i18n/provider";
 import { RelatedLookupResults } from "./related-lookup-results";
 
@@ -13,18 +13,24 @@ function CompareDetails({ parent, record, read }: { readonly parent: LookupRecor
   const { COMPARE_LOOKUP_TEXT: C, BASIC_LOOKUP_TEXT: T, RELATED_LOOKUP_TEXT: R } = useMessages();
   const [section, setSection] = useState<RelatedLookupSection | "">(""), [page, setPage] = useState<RelatedLookupPage | null>(null);
   const [detailReadAt, setDetailReadAt] = useState<string | null>(null);
+  const [loginRequired, setLoginRequired] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [detail, setDetail] = useState<string | undefined>();
   const active = useRef<AbortController | null>(null), sequence = useRef(0);
   const stop = () => { sequence.current++; active.current?.abort(); active.current = null; setBusy(false); };
-  useEffect(() => () => { sequence.current++; active.current?.abort(); }, []);
+  useEffect(() => {
+    const leave = () => { stop(); setPage(null); setDetailReadAt(null); setError(null); setLoginRequired(false); };
+    const hide = () => { if (document.visibilityState === "hidden") leave(); };
+    document.addEventListener("visibilitychange", hide); window.addEventListener("pagehide", leave);
+    return () => { sequence.current++; active.current?.abort(); document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", leave); };
+  }, []);
   const load = async (next: RelatedLookupSection | "", patch: Pick<LookupInput, "offset" | "recordId" | "textOffset" | "version"> = {}) => {
-    stop(); setSection(next); setPage(null); setError(null); setDetailReadAt(null); setDetail(patch.recordId);
+    stop(); setSection(next); setPage(null); setError(null); setLoginRequired(false); setDetailReadAt(null); setDetail(patch.recordId);
     if (!next) return;
     const run = ++sequence.current, controller = new AbortController(); active.current = controller; setBusy(true);
     try {
       const result = await read({ kind: "opportunity", mode: "compare", term: parent.number, id: parent.id, selections: [{ term: record.number, id: record.id }], section: next, ...patch }, controller.signal);
       if (run !== sequence.current || controller.signal.aborted) return;
-      if (!result.ok) setError(result.error === "denied" ? T.denied : T.unavailable);
+      if (!result.ok) { setLoginRequired(result.error === "login_required"); setError(result.error === "login_required" ? T.loginRequired : result.error === "denied" ? T.denied : T.unavailable); }
       else if (result.result.state === "comparison" && result.result.comparison.parent?.id === parent.id) {
         const item = result.result.comparison.items[0];
         if (item?.state === "found" && item.record?.id === record.id && item.related) { setPage(item.related); setDetailReadAt(result.result.readAt); }
@@ -37,6 +43,7 @@ function CompareDetails({ parent, record, read }: { readonly parent: LookupRecor
     <Field><FieldLabel htmlFor={`compare-section-${record.id}`}>{C.details}</FieldLabel><NativeSelect id={`compare-section-${record.id}`} value={section} onChange={event => void load(event.target.value as RelatedLookupSection | "")}><option value="">{C.notLoaded}</option>{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field>
     {busy ? <div className="flex items-center gap-sm"><span role="status" className="text-body-small">{T.working}</span><Button size="sm" variant="secondary" onClick={stop}>{T.stop}</Button></div> : null}
     {error ? <Banner tone="warning" title={error}/> : null}
+    {loginRequired ? <Button asChild variant="secondary"><a href={lookupSignInHref()}>{T.signIn}</a></Button> : null}
     {section && !busy && !page ? <Button size="sm" variant="secondary" onClick={() => void load(section)}>{C.reload}</Button> : null}
     {detailReadAt ? <p className="text-body-small text-muted-foreground">{T.readAt}: {new Date(detailReadAt).toLocaleTimeString()}</p> : null}
     {page ? <RelatedLookupResults page={page} detailRecordId={detail} read={patch => void load(section, patch)}/> : null}

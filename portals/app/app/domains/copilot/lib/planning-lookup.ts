@@ -1,6 +1,6 @@
 export const PLANNING_LOOKUP_TERM_LIMIT = 255;
 export type PlanningLookupKind = "strategy" | "sales_plan" | "sales_target";
-export const isPlanningLookupKind = (kind: unknown): kind is PlanningLookupKind => ["strategy", "sales_plan", "sales_target"].includes(String(kind));
+export const isPlanningLookupKind = (kind: unknown): kind is PlanningLookupKind => typeof kind === "string" && ["strategy", "sales_plan", "sales_target"].includes(kind);
 export type PlanningRevisionState = "current" | "scheduled" | "historical" | "draft";
 export interface PlanningTargetLine { period: string; metric: string; scopeName: string | null; workspaceScope: boolean; target: string | null; currency: string | null }
 export interface PlanningLookupDetails {

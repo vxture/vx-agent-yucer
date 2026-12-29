@@ -331,6 +331,7 @@ export const en: Dictionary = {
     back: "Back to customer records", record: "Original record details",
   },
   BASIC_LOOKUP_TEXT: {
+    loginRequired: "Your sign-in expired. Sign in and search again.", signIn: "Sign in",
     title: "Quick lookup", help: "Read existing customers, opportunities, products, solutions, market segments, leads, signals, campaigns sales planning and delivery records. Open the original record to add missing information.",
     kind: "Record type", account: "Customer", opportunity: "Opportunity", product: "Product", solution: "Solution", segment: "Market segment", lead: "Lead", signal: "Signal", campaign: "Campaign", execution: "Campaign execution", term: "Name or number", placeholder: "Enter the full name or business number",
     search: "Search", working: "Reading current records...", stop: "Stop", retry: "Search again", empty: "Enter a name or number to view current basic information.",

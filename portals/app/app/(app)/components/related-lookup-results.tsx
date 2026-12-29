@@ -9,7 +9,7 @@ export function RelatedLookupResults({ page, detailRecordId, read }: {
   readonly page: RelatedLookupPage; readonly detailRecordId?: string;
   readonly read: (input: Pick<LookupInput, "offset" | "recordId" | "textOffset" | "version">) => void;
 }) {
-  const { RELATED_LOOKUP_TEXT: T } = useMessages(), locale = useLocale();
+  const { RELATED_LOOKUP_TEXT: T, BASIC_LOOKUP_TEXT: B } = useMessages(), locale = useLocale();
   const value = (field: RelatedRow["fields"][number]) => field.value === null || field.value === "" ? T.notRecorded
     : field.key === "fit" && field.value === "met" ? T.fitMet
     : typeof field.value === "boolean" ? field.value ? T.yes : T.no
@@ -20,6 +20,7 @@ export function RelatedLookupResults({ page, detailRecordId, read }: {
     <div className="flex flex-wrap items-center gap-sm"><h3 className="text-heading-3">{T.sections[page.section]}</h3>{page.total !== undefined ? <span className="text-body-small text-muted-foreground">{page.total}</span> : null}</div>
     {page.scope === "customer_roster" ? <p className="text-body-small text-muted-foreground">{T.roster}</p> : null}
     {page.state !== "available" ? <p role="status" className="text-body">{T[page.state]}</p> : null}
+    {!["available", "empty"].includes(page.state) ? <Button size="sm" variant="secondary" className="self-start" onClick={() => read({})}>{B.retry}</Button> : null}
     {page.namesUnavailable ? <p role="status" className="text-body-small text-muted-foreground">{T.namesUnavailable}</p> : null}
     {page.rows.map(row => <article key={row.id} className="flex min-w-0 flex-col gap-sm border-t border-border pt-md">
       <div className="flex flex-wrap items-center gap-sm"><h4 className="text-body font-medium">{row.title || T.sourceTypes[row.source.kind]}</h4><Button asChild size="sm" variant="ghost" className="ml-auto"><Link href={row.source.href}>{T.source}</Link></Button></div>

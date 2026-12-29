@@ -26,3 +26,22 @@ test("missing login, cancelled requests and normalized failures reveal no intern
     assert.equal((await basicLookupHttp(request(), { session: async () => session, read: async () => ({ ok: false, error }) })).status, status);
   }
 });
+
+test("cancelled work never starts session refresh or a business source read", async () => {
+  const controller = new AbortController(); controller.abort();
+  const r = await basicLookupHttp(request(undefined, undefined, controller.signal), { session: async () => assert.fail("no expired refresh"), read: async () => assert.fail("no source read") });
+  assert.equal(r.status, 408); assert.equal(r.headers.get("Cache-Control"), "private, no-store");
+});
+test("an abort during identity refresh or source reading discards the result without retry", async () => {
+  for (const stage of ["session", "read"] as const) {
+    const controller = new AbortController(); let reads = 0;
+    const r = await basicLookupHttp(request(undefined, undefined, controller.signal), { session: async () => { if (stage === "session") controller.abort(); return session; }, read: async () => { reads++; controller.abort(); return { ok: true, result: { state: "missing", kind: "account" } }; } });
+    assert.equal(r.status, 408); assert.equal(reads, stage === "session" ? 0 : 1); assert.equal(r.headers.get("Cache-Control"), "private, no-store");
+  }
+});
+test("refused and unavailable reads are private and do not expose identity or internal error details", async () => {
+  for (const [req, status] of [[request("broken"), 400], [request(undefined, { origin: "https://other.example" }), 403], [request(undefined, { "content-length": "40000" }), 413]] as const) {
+    const r = await basicLookupHttp(req, { session: async () => assert.fail("early refusal"), read: async () => assert.fail("no read") });
+    assert.equal(r.status, status); assert.equal(r.headers.get("Cache-Control"), "private, no-store");
+  }
+});

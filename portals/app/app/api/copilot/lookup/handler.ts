@@ -8,12 +8,15 @@ export async function basicLookupHttp(request: Request, deps: {
   read: (session: AppSession, input: unknown) => Promise<LookupReply>;
 }): Promise<Response> {
   const headers = { "Cache-Control": "private, no-store" };
-  const refuse = (status: number) => errorResponse(status, `BASIC_LOOKUP_${status === 403 ? "DENIED" : "UNAVAILABLE"}`, "basic lookup unavailable");
+  const privateResponse = (response: Response) => { response.headers.set("Cache-Control", "private, no-store"); return response; };
+  const refuse = (status: number) => privateResponse(errorResponse(status, `BASIC_LOOKUP_${status === 403 ? "DENIED" : "UNAVAILABLE"}`, "basic lookup unavailable"));
   try {
     const rejected = privateRequest(request);
-    if (rejected) return rejected;
+    if (rejected) return privateResponse(rejected);
+    if (request.signal.aborted) return refuse(408);
     const body = await readTaskBody(request);
-    if (!body.ok) return body.response;
+    if (!body.ok) return privateResponse(body.response);
+    if (request.signal.aborted) return refuse(408);
     const session = await deps.session();
     if (!session) return refuse(401);
     if (request.signal.aborted) return refuse(408);

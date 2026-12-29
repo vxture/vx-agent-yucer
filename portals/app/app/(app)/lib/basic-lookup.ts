@@ -6,5 +6,13 @@ export const readBasicLookupSeed = handoff.read;
 export async function requestBasicLookup(input: LookupInput, signal?: AbortSignal): Promise<{ ok: true; result: LookupResult } | { ok: false; error: string }> {
   const response = await fetch("/api/copilot/lookup", { method: "POST", cache: "no-store", signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(10000)]),
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
-  return response.ok ? response.json() : { ok: false, error: response.status === 401 || response.status === 403 ? "denied" : "unavailable" };
+  if (!response.ok) return { ok: false, error: response.status === 401 ? "login_required" : response.status === 403 ? "denied" : "unavailable" };
+  const answer = await response.json();
+  if (signal?.aborted) throw signal.reason;
+  // A missing/mismatched result is a failed read, never a blank successful view.
+  if (!answer || answer.ok !== true || !answer.result || answer.result.kind !== input.kind ||
+    !["found", "choose", "missing", "need_parent", "list", "comparison"].includes(answer.result.state)) return { ok: false, error: "unavailable" };
+  return answer;
 }
+
+export const lookupSignInHref = () => typeof window === "undefined" ? "/auth/login" : `/auth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`;
