@@ -26,10 +26,11 @@ test("catalog corrections share the original service-role business/request trans
   const deps: DirectCreationDeps = { store, prepare: async () => assert.fail("no model/preparation"), refresh: async () => live,
     resolve: state => resolveReferenceCreation(session(), state), result: result => readDirectCreationResult(session(), result),
     write: async state => {
+      const removalSource = state.catalogUpdate?.field === "remove" ? await readTaskSource(session(), { kind: state.module as "product" | "solution" | "segment", id: state.fields.targetId! }) : null;
       const saved = await writeDirectCreation(session(), state);
       if ("issue" in saved) return saved;
       if (rollback) throw Error("qa_receipt_failure");
-      const source = await readTaskSource(session(), creationSourceObject(saved.result)); assert.ok(source);
+      const source = saved.result.removed ? removalSource : await readTaskSource(session(), creationSourceObject(saved.result)); assert.ok(source);
       return { ...saved, result: { ...saved.result, version: source.version } };
     } };
   const start = (text: string, requestId: string = randomUUID()) => directCreation(live, { action: "start", requestId, text }, deps);
@@ -48,7 +49,8 @@ test("catalog corrections share the original service-role business/request trans
       const rows = workspaceId === ws ? [[product, "PRD-0001"], [duplicate, "PRD-0002"]] : [[foreignProduct, "PRD-0001"]];
       for (const [id, code] of rows) await admin.query("INSERT INTO yucer_catalog.product(id,workspace_id,product_code,name,unit_id,status_id,sort_order,first_published_at,novelty) VALUES($1,$2,$3,'Widget',$4,$5,7,'2025-01-01','existing')", [id, workspaceId, code, unit, status]);
     }
-    await admin.query("INSERT INTO yucer_catalog.solution(id,workspace_id,solution_code,name,summary,scenario,status,sort_order) VALUES($1,$2,'SOL-0001','Bundle','Original summary','Original scenario','retired',4)", [solution, ws]);
+    await admin.query("INSERT INTO yucer_catalog.solution(id,workspace_id,solution_code,name,summary,scenario,status,sort_order) VALUES($1,$2,'SOL-0001','Bundle','Original summary','Original scenario','active',4)", [solution, ws]);
+    await admin.query("UPDATE yucer_catalog.solution SET status='retired' WHERE id=$1", [solution]);
     await admin.query("INSERT INTO yucer_catalog.solution_item(id,workspace_id,solution_id,product_id,quantity,optional,note) VALUES($1,$2,$3,$4,2,true,'Original note')", [item, ws, solution, product]);
     await admin.query("INSERT INTO yucer_catalog.price_book_entry(workspace_id,product_id,currency,list_price,floor_price,effective_at) VALUES($1,$2,'EUR',0,0,'2026-01-01')", [ws, product]);
     const criteria = { industries: ["Retail"], regions: ["East"], sizes: [], needSummary: "Old", customerNeed: "Known", buyingScenario: "Budget", expectedOutcome: "Growth", entryBarrier: "Delivery", legacyExtra: { preserve: true } };
@@ -114,6 +116,51 @@ test("catalog corrections share the original service-role business/request trans
       live = ctx;
       const scoped = await start("产品 PRD-0001 的名称改为 Wrong actor，先不保存"); live = context(ws, "bob");
       await assert.rejects(directCreation(ctx, { action: "answer", requestId: scoped.requestId, revision: scoped.revision, text: "保存修改" }, deps), /creation_denied/); live = ctx;
+    });
+    await t.test("lifecycle modifies only status and keeps exact composition ids, unknown criteria and original links", async () => {
+      const beforeSolution = await row("yucer_catalog.solution", solution), beforeSegment = await row("yucer_gtm.market_segment", segment);
+      const enabled = await start("启用方案 SOL-0001"); assert.equal(enabled.status, "succeeded");
+      const afterSolution = await row("yucer_catalog.solution", solution);
+      assert.deepEqual(afterSolution, { ...beforeSolution, status: "active", first_published_at: afterSolution.first_published_at });
+      assert.deepEqual(await row("yucer_catalog.solution_item", item), baseline["yucer_catalog.solution_item"][0]);
+      const unchanged = await start("启用方案 SOL-0001"); assert.equal(unchanged.status, "succeeded"); assert.equal(unchanged.result?.change?.before, unchanged.result?.change?.after);
+      const market = await start("启用细分市场 MKT-0001"); assert.equal(market.status, "succeeded"); assert.deepEqual(await row("yucer_gtm.market_segment", segment), { ...beforeSegment, status: "active" });
+      rollback = true; await assert.rejects(start("暂停细分市场 MKT-0001"), /qa_receipt_failure/); rollback = false;
+      assert.equal((await row("yucer_gtm.market_segment", segment)).status, "active");
+      const invalid = await start("产品 PRD-0001 的状态改为 in_development"); assert.equal(invalid.status, "needs_input"); assert.equal(invalid.error, "status_invalid");
+      await admin.query("UPDATE yucer_catalog.solution SET status='retired' WHERE id=$1", [solution]);
+      await admin.query("UPDATE yucer_gtm.market_segment SET status='paused' WHERE id=$1", [segment]);
+    });
+    await t.test("definition changes use the real service role without rewriting unrelated JSON or composition metadata", async () => {
+      const before = await row("yucer_gtm.market_segment", segment);
+      const changed = await start("细分市场 MKT-0001 的目标区域改为 West、North"); assert.equal(changed.status, "succeeded");
+      assert.deepEqual(await row("yucer_gtm.market_segment", segment), { ...before, criteria: { ...criteria, regions: ["West", "North"] } });
+      const cleared = await start("清空细分市场 MKT-0001 的关联产品"); assert.equal(cleared.status, "succeeded");
+      assert.equal((await admin.query("SELECT count(*)::int AS n FROM yucer_gtm.market_segment_product WHERE workspace_id=$1 AND segment_id=$2", [ws, segment])).rows[0].n, 0);
+      assert.equal((await admin.query("SELECT count(*)::int AS n FROM yucer_gtm.market_segment_solution WHERE workspace_id=$1 AND segment_id=$2", [ws, segment])).rows[0].n, 1);
+      const beforeSolution = await row("yucer_catalog.solution", solution), updated = await start("方案 SOL-0001 的组成改为 PRD-0001 × 3（备注：Updated note）"); assert.equal(updated.status, "succeeded");
+      assert.deepEqual(await row("yucer_catalog.solution", solution), beforeSolution);
+      const held = (await admin.query("SELECT product_id,quantity::float8,optional,note FROM yucer_catalog.solution_item WHERE solution_id=$1", [solution])).rows;
+      assert.deepEqual(held, [{ product_id: product, quantity: 3, optional: false, note: "Updated note" }]);
+      await admin.query("DELETE FROM yucer_catalog.solution_item WHERE solution_id=$1", [solution]);
+      await admin.query("INSERT INTO yucer_catalog.solution_item(id,workspace_id,solution_id,product_id,quantity,optional,note) VALUES($1,$2,$3,$4,2,true,'Original note')", [item, ws, solution, product]);
+      await admin.query("UPDATE yucer_gtm.market_segment SET criteria=$2 WHERE id=$1", [segment, JSON.stringify(criteria)]);
+      await admin.query("INSERT INTO yucer_gtm.market_segment_product(workspace_id,segment_id,product_id) VALUES($1,$2,$3)", [ws, segment, product]);
+    });
+    await t.test("sales price append and exact original deletion are atomic and do not alter other records", async () => {
+      const before = await row("yucer_catalog.product", product);
+      const priced = await start("产品 PRD-0001 的价格改为 币种:CNY，目录价:100，底价:80，最低价:70，生效日期:2099-01-01"); assert.equal(priced.status, "succeeded");
+      assert.deepEqual(await row("yucer_catalog.product", product), before);
+      const prices = (await admin.query("SELECT currency,list_price::float8,floor_price::float8,min_price::float8 FROM yucer_catalog.price_book_entry WHERE workspace_id=$1 AND product_id=$2 AND currency='CNY'", [ws, product])).rows;
+      assert.deepEqual(prices, [{ currency: "CNY", list_price: 100, floor_price: 80, min_price: 70 }]);
+      const replay = await directCreation(ctx, { action: "check", requestId: priced.requestId }, deps); assert.equal(replay.status, "succeeded");
+      const removedPrice=await start("删除产品 PRD-0001 的价目 CNY,2099-01-01");assert.equal(removedPrice.status,"succeeded",JSON.stringify(removedPrice));
+      const unused = randomUUID(), original = baseline["yucer_catalog.product"][0];
+      await admin.query("INSERT INTO yucer_catalog.product(id,workspace_id,product_code,name,unit_id,status_id) VALUES($1,$2,'PRD-0099','Temporary',$3,$4)", [unused, ws, original.unit_id, original.status_id]);
+      const removed = await start("删除产品 PRD-0099"); assert.equal(removed.status, "succeeded"); assert.equal(removed.result?.removed, true); assert.equal(removed.result?.id, unused);
+      const checked = await directCreation(ctx, { action: "check", requestId: removed.requestId }, deps); assert.equal(checked.result?.removed, true);
+      assert.equal((await admin.query("SELECT count(*)::int AS n FROM yucer_catalog.product WHERE id=$1", [unused])).rows[0].n, 0);
+      const refused = await start("删除产品 PRD-0001"); assert.equal(refused.status, "needs_input"); assert.ok(await row("yucer_catalog.product", product));
     });
     assert.deepEqual(await snapshot(), baseline);
     assert.equal((await getStrategyStore().listSegments(ws, { id: segment }))[0]?.criteria.customerNeed, "Known");

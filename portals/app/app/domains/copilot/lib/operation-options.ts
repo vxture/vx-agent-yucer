@@ -1,0 +1,41 @@
+import { CONTRACT_STATUSES } from "../../delivery/lib/contract";
+import { REVENUE_STATUSES, MILESTONE_STATUSES } from "../../delivery/lib/revenue";
+import { CONTACT_STATUSES } from "../../account/lib/contact";
+import { DECISION_ROLES, STANCES } from "../../account/lib/health";
+import { INTERACTION_CHANNELS } from "../../account/lib/commitment";
+import { EVIDENCE_SLOTS } from "../../pipeline/lib/evidence";
+import type { BusinessOperation } from "./business-operation";
+import { CAMPAIGN_STATUSES, EXECUTION_STATUSES, EXECUTION_ACTION_TYPES } from "../../strategy/lib/lifecycle";
+import { SIGNAL_TYPES } from "../../signal/lib/scoring";
+import { SHAPED_BY, FITS } from "../../pipeline/lib/competition";
+import { SIGNAL_DISMISS_REASONS, OPPORTUNITY_ABANDON_REASONS, OPPORTUNITY_LOSE_REASONS, EXIT_REASONS } from "../../shared/funnel-exit";
+
+export function operationOptions(op: BusinessOperation, field: string): readonly string[] | null {
+  if (["reopen", "present", "isIncumbent"].includes(field)) return ["true", "false"];
+  if (field === "forecastCategory") return ["pipeline", "best_case", "commit", "closed", "omitted"];
+  if (field === "buyingRole") return DECISION_ROLES;
+  if (field === "stance") return STANCES;
+  if (field === "channel") return INTERACTION_CHANNELS;
+  if (field === "slot") return EVIDENCE_SLOTS;
+  if (field === "engagementType") return ["one_off", "subscription"];
+  if (field === "eventType") return ["downgraded", "lost"];
+  if (field === "direction") return op.key === "interaction.record" ? ["outbound", "inbound"] : ["we_owe", "they_owe"];
+  if (field === "scopeType") return ["workspace", "owner", "territory"];
+  if (field === "metric") return ["revenue", "new_logo", "pipeline", "margin"];
+  if (field === "tier") return ["standard", "key", "strategic"];
+  if (field === "signalType") return SIGNAL_TYPES;
+  if (field === "shapedBy") return SHAPED_BY;
+  if (field === "fit") return FITS;
+  if (field === "reasonCode") return op.key === "signal.dismiss" ? SIGNAL_DISMISS_REASONS : op.key === "opportunity.abandon" ? OPPORTUNITY_ABANDON_REASONS : op.key === "opportunity.stage" ? OPPORTUNITY_LOSE_REASONS : EXIT_REASONS;
+  if (field === "actionType") return EXECUTION_ACTION_TYPES;
+  if (field !== "status") return null;
+  if (op.key.startsWith("contact.")) return CONTACT_STATUSES;
+  if (op.key === "commitment.outcome") return ["met", "missed", "waived"];
+  if (op.key.startsWith("contract.")) return CONTRACT_STATUSES;
+  if (op.key.startsWith("milestone.")) return MILESTONE_STATUSES;
+  if (op.key.startsWith("instalment.")) return REVENUE_STATUSES;
+  if (op.key.startsWith("campaign.")) return CAMPAIGN_STATUSES;
+  if (op.key.startsWith("execution.")) return EXECUTION_STATUSES;
+  if (op.key.startsWith("lead.")) return ["new", "working", "qualified"];
+  return ["draft", "committed", "closed"];
+}

@@ -202,6 +202,7 @@ export interface TerritoryAttainmentSnapshotInput {
 export interface DiagnosticSnapshotFilter { trustedOnly?: boolean; since?: Date }
 
 export interface StrategyStore {
+  patchSegmentDefinition(workspaceId: string, id: string, field: "industries" | "regions" | "sizes" | "productIds" | "solutionIds", values: readonly string[]): Promise<SegmentRecord | null>;
   patchSegmentText(workspaceId: string, id: string, field: SegmentTextField, value: string): Promise<SegmentRecord | null>;
   listStrategyOptions(workspaceId: string): Promise<import("./lib/strategy-result").StrategyOption[]>;
   saveStrategyOption(workspaceId: string, input: import("./lib/strategy-result").StrategyOption): Promise<void>;
@@ -285,6 +286,7 @@ export interface StrategyStore {
   ): Promise<ExecutionRecord | null>;
 
   listSegments(workspaceId: string, filter?: SegmentFilter): Promise<SegmentRecord[]>;
+  setSegmentStatus(workspaceId: string, id: string, status: SegmentStatus): Promise<SegmentRecord | null>;
   /** UI edits target the UUID; legacy imports can deduplicate by business number. */
   upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord>;
   /** Apply a renumbering computed by planMove - priority IS the order. */
@@ -581,6 +583,23 @@ export class InMemoryStrategyStore implements StrategyStore {
     if (field === "name") row.name = value;
     else row.criteria = { ...row.criteria, [field]: value };
     return structuredClone(row);
+  }
+
+  async patchSegmentDefinition(workspaceId: string, id: string, field: "industries" | "regions" | "sizes" | "productIds" | "solutionIds", values: readonly string[]): Promise<SegmentRecord | null> {
+    const row = this.segments.get(id);
+    if (!row || row.workspaceId !== workspaceId) return null;
+    if (!["industries", "regions", "sizes", "productIds", "solutionIds"].includes(field)) throw Error("invalid_segment_definition");
+    const next = field === "productIds" || field === "solutionIds" ? { ...row, [field]: [...values] } : { ...row, criteria: { ...row.criteria, [field]: [...values] } };
+    this.segments.set(id, next);
+    return next;
+  }
+
+  async setSegmentStatus(workspaceId: string, id: string, status: SegmentStatus): Promise<SegmentRecord | null> {
+    const row = this.segments.get(id);
+    if (!row || row.workspaceId !== workspaceId) return null;
+    const next = { ...row, status };
+    this.segments.set(id, next);
+    return next;
   }
 
   async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {

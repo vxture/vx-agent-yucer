@@ -429,6 +429,39 @@ export class PrismaStrategyStore implements StrategyStore {
     return (await this.listSegments(workspaceId, { id }))[0] ?? null;
   }
 
+  async patchSegmentDefinition(workspaceId: string, id: string, field: "industries" | "regions" | "sizes" | "productIds" | "solutionIds", values: readonly string[]): Promise<SegmentRecord | null> {
+    if (!["industries", "regions", "sizes", "productIds", "solutionIds"].includes(field)) throw Error("invalid_segment_definition");
+    const p = await getPrismaClient();
+    if (!assertWritable(SEGMENT_TABLE, { criteria: {}, updatedAt: new Date() }).ok) throw Error("segment_definition_locked");
+    return p.$transaction(async tx => {
+      if (!await tx.marketSegment.findUnique({ where: { workspaceId, id } })) return null;
+      if (field === "productIds" || field === "solutionIds") {
+        const scope = { workspaceId, segmentId: id };
+        if (field === "productIds") {
+          await tx.marketSegmentProduct.deleteMany({ where: { ...scope, productId: { notIn: [...values] } } });
+          if (values.length) await writeProducts(() => tx.marketSegmentProduct.createMany({ data: values.map(productId => ({ ...scope, productId })), skipDuplicates: true }));
+        } else {
+          await tx.marketSegmentSolution.deleteMany({ where: { ...scope, solutionId: { notIn: [...values] } } });
+          if (values.length) await tx.marketSegmentSolution.createMany({ data: values.map(solutionId => ({ ...scope, solutionId })), skipDuplicates: true });
+        }
+        await tx.marketSegment.updateMany({ where: { workspaceId, id }, data: { updatedAt: new Date() } });
+      } else {
+        await tx.$executeRaw`UPDATE yucer_gtm.market_segment SET criteria=jsonb_set(COALESCE(criteria,'{}'::jsonb),ARRAY[${field}::text],${JSON.stringify(values)}::jsonb,true),updated_at=now() WHERE workspace_id=${workspaceId}::uuid AND id=${id}::uuid`;
+      }
+      const row = await tx.marketSegment.findUnique({ where: { workspaceId, id }, include: { solutionLinks: true, productLinks: true } });
+      return row ? toSegment(row as unknown as Record<string, unknown>) : null;
+    });
+  }
+
+  async setSegmentStatus(workspaceId: string, id: string, status: SegmentStatus): Promise<SegmentRecord | null> {
+    const p = await getPrismaClient(), data = { status, updatedAt: new Date() };
+    const guard = assertWritable(SEGMENT_TABLE, data);
+    if (!guard.ok) throw Error("segment_status_locked");
+    const changed = await p.marketSegment.updateMany({ where: { workspaceId, id }, data });
+    if (!changed.count) return null;
+    return (await this.listSegments(workspaceId, { id }))[0] ?? null;
+  }
+
   async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {
     const p = await getPrismaClient();
     const writable = {

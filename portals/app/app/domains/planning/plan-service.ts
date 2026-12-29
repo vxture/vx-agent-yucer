@@ -52,6 +52,7 @@ export type PlanCommand =
       effectiveAt?: string;
       cancelScheduled?: boolean;
       adoptions?: { targetId: string; snapshot: unknown }[];
+      completionNotes?: { allocationNote?: string; capacityNote?: string };
     }
   | { kind: "cancel"; reason: string }
   | { kind: "discard"; revisionId: string; editToken: number }
@@ -276,11 +277,19 @@ export async function changeSalesPlan(
       event("save", r.id, "");
     } else if (cmd.kind === "release") {
       const r = draft();
-      for (const x of r.content.strategyAcceptances ?? []) {
+      const content = structuredClone(r.content);
+      if (cmd.completionNotes) {
+        demand(typeof cmd.completionNotes === "object" && !Array.isArray(cmd.completionNotes), "invalid_plan");
+        for (const [key, value] of Object.entries(cmd.completionNotes)) {
+          demand(["allocationNote", "capacityNote"].includes(key) && typeof value === "string" && value.length <= 4000, "invalid_plan");
+          content[key as "allocationNote" | "capacityNote"] = value;
+        }
+      }
+      for (const x of content.strategyAcceptances ?? []) {
         demand(ctx.strategy, "strategy_source_changed"); verifyStrategyAcceptance(x, await ctx.strategy.getPlan(ctx.workspaceId,x.strategyId),r.content.year);
       }
-      validateRevision(plan, r.content, now);
-      validatePlanningWorkflow(plan, r.content, r.baseId);
+      validateRevision(plan, content, now);
+      validatePlanningWorkflow(plan, content, r.baseId);
       const reason = cmd.reason.trim();
       demand(
         plan.revisions.every((r) => r.state !== "sealed") || reason,
@@ -310,6 +319,7 @@ export async function changeSalesPlan(
           plan.legacy.push({ ...adoption, revisionId: r.id });
         }
       }
+      r.content = content;
       r.version = Math.max(0, ...plan.revisions.map((x) => x.version ?? 0)) + 1;
       r.state = "sealed";
       r.sealedAt = now;

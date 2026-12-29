@@ -1,5 +1,8 @@
 "use client";
 
+import { businessOperationIntent } from "../../domains/copilot/lib/business-operation";
+import { XiaoyuBusinessOperation } from "./xiaoyu-business-operation";
+
 import { catalogUpdateIntent } from "../../domains/copilot/lib/catalog-update";
 import { XiaoyuCatalogUpdate } from "./xiaoyu-catalog-update";
 import { useState } from "react";
@@ -19,6 +22,7 @@ export function XiaoyuDirectCreation() {
   const [editing, setEditing] = useState(false), [fields, setFields] = useState<Record<string, string>>({});
   const state = s.direct;
   if (!state && !s.directRequestId) return null;
+  if (state?.businessOperation || !state && businessOperationIntent(s.directQuestion ?? "")) return <XiaoyuBusinessOperation key={s.directRequestId}/>;
   if (state?.catalogUpdate || !state && catalogUpdateIntent(s.directQuestion ?? "")) return <XiaoyuCatalogUpdate key={s.directRequestId}/>;
   const saved = state?.result;
   const keys: readonly string[] = state?.module === "account" ? ["name", "website", "employeeCount"]

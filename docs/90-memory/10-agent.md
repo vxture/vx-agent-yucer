@@ -1,5 +1,14 @@
 # Agent entry point
 
+
+## 当前：U06五域代码及本机验证完成，PR998交付门
+
+用户要求整体完成U06，不逐组停等；本轮实现78个具名管理操作及目录维护，A02/A03/A04/B/C/D/E均已接原服务。PR998为唯一交付入口，功能版本v0.14.0，原六门／CodeQL／实际PR Sonar通过后正常squash、精确main与独立build核验。容器／deploy／生产依用户延期，不探Docker、不dispatchdeploy，不自动转U07。最近验证生产v0.2.1／0901ce1e，统一5/11＋客户基线、追加0/2不变。
+工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u06-continuous基于fresh origin/main66d56661。首head60b07f82原六门／CodeQL通过，实际Sonar仅新覆盖78.5%低于80%阻断（可靠／安全／维护A、dup0）。已新增真实业务分支验证，不改原门／排除配置；补验找出关联产品／方案ID误作名称使诊断显示不可用的问题，改按原native权限精确id只读，不额外取方案组成。另补11项处置原因／证据槽位中英标签。最终head必须重新通过原CI和实际Sonar，不能沿用首head。
+本机完整普通5185pass／733条件DBskip／0fail，原CI双通道真实PG697admin＋145svc＝842零skip、cluster停删；最新补修48普通及119真实PG原svc零skip／类型通过，自有cluster停删。90页正式build与数据架构151表／DS等静态门通过。旧普通wired重复扫描仅缓存不可变清洗源码，不减断言；旧PG错误runner误用admin触发svc断言已停删，最终按原db-test-lanes双通道，不改断言。
+短操作复用原DirectCreationStore／业务同事务回执，原权限、workspace／成员范围、合法状态、发布token／hash和原始血缘保留；新management不装配无关默认当前年旧analysis来源。规划说明先存draft再由原函数封存；线索嵌套batch改callback顺序await保留原子性；结果原生链接及子项真实ID保持。原长任务source闭包、外部研究及拜访报告生成／选段发布继续原专用流程；无原生支持的回款计划重写不开放任意字段工具。
+实际原provider／client／UI隔离fixture中英320／390窄栏已验补项／手改／成功／未知／取消；临时路由已删、dev停止、tab16闭、.next/dev清。不是手机viewport、真实OIDC或生产P95。私有u06-continuous/progress.json及delivery-report.md保存最终精确PR／main／镜像证据。无新子代理／Platform／Atlas／费用／DS／依赖／lockfile／DDL／workflow。
+
 ## 当前：U06-A01目录文字更正本机通过（2026-12-29）
 
 实际工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u06a-catalog-corrections从origin/main a5ea08b1创建；gitfetch两次75秒网络失败，官方API两次核main与本地originmain一致，不写远程主干。前组PR996／v0.12.1 build52504996371/1源码CI镜像完成，实际PRSonarOK88.9%dup0、主干原15同keyERROR新增0，811真PG零skip、Trivy12含3HIGH新增0，旧待交付为历史。

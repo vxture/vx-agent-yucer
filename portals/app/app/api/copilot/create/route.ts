@@ -46,15 +46,21 @@ export const POST = (request: Request) => directCreationHttp(request, {
       },
       result: async result => {
         const visible = await readDirectCreationResult(live, result);
-        if (!visible || visible.version) return visible;
+        if (!visible || visible.operation || visible.version) return visible;
         const source = await readTaskSource(live, creationSourceObject(result));
         return source ? { ...visible, version: source.version } : null;
       },
       write: async state => {
         request.signal.throwIfAborted();
+        const removing = state.catalogUpdate?.field === "remove";
+        const removalSource = removing ? await readTaskSource(live, { kind: state.module as "product" | "solution" | "segment" | "sales_target", id: state.fields.targetId! }) : null;
         const saved = await writeDirectCreation(live, state);
         if ("issue" in saved) return saved;
-        const source = await readTaskSource(live, creationSourceObject(saved.result));
+        // Native management verbs return the committed identity. Their request
+        // receipt shares this transaction; unrelated legacy analysis sources
+        // must not roll a valid operation back or introduce a default year.
+        if (state.businessOperation) return saved;
+        const source = saved.result.removed ? removalSource : await readTaskSource(live, creationSourceObject(saved.result));
         if (!source) throw Error("creation_result_unavailable");
         return { ...saved, result: { ...saved.result, version: source.version } };
       },

@@ -1,3 +1,4 @@
+import { resolveBusinessOperation } from "./business-operation-domain";
 import { resolveCatalogUpdate } from "./catalog-update-domain";
 import { isSettlementCreation } from "./lib/settlement-creation";
 import { resolveSettlementCreation } from "./settlement-creation-domain";
@@ -76,6 +77,7 @@ async function resolveSolution(session: AppSession, state: DirectCreation) {
 }
 /** Each action resolves only its current, necessary workspace references. */
 export async function resolveReferenceCreation(session: AppSession, state: DirectCreation): Promise<DirectCreation> {
+  if (state.businessOperation) return resolveBusinessOperation(session, state);
   if (state.catalogUpdate) return resolveCatalogUpdate(session, state);
   if (isSettlementCreation(state.module)) return resolveSettlementCreation(session, state);
   if (isSalesCreation(state.module)) return resolveSalesCreation(session, state);

@@ -661,3 +661,13 @@ test("planning year options include saved drafts but preserve plan and source ga
   await assert.rejects(listSalesPlanYears({ ...ctx, scope: { kind: "own", sub: "ops", accountIds: [] } }), /plan_scope_required/);
   await assert.rejects(listSalesPlanYears({ ...ctx, holder: { permissions: new Set() } }), /plan_denied/);
 });
+
+test("release completion notes are validated and sealed atomically without changing any target",async()=>{
+  const {ctx,change}=setup(),c=content();c.allocationNote="";
+  const drafted=await change({kind:"draft",content:c}),revision=drafted.revisions[0]!;
+  const before=await ctx.store.read(ctx.workspaceId,2026);
+  await assert.rejects(change({kind:"release",revisionId:revision.id,editToken:revision.editToken,reason:"Ready",completionNotes:{allocationNote:"x",targets:[]} as never}),/invalid_plan/);
+  assert.deepEqual(await ctx.store.read(ctx.workspaceId,2026),before);
+  const released=await change({kind:"release",revisionId:revision.id,editToken:revision.editToken,reason:"Ready",completionNotes:{allocationNote:"Allocation deliberately pending",capacityNote:"Reviewed"}});
+  assert.equal(released.revisions[0]!.state,"sealed");assert.equal(released.revisions[0]!.content.allocationNote,"Allocation deliberately pending");assert.deepEqual(released.revisions[0]!.content.targets,c.targets);
+});

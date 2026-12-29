@@ -195,6 +195,7 @@ export type CatalogTextPatch = { id: string; value: string } & (
 export interface CatalogFilter { id?: string; term?: string }
 
 export interface CatalogStore {
+  setSolutionStatus(workspaceId: string, id: string, status: "active" | "retired"): Promise<SolutionRecord | null>;
   patchText(workspaceId: string, patch: CatalogTextPatch): Promise<ProductRecord | SolutionRecord | null>;
   listProducts(workspaceId: string, filter?: CatalogFilter): Promise<ProductRecord[]>;
   listSolutions(workspaceId: string, filter?: CatalogFilter): Promise<SolutionRecord[]>;
@@ -484,6 +485,14 @@ export class InMemoryCatalogStore implements CatalogStore {
     if (at < 0) return null;
     const next = this.recordProductPublication({ ...this.products[at]!, statusId });
     this.products[at] = next;
+    return next;
+  }
+
+  async setSolutionStatus(workspaceId: string, id: string, status: "active" | "retired"): Promise<SolutionRecord | null> {
+    const at = this.solutions.findIndex(row => row.workspaceId === workspaceId && row.id === id);
+    if (at < 0) return null;
+    const next = this.recordSolutionPublication({ ...this.solutions[at]!, status });
+    this.solutions[at] = next;
     return next;
   }
 
