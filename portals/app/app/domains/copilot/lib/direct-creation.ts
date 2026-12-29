@@ -1,3 +1,4 @@
+import { businessOperationIntent, continueBusinessOperation, operationAllowsBlank, operationRequiredFields, type BusinessOperation } from "./business-operation";
 import { catalogUpdateIntent, continueCatalogUpdate, type CatalogUpdate } from "./catalog-update";
 import { SETTLEMENT_CREATION_FIELDS, settlementCreationFields, settlementCreationIntent, settlementCreationPatch, settlementCreationAnswer, isSettlementCreation, type SettlementCreationModule } from "./settlement-creation";
 import { customerNameFromInput, isCustomerCreation } from "../../account/lib/customer-draft";
@@ -11,14 +12,15 @@ export const DIRECT_CREATION_KEY = "direct-creation";
 // explicit rule version distinguish this ledger from editable user notes.
 export const DIRECT_CREATION_CONTRACT = "private-notes/1";
 export const DIRECT_CREATION_RULE = "xiaoyu-create/1";
-export type CreationModule = "account" | "lead" | ReferenceCreationModule | SalesCreationModule | SettlementCreationModule;
+export type CreationModule = "signal" | "sales_plan" | "sales_target" | "strategy" | "account" | "lead" | ReferenceCreationModule | SalesCreationModule | SettlementCreationModule;
 export type CreationStatus = "needs_input" | "draft" | "ready" | "succeeded" | "existing" | "cancelled";
-export interface CreationResult { change?: { field: string; before: string; after: string }; kind: CreationModule; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
+export interface CreationResult { details?: Array<{ key: string; subject?: string; value: string | number | null; currency?: string }>; removed?: true; transferred?: true; change?: { field: string; before: string; after: string }; reportingScope?: { scopeType: "workspace" | "territory" | "owner"; territoryId: string | null; ownerSub: string | null }; operation?: string; kind: CreationModule | "forecast"; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
 export interface CreationChoice { value: string; label: string }
 export interface DirectCreation {
   ruleVersion: typeof DIRECT_CREATION_RULE;
   requestId: string; taskId: string; revision: number; module: CreationModule;
   command: string; answers: string[]; perform: boolean;
+  businessOperation?: BusinessOperation;
   catalogUpdate?: CatalogUpdate;
   fields: Record<string, string>; status: CreationStatus;
   missing: string[]; sources: string[]; result?: CreationResult;
@@ -55,9 +57,12 @@ export function directCreationIntent(text: string): { module: CreationModule; pe
 
 /** Both are short business operations of the same Xiaoyu, with the original
  * durable request/result protocol. The server re-parses the human command. */
-export const directBusinessIntent = (text: string): { module: CreationModule; perform: boolean; catalogUpdate?: CatalogUpdate; fields?: Record<string, string> } | null => catalogUpdateIntent(text) ?? directCreationIntent(text);
+export const directBusinessIntent = (text: string): { module: CreationModule; perform: boolean; businessOperation?: BusinessOperation; catalogUpdate?: CatalogUpdate; fields?: Record<string, string> } | null => businessOperationIntent(text) ?? catalogUpdateIntent(text) ?? directCreationIntent(text);
 
 export const CREATION_FIELDS = {
+  signal: [],
+  strategy: ["name", "period", "objective", "changeReason"],
+  sales_plan: ["year", "assumptions"], sales_target: ["period", "metric", "scopeType", "value", "currency"],
   account: ["name", "website", "creditCode", "province", "region", "industryId", "segmentId", "customerTypeId", "customerSizeId", "customerNatureId", "employeeCount"],
   lead: ["companyName", "subject", "summary", "contactName", "nextFollowUpOn"],
   ...REFERENCE_CREATION_FIELDS,
@@ -66,9 +71,10 @@ export const CREATION_FIELDS = {
 } as const;
 
 export function creationFields(module: CreationModule, text: string): Record<string, string> {
+  if (["signal", "strategy", "sales_plan", "sales_target"].includes(module)) return {};
   if (isSettlementCreation(module)) return settlementCreationFields(module, text);
   if (isSalesCreation(module)) return salesCreationFields(module, text);
-  if (module !== "account" && module !== "lead") return referenceCreationFields(module, text);
+  if (module !== "account" && module !== "lead") return referenceCreationFields(module as ReferenceCreationModule, text);
   if (module === "lead") return Object.fromEntries(Object.entries(leadDraftFromInput(text).patch).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   const named = isCustomerCreation(text) || /(?:\u516c\u53f8|\u5ba2\u6237)(?:\u540d\u79f0|\u5168\u79f0)?\s*[:\uff1a]/.test(text);
   const name = named ? customerNameFromInput(text).replace(/(?:\u8fd9\u4e2a|\u8fd9\u5bb6)?\u5ba2\u6237$/, "").trim() : "";
@@ -80,6 +86,10 @@ export function creationFields(module: CreationModule, text: string): Record<str
  * command or second authorization is needed after that answer. */
 export function continueCreation(state: DirectCreation, text: string, patch?: Record<string, string>): DirectCreation {
   if (["succeeded", "existing", "cancelled"].includes(state.status)) throw Error("creation_finished");
+  if (state.businessOperation) {
+    const next = continueBusinessOperation(state, text, patch);
+    return next.status === "cancelled" ? next : creationReady(next);
+  }
   if (state.catalogUpdate) {
     const next = continueCatalogUpdate(state, text, patch);
     return next.status === "cancelled" ? next : creationReady(next);
@@ -116,6 +126,7 @@ export const creationFieldLimit = (key: string) => ["items", "requirement", "att
 export function creationReady(state: DirectCreation): DirectCreation {
   const required = creationRequiredFields(state);
   const missing = required.filter(key => {
+    if (state.businessOperation?.field === key && operationAllowsBlank(state.businessOperation, key)) return !Object.hasOwn(state.fields, key);
     if (key === "value" && state.catalogUpdate) return !Object.hasOwn(state.fields, "value") || state.catalogUpdate.field === "name" && !state.fields.value?.trim();
     return !state.fields[key]?.trim();
   });
@@ -123,6 +134,7 @@ export function creationReady(state: DirectCreation): DirectCreation {
 }
 
 export function creationRequiredFields(state: DirectCreation): string[] {
+  if (state.businessOperation) return operationRequiredFields(state);
   if (state.catalogUpdate) return ["targetId", "value"];
   if (state.module === "contract") return ["accountId", "contractNo", "name", "currency", "noticeDays"];
   if (state.module === "project") return ["accountId", "projectNo", "name", "currency", "engagementType"];
@@ -142,6 +154,7 @@ export function creationRequiredFields(state: DirectCreation): string[] {
  * Their parent customer/campaign is the supported scoped reference anchor.
  * Reading a creation result does not assemble visit analysis/report context. */
 export function creationSourceObject(result: CreationResult): TaskObject {
+  if (result.kind === "forecast") throw Error("creation_result_unavailable");
   if (result.kind === "execution") {
     if (!result.campaignId) throw Error("creation_result_unavailable");
     return { kind: "campaign", id: result.campaignId };

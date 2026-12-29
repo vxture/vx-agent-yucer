@@ -1,5 +1,12 @@
 # Agent entry point
 
+
+## 当前：U06 全范围连续推进中（2026-12-29）
+
+用户要求整体完成U06，不要每组停下等指令；A02/A03/A04/B/C/D/E均已接候选并继续全量、PR／原CI／正式镜像，不能此时结束为小组交付。U07独立，容器／deploy／生产延期保留，不探Docker或dispatchdeploy。A01 PR997／66d56661／v0.13.0 build52523816500/1源码CI镜像完成，原820真PG、PRSonarOK85.4%dup0，主干15同key历史ERROR新增0、Trivy同12含3HIGH新增0。
+实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u06-continuous，基线66d56661仍与官方API核实main一致。未提交候选勿遗失。A02原状态窄写、单位分类组成市场规则关联价目删除；strategy/planning/marketing/field/delivery具名短操作共用原DirectCreationStore，不另建agent或框架。118相关真实PG18全DDL原svc零skip、64专项普通回归和中英实际对话通过；最终全量普通17882、原CI双通道PG36109正在运行；旧全量普通重复扫描耗时已中断，wired.test仅缓存不可变源码清洗结果，未删改断言，独立coverage运行8.23秒通过。旧PG runner误用管理员身份触发原svc断言，已停删自有cluster，改用原db-test-lanes admin/service执行，不放宽断言。UI四个临时文件已归档删除，dev91833已停、tab16闭、.next/dev清。types／151表数据架构／DS原pin通过；实际完整回归及构建仍待，不冒称已上线。
+重要原生问题已修：新management不再走默认当前年旧analysis来源（原权限／域读回＋真实ID同事务回执）；规划补充说明先存draft正文再让原函数封存／校验token与hash；线索deleteLead由nested batch改为callback顺序await以加入同一原事务。目录A01旧source hash和长任务闭包不变。结果路径改为原生实际选择器，避免404。原生尚无的回款计划重写不开放；外部研究和拜访报告生成／选段发布继续原有专用流程，不取消其来源／正式发布规则。剩余U07新旧入口及模式收敛，生产各批尾项仍延期。私有u06-continuous/progress.json与193§26为当前台账。无新子代理／跨仓／费用／DS／依赖／DDL／workflow。
+
 ## 当前：U06-A01目录文字更正本机通过（2026-12-29）
 
 实际工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u06a-catalog-corrections从origin/main a5ea08b1创建；gitfetch两次75秒网络失败，官方API两次核main与本地originmain一致，不写远程主干。前组PR996／v0.12.1 build52504996371/1源码CI镜像完成，实际PRSonarOK88.9%dup0、主干原15同keyERROR新增0，811真PG零skip、Trivy12含3HIGH新增0，旧待交付为历史。

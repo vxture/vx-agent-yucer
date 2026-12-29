@@ -150,8 +150,13 @@ const KNOWN_TEST_ONLY: Record<string, string> = {
  * wiring them. A guard a comment can satisfy is not a guard - it would have
  * gone green on exactly the four defects it exists to catch.
  */
+// The source tree is immutable during this check. Strip each file once rather
+// than rereading the complete application for every verb and rule function.
+const codeCache = new Map<string, string>();
 function code(file: string): string {
-  return (
+  const cached = codeCache.get(file);
+  if (cached !== undefined) return cached;
+  const cleaned = (
     readFileSync(file, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, " ")
       .replace(/^\s*\/\/.*$/gm, " ")
@@ -187,6 +192,8 @@ function code(file: string): string {
       // property (`{ suggestFloor }`, a genuine reference) still counts.
       .replace(/^(\s*)\w+\s*:/gm, "$1:")
   );
+  codeCache.set(file, cleaned);
+  return cleaned;
 }
 
 function walk(dir: string, out: string[] = []): string[] {

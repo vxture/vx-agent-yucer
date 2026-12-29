@@ -12,14 +12,14 @@ import type { DirectCreation, CreationResult } from "../../domains/copilot/lib/d
 function CorrectionReceipt({ result, field }: { readonly result: CreationResult; readonly field: CatalogUpdate["field"] }) {
   const { CATALOG_UPDATE_TEXT: T, DIRECT_CREATION_TEXT: D } = useMessages(), change = result.change;
   return <>
-    <StatusBadge tone="success">{change?.before === change?.after ? T.unchanged : T.saved}</StatusBadge>
+    <StatusBadge tone="success">{result.removed ? T.deleted : field === "priceRemoval" ? T.priceRemoved : change?.before === change?.after ? T.unchanged : T.saved}</StatusBadge>
     <p className="break-words text-body">{result.name}{result.number ? ` \u00b7 ${result.number}` : ""}</p>
     {change ? <dl className="flex w-full min-w-0 flex-col gap-sm">
-      <div><dt className="text-body-small text-muted-foreground">{T.before} {T.fields[field]}</dt><dd className="whitespace-pre-wrap break-words text-body">{change.before || T.empty}</dd></div>
-      <div><dt className="text-body-small text-muted-foreground">{T.after} {T.fields[field]}</dt><dd className="whitespace-pre-wrap break-words text-body">{change.after || T.empty}</dd></div>
+      <div><dt className="text-body-small text-muted-foreground">{T.before} {T.fields[field]}</dt><dd className="whitespace-pre-wrap break-words text-body">{(field === "status" ? T.statuses[change.before as keyof typeof T.statuses] ?? change.before : change.before) || T.empty}</dd></div>
+      <div><dt className="text-body-small text-muted-foreground">{T.after} {T.fields[field]}</dt><dd className="whitespace-pre-wrap break-words text-body">{(field === "status" ? T.statuses[change.after as keyof typeof T.statuses] ?? change.after : change.after) || T.empty}</dd></div>
     </dl> : null}
     <p className="text-body-small text-muted-foreground">{T.receipt}</p>
-    <Button asChild><Link href={result.href}>{D.open}</Link></Button>
+    <Button asChild><Link href={result.href}>{result.removed ? T.back : D.open}</Link></Button>
   </>;
 }
 function CorrectionStatus() {
@@ -55,7 +55,7 @@ function CorrectionForm({ state }: { readonly state: DirectCreation & { catalogU
   const field = T.fields[update.field];
   const patch = () => ({ targetRef: target, ...(hasValue ? { value } : {}) });
   const limit = catalogUpdateLimit(state.module as CatalogUpdateModule, update.field) ?? 1000;
-  let issue = T.correct;
+  let issue: string = T.errors[state.error as keyof typeof T.errors] ?? T.correct;
   if (state?.error === "update_target_missing") issue = T.notFound;
   else if (state?.error === "update_more_targets") issue = T.more;
   return <form className="flex min-w-0 flex-col gap-md" onSubmit={event => { event.preventDefault(); void s.client.sendDirectCreation(T.save, patch()); }}>
@@ -68,9 +68,11 @@ function CorrectionForm({ state }: { readonly state: DirectCreation & { catalogU
           <option value="">{D.choose}</option>{state.choices.targetId.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}
         </NativeSelect>
       </Field> : null}
-      <Field><FieldLabel htmlFor="catalog-update-value">{field}</FieldLabel>
-        <Textarea id="catalog-update-value" value={value} maxLength={limit} onChange={event => { setValue(event.target.value); setHasValue(true); }}/>
-      </Field>
+      {update.field !== "remove" ? <Field><FieldLabel htmlFor="catalog-update-value">{field}</FieldLabel>
+        {["status", "unit", "category", "priceRemoval"].includes(update.field) ? <NativeSelect id="catalog-update-value" value={value} onChange={event => { setValue(event.target.value); setHasValue(true); }}><option value="">{D.choose}</option>{state.choices?.value?.map(row => <option key={row.value} value={row.value}>{T.statuses[row.value as keyof typeof T.statuses] ?? row.label}</option>)}</NativeSelect> : <Textarea id="catalog-update-value" value={value} maxLength={limit} onChange={event => { setValue(event.target.value); setHasValue(true); }}/>}
+      </Field> : <p>{T.deleteEffect}</p>}
+      {update.field === "items" ? <p className="text-body-small text-muted-foreground">{T.itemsHint}</p> : null}
+      {update.field === "price" ? <p className="text-body-small text-muted-foreground">{T.priceHint}</p> : null}
       <p className="text-body-small text-muted-foreground">{T.onlyField}</p>
       <div className="flex flex-wrap justify-end gap-sm"><Button type="button" variant="ghost" onClick={() => void s.client.sendDirectCreation(D.cancel)}>{D.cancel}</Button><Button type="submit" disabled={!target.trim() || !hasValue || update.field === "name" && !value.trim()}>{T.save}</Button></div>
     </form>;

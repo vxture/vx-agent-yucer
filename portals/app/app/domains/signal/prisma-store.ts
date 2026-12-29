@@ -269,10 +269,10 @@ export class PrismaSignalStore implements SignalStore {
     // (incr/0033) - and a note explaining why a lead ended must not outlive
     // the lead. Ordered this way so a failure leaves the lead AND its notes,
     // rather than notes with nothing to attach to.
-    const [, deleted] = await p.$transaction([
-      p.funnelExit.deleteMany({ where: { workspaceId, stage: "lead", subjectId: id } }),
-      p.lead.deleteMany({ where: { id, workspaceId } }),
-    ]);
+    const deleted = await p.$transaction(async tx => {
+      await tx.funnelExit.deleteMany({ where: { workspaceId, stage: "lead", subjectId: id } });
+      return tx.lead.deleteMany({ where: { id, workspaceId } });
+    });
     return deleted.count > 0;
   }
 

@@ -121,6 +121,16 @@ export class PrismaCatalogStore implements CatalogStore {
     };
   }
 
+  async setSolutionStatus(workspaceId: string, id: string, status: "active" | "retired"): Promise<SolutionRecord | null> {
+    const p = await getPrismaClient(), data = { status, updatedAt: new Date() };
+    const guard = assertWritable(SOLUTION_TABLE, data);
+    if (!guard.ok) throw Error("solution_status_locked");
+    const changed = await p.solution.updateMany({ where: { workspaceId, id }, data });
+    if (!changed.count) return null;
+    const row = await p.solution.findUnique({ where: { workspaceId, id } });
+    return row ? this.toSolution(row) : null;
+  }
+
   async listSolutionItems(workspaceId: string, solutionId: string): Promise<SolutionItemRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.solutionItem.findMany({ where: { workspaceId, solutionId } });

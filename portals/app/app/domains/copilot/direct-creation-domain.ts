@@ -1,3 +1,4 @@
+import { writeBusinessOperation, readBusinessOperationResult } from "./business-operation-domain";
 import { writeCatalogUpdate } from "./catalog-update-domain";
 import { isSettlementCreation } from "./lib/settlement-creation";
 import { writeSettlementCreation, readSettlementCreationResult } from "./settlement-creation-domain";
@@ -24,6 +25,7 @@ const sameName = (a: string, b: string) => a.normalize("NFKC").trim().toLowerCas
 /** The same registered services used by native forms own all business writes.
  * Caller owns the transaction that also appends the durable request result. */
 export async function writeDirectCreation(session: AppSession, state: DirectCreation): Promise<{ result: CreationResult; existing?: boolean } | { issue: string; field?: string; candidates?: CreationResult[] }> {
+  if (state.businessOperation) return writeBusinessOperation(session, state);
   if (state.catalogUpdate) return writeCatalogUpdate(session, state);
   if (isSettlementCreation(state.module)) return writeSettlementCreation(session, state);
   if (isSalesCreation(state.module)) return writeSalesCreation(session, state);
@@ -61,6 +63,11 @@ export async function writeDirectCreation(session: AppSession, state: DirectCrea
 }
 
 export async function readDirectCreationResult(session: AppSession, receipt: CreationResult): Promise<CreationResult | null> {
+  if (receipt.operation || receipt.kind === "strategy") return readBusinessOperationResult(session, receipt);
+  if (receipt.removed) {
+    const action = receipt.kind === "product" ? "catalog.product.view" : receipt.kind === "solution" ? "catalog.solution.view" : receipt.kind === "segment" ? "strategy.segment.view" : null;
+    return action && session.entitlement.workspace_id === session.workspaceId && can(session.authz, session.entitlement, action, "data").allowed ? receipt : null;
+  }
   if (isSettlementCreation(receipt.kind)) return readSettlementCreationResult(session, receipt);
   if (isSalesCreation(receipt.kind)) return readSalesCreationResult(session, receipt);
   if (receipt.kind !== "account" && receipt.kind !== "lead") return readReferenceCreationResult(session, receipt);

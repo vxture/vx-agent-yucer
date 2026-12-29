@@ -751,6 +751,30 @@ export async function listSegments(
   return ok(await ctx.store.listSegments(ctx.workspaceId, filter));
 }
 
+/** One requested definition effect preserves all unrelated JSON and links. */
+export async function changeSegmentDefinition(ctx: StrategyContext, id: string,
+  field: "industries" | "regions" | "sizes" | "productIds" | "solutionIds", values: readonly string[]): Promise<RuleResult<SegmentRecord>> {
+  for (const action of ["strategy.segment.view", "strategy.segment.upsert"] as const) {
+    const gate = can(ctx.holder, ctx.entitlement, action, "data");
+    if (!gate.allowed) return denied(gate);
+  }
+  if (!["industries", "regions", "sizes", "productIds", "solutionIds"].includes(field) || !Array.isArray(values) || values.length > 100 || values.some(v => typeof v !== "string" || v.length > 200)) return fail(violation("definition_invalid", "invalid market definition", "value"));
+  const row = (await ctx.store.listSegments(ctx.workspaceId, { id }))[0];
+  if (!row) return fail(violation("not_found", "no such market", "targetId"));
+  const selected = [...new Set(values.map(v => v.trim()).filter(Boolean))];
+  const previous = field === "productIds" || field === "solutionIds" ? row[field] ?? [] : row.criteria[field] ?? [];
+  if (field === "productIds") {
+    const checked = await validatePlanProducts(ctx, selected, previous); if (!checked.ok) return checked;
+  } else if (field === "solutionIds") {
+    const checked = await validatePlanSolutions(ctx, selected, previous); if (!checked.ok) return checked;
+  } else {
+    const checked = planSegment({ ...row, criteria: { ...row.criteria, [field]: selected } }); if (!checked.ok) return checked as RuleResult<SegmentRecord>;
+  }
+  if (JSON.stringify(selected) === JSON.stringify(previous)) return ok(row);
+  const saved = await ctx.store.patchSegmentDefinition(ctx.workspaceId, id, field, selected);
+  return saved ? ok(saved) : fail(violation("not_found", "no such market", "targetId"));
+}
+
 export async function upsertSegment(
   ctx: StrategyContext,
   input: SegmentDraft,
@@ -807,13 +831,8 @@ export async function setSegmentStatus(
     return fail(violation("status_unchanged", `already ${current.status}`, "status"));
   }
 
-  return upsertSegment(ctx, {
-    segmentCode: current.segmentCode,
-    name: current.name,
-    priority: current.priority,
-    status: input.status,
-    criteria: current.criteria,
-  });
+  const saved = await ctx.store.setSegmentStatus(ctx.workspaceId, current.id, input.status);
+  return saved ? ok(saved) : fail(violation("not_found", "no such segment", "segmentId"));
 }
 
 /**

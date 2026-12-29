@@ -1,3 +1,5 @@
+import { catalogEditChoices, writeCatalogEdit } from "./catalog-edit-domain";
+import { catalogStatusChoices, writeCatalogStatus } from "./catalog-status-domain";
 import type { AppSession } from "../../(app)/lib/session";
 import { getPrismaClient, prismaEnabled } from "../../lib/db";
 import { getCatalogStore, getStrategyStore } from "../shared/registry";
@@ -34,7 +36,8 @@ async function targets(session: AppSession, state: DirectCreation) {
 export async function resolveCatalogUpdate(session: AppSession, state: DirectCreation): Promise<DirectCreation> {
   const rows = await targets(session, state), fields = { ...state.fields };
   if (rows.length === 1) fields.targetId = rows[0]!.id;
-  const next = creationReady({ ...state, fields, choices: { targetId: rows.slice(0, 20).map(row => ({ value: row.id, label: `${row.name} \u00b7 ${row.number}` })) } });
+  const statusChoices = state.catalogUpdate?.field === "status" ? await catalogStatusChoices(session, state.module) : state.catalogUpdate ? await catalogEditChoices(session, state.catalogUpdate.field, fields.targetId) : undefined;
+  const next = creationReady({ ...state, fields, choices: { ...(statusChoices ? { value: statusChoices } : {}), targetId: rows.slice(0, 20).map(row => ({ value: row.id, label: `${row.name} \u00b7 ${row.number}` })) } });
   if (rows.length === 1) return next;
   const missing = Array.from(new Set(["targetId", ...next.missing]));
   let error: string | undefined;
@@ -63,7 +66,7 @@ export async function writeCatalogUpdate(session: AppSession, state: DirectCreat
   const current = await targets(session, state);
   if (current.length !== 1 || current[0]!.id !== id) return { issue: "update_target_missing", field: "targetId" };
   const ctx = base(session), value = state.fields.value!;
-  const changed = module === "segment"
+  const changed = update.field === "status" ? await writeCatalogStatus(session, module, id, value) : ["unit", "category", "items", "industries", "regions", "sizes", "products", "solutions", "price", "priceRemoval", "remove"].includes(update.field) ? await writeCatalogEdit(session, module, id, update.field, value) : module === "segment"
     ? await changeSegmentText({ ...ctx, store: getStrategyStore() }, { id, field: update.field as SegmentTextField, value })
     : await changeCatalogText({ ...ctx, store: getCatalogStore() }, { kind: module, id, field: update.field, value } as CatalogTextPatch);
   if (!changed.ok) return { issue: changed.violations[0]?.code ?? "creation_refused", field: changed.violations[0]?.field };
@@ -72,6 +75,9 @@ export async function writeCatalogUpdate(session: AppSession, state: DirectCreat
   if ("productCode" in record) { number = record.productCode; href = `/catalog?product=${id}`; }
   else if ("solutionCode" in record) { number = record.solutionCode; href = businessPageHref("solution", id)!; }
   else { number = record.segmentCode; href = `/segment/${id}`; }
-  return { result: { kind: module, id, name: record.name, number, href,
+  const removed = "removed" in changed.value && changed.value.removed === true;
+  if (["price", "priceRemoval"].includes(update.field)) href = "/pricebook";
+  if (removed) href = module === "segment" ? "/segment" : module === "solution" ? "/solution" : "/catalog";
+  return { result: { kind: module, id, name: record.name, number, href, ...(removed ? { removed: true as const } : {}),
     change: { field: update.field, before: changed.value.before, after: changed.value.after } } satisfies CreationResult };
 }

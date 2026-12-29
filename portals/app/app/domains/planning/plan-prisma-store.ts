@@ -257,13 +257,14 @@ export class PrismaSalesPlanStore implements SalesPlanStore {
             });
           else if (
             old.state === "draft" &&
-            (old.content !== r.content || old.editToken !== r.editToken) &&
-            r.state !== "sealed"
+            (old.content !== r.content || old.editToken !== r.editToken)
           ) {
             const data = {
               content: json(r.content),
-              editToken: r.editToken,
-              state: r.state,
+              // The release function owns sealing and increments the token.
+              // Persist explicit completion notes while the row is still draft.
+              editToken: r.state === "sealed" ? old.editToken : r.editToken,
+              state: r.state === "sealed" ? "draft" : r.state,
             };
             if (!assertWritable("yucer_gtm.sales_plan_revision", data).ok)
               throw new Error("locked_plan_column");

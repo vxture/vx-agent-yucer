@@ -894,19 +894,8 @@ export async function setSolutionStatus(
     return fail(violation("status_unchanged", `already ${current.status}`, "status"));
   }
 
-  const items = await ctx.store.listSolutionItems(ctx.workspaceId, current.id);
-  return ok(
-    await ctx.store.upsertSolution(
-      ctx.workspaceId,
-      { ...current, status: input.status },
-      items.map((i) => ({
-        productId: i.productId,
-        quantity: i.quantity,
-        optional: i.optional,
-        note: i.note,
-      })),
-    ),
-  );
+  const saved = await ctx.store.setSolutionStatus(ctx.workspaceId, current.id, input.status);
+  return saved ? ok(saved) : fail(violation("not_found", "no such solution", "solutionId"));
 }
 
 /**
