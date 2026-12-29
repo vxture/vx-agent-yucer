@@ -36,6 +36,7 @@ import {
   type SegmentCoverageSnapshotInput,
   type StrategyStore,
   type SegmentRecord,
+  type SegmentFilter,
   type TerritoryAttainmentSnapshotInput,
   type DiagnosticSnapshotFilter,
 } from "./store";
@@ -384,10 +385,10 @@ export class PrismaStrategyStore implements StrategyStore {
     return toExecution(row as Record<string, unknown>);
   }
 
-  async listSegments(workspaceId: string): Promise<SegmentRecord[]> {
+  async listSegments(workspaceId: string, filter?: SegmentFilter): Promise<SegmentRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.marketSegment.findMany({
-      where: { workspaceId },
+      where: { workspaceId, ...(filter?.id ? { id: filter.id } : {}), ...(filter?.term ? { OR: [{ name: filter.term }, { segmentCode: filter.term }] } : {}) },
       include: { solutionLinks: true, productLinks: true },
       orderBy: [{ priority: "asc" }, { segmentCode: "asc" }],
     });

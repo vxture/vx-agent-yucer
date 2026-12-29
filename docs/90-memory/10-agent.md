@@ -1,5 +1,12 @@
 # Agent entry point
 
+## 当前：U05-03目录资料首组三对象本机验证（2026-12-28 PST）
+
+实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-catalog-reads从最新origin/main f39e3c92创建。PR989已合入f39e3c92，原门／实际Sonar／v0.6.1 build52313780253/1及正式镜像身份、扫描较v021新增0通过，容器／部署／生产未做；旧段落“待CI”属历史。
+U05-03共14类，只接首组product／solution／segment，同一短查入口和原业务服务／权限；精确name或code＋id、真实原状态、无模型／history／context／业务写入，目录helper不初始化。方案只选中后读取组成，首10／总数明示、名称不可用保留已知数量备注；停用产品native链接可显示精确条目、人工检索解焦。其余11类／U05-04／广泛P95异常／U06/U07仍待。
+163相关＋10真PG18.6全DDL原svc零skip通过，7表快照不变，cluster清理；新增父类型已知叶项保留专项后最终数字待。真实组件中英文／320和390侧栏／原生停用产品复验通过，fixture已删除、dev2551已停、.next/dev已清；全量和90页build运行，源码未提交／未PR／未tag／未部署。功能增量目标v0.7.0。私有u05-03-catalog/保存PG/UI证据；本次类型检查曾发现route重复属性与新ctx形状，已修正，无权限放宽。
+不探Docker，不dispatchdeploy，不访问生产，不增跨仓／费用／DS／依赖／DDL／workflow／子代理；DS17.1/14.1/6.0固定。生产仍v021/0901ce1e，统一5/11＋客户基线、追加0/2不变。
+
 ## 当前：U05-02侧栏布局补验修正PR989（2026-12-28）
 
 工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-lookup-container-layout从5d7f后复基最新originmain0fab0615。PR988文档最终head238ee8f六门/CodeQL/实际SonarOK后squash0fab0615已合入，旧v0.6.0镜像完整通过但无此后续布局修复。

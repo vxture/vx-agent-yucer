@@ -6,6 +6,7 @@ import { assertWritable } from "../shared/column-locks";
 import {
   SolutionInUseError,
   type CatalogStore,
+  type CatalogFilter,
   type DiscountApprovalRecord,
   type OpportunityLineRecord,
   type PriceDraft,
@@ -47,12 +48,12 @@ function num(v: unknown): number {
 }
 
 export class PrismaCatalogStore implements CatalogStore {
-  async listProducts(workspaceId: string): Promise<ProductRecord[]> {
+  async listProducts(workspaceId: string, filter?: CatalogFilter): Promise<ProductRecord[]> {
     const p = await getPrismaClient();
     // Catalogue order; code as the tiebreak so rows still on the DDL default 0
     // come out deterministically.
     const rows = await p.product.findMany({
-      where: { workspaceId },
+      where: { workspaceId, ...(filter?.id ? { id: filter.id } : {}), ...(filter?.term ? { OR: [{ name: filter.term }, { productCode: filter.term }] } : {}) },
       orderBy: [{ sortOrder: "asc" }, { productCode: "asc" }],
     });
     return rows.map((r) => this.toProduct(r));
@@ -84,10 +85,10 @@ export class PrismaCatalogStore implements CatalogStore {
     };
   }
 
-  async listSolutions(workspaceId: string): Promise<SolutionRecord[]> {
+  async listSolutions(workspaceId: string, filter?: CatalogFilter): Promise<SolutionRecord[]> {
     const p = await getPrismaClient();
     const rows = await p.solution.findMany({
-      where: { workspaceId },
+      where: { workspaceId, ...(filter?.id ? { id: filter.id } : {}), ...(filter?.term ? { OR: [{ name: filter.term }, { solutionCode: filter.term }] } : {}) },
       orderBy: [{ sortOrder: "asc" }, { solutionCode: "asc" }],
     });
     return rows.map((r) => this.toSolution(r));

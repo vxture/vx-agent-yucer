@@ -1,5 +1,10 @@
 # 42 - 小聿业务动作目录与接入差额
 
+当前增量：U05-02侧栏补修PR989已合入f39e3c92，v0.6.1 build52313780253/1及正式镜像身份／扫描核验完成，未部署。
+U05-03首组产品／方案／细分市场3/14已实施并进行本机验证；另外11类、U05-04、广泛P95／异常及U06/U07待完成。
+完整对象清单与验收见[193 §18](../70-workplan/193-yucer-xiaoyu-unification.md#18-u05-03其他对象第一组目录资料)。容器／部署／生产继续延期，生产仍v0.2.1，未将本机结果计为上线。
+
+
 日期：2026-12-28 America/Los_Angeles。状态：**U00已固化；U01客户／线索及U02四项基础资料已上线并取得基本生产闭环**。
 授权语义唯一引用[41](41-xiaoyu-business-execution.md)，人机边界见[30 §7](30-business-rules.md)、
 [ADR-047](../30-design/decisions/ADR-047-explicit-business-instructions-authorize-actions.md)。

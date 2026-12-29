@@ -1802,3 +1802,14 @@ for (const section of ["\u8054\u7cfb\u4eba", "\u8ddf\u8fdb\u539f\u6587", "\u627f
     assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
   } finally { f.client.suspend(); }
 });
+
+for (const kind of ["\u4ea7\u54c1", "\u65b9\u6848", "\u7ec6\u5206\u5e02\u573a"]) test(`catalog read uses the same fast route without generic task/model work: ${kind}`, async () => {
+  const opened: string[] = [];
+  const f = await fixture({ sync: async () => assert.fail("no task sync"), open: () => {}, lookup: text => { opened.push(text); return true; } });
+  try {
+    await f.client.start(f.task.id); await tick(); const before = f.calls.length;
+    const question = `\u67e5\u8be2${kind}\u201cExact name\u201d\u7684\u57fa\u672c\u4fe1\u606f`;
+    f.client.setInput(question); await f.client.send(); await f.client.send();
+    assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, "");
+  } finally { f.client.suspend(); }
+});

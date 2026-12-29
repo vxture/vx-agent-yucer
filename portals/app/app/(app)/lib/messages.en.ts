@@ -276,14 +276,16 @@ export const en: Dictionary = {
   }
 },
   BASIC_LOOKUP_TEXT: {
-    title: "Quick lookup", help: "Read existing customer and opportunity records. Open the original record to add missing information.",
-    kind: "Record type", account: "Customer", opportunity: "Opportunity", term: "Name or number", placeholder: "Enter the full name or ACC / OPP number",
+    title: "Quick lookup", help: "Read existing customers, opportunities, products, solutions and market segments. Open the original record to add missing information.",
+    kind: "Record type", account: "Customer", opportunity: "Opportunity", product: "Product", solution: "Solution", segment: "Market segment", term: "Name or number", placeholder: "Enter the full name or business number",
     search: "Search", working: "Reading current records...", stop: "Stop", retry: "Search again", empty: "Enter a name or number to view current basic information.",
     missing: "No accessible record found", missingHint: "Check the full name, number or record type.", choose: "Select one of the records with this name", more: "More records share this name. Use the full record number.",
     unavailable: "Unable to read right now. Your input is retained; please retry.", denied: "Unable to view these records. Check your sign-in and access.", open: "Open details",
     readAt: "Read at", notRecorded: "Not recorded", notReadable: "Temporarily unreadable", unsupported: "No separate subindustry field is available",
-    fields: { tier: "Customer tier", industry: "Industry", subindustry: "Subindustry", employeeCount: "Employees", website: "Website", province: "Province", region: "Region", stage: "Current stage", status: "Opportunity status", amount: "Amount", expectedCloseAt: "Expected close", requirement: "Requirement", probability: "Probability" },
-    tiers: { strategic: "Strategic", key: "Key", standard: "Standard" }, statuses: { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" },
+    fields: { tier: "Customer tier", industry: "Industry", subindustry: "Subindustry", employeeCount: "Employees", website: "Website", province: "Province", region: "Region", stage: "Current stage", status: "Status", amount: "Amount", expectedCloseAt: "Expected close", requirement: "Requirement", probability: "Probability", productType: "Product type", unit: "Unit", catalogStatus: "Product status", novelty: "New or existing", firstPublishedAt: "First published", summary: "Summary", scenario: "Use case", priority: "Priority", industries: "Target industries", regions: "Target regions", sizes: "Customer sizes", needSummary: "Need summary", customerNeed: "Customer need", buyingScenario: "Buying scenario", expectedOutcome: "Expected improvement", entryBarrier: "Entry barrier" },
+    tiers: { strategic: "Strategic", key: "Key", standard: "Standard" }, statuses: { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned", active: "Active", paused: "Paused", retired: "Retired" },
+    novelties: { new: "New", existing: "Existing" },
+    composition: "Solution composition", quantity: "Quantity", required: "Standard", optional: "Optional", noItems: "No products recorded", moreItems: (shown: number, total: number) => `Showing ${shown} / ${total} items. Open details for the full composition.`,
   },
   XIAOYU_ACCOUNT_FACT_TEXT: {
     subindustry: "Subindustry", industry: "Industry", tier: "Customer tier", employeeCount: "Employees",

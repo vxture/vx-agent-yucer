@@ -140,6 +140,8 @@ export interface CampaignRecord {
   currency: string;
 }
 
+export interface SegmentFilter { id?: string; term?: string }
+
 export interface SegmentRecord {
   id: string;
   workspaceId: string;
@@ -265,7 +267,7 @@ export interface StrategyStore {
     createId?: string,
   ): Promise<ExecutionRecord | null>;
 
-  listSegments(workspaceId: string): Promise<SegmentRecord[]>;
+  listSegments(workspaceId: string, filter?: SegmentFilter): Promise<SegmentRecord[]>;
   /** UI edits target the UUID; legacy imports can deduplicate by business number. */
   upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord>;
   /** Apply a renumbering computed by planMove - priority IS the order. */
@@ -544,9 +546,9 @@ export class InMemoryStrategyStore implements StrategyStore {
     return row;
   }
 
-  async listSegments(workspaceId: string): Promise<SegmentRecord[]> {
+  async listSegments(workspaceId: string, filter?: SegmentFilter): Promise<SegmentRecord[]> {
     return [...this.segments.values()]
-      .filter((g) => g.workspaceId === workspaceId)
+      .filter((g) => g.workspaceId === workspaceId && (!filter?.id || g.id === filter.id) && (!filter?.term || g.name === filter.term || g.segmentCode === filter.term))
       .sort(by(asc((g: SegmentRecord) => g.priority), asc((g: SegmentRecord) => g.segmentCode)));
   }
 
