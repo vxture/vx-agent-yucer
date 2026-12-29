@@ -64,6 +64,17 @@ export interface PlanRecord {
   approvedAt: Date | null;
 }
 
+export interface StrategyBasicFilter { term: string; id?: string }
+export type StrategyBasicRecord = Pick<PlanRecord, "id" | "workspaceId" | "planNo" | "name" | "period" | "status" | "versionNo" | "objective" | "approvedAt"> & { strategyTypeName: string | null; published: boolean };
+export function strategyBasic(row: Pick<PlanRecord, "id" | "workspaceId" | "planNo" | "name" | "period" | "status" | "versionNo" | "objective" | "approvedAt" | "publishedSnapshot" | "strategyType">): StrategyBasicRecord {
+  const frozen = row.publishedSnapshot;
+  return { id: row.id, workspaceId: row.workspaceId, planNo: row.planNo,
+    name: frozen?.name ?? row.name, period: frozen?.period ?? row.period,
+    status: row.status, versionNo: row.versionNo ?? null, objective: frozen ? frozen.objective : row.objective,
+    strategyTypeName: (frozen ? frozen.strategyType : row.strategyType)?.name ?? null,
+    approvedAt: row.approvedAt, published: row.versionNo != null };
+}
+
 export interface StrategyPublication {
   options?: readonly import("./lib/strategy-result").StrategyOption[];
   result?: import("./lib/strategy-result").StrategyResult | null;
@@ -194,6 +205,7 @@ export interface StrategyStore {
   saveStrategyOption(workspaceId: string, input: import("./lib/strategy-result").StrategyOption): Promise<void>;
   listStrategyTypes(workspaceId: string): Promise<StrategyType[]>;
   saveStrategyType(workspaceId: string, input: StrategyType): Promise<void>;
+  readPlanBasics(workspaceId: string, filter: StrategyBasicFilter): Promise<StrategyBasicRecord[]>;
   listPlans(workspaceId: string, filter?: { period?: string; status?: PlanStatus }): Promise<PlanRecord[]>;
   getPlan(workspaceId: string, id: string): Promise<PlanRecord | null>;
   /**
@@ -356,6 +368,11 @@ export class InMemoryStrategyStore implements StrategyStore {
       const ids = new Set([...p.solutionIds, ...(p.targetMarkets ?? []).flatMap(m => m.solutionIds)]);
       Object.assign(p, { publishedSnapshot: captureStrategyPublication({...p,strategyType:p.strategyTypeId ? DEFAULT_STRATEGY_TYPES.find(t=>t.id===p.strategyTypeId) ?? null : null}, solutions.filter(s => ids.has(s.id)), at, true) });
     }
+  }
+
+  async readPlanBasics(workspaceId: string, filter: StrategyBasicFilter): Promise<StrategyBasicRecord[]> {
+    return [...this.plans.values()].filter(row => row.workspaceId === workspaceId && (!filter.id || row.id === filter.id) &&
+      (row.name === filter.term || row.publishedSnapshot?.name === filter.term || row.planNo === filter.term || row.previousNumbers?.includes(filter.term))).map(strategyBasic);
   }
 
   async listPlans(

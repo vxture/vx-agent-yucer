@@ -1824,3 +1824,8 @@ for(const question of ["\u67e5\u8be2\u8425\u9500\u6d3b\u52a8\u201cExact campaign
  const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
  try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
 });
+
+for(const question of ["查询战略“Exact strategy”的基本信息","查询销售规划2027的版本","查询销售目标2027Q1的目标值"]) test(`planning read routes directly without generic task/model work: ${question}`,async()=>{
+ const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
+ try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
+});

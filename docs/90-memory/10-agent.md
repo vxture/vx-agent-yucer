@@ -1,6 +1,14 @@
 # Agent entry point
 
 
+
+## 当前：U05-03第四组战略／销售规划／销售目标本机通过（2026-12-29）
+
+实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-planning-reads从fresh fetch origin/main a0b95b0d创建。上组PR992正常squash同SHA，原PR／精确main六门CodeQL与779真PG通过；PR实际SonarOK92.7%dup0，main15同key历史ERROR新增0；v0.9.0 build52451480145/1回执／OCI／扫描核验完成，Trivy同12含3HIGH新增0。未部署，上组旧“待CI”属历史。
+本组strategy/sales_plan/sales_target同一短查：纯战略readPlanBasics绕过会写选项的listPlans；发布快照及原版本身份保留。年度规划readSalesPlan原workspace/source门，当前／草稿／待生效历史分开，原UI写权限才可看草稿；目标沿原effective适配器（需原版本聚合而非单SQL），0／NULL和count/money不混淆、不读达成预测。新planning?target=id原生只读入口不额外需要copilot。
+178专项与11真PG18.6全DDL原svc零skip、8表快照不变通过。PGfixture独立目标被managed_by_sales_plan拒绝，改前期目标后通过，未放宽业务。实际组件中英文／版本切换／10of12／目标选择／来源组件／320&390侧栏／失败停止编辑通过，fixtures/read/data/.nextdev已删，dev65957停；全量与90页build继续，源码最终冻结，下一正常PR／精确main／v0.10.0镜像。私有u05-03-planning/。
+前7/14源码CI镜像完成，本组三类完成后10/14、余拜访／合同／项目／回款4类；U05-04／05及U06/U07待，U00/01/02完成。容器／deploy／生产依用户延期，不探Docker不dispatchdeploy；生产最近v021/0901ce1e，统一5/11＋客户基线、追加0/2，无生产模型业务写。不动DS／依赖／DDL／workflow／跨仓／费用，不新建子代理。
+
 ## 当前：U05-03第三组营销活动／执行项本机完成（2026-12-29）
 
 工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u05-marketing-reads从已fetch的origin/main30d292ef创建。PR991上组已正常合入同SHA，原门及实际PRSonarOK93.7%dup0、main原15同keyERROR新增0，772真实PG零skip；v0.8.0 build52441322464/1正式回执／OCI／扫描通过，Trivy同12含3HIGH新增0，未部署。旧上组“待CI”段落为历史。

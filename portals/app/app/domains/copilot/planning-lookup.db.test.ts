@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { Client } from "pg";
+import { getPrismaClient } from "../../lib/db";
+import { PERM_CODES } from "../../authz/catalog";
+import { EMPTY_ENTITLEMENT } from "../../entitlement/types";
+import { PrismaStrategyStore } from "../strategy/prisma-store";
+import { PrismaPlanningStore } from "../planning/prisma-store";
+import { PrismaSalesPlanStore } from "../planning/plan-prisma-store";
+import { withSalesPlanTargets } from "../planning/effective-targets";
+import { changeSalesPlan } from "../planning/plan-service";
+import { emptyContent } from "../planning/plan-model";
+import { InMemoryAccountStore } from "../account/store";
+import { InMemoryPipelineStore } from "../pipeline/store";
+import { readBasicLookup } from "./basic-lookup-service";
+const url=process.env.DATABASE_URL,skip=url?false:"no DATABASE_URL";
+test("real service-role planning lookup preserves published versions, effective targets and read-only configuration",{skip},async t=>{
+ const admin=new Client({connectionString:process.env.TEST_ADMIN_DATABASE_URL??url});await admin.connect();const svc=new URL(url!);svc.username="yucer_svc";svc.password="";process.env.DATABASE_URL=svc.href;const db=await getPrismaClient(),ws=randomUUID(),foreign=randomUUID(),year=new Date().getUTCFullYear();
+ try{
+  assert.equal((await db.$queryRaw<Array<{current_user:string}>>`SELECT current_user`)[0]!.current_user,"yucer_svc");
+  const strategy=new PrismaStrategyStore(),raw=new PrismaPlanningStore(),plans=new PrismaSalesPlanStore();
+  const base=(await strategy.createPlan(ws,{planNo:"STR-QA",name:"Same strategy",period:String(year),objective:"Frozen objective",ownerSub:null,createdBySub:"qa"}))!;
+  const published=await strategy.publishPlan(ws,base.id,{expectedEditToken:1,actorSub:"qa",at:new Date(),solutions:[],ownerName:null});const draft=await strategy.createRevision(ws,published.id,"qa");
+  await strategy.createPlan(foreign,{planNo:"STR-QA",name:"Same strategy",period:String(year),objective:"Foreign",ownerSub:null});
+  const holder={permissions:new Set(PERM_CODES)},entitlement={...EMPTY_ENTITLEMENT,product:"yucer",workspace_id:ws,tier:"enterprise" as const},scope={kind:"workspace" as const};
+  const planCtx={workspaceId:ws,sub:"qa",holder,entitlement,scope,store:plans};const content=emptyContent(year,[],"EUR");content.targets[0]!.target="0";content.allocationNote="No regions allocated";content.assumptions="Original assumption";
+  let plan=await changeSalesPlan(planCtx,{year,expectedEventNo:0,requestKey:randomUUID(),command:{kind:"draft",content}});const versionId=plan.revisions[0]!.id;
+  plan=await changeSalesPlan(planCtx,{year,expectedEventNo:plan.events.at(-1)!.no,requestKey:randomUUID(),command:{kind:"release",revisionId:versionId,editToken:1,reason:""}});
+  plan=await changeSalesPlan(planCtx,{year,expectedEventNo:plan.events.at(-1)!.no,requestKey:randomUUID(),command:{kind:"draft",content:{...content,assumptions:"Draft assumption"}}});const planDraft=plan.revisions.find(r=>r.state==="draft")!;
+  const target=randomUUID(),otherTarget=randomUUID();
+  await admin.query("INSERT INTO yucer_gtm.sales_target(id,workspace_id,period,scope_type,metric,target_amount,currency,status) VALUES($1,$3,$5,'workspace','new_logo',0,NULL,'closed'),($2,$4,$5,'workspace','revenue',300,'USD','draft')",[target,otherTarget,ws,foreign,`${year-1}Q1`]);
+  const planning=withSalesPlanTargets(raw,plans),ctx={workspaceId:ws,sub:"qa",holder,entitlement,scope,strategyStore:()=>strategy,planningStore:()=>planning,salesPlanStore:()=>plans,accounts:new InMemoryAccountStore(),pipeline:new InMemoryPipelineStore()};
+  strategy.listPlans=async()=>assert.fail("no initializing strategy list");strategy.listStrategyOptions=async()=>assert.fail("no option writes");raw.publishedTotalsFor=async()=>assert.fail("no achievement");plans.actionResults=async()=>assert.fail("no action performance");
+  const tables=["strategy_plan","strategy_plan_event","strategy_option","strategy_type","sales_plan","sales_plan_revision","sales_plan_event","sales_target"];
+  const snapshot=async()=>Promise.all(tables.map(async table=>(await admin.query(`SELECT * FROM yucer_gtm.${table} WHERE workspace_id IN($1,$2) ORDER BY id`,[ws,foreign])).rows));const before=await snapshot();
+  await t.test("exact strategy number returns published and revision draft without writing catalogs",async()=>{const r=await readBasicLookup(ctx,{kind:"strategy",term:"str-qa"});assert.ok(r.ok&&r.result.state==="choose");assert.equal(r.result.candidates.length,2);assert.deepEqual(new Set(r.result.candidates.map(x=>x.strategyVersion)),new Set([1,null]));});
+  await t.test("strategy exact chosen id retains original published objective and native source",async()=>{const r=await readBasicLookup(ctx,{kind:"strategy",term:"Same strategy",id:published.id});assert.ok(r.ok&&r.result.state==="found");assert.equal(r.result.fields.find(x=>x.key==="objective")?.value,"Frozen objective");assert.equal(r.result.record.href,`/strategy/${published.id}`);assert.deepEqual(await readBasicLookup(ctx,{kind:"strategy",term:"Other",id:draft.id}),{ok:true,result:{state:"missing",kind:"strategy"}});});
+  await t.test("annual current and explicit draft selection remain separate, with original zero EUR",async()=>{const r=await readBasicLookup(ctx,{kind:"sales_plan",term:String(year)});assert.ok(r.ok&&r.result.state==="found");assert.equal(r.result.record.id,versionId);assert.equal(r.result.fields.find(x=>x.key==="planningState")?.value,"current");assert.ok(r.result.planning?.targets.some(x=>x.target==="0"&&x.currency==="EUR"));const d=await readBasicLookup(ctx,{kind:"sales_plan",term:String(year),id:planDraft.id});assert.ok(d.ok&&d.result.state==="found");assert.equal(d.result.fields.find(x=>x.key==="planningState")?.value,"draft");});
+  await t.test("annual read-only scope and selected year forbid draft or unrelated version access",async()=>{const ro={...ctx,holder:{permissions:new Set(PERM_CODES.filter(x=>x!=="planning.write"))}};assert.deepEqual(await readBasicLookup(ro,{kind:"sales_plan",term:String(year),id:planDraft.id}),{ok:true,result:{state:"missing",kind:"sales_plan"}});assert.deepEqual(await readBasicLookup(ctx,{kind:"sales_plan",term:String(year-1),id:versionId}),{ok:true,result:{state:"missing",kind:"sales_plan"}});assert.deepEqual(await readBasicLookup({...ctx,scope:undefined},{kind:"sales_plan",term:String(year)}),{ok:false,error:"denied"});});
+  await t.test("registered closed count and published effective projection use original target IDs and units",async()=>{const count=await readBasicLookup(ctx,{kind:"sales_target",term:target});assert.ok(count.ok&&count.result.state==="found");assert.equal(count.result.fields.find(x=>x.key==="targetCount")?.value,0);assert.equal(count.result.fields.find(x=>x.key==="targetStatus")?.value,"closed");const projected=await planning.listTargets(ws,{period:`Y${year}`});assert.ok(projected.some(x=>x.managedBySalesPlan));const id=projected.find(x=>x.managedBySalesPlan)!.id;const p=await readBasicLookup(ctx,{kind:"sales_target",term:id});assert.ok(p.ok&&p.result.state==="found");assert.equal(p.result.fields.find(x=>x.key==="targetSource")?.value,"published");assert.equal(p.result.record.href,`/planning?target=${id}`);});
+  await t.test("target workspace, period/id and fresh rights are rechecked before returning facts",async()=>{assert.deepEqual(await readBasicLookup(ctx,{kind:"sales_target",term:otherTarget}),{ok:true,result:{state:"missing",kind:"sales_target"}});assert.deepEqual(await readBasicLookup(ctx,{kind:"sales_target",term:`${year-2}Q1`,id:target}),{ok:true,result:{state:"missing",kind:"sales_target"}});for(const kind of ["strategy","sales_plan","sales_target"])assert.deepEqual(await readBasicLookup({...ctx,holder:{permissions:new Set(PERM_CODES.filter(x=>x!=="copilot.use"))}},{kind,term:kind==="sales_plan"?String(year):"Known"}),{ok:false,error:"denied"});});
+  assert.deepEqual(await snapshot(),before);
+ }finally{await db.$disconnect();await admin.end();}
+});
