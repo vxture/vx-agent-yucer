@@ -135,3 +135,13 @@ test("an unrelated unimplemented effect cannot become the missing replacement te
   for(const text of ["产品PRD-0001的价格改为1", "set product PRD-0001 price to1"]){pending=await f.answer(pending,text);assert.equal(pending.status,"needs_input");assert.equal(pending.fields.value,undefined);}
   assert.equal(f.writes(),0);
 });
+
+
+test("common draft-only phrasings, including no separator, never save a formal correction", async () => {
+  const f=fixture();
+  for(const ending of ["，不要保存", "先别保存", "，别提交", "，等我看一下", "，只要草稿"]){
+    const state=await f.start("产品 PRD-0001 的名称改为 New"+ending);assert.equal(state.status,"draft");assert.equal(state.fields.value,"New");
+  }
+  assert.equal(f.writes(),0);
+  const pending=await f.start("方案 SOL-0001 的简介改为");const paused=await f.answer(pending,"不要保存");assert.equal(paused.perform,false);assert.equal(paused.fields.value,undefined);assert.equal(f.writes(),0);
+});

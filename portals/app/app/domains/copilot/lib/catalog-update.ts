@@ -10,6 +10,7 @@ const fields: Record<string, CatalogUpdateField> = {
   name: "name", summary: "summary", scenario: "scenario", "need summary": "needSummary", "customer need": "customerNeed", "buying scenario": "buyingScenario", "expected outcome": "expectedOutcome", "entry barrier": "entryBarrier",
   "\u540d\u79f0": "name", "\u540d\u5b57": "name", "\u7b80\u4ecb": "summary", "\u6458\u8981": "summary", "\u9002\u7528\u573a\u666f": "scenario", "\u5171\u6027\u9700\u6c42": "needSummary", "\u9700\u6c42\u6982\u8ff0": "needSummary", "\u5ba2\u6237\u75db\u70b9": "customerNeed", "\u5ba2\u6237\u9700\u6c42": "customerNeed", "\u91c7\u8d2d\u573a\u666f": "buyingScenario", "\u8d2d\u4e70\u573a\u666f": "buyingScenario", "\u9884\u671f\u6210\u679c": "expectedOutcome", "\u8fdb\u5165\u95e8\u69db": "entryBarrier",
 };
+const DRAFT_PHRASES: readonly string[] = ["\u5148\u4e0d\u4fdd\u5b58", "\u6682\u4e0d\u4fdd\u5b58", "\u4e0d\u8981\u4fdd\u5b58", "\u5148\u522b\u4fdd\u5b58", "\u522b\u4fdd\u5b58", "\u5148\u4e0d\u63d0\u4ea4", "\u6682\u4e0d\u63d0\u4ea4", "\u4e0d\u8981\u63d0\u4ea4", "\u5148\u522b\u63d0\u4ea4", "\u522b\u63d0\u4ea4", "\u4e0d\u8981\u81ea\u52a8\u4fdd\u5b58", "\u4e0d\u8981\u81ea\u52a8\u63d0\u4ea4", "\u5148\u4e0d\u81ea\u52a8\u4fdd\u5b58", "\u6682\u4e0d\u81ea\u52a8\u4fdd\u5b58", "\u522b\u81ea\u52a8\u4fdd\u5b58", "\u53ea\u8981\u8349\u7a3f", "\u53ea\u8349\u7a3f", "\u7b49\u6211\u770b", "\u7b49\u6211\u770b\u4e00\u4e0b", "\u7b49\u6211\u786e\u8ba4", "draft only", "do not save", "don't save", "wait for me"];
 const quoted = (text: string) => /^(?:"[\s\S]*"|'[\s\S]*'|\u201c[\s\S]*\u201d|\u2018[\s\S]*\u2019)$/.test(text);
 const unquote = (text: string) => quoted(text) ? text.slice(1, -1).trim() : text.trim();
 export function catalogUpdateLimit(module: CatalogUpdateModule, field: CatalogUpdateField): number | null {
@@ -56,8 +57,10 @@ export function catalogUpdateIntent(text: string): {
 } | null {
   let input = text.normalize("NFKC").trim();
   if (!input || input.length > 4000) return null;
-  const draft = /(?:[,;\s]+)(?:\u5148\u4e0d\u4fdd\u5b58|\u6682\u4e0d\u4fdd\u5b58|\u7b49\u6211\u786e\u8ba4|draft only|do not save|don't save)[\s\u3002.!]*$/i;
-  const perform = !draft.test(input); input = input.replace(draft, "").trim();
+  const tail = input.replace(/[\s\u3002.!]+$/, "");
+  const phrase = DRAFT_PHRASES.find(value => tail.toLowerCase().endsWith(value));
+  const perform = !phrase;
+  if (phrase) input = tail.slice(0, -phrase.length).replace(/[,;\s]+$/, "");
   const parsed = matchCorrection(input);
   if (!parsed) return null;
   const { match, clear } = parsed;
@@ -76,7 +79,7 @@ export function continueCatalogUpdate(state: DirectCreation, text: string, patch
   if (!patch && /(?:\u4ea7\u54c1|\u65b9\u6848|\u5ba2\u6237|\u5e02\u573a).*(?:\u6539\u4e3a|\u8bbe\u4e3a)|\bset\s+(?:product|solution|segment|price|status)\b/i.test(answer)) return state;
   next.answers.push(answer); delete next.error;
   if (/^(?:\u53d6\u6d88|\u505c\u6b62|cancel|stop)[\s\u3002.!]*$/i.test(answer)) return { ...next, perform: false, status: "cancelled" };
-  if (/^(?:\u5148\u4e0d\u4fdd\u5b58|\u6682\u4e0d\u4fdd\u5b58|\u7b49\u6211\u786e\u8ba4|draft only|do not save)$/i.test(answer)) return { ...next, perform: false };
+  if (DRAFT_PHRASES.includes(answer.replace(/[\s\u3002.!]+$/, "").toLowerCase())) return { ...next, perform: false };
   const submitting = /^(?:\u4fdd\u5b58(?:\u4fee\u6539)?|save(?: changes)?|go ahead)[\s\u3002.!]*$/i.test(answer);
   if (submitting) next.perform = true;
   const supplied = patch ?? correctionAnswerFields(state, answer, submitting);
