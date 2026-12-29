@@ -2,7 +2,7 @@ import { can, type PermissionHolder } from "../../authz/decide";
 import type { Entitlement } from "../../entitlement/types";
 import type { DirectCreationStore } from "./direct-creation-store";
 import { UUID, type TaskScope } from "./lib/task-contract";
-import { creationFieldLimit, creationFields, creationReady, creationRequiredFields, continueCreation, directCreationIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
+import { creationFieldLimit, creationFields, creationReady, creationRequiredFields, continueCreation, directBusinessIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
 
 export interface DirectCreationContext {
   workspaceId: string; sub: string; holder: PermissionHolder; entitlement: Entitlement;
@@ -50,20 +50,21 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
   if (Object.keys(v).some(key => !["action", "requestId", "text", "revision", "fields"].includes(key)) || typeof v.requestId !== "string" || !UUID.test(v.requestId)) throw Error("invalid_creation_input");
   if (v.action === "start") {
     if (typeof v.text !== "string" || v.revision !== undefined) throw Error("invalid_creation_input");
-    const intent = directCreationIntent(v.text);
+    const intent = directBusinessIntent(v.text);
     if (!intent) throw Error("invalid_creation_intent");
+    if (intent.catalogUpdate && v.fields !== undefined) throw Error("invalid_creation_fields");
     if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) ||
       Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > creationFieldLimit(key)))) throw Error("invalid_creation_fields");
     gate(ctx, intent.module);
     const initial = creationReady({ ruleVersion: DIRECT_CREATION_RULE, requestId: v.requestId, taskId: "", revision: 1, command: v.text.trim(), answers: [], ...intent,
-      fields: { ...(v.fields as Record<string, string> | undefined), ...creationFields(intent.module, v.text) }, sources: [], status: "needs_input", missing: [] });
+      fields: intent.catalogUpdate ? intent.fields ?? {} : { ...(v.fields as Record<string, string> | undefined), ...creationFields(intent.module, v.text) }, sources: [], status: "needs_input", missing: [] });
     const started = await deps.store.start(scope(ctx), v.requestId, initial.command, initial);
     let state = started.state;
     if (state.result || state.status === "cancelled") return deliver(state, deps);
     // A duplicate start observes the first request. It must not race that
     // request's enrichment or silently resume an interrupted pending write.
     if (!started.created) return deliver(state, deps);
-    state = await prepareCreation(ctx, state, deps);
+    if (!state.catalogUpdate) state = await prepareCreation(ctx, state, deps);
     return perform(ctx, state, deps);
   }
   const state = await deps.store.read(scope(ctx), v.requestId);
@@ -104,9 +105,12 @@ async function perform(ctx: DirectCreationContext, state: DirectCreation, deps: 
   const saved = await deps.store.change(scope(ctx), state.requestId, state.revision, async original => {
     if (original.status !== "ready" || !original.perform) return original;
     const written = await deps.write(original);
-    if ("issue" in written) return { ...original, status: "needs_input", error: written.issue,
-      candidates: written.candidates,
-      missing: written.field && (CREATION_FIELDS[original.module] as readonly string[]).includes(written.field) ? [written.field] : creationRequiredFields(original) };
+    if ("issue" in written) {
+      let missing = creationRequiredFields(original);
+      if (original.catalogUpdate) missing = [written.field === "targetId" ? "targetId" : "value"];
+      else if (written.field && (CREATION_FIELDS[original.module] as readonly string[]).includes(written.field)) missing = [written.field];
+      return { ...original, status: "needs_input", error: written.issue, candidates: written.candidates, missing };
+    }
     return { ...original, result: written.result, status: written.existing ? "existing" : "succeeded" };
   });
   return deliver(saved, deps);

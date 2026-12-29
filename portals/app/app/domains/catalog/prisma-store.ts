@@ -6,6 +6,7 @@ import { assertWritable } from "../shared/column-locks";
 import {
   SolutionInUseError,
   type CatalogStore,
+  type CatalogTextPatch,
   type CatalogFilter,
   type DiscountApprovalRecord,
   type OpportunityLineRecord,
@@ -197,6 +198,25 @@ export class PrismaCatalogStore implements CatalogStore {
       orderBy: { effectiveAt: "desc" },
     });
     return rows.map((r) => this.toPrice(r));
+  }
+
+  async patchText(workspaceId: string, patch: CatalogTextPatch): Promise<ProductRecord | SolutionRecord | null> {
+    const db = await getPrismaClient();
+    if (patch.kind === "product") {
+      if (patch.field !== "name") throw Error("invalid_catalog_text_field");
+      const writable = assertWritable(PRODUCT_TABLE, { name: patch.value, updatedAt: new Date() });
+      if (!writable.ok) throw Error("catalog_text_locked");
+      const changed = await db.product.updateMany({ where: { workspaceId, id: patch.id }, data: { name: patch.value, updatedAt: new Date() } });
+      if (!changed.count) return null;
+      return (await this.listProducts(workspaceId, { id: patch.id }))[0] ?? null;
+    }
+    if (patch.kind !== "solution" || !["name", "summary", "scenario"].includes(patch.field)) throw Error("invalid_catalog_text_field");
+    const data = { [patch.field]: patch.value || null, updatedAt: new Date() };
+    const writable = assertWritable(SOLUTION_TABLE, data);
+    if (!writable.ok) throw Error("catalog_text_locked");
+    const changed = await db.solution.updateMany({ where: { workspaceId, id: patch.id }, data });
+    if (!changed.count) return null;
+    return (await this.listSolutions(workspaceId, { id: patch.id }))[0] ?? null;
   }
 
   async upsertProduct(

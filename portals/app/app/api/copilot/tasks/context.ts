@@ -26,7 +26,7 @@ import {
 } from "../../../(app)/lib/session";
 import { getAccountDetail } from "../../../domains/account/service";
 import { listLeads } from "../../../domains/signal/service";
-import { listProducts, listSolutions } from "../../../domains/catalog/service";
+import { listProducts, listSolutionBasics, readSolutionComposition } from "../../../domains/catalog/service";
 import { currentStrategyPlans } from "../../../domains/strategy/lib/current-plans";
 import {
   listPlans,
@@ -163,7 +163,7 @@ export async function readTaskSource(
       break;
     }
     case "segment": {
-      const r = await listSegments({ ...base, store: getStrategyStore() });
+      const r = await listSegments({ ...base, store: getStrategyStore() }, { id: object.id });
       value = r.ok ? r.value.find((x) => x.id === object.id) : null;
       break;
     }
@@ -173,13 +173,16 @@ export async function readTaskSource(
       break;
     }
     case "product": {
-      const r = await listProducts({ ...base, store: getCatalogStore() });
+      const r = await listProducts({ ...base, store: getCatalogStore() }, { id: object.id });
       value = r.ok ? r.value.find((x) => x.id === object.id) : null;
       break;
     }
     case "solution": {
-      const r = await listSolutions({ ...base, store: getCatalogStore() });
-      value = r.ok ? r.value.find((x) => x.solution.id === object.id) : null;
+      const ctx = { ...base, store: getCatalogStore() };
+      const r = await listSolutionBasics(ctx, { id: object.id });
+      const solution = r.ok ? r.value.find(x => x.id === object.id) : null;
+      const items = solution ? await readSolutionComposition(ctx, object.id) : null;
+      value = solution && items?.ok ? { solution, items: items.value } : null;
       break;
     }
   }

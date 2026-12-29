@@ -1,3 +1,4 @@
+import { catalogUpdateIntent, continueCatalogUpdate, type CatalogUpdate } from "./catalog-update";
 import { SETTLEMENT_CREATION_FIELDS, settlementCreationFields, settlementCreationIntent, settlementCreationPatch, settlementCreationAnswer, isSettlementCreation, type SettlementCreationModule } from "./settlement-creation";
 import { customerNameFromInput, isCustomerCreation } from "../../account/lib/customer-draft";
 import { isLeadCreation, leadDraftFromInput } from "../../signal/lib/lead-draft";
@@ -12,12 +13,13 @@ export const DIRECT_CREATION_CONTRACT = "private-notes/1";
 export const DIRECT_CREATION_RULE = "xiaoyu-create/1";
 export type CreationModule = "account" | "lead" | ReferenceCreationModule | SalesCreationModule | SettlementCreationModule;
 export type CreationStatus = "needs_input" | "draft" | "ready" | "succeeded" | "existing" | "cancelled";
-export interface CreationResult { kind: CreationModule; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
+export interface CreationResult { change?: { field: string; before: string; after: string }; kind: CreationModule; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
 export interface CreationChoice { value: string; label: string }
 export interface DirectCreation {
   ruleVersion: typeof DIRECT_CREATION_RULE;
   requestId: string; taskId: string; revision: number; module: CreationModule;
   command: string; answers: string[]; perform: boolean;
+  catalogUpdate?: CatalogUpdate;
   fields: Record<string, string>; status: CreationStatus;
   missing: string[]; sources: string[]; result?: CreationResult;
   candidates?: CreationResult[];
@@ -51,6 +53,10 @@ export function directCreationIntent(text: string): { module: CreationModule; pe
   return { module: account ? "account" : "lead", perform: !draft };
 }
 
+/** Both are short business operations of the same Xiaoyu, with the original
+ * durable request/result protocol. The server re-parses the human command. */
+export const directBusinessIntent = (text: string): { module: CreationModule; perform: boolean; catalogUpdate?: CatalogUpdate; fields?: Record<string, string> } | null => catalogUpdateIntent(text) ?? directCreationIntent(text);
+
 export const CREATION_FIELDS = {
   account: ["name", "website", "creditCode", "province", "region", "industryId", "segmentId", "customerTypeId", "customerSizeId", "customerNatureId", "employeeCount"],
   lead: ["companyName", "subject", "summary", "contactName", "nextFollowUpOn"],
@@ -74,6 +80,10 @@ export function creationFields(module: CreationModule, text: string): Record<str
  * command or second authorization is needed after that answer. */
 export function continueCreation(state: DirectCreation, text: string, patch?: Record<string, string>): DirectCreation {
   if (["succeeded", "existing", "cancelled"].includes(state.status)) throw Error("creation_finished");
+  if (state.catalogUpdate) {
+    const next = continueCatalogUpdate(state, text, patch);
+    return next.status === "cancelled" ? next : creationReady(next);
+  }
   const answer = text.trim();
   if (!answer || answer.length > 4000) throw Error("invalid_creation_input");
   if (!patch && /^(?:\u67e5\u8be2|\u67e5\u770b|\u5206\u6790|\u5220\u9664|\b(?:find|search|analyse|analyze|delete)\b)/i.test(answer)) return state;
@@ -105,11 +115,15 @@ export const creationFieldLimit = (key: string) => ["items", "requirement", "att
 
 export function creationReady(state: DirectCreation): DirectCreation {
   const required = creationRequiredFields(state);
-  const missing = required.filter(key => !state.fields[key]?.trim());
+  const missing = required.filter(key => {
+    if (key === "value" && state.catalogUpdate) return !Object.hasOwn(state.fields, "value") || state.catalogUpdate.field === "name" && !state.fields.value?.trim();
+    return !state.fields[key]?.trim();
+  });
   return { ...state, missing, status: missing.length ? "needs_input" : state.perform ? "ready" : "draft" };
 }
 
 export function creationRequiredFields(state: DirectCreation): string[] {
+  if (state.catalogUpdate) return ["targetId", "value"];
   if (state.module === "contract") return ["accountId", "contractNo", "name", "currency", "noticeDays"];
   if (state.module === "project") return ["accountId", "projectNo", "name", "currency", "engagementType"];
   if (state.module === "milestone") return ["projectId", "name"];

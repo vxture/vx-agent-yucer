@@ -15,6 +15,7 @@ export async function prepareDirectCreation(state: DirectCreation, deps: {
   customer: (input: RegistrationAssistInput) => Promise<RegistrationAssistResult>;
   lead: (input: LeadDraftInput) => Promise<LeadDraftResult>;
 } & ReferenceCreationPreparationDeps & SalesCreationPreparationDeps & SettlementCreationPreparationDeps): Promise<{ fields: Record<string, string>; sources: string[] }> {
+  if (state.catalogUpdate) return { fields: {}, sources: [] };
   if (isSettlementCreation(state.module)) return prepareSettlementCreation(state, deps);
   if (isSalesCreation(state.module)) return prepareSalesCreation(state, deps);
   if (state.module !== "account" && state.module !== "lead") return prepareReferenceCreation(state, deps);

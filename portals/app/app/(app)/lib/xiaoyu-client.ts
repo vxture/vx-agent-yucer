@@ -1,5 +1,5 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
-import { creationFields, directCreationIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
+import { creationFields, directBusinessIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
 import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
 import { isMilestoneCreation } from "../../domains/delivery/lib/milestone-creation";
 import { isProjectCreation } from "../../domains/delivery/lib/project-creation";
@@ -633,9 +633,9 @@ export class XiaoyuClient {
   }
   async sendDirectCreation(text: string, fields?: Record<string, string>) {
     const state = this.state.direct;
-    const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directCreationIntent(text) || text.trim() === state.command);
+    const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directBusinessIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
-    const page = this.state.pageContext?.object, module = directCreationIntent(text)?.module;
+    const page = this.state.pageContext?.object, module = directBusinessIntent(text)?.module;
     if (!continuing && ["milestone", "instalment"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "project" && !Object.hasOwn(fields ?? {}, "projectId")) fields = { projectId: page.id, ...fields };
     if (!continuing && module === "execution" && this.state.focus.mode === "auto" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
     if (!continuing && ["visit", "contract", "project"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields(module!, text).companyName) fields = { opportunityId: page.id, ...fields };
@@ -693,7 +693,7 @@ export class XiaoyuClient {
     const direct = this.state.direct;
     const continuing = direct && !["succeeded", "existing", "cancelled"].includes(direct.status);
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && this.state.input.trim() &&
-      (continuing || this.state.focus.mode === "auto" && !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && directCreationIntent(this.state.input))) {
+      (continuing || this.state.focus.mode === "auto" && !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && directBusinessIntent(this.state.input))) {
       if (this.state.directError && this.state.directRequestId) { await this.checkDirectCreation(); return; }
       await this.sendDirectCreation(this.state.input.trim()); return;
     }

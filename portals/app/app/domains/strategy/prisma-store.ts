@@ -1,3 +1,4 @@
+import { SEGMENT_TEXT_LIMITS, type SegmentTextField } from "./lib/segment-text-limits";
 import { sameSegmentCreation } from "./lib/segment-creation";
 import { defaultStrategyOptions } from "./lib/strategy-options";
 import { diagnosticBasis } from "./lib/diagnostic-snapshots";
@@ -411,6 +412,21 @@ export class PrismaStrategyStore implements StrategyStore {
       orderBy: [{ priority: "asc" }, { segmentCode: "asc" }],
     });
     return rows.map((r) => toSegment(r as Record<string, unknown>));
+  }
+
+  async patchSegmentText(workspaceId: string, id: string, field: SegmentTextField, value: string): Promise<SegmentRecord | null> {
+    if (typeof field !== "string" || !Object.hasOwn(SEGMENT_TEXT_LIMITS, field)) throw Error("invalid_segment_text_field");
+    const db = await getPrismaClient();
+    const guard = assertWritable(SEGMENT_TABLE, field === "name" ? { name: value, updatedAt: new Date() } : { criteria: {}, updatedAt: new Date() });
+    if (!guard.ok) throw Error("segment_text_locked");
+    if (field === "name") {
+      const changed = await db.marketSegment.updateMany({ where: { workspaceId, id }, data: { name: value, updatedAt: new Date() } });
+      if (!changed.count) return null;
+    } else {
+      const changed = await db.$executeRaw`UPDATE yucer_gtm.market_segment SET criteria=jsonb_set(COALESCE(criteria,'{}'::jsonb),ARRAY[${field}::text],to_jsonb(${value}::text),true),updated_at=now() WHERE workspace_id=${workspaceId}::uuid AND id=${id}::uuid`;
+      if (!changed) return null;
+    }
+    return (await this.listSegments(workspaceId, { id }))[0] ?? null;
   }
 
   async upsertSegment(workspaceId: string, input: SegmentDraft, mode?: BusinessWrite, createId?: string): Promise<SegmentRecord> {
