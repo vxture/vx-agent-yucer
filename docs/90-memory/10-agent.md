@@ -1,5 +1,13 @@
 # Agent entry point
 
+
+## 当前：U05-03第三组营销活动／执行项本机完成（2026-12-29）
+
+工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u05-marketing-reads从已fetch的origin/main30d292ef创建。PR991上组已正常合入同SHA，原门及实际PRSonarOK93.7%dup0、main原15同keyERROR新增0，772真实PG零skip；v0.8.0 build52441322464/1正式回执／OCI／扫描通过，Trivy同12含3HIGH新增0，未部署。旧上组“待CI”段落为历史。
+本组campaign/execution复用同一短查及原权限workspace，精确name/code＋id；执行项父必须明确、同名先父后子，不猜历史。原状态／0／NULL／币种保留，未知人名不扩成员目录，已知其他事实继续。无模型／旧task／history／context／归因ROI／业务写；原生执行项parent＋id定位高亮通过。
+本机183专项与11真实PG18.6全DDL原svc零skip、两表快照不变及清理通过；实际组件中英文／320和390侧栏／失败停止／父子选择／原抽屉定位已走通，fixtures/read/data模块及.next/dev清理、dev66299停止。全量及90页build继续，下一正常PR精确head／六门／实际Sonar／精确main／v0.9.0镜像。私有u05-03-marketing/。
+前5/14源码CI镜像完成，本组完成后7/14，余战略／规划／目标／拜访／合同／项目／回款7类，U05-04／05与U06/U07开放。容器／deploy／生产依用户延期，不探Docker不dispatchdeploy；生产最近仍v021/0901ce1e，统一5/11＋客户基线、追加0/2，无模型／业务写。DS／依赖／DDL／workflow／跨仓／费用／新子代理均不改。
+
 ## 当前：U05-03次组线索／信号本机验证（2026-12-28 PST）
 
 实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u05-demand-reads从origin/main8168fc46创建，remote main逐项API核实相同；两次fetch一次超时一次停滞主动终止，无remote变更。PR990首组已正常合入8168fc46，原六门／CodeQL／实际PRSonarOK89.7%dup0、main原15同keyERROR新增0，CI5006pass/720DB条件skip/0fail＋765真实PG零skip；v0.7.0 build52432920812/1回执OCI扫描通过，Trivy同12含3HIGH新增0。没有部署。

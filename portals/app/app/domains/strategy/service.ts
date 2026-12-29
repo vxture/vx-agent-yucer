@@ -51,6 +51,8 @@ import {
   PlanProductUnavailableError,
   SegmentReferencedError,
   type CampaignRecord,
+  type CampaignFilter,
+  type ExecutionFilter,
   type ExecutionRecord,
   type PlanRecord,
   type SegmentCoverageSnapshotInput,
@@ -504,11 +506,23 @@ export async function publishStrategy(ctx:StrategyContext,id:string,expectedEdit
 
 export async function listCampaigns(
   ctx: StrategyContext,
-  filter: { planId?: string; status?: CampaignStatus } = {},
+  filter: CampaignFilter = {},
 ): Promise<RuleResult<CampaignRecord[]>> {
   const gate = can(ctx.holder, ctx.entitlement, "campaign.view", "data");
   if (!gate.allowed) return denied(gate);
   return ok(await ctx.store.listCampaigns(ctx.workspaceId, filter));
+}
+
+/** Execution-only reads keep the original gate and parent workspace check,
+ * without campaignReturn's opportunity attribution and budget analysis. */
+export async function readCampaignExecutions(ctx: StrategyContext, campaignId: string, filter?: ExecutionFilter): Promise<RuleResult<ExecutionRecord[]>> {
+  const gate = can(ctx.holder, ctx.entitlement, "campaign.execution.view", "data");
+  if (!gate.allowed) return denied(gate);
+  const parentGate = can(ctx.holder, ctx.entitlement, "campaign.view", "data");
+  if (!parentGate.allowed) return denied(parentGate);
+  const campaign = await ctx.store.getCampaign(ctx.workspaceId, campaignId);
+  if (!campaign) return fail(violation("not_found", "campaign not found", "campaignId"));
+  return ok(await ctx.store.listExecutions(ctx.workspaceId, campaignId, filter));
 }
 
 /**

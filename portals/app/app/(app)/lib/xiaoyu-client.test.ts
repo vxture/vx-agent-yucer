@@ -1819,3 +1819,8 @@ for (const kind of ["\u7ebf\u7d22","\u4fe1\u53f7"]) test(`demand read uses the s
  try{await f.client.start(f.task.id);await tick();const before=f.calls.length;const question=`\u67e5\u8be2${kind}\u201cExact subject\u201d\u7684\u57fa\u672c\u4fe1\u606f`;
  f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
 });
+
+for(const question of ["\u67e5\u8be2\u8425\u9500\u6d3b\u52a8\u201cExact campaign\u201d\u7684\u57fa\u672c\u4fe1\u606f","\u67e5\u8be2\u6d3b\u52a8\u201cExact campaign\u201d\u7684\u6267\u884c\u9879\u201cExact action\u201d\u7684\u72b6\u6001","\u67e5\u8be2\u6267\u884c\u9879\u201cExact action\u201d\u7684\u57fa\u672c\u4fe1\u606f"]) test(`marketing read routes directly without generic task/model work: ${question}`,async()=>{
+ const opened:string[]=[];const f=await fixture({sync:async()=>assert.fail("no task sync"),open:()=>{},lookup:text=>{opened.push(text);return true;}});
+ try{await f.client.start(f.task.id);await tick();const before=f.calls.length;f.client.setInput(question);await f.client.send();await f.client.send();assert.deepEqual(opened,[question]);assert.equal(f.calls.length,before);assert.equal(f.client.getSnapshot().input,"");}finally{f.client.suspend();}
+});

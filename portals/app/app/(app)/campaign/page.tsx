@@ -13,7 +13,7 @@ import { loadFailureText } from "../lib/load-failure";
 import { lockedPage } from "../components/locked-page";
 export const dynamic = "force-dynamic";
 
-export default async function CampaignPage({ searchParams }: { readonly searchParams: Promise<{ focus?: string }> }) {
+export default async function CampaignPage({ searchParams }: { readonly searchParams: Promise<{ focus?: string; execution?: string }> }) {
   const { SHELL_TEXT, LOAD_ERROR } = await getMessages();
   const session = await resolveAppSession();
   if (!session) return null;
@@ -46,7 +46,7 @@ export default async function CampaignPage({ searchParams }: { readonly searchPa
     };
   }));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <ViewLayout><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} today={today}
+  return <ViewLayout><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} focusExecutionId={(await searchParams).execution} today={today}
     canEdit={can(session.authz, session.entitlement, "campaign.upsert", "ui").allowed}
     canExecute={can(session.authz, session.entitlement, "campaign.execution.upsert", "ui").allowed}
     canRegister={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed} onMove={moveCampaign}/></ViewLayout>;
