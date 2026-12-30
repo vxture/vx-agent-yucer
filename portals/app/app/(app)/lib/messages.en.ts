@@ -1291,7 +1291,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     "interrupted": "Interrupted"
   }
 },
-  XIAOYU_TEXT: {runAwaitingCheck:"Upstream state awaiting verification", checkRun:"Check run status", runDetails:"Run details", modelProcessing:"Model processing", runRequest:"Request", runState:"Request state", runAttempt:"Transport attempt", runModelCall:"Model call", runProviderState:"Upstream state", runProviderPhase:"Latest phase", runUnknown:"Unknown", stoppedGeneration:"Generation stopped. No further work will run for this request.",stopGeneration:"Stop generating", stopRequested:"Stop requested. Checking the result…", stopUnknown:"Stop result is unknown. Check the same request again.", checkStop:"Check stop result",budgetExceeded:"This analysis reached its processing limit without a complete answer. Your question is preserved for another attempt. No business record was saved or published.",restoreQuestion:"Restore original question",exportCollaboration:"Export this collaboration",
+  XIAOYU_TEXT: {runAwaitingCheck:"Upstream state awaiting verification", checkRun:"Update progress", businessTerms:{prepare_business_form:"prepare business details",business_form_contract:"available business fields",query_business:"read business information",prepare_customer_registration:"prepare customer registration",request_business_execution:"save business changes",source_unavailable:"related information is unavailable",targetId:"target record","action=edit":"edit operation",prospect:"prospect customer"},businessIssue:"This operation did not complete. Check the result before continuing.",runDetails:"Progress", runProgressHint:"These are completed processing steps. Check the operation result to see whether a change was saved.", runStatuses:{running:"Working",stop_requested:"Stopping",succeeded:"Reply complete",failed:"Not completed",interrupted:"Stopped",checking:"Checking the result"},runSteps:{preparing:"Preparing",reading:"Reading relevant information",answering:"Preparing a reply",checking:"Checking the result",recording:"Keeping this reply",completed:"Reply completed",stopping:"Stopping"}, modelProcessing:"Model processing", runRequest:"Request", runState:"Request state", runAttempt:"Transport attempt", runModelCall:"Model call", runProviderState:"Upstream state", runProviderPhase:"Latest phase", runUnknown:"Unknown", stoppedGeneration:"Generation stopped. No further work will run for this request.",stopGeneration:"Stop generating", stopRequested:"Stop requested. Checking the result…", stopUnknown:"Stop result is unknown. Check the same request again.", checkStop:"Check stop result",budgetExceeded:"This analysis reached its processing limit without a complete answer. Your question is preserved for another attempt. No business record was saved or published.",restoreQuestion:"Restore original question",exportCollaboration:"Export this collaboration",
   "focus": "Discussion focus",
   "noFocus": "No focus",
   "followPage": "Follow current page",
@@ -5278,7 +5278,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     closedAt: "Closed at",
     noAttribution: "No attribution (not from a campaign)",
     attributionFrozen:
-      "Attribution keys are immutable once created; corrections go through db-init",
+      "The customer cannot be changed after creation. Contact an administrator to correct it.",
     journeyTitle: "Stage journey",
     journeyDescription:
       "Every stage change writes an event, and velocity and conversion are computed from those - not inferred from the updated-at column, which only remembers the last write.",
@@ -11112,7 +11112,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   "compositionHint": "Enter product names or codes × quantity; separate rows with commas.",
   "availableProducts": "Available products and codes",
 
-    "working": "Registering. Unknown optional details stay empty.",
+    "working": "Working, please wait…",
     "unknown": "The result is not verified yet. Your details are kept. Check this request first.",
     "check": "Check registration result",
     "missing": "Complete: ",

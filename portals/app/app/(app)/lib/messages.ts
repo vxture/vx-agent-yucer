@@ -4046,7 +4046,7 @@ export const OPPORTUNITY_TEXT = {
   campaign: "\u6765\u6e90\u8425\u9500\u6d3b\u52a8",
   closedAt: "成交/关闭时间",
   noAttribution: "\u65e0\u5f52\u56e0\uff08\u975e\u8425\u9500\u6d3b\u52a8\u6765\u6e90\uff09",
-  attributionFrozen: "归因键创建后不可修改，更正需走 db-init 数据订正",
+  attributionFrozen: "所属客户创建后不能直接更换，如需更正请联系管理员",
 
   journeyTitle: "阶段轨迹",
   journeyDescription:
@@ -10890,9 +10890,14 @@ export const XIAOYU_WORKSPACE = {
 } as const;
 
 export const XIAOYU_TEXT = {stoppedGeneration:"本次生成已停止，不再继续此请求。",
-  runDetails: "运行信息",
+  businessTerms: { prepare_business_form: "准备业务资料", business_form_contract: "可填写的业务资料", query_business: "查询业务资料", prepare_customer_registration: "准备客户登记", request_business_execution: "保存业务修改", source_unavailable: "关联资料暂时不可用", targetId: "目标记录", "action=edit": "修改操作", prospect: "潜在客户" },
+  businessIssue: "本次处理未完成，请查看操作结果后继续。",
+  runDetails: "处理进度",
+  runProgressHint: "这里显示已发生的处理步骤，是否修改成功请查看操作结果。",
+  runStatuses: { running: "处理中", stop_requested: "正在停止", succeeded: "回复完成", failed: "本次未完成", interrupted: "已停止", checking: "正在核对结果" },
+  runSteps: { preparing: "准备处理", reading: "读取相关资料", answering: "整理回复", checking: "检查处理结果", recording: "保留本次回复", completed: "回复已完成", stopping: "停止处理" },
   runAwaitingCheck: "上游状态待核对",
-  checkRun: "核对运行状态",
+  checkRun: "更新进度",
   modelProcessing: "模型处理中",
   runRequest: "本次请求",
   runState: "请求状态",
@@ -10933,7 +10938,7 @@ export const XIAOYU_TEXT = {stoppedGeneration:"本次生成已停止，不再继
   "newChat": "\u65b0\u5bf9\u8bdd",
   "moreActions": "\u66f4\u591a\u64cd\u4f5c",
   "viewResults": "\u67e5\u770b\u5de5\u4f5c\u677f\u4e0a\u7684\u6210\u679c",
-  "thinking": "\u6b63\u5728\u68b3\u7406\u8d44\u6599\u548c\u601d\u8def\u2026",
+  "thinking": "正在处理，请稍候…",
 
   "name": "\u5c0f\u807f",
   "subtitle": "\u4e0e\u4f60\u4e00\u8d77\uff0c\u628a\u5224\u65ad\u53d8\u6210\u884c\u52a8",
@@ -12367,7 +12372,7 @@ export const DIRECT_CREATION_TEXT = {
   "compositionHint": "请按“产品名称或编号 × 数量”补充组合，多项用顿号分隔。",
   "availableProducts": "可用产品与编号",
 
-  "working": "\u6b63\u5728\u767b\u8bb0\uff0c\u53ef\u9009\u8d44\u6599\u7f3a\u5931\u4f1a\u7559\u7a7a\u3002",
+  "working": "正在处理，请稍候…",
   "unknown": "\u767b\u8bb0\u7ed3\u679c\u6682\u672a\u6838\u5b9e\uff0c\u8d44\u6599\u5df2\u4fdd\u7559\u3002\u5148\u6838\u5bf9\u672c\u6b21\u7ed3\u679c\u3002",
   "check": "\u6838\u5bf9\u767b\u8bb0\u7ed3\u679c",
   "missing": "\u8bf7\u8865\u5145\uff1a",

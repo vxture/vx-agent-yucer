@@ -1,5 +1,6 @@
 "use client";
 
+import { runProgress } from "../../domains/copilot/lib/run-progress";
 import { directBusinessIntent } from "../../domains/copilot/lib/direct-creation";
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
 import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
@@ -262,6 +263,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
   const hasMessages = !!bundle?.messages.length;
   const latestTurn = bundle?.turns.at(-1);
   const failedTurn = !busy && ["failed", "interrupted"].includes(latestTurn?.status ?? "") ? latestTurn : null;
+  const progress = s.run ? runProgress(s.run) : null;
   const failedQuestion = failedTurn && bundle?.messages.find(message => message.id === failedTurn.userMessageId)?.content;
 
   return <section className={styles.conversation} aria-label={T.conversation} data-xiaoyu-conversation>
@@ -349,14 +351,11 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
     <XiaoyuHandoff />
     <div className={styles.composer}>
       {(s.generating || running || (s.pending && !s.run?.finishedAt)) ? <div className="flex flex-wrap items-center gap-sm mb-xs"><Button size="md" variant="secondary" onClick={() => void (s.stopping === "unknown" ? client.observeRun() : client.stopGeneration())}>{s.stopping === "unknown" ? T.checkStop : T.stopGeneration}</Button>{s.stopping ? <output className="text-body-small text-muted-foreground">{s.stopping === "requested" ? T.stopRequested : T.stopUnknown}</output> : null}</div> : null}
-      {s.run ? <details className="text-body-small text-muted-foreground mb-xs">
-        <summary className="cursor-pointer">{T.runDetails}{s.run.upstream?.value?.state === "running" && s.run.upstream.value.events.some(event => event.phase === "adapter_fetch_started") ? ` · ${s.run.finishedAt ? T.runAwaitingCheck : T.modelProcessing}` : ""}</summary>
+      {s.run && progress ? <details key={s.run.requestId} className="text-body-small text-muted-foreground mb-xs" data-xiaoyu-progress>
+        <summary className="cursor-pointer">{T.runDetails} · {T.runStatuses[progress.status]}</summary>
+        <p className="mt-xs">{T.runProgressHint}</p>
+        <ol className="mt-xs list-inside list-decimal">{progress.steps.map((step, i) => <li key={`${step}:${i}`}>{T.runSteps[step]}</li>)}</ol>
         <Button size="sm" variant="ghost" onClick={() => void client.observeRun()}>{T.checkRun}</Button>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm gap-y-xs mt-xs break-all">
-          <dt>{T.runRequest}</dt><dd>{s.run.requestId}</dd>
-          <dt>{T.runState}</dt><dd>{s.run.status}</dd>
-          {s.run.upstream?.value ? <><dt>{T.runAttempt}</dt><dd>{s.run.upstream.value.transportAttemptId}</dd><dt>{T.runModelCall}</dt><dd>{s.run.upstream.value.requestId}</dd><dt>{T.runProviderState}</dt><dd>{s.run.upstream.value.state}</dd><dt>{T.runProviderPhase}</dt><dd>{s.run.upstream.value.events.at(-1)?.phase ?? T.runUnknown}</dd></> : null}
-        </dl>
       </details> : null}
       {notesDirty ? <output className="text-body-small text-warning-text">{T.notesUnsaved}</output> : null}
       {ended ? <p className="text-body-small text-muted-foreground">{T.readOnly}</p> : null}

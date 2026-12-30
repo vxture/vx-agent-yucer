@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { readableText, readableBusinessNumber } from "../../domains/copilot/lib/form-review";
 import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge, Textarea } from "@vxture/design-ui";
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { useXiaoyu } from "./xiaoyu-provider";
@@ -16,7 +17,7 @@ function Outcome() {
   if (s.busy) return <><p>{T.working}</p><Button variant="secondary" onClick={s.client.stopDirectCreation}>{T.cancel}</Button></>;
   if (s.directError) return <><StatusBadge tone="warning">{T.unknown}</StatusBadge><Button variant="secondary" onClick={() => void s.client.checkDirectCreation()}>{T.check}</Button></>;
   if (result && op) return <>
-    <StatusBadge tone="success">{T.titles[op.key]}</StatusBadge><p className="break-words">{result.name} {result.number}</p>
+    <StatusBadge tone="success">{T.titles[op.key]}</StatusBadge><p className="break-words">{readableText(result.name)} {readableBusinessNumber(result.number)}</p>
     {result.change ? <dl className="flex min-w-0 flex-col gap-sm"><div><dt className="text-body-small text-muted-foreground">{T.before}</dt><dd className="whitespace-pre-wrap break-words">{result.change.before || T.empty}</dd></div><div><dt className="text-body-small text-muted-foreground">{T.after}</dt><dd className="whitespace-pre-wrap break-words">{result.change.after || T.empty}</dd></div></dl> : null}
     {result.details ? <dl className="flex min-w-0 flex-col gap-sm">{result.details.map((row, i) => <div key={i}><dt className="text-body-small text-muted-foreground">{T.fields[row.key as keyof typeof T.fields] ?? T.detail}{row.subject ? ` / ${row.subject}` : ""}</dt><dd className="whitespace-pre-wrap break-words">{row.value === null ? T.empty : row.key === "objective" ? row.value : typeof row.value === "number" ? row.value.toLocaleString(locale) : T.values[row.value as keyof typeof T.values] ?? row.value}{row.currency ? ` ${row.currency}` : ""}</dd></div>)}</dl> : null}
     <Button asChild><Link href={result.href}>{T.open}</Link></Button>
@@ -28,8 +29,8 @@ function Outcome() {
 export function XiaoyuBusinessOperation() {
   const s = useXiaoyu(), state = s.direct;
   return <section className="flex min-w-0 flex-col gap-md" data-xiaoyu-business-operation>
-    <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{state?.command ?? s.directQuestion}</p></AssistantMessage>
-    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{answer}</p></AssistantMessage>)}
+    <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(state?.command ?? s.directQuestion ?? "")}</p></AssistantMessage>
+    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
     <div role="status" className="flex min-w-0 flex-col items-start gap-sm"><Outcome/></div>
     {!s.busy && !s.directError && state?.businessOperation && !state.result && state.status !== "cancelled" ? <OperationInput key={`${state.requestId}:${state.revision}`} state={state as DirectCreation & { businessOperation: BusinessOperation }}/>:null}
   </section>;

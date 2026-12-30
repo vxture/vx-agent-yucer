@@ -7,6 +7,7 @@ import { catalogUpdateIntent } from "../../domains/copilot/lib/catalog-update";
 import { XiaoyuCatalogUpdate } from "./xiaoyu-catalog-update";
 import { useState } from "react";
 import Link from "next/link";
+import { readableText, readableBusinessNumber } from "../../domains/copilot/lib/form-review";
 import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge, Textarea } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import { useXiaoyu } from "./xiaoyu-provider";
@@ -34,18 +35,18 @@ export function XiaoyuDirectCreation() {
   };
   const label = (key: string) => key === "title" && state?.module === "execution" ? T.executionTitle : key === "subject" && state?.module === "visit" ? T.visitSubject : key === "name" && state?.module !== "account" ? state?.module === "contact" ? T.contactName : T.recordName : T[key as keyof typeof T] ?? T.recordName;
   const options = (key: string) => state?.choices?.[key] ?? (key === "engagementType" ? [{ value: "one_off", label: T.oneOff }, { value: "subscription", label: T.subscription }] : key === "mode" ? [{ value: "solo", label: V.solo }, { value: "partner", label: V.partner }] : key === "actionType" ? Object.entries(C.executionTypeLabel).map(([value, label]) => ({ value, label })) : key === "channel" && state?.module === "campaign" ? Object.entries(C.channelLabel).map(([value, label]) => ({ value, label })) : undefined);
-  const display = (key: string, value: string) => key === "items" ? creationItemsText(value) : options(key)?.find(row => row.value === value)?.label ?? value;
+  const display = (key: string, value: string) => key === "items" ? creationItemsText(value) : options(key)?.find(row => row.value === value)?.label ?? readableText(value);
   const startEditing = () => { if (!state) return; s.client.stopDirectCreation(); setFields({ ...state.fields, ...(state.module === "solution" ? { items: creationItemsText(state.fields.items) } : {}) }); setEditing(true); };
   return <section className="flex flex-col gap-sm" data-xiaoyu-direct-creation>
-    {!state && s.directQuestion ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{s.directQuestion}</p></AssistantMessage> : null}
-    {state ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{state.command}</p></AssistantMessage> : null}
-    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{answer}</p></AssistantMessage>)}
+    {!state && s.directQuestion ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(s.directQuestion)}</p></AssistantMessage> : null}
+    {state ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(state.command)}</p></AssistantMessage> : null}
+    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
     <div role="status" className="flex flex-col items-start gap-sm">
       {s.busy ? <p className="text-body-small text-muted-foreground">{T.working}</p> : null}
       {s.directError ? <><StatusBadge tone="warning">{T.unknown}</StatusBadge><Button size="default" variant="secondary" disabled={s.busy} onClick={() => void s.client.checkDirectCreation()}>{T.check}</Button></> : null}
       {!s.busy && !s.directError && saved ? <>
         <StatusBadge tone="success">{state?.status === "existing" ? T.existing : T.saved}</StatusBadge>
-        <p className="text-body">{saved.name}{saved.number ? ` \u00b7 ${saved.number}` : ""}</p>
+        <p className="text-body">{readableText(saved.name)}{readableBusinessNumber(saved.number) ? ` \u00b7 ${readableBusinessNumber(saved.number)}` : ""}</p>
         <p className="text-body-small text-muted-foreground">{state && isSettlementCreation(state.module) ? T[`${state.module}Saved` as const] : T.optional}</p>
         <Button asChild size="default"><Link href={saved.href}>{T.open}</Link></Button>
       </> : null}
@@ -58,7 +59,7 @@ export function XiaoyuDirectCreation() {
               if (event.target.value) void s.client.sendDirectCreation(T.selected, selection(key, event.target.value));
             }}><option value="">{T.choose}</option>{options(key)!.map(row => <option key={row.value} value={row.value}>{row.label}</option>)}</NativeSelect>
           </Field>)}
-          {state.candidates?.map(row => <Button key={row.id} variant="secondary" size="default" onClick={() => void s.client.sendDirectCreation(row.number)}>{row.name}{" \u00b7 "}{row.number}</Button>)}
+          {state.candidates?.map(row => <Button key={row.id} variant="secondary" size="default" onClick={() => void s.client.sendDirectCreation(row.number)}>{readableText(row.name)}{readableBusinessNumber(row.number) ? ` · ${readableBusinessNumber(row.number)}` : ""}</Button>)}
           {Object.entries(state.fields).filter(([key, value]) => keys.includes(key) && value).map(([key, value]) => <p key={key} className="text-body-small"><span className="text-muted-foreground">{label(key)}: </span>{display(key, value)}</p>)}
           {state.missing.includes("items") ? <p className="text-body-small text-muted-foreground">{T.compositionHint}</p> : null}
           {state.missing.includes("items") && state.choices?.items?.length ? <details className="text-body-small"><summary>{T.availableProducts}</summary>{state.choices.items.map(row => <p key={row.value}>{row.label}</p>)}</details> : null}

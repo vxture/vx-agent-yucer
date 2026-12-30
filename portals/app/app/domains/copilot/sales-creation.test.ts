@@ -1,3 +1,5 @@
+import { opportunityDraftFromInput } from "../pipeline/lib/opportunity-draft";
+import { salesCreationFields } from "./lib/sales-creation";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -210,4 +212,28 @@ test("an explicit customer beats even an unavailable page default, and a selecte
   const pending = await f.start("新增执行项；标题：客户邀约；负责人：待选择", { campaignId: id }); assert.deepEqual(pending.missing, ["assigneeSub"]);
   const saved = await f.answer(pending, "保存", { assigneeSub: "", assigneeName: "" }); assert.equal(saved.status, "succeeded");
   assert.equal((await f.strategy.listExecutions(f.ws, id)).length, 1);
+}));
+
+
+test("an explicit named-customer test opportunity uses the same direct business workflow", () => {
+  const text = "给刚登记的陕西省环境信息中心（陕西省环境监控中心）新增一个测试商机，名称：小聿走查-环境信息平台维护，需求：验证客户关联、信息填写和后续修改；金额：10000元。";
+  assert.equal(directCreationIntent(text)?.module, "opportunity");
+  const fields = salesCreationFields("opportunity", text);
+  assert.equal(fields.companyName, "陕西省环境信息中心(陕西省环境监控中心)");
+  assert.equal(fields.name, "小聿走查-环境信息平台维护");
+  assert.equal(fields.amount, "10000");
+  assert.equal(opportunityDraftFromInput(text, {accounts:[],territories:[]}).literalOnly, true);
+  assert.equal(fields.requirement, "验证客户关联、信息填写和后续修改");
+  for (const value of ["不要"+text, "如何"+text, "“"+text, text+"再新增商机B"]) assert.equal(directCreationIntent(value), null, value);
+});
+
+
+test("the named-customer shortcut saves one real domain record and check never creates another", () => withFixture(async f => {
+  const text = "给刚登记的测试客户新增一个测试商机，名称：平台维护；需求：验证关联；金额：10000元。";
+  const saved = await f.start(text);
+  assert.equal(saved.status, "succeeded");
+  const row = await f.pipeline.getOpportunity(f.ws, saved.result!.id);
+  assert.equal(row?.accountId, f.customer.id); assert.equal(row?.amount?.amount, 10000);
+  assert.equal((await f.start(text, undefined, saved.requestId)).result?.id, saved.result!.id);
+  assert.equal((await f.pipeline.listOpportunities(f.ws, {})).length, 1);
 }));

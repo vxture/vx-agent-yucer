@@ -26,7 +26,7 @@ const labelBoundary = new RegExp(String.raw`(?:\s+|,\s*)(?:${Object.values(label
 export function isOpportunityCreation(text: string): boolean {
   if (!text.trim() || text.length > 4000 || /\u4e0d\u8981|\u4e0d\u7528|\u65e0\u9700|\u5982\u4f55|\u600e\u4e48|\u662f\u5426|\u6279\u91cf|\u591a\u6761|\u591a\u4e2a\u5546\u673a|don't|do not|\b(?:how|whether|bulk)\b/i.test(text)) return false;
   if (/(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)(?:\u4e00[\u4e2a\u5bb6\u6b3e\u4f4d])?(?:\u5ba2\u6237|\u8054\u7cfb\u4eba|\u7ebf\u7d22|\u4ea7\u54c1|\u65b9\u6848|\u5408\u540c|\u62dc\u8bbf|\u9879\u76ee)|\b(?:create|add)\s+(?:a\s+)?(?:customer|contact|lead|product|solution|contract|visit|project)\b/i.test(text)) return false;
-  return /(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)(?:\u4e00[\u4e2a\u6761])?\u5546\u673a/.test(text) || /\b(?:create|add|register|new)\s+(?:an?\s+)?(?:opportunity|deal)\b/i.test(text);
+  return /(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)(?:\u4e00[\u4e2a\u6761])?(?:\u6d4b\u8bd5)?\u5546\u673a/.test(text) || /\b(?:create|add|register|new)\s+(?:an?\s+)?(?:opportunity|deal)\b/i.test(text);
 }
 export function validCloseDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -34,7 +34,7 @@ export function validCloseDate(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 export function suppliedOpportunityAmount(raw: string): string | undefined {
-  const input = canonical(raw).replace(/[,\s]/g, "").replace(/^[\u00a5\uffe5]/, "").replace(/\u5143$/, "");
+  const input = canonical(raw).replace(/[。.!]+$/, "").replace(/[,\s]/g, "").replace(/^[\u00a5\uffe5]/, "").replace(/\u5143$/, "");
   const match = /^(\d+(?:\.\d{1,2})?)(\u4e07|\u4ebf)?$/.exec(input);
   if (!match) return;
   const amount = Number(match[1]) * (match[2] === "\u4e07" ? 10000 : match[2] === "\u4ebf" ? 100000000 : 1);
@@ -52,6 +52,13 @@ export function opportunityDraftFromInput(text: string, vocabulary: OpportunityC
     if (key === "amount") { const amount = suppliedOpportunityAmount(raw); if (amount !== undefined) patch.amount = amount; }
     else if (key === "expectedCloseAt") { if (validCloseDate(raw)) patch.expectedCloseAt = raw; }
     else if (raw.length <= (key === "requirement" ? 4000 : 255)) patch[key] = raw;
+  }
+  if (!patch.companyName) {
+    const clause = /^(?:请)?(?:给|为)(?:刚登记的|刚创建的)?([^,;\n]{2,255}?)(?:新增|新建|添加|增加|创建|登记)(?:一[个条])?(?:测试)?商机/.exec(input);
+    const customer = clause?.[1]?.trim();
+    if (customer && !/^(?:当前|这个|这家|该|本)(?:客户)?$/.test(customer)) {
+      patch.companyName = customer; rest = rest.replace(clause![0], "");
+    }
   }
   if (!patch.companyName) {
     const matched = vocabulary.accounts.filter(row => input.includes(canonical(row.name)));
