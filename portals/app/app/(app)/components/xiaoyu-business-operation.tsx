@@ -30,7 +30,7 @@ export function XiaoyuBusinessOperation() {
   const s = useXiaoyu(), state = s.direct;
   return <section className="flex min-w-0 flex-col gap-md" data-xiaoyu-business-operation>
     <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(state?.command ?? s.directQuestion ?? "")}</p></AssistantMessage>
-    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
+    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={`${answer}:${i}`}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
     <div role="status" className="flex min-w-0 flex-col items-start gap-sm"><Outcome/></div>
     {!s.busy && !s.directError && state?.businessOperation && !state.result && state.status !== "cancelled" ? <OperationInput key={`${state.requestId}:${state.revision}`} state={state as DirectCreation & { businessOperation: BusinessOperation }}/>:null}
   </section>;

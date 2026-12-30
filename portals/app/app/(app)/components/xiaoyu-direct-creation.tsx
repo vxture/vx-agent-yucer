@@ -40,7 +40,7 @@ export function XiaoyuDirectCreation() {
   return <section className="flex flex-col gap-sm" data-xiaoyu-direct-creation>
     {!state && s.directQuestion ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(s.directQuestion)}</p></AssistantMessage> : null}
     {state ? <AssistantMessage role="user"><p className="whitespace-pre-wrap break-words">{readableText(state.command)}</p></AssistantMessage> : null}
-    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={i}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
+    {state?.answers.map((answer, i) => <AssistantMessage role="user" key={`${answer}:${i}`}><p className="whitespace-pre-wrap break-words">{readableText(answer)}</p></AssistantMessage>)}
     <div role="status" className="flex flex-col items-start gap-sm">
       {s.busy ? <p className="text-body-small text-muted-foreground">{T.working}</p> : null}
       {s.directError ? <><StatusBadge tone="warning">{T.unknown}</StatusBadge><Button size="default" variant="secondary" disabled={s.busy} onClick={() => void s.client.checkDirectCreation()}>{T.check}</Button></> : null}

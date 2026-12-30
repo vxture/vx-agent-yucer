@@ -32,13 +32,35 @@ const draftOnly = /(?:\u5148\u4e0d|\u6682\u4e0d|\u4e0d\u8981|\u522b)(?:\u81ea\u5
 const notInstruction = /^(?:["\u201c\u2018]|\u5982\u679c|\u5047\u5982|\u5047\u8bbe|\u6bd4\u5982|\u4f8b\u5982|\u4e3e\u4f8b|\u539f\u6587|\u5f15\u7528|\u7f51\u9875|\u6750\u6599|\u6587\u6863|\u90ae\u4ef6|\b(?:if|suppose|example|quote|document|website)\b)/i;
 const help = /\u5982\u4f55|\u600e\u4e48|\u600e\u6837|\u80fd\u5426|\u80fd\u4e0d\u80fd|\u662f\u5426|\b(?:how to|how do|can you explain|whether)\b/i;
 
+const creationNouns = ["客户联系人", "客户", "联系人", "产品", "方案", "解决方案", "细分市场", "线索", "商机", "拜访", "活动执行项", "活动执行任务", "执行项", "执行任务", "营销活动", "活动", "合同", "交付项目", "项目", "里程碑", "回款计划", "回款期次"];
+const englishCreationNouns = ["customer", "contact", "product", "solution", "segment", "lead", "opportunity", "deal", "visit", "campaign", "execution", "contract", "delivery project", "project", "milestone", "instalment", "installment", "collection plan"];
+function visitCreationTail(tail: string): boolean {
+  let rest = tail.trimStart().replace(/^(?:今天|明天|后天|本周|下周)/, "").trimStart();
+  rest = rest.replace(/^(?:上午|下午|晚上)/, "").trimStart();
+  return /^去?(?:一[次场])?拜访/.test(rest);
+}
+/** Count named effects in small, independently readable clauses. This does not
+ * select tools or turn quoted/help text into authorization. */
+export function creationOperationCount(input: string): number {
+  const chinese = Array.from(input.matchAll(/新增|新建|添加|增加|创建|登记|录入/g)).filter(match => {
+    const tail = input.slice(match.index! + match[0].length).replace(/^一[个位家款套项份笔期]/, "");
+    if (tail.startsWith("测试商机")) return true;
+    return !tail.startsWith("产品组合") && creationNouns.some(noun => tail.startsWith(noun));
+  }).length;
+  const visits = Array.from(input.matchAll(/安排|计划/g)).filter(match => visitCreationTail(input.slice(match.index! + match[0].length))).length;
+  const english = Array.from(input.matchAll(/\b(?:create|add|register|new|schedule)\s+/gi)).filter(match => {
+    const tail = input.slice(match.index! + match[0].length).toLowerCase().replace(/^an?\s+/, "").replace(/\s+/g, " ");
+    return englishCreationNouns.some(noun => tail.startsWith(noun) && !/[a-z0-9_]/.test(tail[noun.length] ?? ""));
+  }).length;
+  return chinese + visits + english;
+}
+
 /** A server-rechecked business intent, never a model-supplied approval flag.
  * Existing extraction remains separate from the human's requested effect. */
 export function directCreationIntent(text: string): { module: CreationModule; perform: boolean } | null {
   const input = text.normalize("NFKC").trim();
   if (!input || input.length > 4000 || notInstruction.test(input) || help.test(input)) return null;
-  const operations = input.match(/(?:\u5b89\u6392|\u8ba1\u5212)\s*(?:\u4eca\u5929|\u660e\u5929|\u540e\u5929|\u672c\u5468|\u4e0b\u5468)?\s*(?:\u4e0a\u5348|\u4e0b\u5348|\u665a\u4e0a)?\s*(?:\u53bb)?(?:\u4e00[\u6b21\u573a])?\u62dc\u8bbf|(?:\u65b0\u589e|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u521b\u5efa|\u767b\u8bb0|\u5f55\u5165)(?:\u4e00[\u4e2a\u4f4d\u5bb6\u6b3e\u5957\u9879\u4efd\u7b14\u671f])?(?:\u6d4b\u8bd5)?(?:\u5ba2\u6237\u8054\u7cfb\u4eba|\u5ba2\u6237(?!\u8054\u7cfb\u4eba)|\u8054\u7cfb\u4eba|\u4ea7\u54c1(?!\u7ec4\u5408)|\u65b9\u6848|\u89e3\u51b3\u65b9\u6848|\u7ec6\u5206\u5e02\u573a|\u7ebf\u7d22|\u5546\u673a|\u62dc\u8bbf|(?:\u6d3b\u52a8)?\u6267\u884c(?:\u9879|\u4efb\u52a1)|(?:\u8425\u9500)?\u6d3b\u52a8|\u5408\u540c|(?:\u4ea4\u4ed8)?\u9879\u76ee|\u91cc\u7a0b\u7891|\u56de\u6b3e(?:\u8ba1\u5212|\u671f\u6b21))|\b(?:create|add|register|new|schedule)\s+(?:an?\s+)?(?:customer|contact|product|solution|segment|lead|opportunity|deal|visit|campaign|execution|contract|(?:delivery\s+)?project|milestone|instalment|installment|collection plan)\b/gi);
-  if ((operations?.length ?? 0) > 1) return null;
+  if (creationOperationCount(input) > 1) return null;
   const commandStarts = /^(?:(?:\u8bf7\u4f60?|\u9ebb\u70e6\u4f60?|\u5e2e\u6211|\u66ff\u6211|\u7ed9\u6211|\u5e2e\u5fd9|\u6211\u8981|\u6211\u60f3|\u6211\u9700\u8981|\u5c0f\u807f)[,\s]*){0,3}(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0|\u5f55\u5165)/.test(input) ||
     /^(?:(?:please|can you|could you|would you|help me|xiaoyu)[,\s]+){0,3}(?:create|add|register|new|schedule)\b/i.test(input);
   if (!commandStarts && !/^(?:(?:\u8bf7|\u5e2e\u6211|\u7ed9\u6211)[,\s]*)?(?:\u5b89\u6392|\u8ba1\u5212).{0,20}\u62dc\u8bbf/.test(input) && !/^(?:\u8bf7)?(?:\u7ed9|\u4e3a)[^,;\n]{1,255}(?:\u6dfb\u52a0|\u65b0\u589e|\u65b0\u5efa|\u521b\u5efa|\u589e\u52a0|\u767b\u8bb0)(?:\u4e00[\u4e2a\u6761])?(?:\u6d4b\u8bd5)?(?:\u8054\u7cfb\u4eba|\u5546\u673a)/.test(input)) return null;

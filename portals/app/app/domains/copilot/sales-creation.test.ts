@@ -1,4 +1,5 @@
 import { opportunityDraftFromInput } from "../pipeline/lib/opportunity-draft";
+import { creationOperationCount } from "./lib/direct-creation";
 import { salesCreationFields } from "./lib/sales-creation";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -237,3 +238,12 @@ test("the named-customer shortcut saves one real domain record and check never c
   assert.equal((await f.start(text, undefined, saved.requestId)).result?.id, saved.result!.id);
   assert.equal((await f.pipeline.listOpportunities(f.ws, {})).length, 1);
 }));
+
+
+test("effect counting preserves compound creation boundaries without a monolithic expression", () => {
+  for (const text of ["新增客户A，再新增一个测试商机B", "安排明天下午去一次拜访，再新增客户B", "create a delivery project and add a collection plan"])
+    assert.equal(creationOperationCount(text), 2, text);
+  for (const text of ["新增客户联系人A", "新增一个测试商机A", "安排下周上午拜访", "create an opportunity", "create delivery   project"])
+    assert.equal(creationOperationCount(text), 1, text);
+  assert.equal(creationOperationCount("新增产品组合"), 0);
+});

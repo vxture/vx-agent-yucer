@@ -31,6 +31,9 @@ function MarkdownTable({children}:{readonly children?:ReactNode}) {
 function MarkdownPre({children}:{readonly children?:ReactNode}) {
   return <div className="whitespace-pre-wrap" data-xiaoyu-wide-block>{children}</div>;
 }
+function MarkdownCode({children}:{readonly children?:ReactNode}) {
+  return <span>{children}</span>;
+}
 /** Domain content wrapper (TD-041). DS owns table, type, spacing and colors.
  * No raw HTML, image requests, embedded widgets or model-supplied styles. */
 export function XiaoyuMarkdown({text,labels={},unavailable}:{text:string;labels?:Record<string,string>;unavailable:string}){
@@ -42,7 +45,7 @@ export function XiaoyuMarkdown({text,labels={},unavailable}:{text:string;labels?
         h1:({children})=><h3 className="text-label-medium">{children}</h3>,h2:({children})=><h3 className="text-label-medium">{children}</h3>,h3:({children})=><h3 className="text-label-medium">{children}</h3>,
         h4:({children})=><h4 className="text-label">{children}</h4>,h5:({children})=><h4 className="text-label">{children}</h4>,h6:({children})=><h4 className="text-label">{children}</h4>,
         pre:MarkdownPre,
-        code:({children})=><span>{children}</span>,
+        code:MarkdownCode,
         a:({href,children,title})=>{const safe=href?collaborationHref(href):undefined;return safe?<a href={safe} title={title} {...(safe.startsWith("/")?{}:{target:"_blank",rel:"noopener noreferrer"})}>{children}</a>:<span>{children}</span>;},
         table:MarkdownTable,
         thead:({children})=><TableHeader>{children}</TableHeader>,tbody:({children})=><TableBody>{children}</TableBody>,

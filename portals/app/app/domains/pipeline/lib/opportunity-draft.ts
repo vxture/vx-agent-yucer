@@ -34,7 +34,7 @@ export function validCloseDate(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 export function suppliedOpportunityAmount(raw: string): string | undefined {
-  const input = canonical(raw).replace(/[。.!]+$/, "").replace(/[,\s]/g, "").replace(/^[\u00a5\uffe5]/, "").replace(/\u5143$/, "");
+  const input = canonical(raw).replace(/[。.!]$/, "").replace(/[,\s]/g, "").replace(/^[\u00a5\uffe5]/, "").replace(/\u5143$/, "");
   const match = /^(\d+(?:\.\d{1,2})?)(\u4e07|\u4ebf)?$/.exec(input);
   if (!match) return;
   const amount = Number(match[1]) * (match[2] === "\u4e07" ? 10000 : match[2] === "\u4ebf" ? 100000000 : 1);
@@ -54,7 +54,7 @@ export function opportunityDraftFromInput(text: string, vocabulary: OpportunityC
     else if (raw.length <= (key === "requirement" ? 4000 : 255)) patch[key] = raw;
   }
   if (!patch.companyName) {
-    const clause = /^(?:请)?(?:给|为)(?:刚登记的|刚创建的)?([^,;\n]{2,255}?)(?:新增|新建|添加|增加|创建|登记)(?:一[个条])?(?:测试)?商机/.exec(input);
+    const clause = /^请?[给为](?:刚登记的|刚创建的)?([^,;\n]{2,255}?)(?:新增|新建|添加|增加|创建|登记)(?:一[个条])?(?:测试)?商机/.exec(input);
     const customer = clause?.[1]?.trim();
     if (customer && !/^(?:当前|这个|这家|该|本)(?:客户)?$/.test(customer)) {
       patch.companyName = customer; rest = rest.replace(clause![0], "");
