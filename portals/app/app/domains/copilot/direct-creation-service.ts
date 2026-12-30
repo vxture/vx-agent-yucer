@@ -19,14 +19,20 @@ export interface DirectCreationDeps {
 }
 
 const scope = (ctx: DirectCreationContext): TaskScope => ({ workspaceId: ctx.workspaceId, actorSub: ctx.sub });
-function gate(ctx: DirectCreationContext, module: CreationModule, field?: string, operation?: BusinessOperation) {
+function creationPermission(module: CreationModule, field?: string, operation?: BusinessOperation) {
   const permission = { signal: "signal.triage", sales_plan: "planning.target.update", sales_target: "planning.target.update", strategy: "strategy.plan.update", account: "account.upsert", lead: "signal.lead.upsert", contact: "account.contact.upsert", product: "catalog.product.upsert", segment: "strategy.segment.upsert", solution: "catalog.solution.upsert", opportunity: "pipeline.opportunity.create", visit: "account.interaction.record", campaign: "campaign.upsert", execution: "campaign.execution.upsert", contract: "delivery.contract.upsert", project: "delivery.project.upsert", milestone: "delivery.milestone.upsert", instalment: "delivery.revenue.upsert" } as const;
-  if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
-    !can(ctx.holder, ctx.entitlement, operation ? operationDefinition(operation).permission : module === "product" && ["price", "priceRemoval"].includes(field ?? "") ? "catalog.pricebook.upsert" : permission[module], "data").allowed) throw new Error("creation_denied");
+  if (operation) return operationDefinition(operation).permission;
+  if (module === "product" && ["price", "priceRemoval"].includes(field ?? "")) return "catalog.pricebook.upsert";
+  return permission[module];
 }
+function gate(ctx: DirectCreationContext, module: CreationModule, field?: string, operation?: BusinessOperation) {
+  if (ctx.entitlement.workspace_id !== ctx.workspaceId || !can(ctx.holder, ctx.entitlement, "copilot.ask", "data").allowed ||
+    !can(ctx.holder, ctx.entitlement, creationPermission(module, field, operation), "data").allowed) throw new Error("creation_denied");
+}
+
 async function current(ctx: DirectCreationContext, state: DirectCreation, deps: DirectCreationDeps) {
   const live = await deps.refresh();
-  if (!live || live.workspaceId !== ctx.workspaceId || live.sub !== ctx.sub) throw new Error("creation_denied");
+  if (live?.workspaceId !== ctx.workspaceId || live.sub !== ctx.sub) throw new Error("creation_denied");
   gate(live, state.module, state.catalogUpdate?.field, state.businessOperation);
 }
 async function deliver(state: DirectCreation, deps: DirectCreationDeps) {

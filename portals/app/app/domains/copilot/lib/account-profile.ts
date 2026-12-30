@@ -36,6 +36,9 @@ export function accountProfileIntent(input: string, perform: boolean) {
     fields[pair.field] = pair.value;
   }
   const keys = Object.keys(fields);
+  const hasPlan = keys.some(key => ["period", "targetAmount", "contactCadenceDays", "execCadenceDays"].includes(key));
+  if (hasPlan && !["strategic", "\u6218\u7565\u7ea7"].includes(fields.tier ?? "")) return null;
+
   if (!keys.length || keys.length === 1 && !fields.tier && !currentAccountReference(target)) return null;
   return { module: "account" as const, perform,
     businessOperation: { key: "account.profile" as const, originalTarget: target, fields: keys },

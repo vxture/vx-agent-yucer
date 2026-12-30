@@ -643,7 +643,9 @@ export class XiaoyuClient {
     const state = this.state.direct;
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directBusinessIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
-    const page = this.state.focus.mode === "manual" ? this.state.focus.object : this.state.focus.mode === "none" ? undefined : this.state.pageContext?.object;
+    let page = this.state.pageContext?.object;
+    if (this.state.focus.mode === "manual") page = this.state.focus.object;
+    if (this.state.focus.mode === "none") page = undefined;
     const initial = continuing ? null : directStartRequest(text, requestId, page, fields);
     if (!continuing && !initial) return;
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) } : initial!);

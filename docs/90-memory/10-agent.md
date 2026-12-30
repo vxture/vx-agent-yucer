@@ -2,7 +2,7 @@
 
 ## 当前：U08整体收口候选，本机与原CI准备
 
-PR1006当前进行质量门收口。首head ee5519ce的六门CodeQL、普通5232／729DBskip、709admin＋145svc真PG全过，但实际SonarERROR78.9%新覆盖、37issues。已修正分段解析／拆小函数／output状态／默认字符串等；191专项、21原svc真实PG（含直接调用生产runner及撤权回放）、类型／90页build和组件复验通过，待新head重跑原门。未合并、未tag、未部署，不称U08完成。private quality-unit/db.lcov局部覆盖估计84.3%，不是Sonar通过结论。
+PR1006 b2519c37已实际SonarOK85.7%dup0及原六门CodeQL通过；随后发现资料快改不可吞掉独立经营字段，补最后边界并清理3处不阻断可读性。191专项／类型／21原svc真PG复验通过，精确新head重跑原门，仍未合并部署。PR1006当前进行质量门收口。首head ee5519ce的六门CodeQL、普通5232／729DBskip、709admin＋145svc真PG全过，但实际SonarERROR78.9%新覆盖、37issues。已修正分段解析／拆小函数／output状态／默认字符串等；191专项、21原svc真实PG（含直接调用生产runner及撤权回放）、类型／90页build和组件复验通过，待新head重跑原门。未合并、未tag、未部署，不称U08完成。private quality-unit/db.lcov局部覆盖估计84.3%，不是Sonar通过结论。
 
 实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u08-completion从origin/main aa881fda创建。193§33为当前计划与六项生产验收门。新account.profile同客户复合级别／省份等字段、当前对象仅明确current绑定、原事务保存；通用turn与sidebar共用runDirectBusinessRequest，原model run恢复不替换。结果板显示原回执before/after，未知结果warning。商机补充源失败提示并暂停评估，Next16.4 retry本地化边界；旧digest具体根因仍未明，不称精准定位。
 
