@@ -687,6 +687,10 @@ export class XiaoyuClient {
       }
       this.update({ direct: reply.state, directError: false, directQuestion: undefined, error: null,
         ...(input.action === "check" && (this.state.input === this.state.directQuestion || this.state.input === reply.state.command) ? { input: "", inputDirty: false } : {}) });
+      if (typeof reply.state.taskId === "string" && UUID.test(reply.state.taskId)) {
+        this.remember(reply.state.taskId);
+        if (this.state.pageContext?.module === "copilot") this.navigation?.selected?.(reply.state.taskId);
+      }
       if (input.action !== "check") this.inputs.set(this.selectedId ?? "new", this.state.input);
     } catch {
       if (this.active && lifetime === this.lifetime && generation === this.generation) this.update({ directError: true,

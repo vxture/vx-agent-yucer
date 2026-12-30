@@ -62,3 +62,18 @@ test("a comma after the customer keyword retains the supplied agency name", () =
   assert.equal(customerNameFromInput("增加一个客户，具体资料你来查询补充。"), "");
   assert.equal(customerNameFromInput("新增客户：陕西省环境信息中心（陕西省环境监控中心）"), "陕西省环境信息中心(陕西省环境监控中心)");
 });
+
+test("advice with a negative operation clause never opens the customer creation form", () => {
+  for (const text of [
+    "首次拜访客户时，怎样用三个简短问题了解信息系统维护需求？只给建议，不查询外部资料，不新增或修改任何记录。",
+    "请解释客户管理，不新增客户，不修改资料。",
+    "不添加客户，只给建议", "不创建客户", "怎样新增客户", "不要增加客户Acme",
+  ]) assert.equal(isCustomerCreation(text), false, text);
+  assert.equal(isCustomerCreation("增加一个客户，陕西省环境信息中心，只登记名称，不用查询。"), true);
+});
+
+
+test("negative advice cannot open the current customer's editor", () => {
+  for (const text of ["只给建议，不修改当前客户资料", "不补全当前客户信息", "不要更新这个客户官网"]) assert.equal(isCustomerBasicsRequest(text), false, text);
+  assert.equal(isCustomerBasicsRequest("补全当前客户资料"), true);
+});

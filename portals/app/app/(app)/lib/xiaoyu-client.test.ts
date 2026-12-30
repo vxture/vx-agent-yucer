@@ -37,6 +37,53 @@ const shortCreationReply = async (url: string, _method: string, body: Record<str
 } }) : undefined;
 const tick = () => new Promise<void>(resolve => setImmediate(resolve));
 
+test("negative advice does not navigate to native customer creation", async () => {
+  const f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"),
+    createCustomer: () => assert.fail("negative advice is not a create instruction") });
+  await f.client.start(f.task.id);
+  f.setHook(async (url, method, body) => {
+    if (url.endsWith("/turn") && method === "POST") {
+      assert.match(String(body.question), /不新增/);
+      return Response.json({ answer: "Three business questions", tokens: 0 });
+    }
+  });
+  f.client.setInput("首次拜访客户时，怎样用三个简短问题了解维护需求？只给建议，不新增或修改任何记录。");
+  await f.client.send();
+  assert.equal(f.calls.filter(call => call.url === "/api/copilot/create").length, 0);
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn") && call.method === "POST").length, 1);
+  f.client.suspend();
+});
+
+test("a short result replaces the previous dialogue selection and reload reads that result without a write", async () => {
+  const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
+  await f.client.start(f.task.id);
+  f.client.setPageContext(routePageContext("/copilot", `task=${f.task.id}`));
+  const task = await f.store.create(f.scope, "Add a customer", TASK_RULE_VERSION, [], crypto.randomUUID());
+  let direct: DirectCreation;
+  f.setHook(async (url, method, body) => {
+    if (url === "/api/copilot/create") {
+      direct = { ruleVersion: DIRECT_CREATION_RULE, requestId: String(body.requestId), taskId: task.id, revision: 1,
+        command: String(body.text), answers: [], module: "account", perform: true, fields: { name: "Acme" },
+        status: "succeeded", missing: [], sources: [], result: { kind: "account", id: crypto.randomUUID(), name: "Acme", number: "ACC-QA", href: "/account/qa" } };
+      await f.store.mutate(f.scope, task.id, task.revision, { ruleVersion: TASK_RULE_VERSION,
+        draft: { key: DIRECT_CREATION_KEY, text: JSON.stringify(direct), contractVersion: DIRECT_CREATION_CONTRACT } });
+      return Response.json({ ok: true, state: direct });
+    }
+    if (url.endsWith(`/${task.id}`) && method === "GET") {
+      const bundle = await f.store.load(f.scope, task.id, true);
+      return Response.json({ ...bundle, currentRuleVersion: TASK_RULE_VERSION, ruleChanged: false, recovery: { interruptedRequests: [] } });
+    }
+  });
+  f.client.setInput("Add a customer Acme"); await f.client.send();
+  assert.equal(selected.at(-1), task.id); assert.equal(f.pointers.at(-1), task.id);
+  const posts = f.calls.filter(call => call.method === "POST").length;
+  f.client.suspend(); await f.client.start(selected.at(-1)!);
+  assert.equal(f.client.getSnapshot().direct?.result?.number, "ACC-QA");
+  assert.equal(f.client.getSnapshot().input, "");
+  assert.equal(f.calls.filter(call => call.method === "POST").length, posts);
+  f.client.suspend();
+});
+
 test("opening a completed short solution task repairs its old result link without a write or a model request", async () => {
   const f = await fixture(), id = crypto.randomUUID();
   const historical: DirectCreation = { ruleVersion: DIRECT_CREATION_RULE, requestId: crypto.randomUUID(), taskId: f.task.id, revision: 4,
@@ -50,6 +97,17 @@ test("opening a completed short solution task repairs its old result link withou
   assert.equal(JSON.parse((await f.bundle()).drafts.find(d => d.key === DIRECT_CREATION_KEY)!.text).result.href, historical.result!.href);
   f.client.suspend();
 });
+test("a short result never retargets an open native form", async () => {
+  const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
+  await f.client.start(f.task.id);
+  f.client.setPageContext(routePageContext("/account/new", `xyTask=${f.task.id}&xyForm=original`));
+  const selections = selected.length;
+  f.setHook(shortCreationReply); f.client.setInput("Add a customer Acme"); await f.client.send();
+  assert.equal(f.client.getSnapshot().direct?.status, "succeeded");
+  assert.equal(selected.length, selections);
+  f.client.suspend();
+});
+
 function readClock(t: TestContext) {
   let now = 0;
   const deadlines: { milliseconds: number; at: number; controller: AbortController }[] = [];
