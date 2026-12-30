@@ -9,7 +9,8 @@ function profileClause(input: string) {
   else if (clause.startsWith("\u5e76")) clause = clause.slice(1).trimStart();
   const verb = /\u4fee\u6539\u4e3a|\u586b\u5199\u4e3a|\u8865\u5145\u4e3a|\u66f4\u65b0\u4e3a|\u6539\u4e3a|\u6539\u6210|\u8bbe\u4e3a|\u586b\u5165|\u586b\u5199/.exec(clause);
   if (!verb) return null;
-  const field = labels[clause.slice(0, verb.index).trim()];
+  const label = clause.slice(0, verb.index).trim();
+  const field = Object.hasOwn(labels, label) ? labels[label] : undefined;
   const value = clause.slice(verb.index + verb[0].length).trim();
   if (!field || !value || /\u7136\u540e|\u540c\u65f6|\u4e0d\u8981|\u65b0\u589e|\u5220\u9664|\u53d1\u5e03|\band\b|\bthen\b/i.test(value)) return null;
   return { field, value };

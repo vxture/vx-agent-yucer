@@ -9,7 +9,7 @@ import type { CreationResult, DirectCreation } from "../../domains/copilot/lib/d
 export function XiaoyuResultChanges({ result }: { readonly result: CreationResult }) {
   const { BUSINESS_OPERATION_TEXT: T } = useMessages();
   const changes = result.changes ?? (result.change ? [result.change] : []);
-  const value = (text: string) => T.values[text as keyof typeof T.values] ?? (readableText(text) || T.empty);
+  const value = (text: string) => Object.hasOwn(T.values, text) ? T.values[text as keyof typeof T.values] : (readableText(text) || T.empty);
   return <dl className="flex min-w-0 flex-col gap-sm">{changes.map(change => <div key={change.field} className="min-w-0 border-t border-border pt-sm">
     <dt className="text-body-small text-muted-foreground">{T.fields[change.field as keyof typeof T.fields] ?? T.detail}</dt>
     <dd className="flex min-w-0 flex-wrap gap-x-md gap-y-xs whitespace-pre-wrap break-words"><span>{T.before}: {value(change.before)}</span><span>{T.after}: {value(change.after)}</span></dd>

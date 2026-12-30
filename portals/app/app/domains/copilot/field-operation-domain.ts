@@ -21,7 +21,7 @@ async function bindAccountProfile(s: AppSession, state: DirectCreation): Promise
   if (state.businessOperation?.key !== "account.profile") return state;
   const tiers: Record<string, string> = { "\u666e\u901a\u7ea7": "standard", "\u5173\u952e\u7ea7": "key", "\u6218\u7565\u7ea7": "strategic" };
   const fields = { ...state.fields };
-  if (fields.tier) fields.tier = tiers[fields.tier] ?? fields.tier;
+  if (fields.tier && Object.hasOwn(tiers, fields.tier)) fields.tier = tiers[fields.tier]!;
   if (!currentAccountReference(fields.targetRef ?? "") || !fields.targetId) return { ...state, fields };
   const row = await s.stores.account().getAccount(s.workspaceId, fields.targetId);
   if (!row) return { ...state, fields: { ...fields, targetId: "" }, status: "needs_input", missing: ["targetId"], error: "operation_target_missing" };
