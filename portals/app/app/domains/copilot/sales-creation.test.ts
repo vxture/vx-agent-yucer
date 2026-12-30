@@ -17,7 +17,7 @@ import { InMemoryPlanningStore } from "../planning/store";
 import { setCatalogStore, setStrategyStore, setPlanningStore, setVisitStore } from "../shared/registry";
 import { directCreation, type DirectCreationDeps } from "./direct-creation-service";
 import { prepareDirectCreation } from "./direct-creation-preparation";
-import { creationSourceObject, directCreationIntent, type DirectCreation, type CreationModule } from "./lib/direct-creation";
+import { creationOperationCount, creationSourceObject, directCreationIntent, type DirectCreation, type CreationModule } from "./lib/direct-creation";
 import { resolveReferenceCreation } from "./reference-creation-domain";
 import { writeDirectCreation, readDirectCreationResult } from "./direct-creation-domain";
 import type { TaskScope } from "./lib/task-contract";
