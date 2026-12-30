@@ -4,9 +4,9 @@
 
 实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u08-completion从origin/main aa881fda创建。193§33为当前计划与六项生产验收门。新account.profile同客户复合级别／省份等字段、当前对象仅明确current绑定、原事务保存；通用turn与sidebar共用runDirectBusinessRequest，原model run恢复不替换。结果板显示原回执before/after，未知结果warning。商机补充源失败提示并暂停评估，Next16.4 retry本地化边界；旧digest具体根因仍未明，不称精准定位。
 
-本机186专项、21真实PG18.6全DDL原svc零skip、37原多步预算专项与7文字集中检查通过。首提示过长挤预算已压缩，首全量文字集中失败已修，须最终全量原门。UIfixture320px中英文／处理中／未知／缺项／错误重试实际走查；按钮32px高、139px宽非满栏。fixture已删，4078自己dev已停，.next/dev已清。原账号测试授权持续有效，复用ACC0045基线employee25、standard、province空；OPP47/48原QA复用，不造重复。生产仍v0152/26b7fba6，候选计划v0160，未提交／PR／部署，不冒称生产。
+本机186专项、21真实PG18.6全DDL原svc零skip、37原多步预算专项与7文字集中检查通过。首提示过长挤预算已压缩，首全量文字集中失败已修，须最终全量原门。UIfixture320px中英文／处理中／未知／缺项／错误重试实际走查；按钮32px高、139px宽非满栏。fixture已删，4078自己dev已停，.next/dev已清。原账号测试授权持续有效，复用ACC0045基线employee25、standard、province空；OPP47/48原QA复用，不造重复。生产仍v0152/26b7fba6，候选计划v0160，正常源码分支已提交并上传GitHub，准备PR，尚未部署，不冒称生产。
 
-只Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。Docker用户延期不探测，发布原六门CodeQL和实际Sonar、精确main/正式镜像；production必须owner本人点击。发布前全量和构建、文档精确数字继续。私有xiaoyu-u08-completion-20261230。
+只Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。Docker用户延期不探测，发布原六门CodeQL和实际Sonar、精确main/正式镜像；production必须owner本人点击。最终本机全量5227通过／0fail、734条件DBskip另列，类型（共享包用现有app解析环境）及90页build通过；原PR六门／CodeQL／实际Sonar继续。私有xiaoyu-u08-completion-20261230。
 
 以下为历史检查点。
 
