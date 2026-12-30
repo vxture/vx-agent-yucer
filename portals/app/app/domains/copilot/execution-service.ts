@@ -1,5 +1,5 @@
 import { memberDelegationView, currentDelegation } from "./member-delegation";
-import { effectiveGrantMode, narrowerMode } from "./lib/delegation";
+import { delegationView, effectiveGrantMode, narrowerMode } from "./lib/delegation";
 import { can } from "../../authz/decide";
 import { createHash } from "node:crypto";
 import type { Prisma, AgentExecutionStep, AgentExecutionGrant } from "@prisma/client";
@@ -345,7 +345,8 @@ export async function revokeExecution(
 }
 export async function readExecutions(ctx: ExecutionContext, taskId: string) {
   const access = await freshAccess(ctx, taskId);
-  const delegation = await memberDelegationView(access);
+  const authority = await currentDelegation(access);
+  const delegation = delegationView(authority.member, authority.ceiling?.mode ?? "ask_always", authority.allowed);
   const db = await getPrismaClient(),
     where = scope(ctx, taskId);
   const receipts = await db.agentExecutionReceipt.findMany({
@@ -440,6 +441,9 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
     delegation,
     grants: grants.filter((g) => g.ruleVersion === EXECUTION_RULE_VERSION).map((g) => ({
       id: g.id,
+      delegationCurrent: g.stepIds.every(id => g.confirmedIds.includes(id)) ||
+        (g.delegationRevision === authority.member?.revision &&
+          g.ceilingUpdatedAt?.getTime() === authority.ceiling?.updatedAt.getTime() && delegation.effective !== "ask_always"),
       stepIds: g.stepIds,
       confirmedIds: g.confirmedIds,
       mode: g.mode,

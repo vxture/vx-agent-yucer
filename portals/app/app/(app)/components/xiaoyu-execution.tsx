@@ -84,7 +84,7 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
   if (!drafts.length && !steps.length && !recoveryTaskId && !outcome) return null;
   const selected = steps.filter((s) => selectable(s) && selection.ids.includes(s.id));
   const activeGrant = data?.grants.find((g) =>
-    selected.length > 0 &&
+    g.delegationCurrent !== false && selected.length > 0 &&
     !g.revokedAt &&
     new Date(g.expiresAt) > new Date() &&
     g.remainingActions >= selected.length &&
