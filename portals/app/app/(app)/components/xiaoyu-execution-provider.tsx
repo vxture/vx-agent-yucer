@@ -10,7 +10,7 @@ import type { AutonomyMode, OperationRisk } from "../../domains/copilot/lib/auto
 
 export type ExecutionStep = FormHandoffStep & { readonly risk?: OperationRisk };
 export type ExecutionReceipt = FormHandoffReceipt;
-type Grant = { id: string; stepIds: string[]; confirmedIds: string[]; mode: AutonomyMode; expiresAt: string; revokedAt: string | null; remainingActions: number };
+type Grant = { delegationCurrent?: boolean; id: string; stepIds: string[]; confirmedIds: string[]; mode: AutonomyMode; expiresAt: string; revokedAt: string | null; remainingActions: number };
 export type ExecutionState = { delegation?: import("../../domains/copilot/lib/delegation").DelegationView; canPrepare: boolean; completedCustomerDraftIds?: string[]; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
 type WorkResult = { autoSelect?: string; outcome?: "partial" } | void;
 type Post = <T>(input: object) => Promise<T>;

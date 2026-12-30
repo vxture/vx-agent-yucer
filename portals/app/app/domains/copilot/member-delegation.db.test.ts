@@ -89,8 +89,11 @@ test("personal delegation and the original task executor preserve identity, live
       const grant = await grantExecution(execution, input.taskId, { stepIds: [step.id], mode: "autonomous" });
       let v = await memberDelegationView(c); await changeMemberDelegation(c, { mode: "ask_always", revision: v.revision });
       v = await memberDelegationView(c); await changeMemberDelegation(c, { mode: "autonomous", revision: v.revision });
+      const state = await readExecutions(execution, input.taskId);
+      assert.equal(state.grants.find(row => row.id === grant.id)?.delegationCurrent, false, "the UI must offer a fresh save instead of reusing this stale grant");
       const before = writes; await assert.rejects(executeStep(execution, input.taskId, { stepId: step.id, grantId: grant.id }), /delegation_changed/); assert.equal(writes, before);
       const explicit = await grantExecution(execution, input.taskId, { stepIds: [step.id], confirmedIds: [step.id] });
+      assert.equal((await readExecutions(execution, input.taskId)).grants.find(row => row.id === explicit.id)?.delegationCurrent, true);
       await executeStep(execution, input.taskId, { stepId: step.id, grantId: explicit.id }); assert.equal(writes, before + 1);
     });
     await t.test("a live workspace ceiling change and a different login cannot execute an old grant", async () => {
@@ -98,6 +101,7 @@ test("personal delegation and the original task executor preserve identity, live
       const grant = await grantExecution(execution, input.taskId, { stepIds: [step.id] });
       await getCopilotStore().setAutonomy(workspaceId, { mode: "ask_high_risk", decidedBySub: "admin" });
       const before = writes;
+      assert.equal((await readExecutions(execution, input.taskId)).grants.find(row => row.id === grant.id)?.delegationCurrent, false);
       await assert.rejects(executeStep(execution, input.taskId, { stepId: step.id, grantId: grant.id }), /delegation_changed/);
       await assert.rejects(executeStep({ ...execution, sessionHash: "b".repeat(64) }, input.taskId, { stepId: step.id, grantId: grant.id }), /grant_unavailable/);
       assert.equal(writes, before);
