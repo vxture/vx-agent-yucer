@@ -1,5 +1,4 @@
 import { opportunityDraftFromInput } from "../pipeline/lib/opportunity-draft";
-import { creationOperationCount } from "./lib/direct-creation";
 import { salesCreationFields } from "./lib/sales-creation";
 import { test } from "node:test";
 import assert from "node:assert/strict";
