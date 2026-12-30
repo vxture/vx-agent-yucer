@@ -10941,6 +10941,12 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     "unmet": "Unmet"
   },
   "errors": {
+    "province_unknown": "Enter a full province name, such as 陕西省. Your other entries are retained.",
+    "employee_count_invalid": "Employee count must be a nonnegative whole number. Clear it if unknown.",
+    "unknown_tier": "Choose Standard, Key or Strategic.",
+    "plan_period_invalid": "Enter a valid year, quarter or month, such as 2027 or 2027-Q1.",
+    "plan_target_invalid": "Enter a valid nonnegative operating target amount.",
+    "credit_code_taken": "This credit code belongs to an existing customer. Check the name or open that customer.",
     "operation_target_missing": "No accessible original record found. Correct its name or number.",
     "operation_choose_target": "Choose the exact record or version.",
     "strategy_draft_conflict": "The draft changed. Review the current version before proceeding; stale content will not be published.",
