@@ -4,7 +4,7 @@ import { REGISTRATION_FIELDS, type RegistrationDraftValues, type RegistrationFie
 /** Route an explicit, single customer creation request, never an analysis or a
  * multi-object command. The original text is handed to the same native form. */
 export function isCustomerCreation(text: string): boolean {
-  if (text.includes("\u600e\u6837") || /\u4e0d(?:\u8981|\u7528)?(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)/.test(text)) return false;
+  if (text.includes("\u600e\u6837") || /\u4e0d[\u8981\u7528]?(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)/.test(text)) return false;
   if (!text.trim() || text.length > 4000 || /(?:\u4e0d\u8981|\u4e0d\u7528|\u65e0\u9700|\u522b)(?:.{0,5})(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0)|\b(?:do not|don't)\s+(?:add|create)/i.test(text)) return false;
   if (/(?:\u5982\u4f55|\u600e\u4e48|\u662f\u5426\u652f\u6301|\u5206\u6790.{0,8}\u6d41\u7a0b|\u521b\u5efa\u6d41\u7a0b)|\bhow (?:do|to)\b/i.test(text)) return false;
   if (/(?:\u521b\u5efa|\u65b0\u5efa|\u6dfb\u52a0|\u589e\u52a0|\u65b0\u589e|\u767b\u8bb0).{0,8}(?:\u5546\u673a|\u5408\u540c|\u8054\u7cfb\u4eba|\u62dc\u8bbf|\u9879\u76ee|\u7ebf\u7d22)|\b(?:create|add)\s+(?:a\s+)?(?:deal|contract|contact|visit|project|lead)\b/i.test(text)) return false;
@@ -12,7 +12,7 @@ export function isCustomerCreation(text: string): boolean {
 }
 
 export function isCustomerBasicsRequest(text: string): boolean {
-  if (text.includes("\u600e\u6837") || /(?:\u4e0d(?:\u8981|\u7528)?|\u522b|\u65e0\u9700)(?:\u4fee\u6539|\u66f4\u65b0|\u8865\u5145|\u8865\u5168|\u5b8c\u5584|\u8c03\u6574|\u586b\u5199|\u586b\u5165)/.test(text)) return false;
+  if (text.includes("\u600e\u6837") || /(?:\u4e0d[\u8981\u7528]?|\u522b|\u65e0\u9700)(?:\u4fee\u6539|\u66f4\u65b0|\u8865\u5145|\u8865\u5168|\u5b8c\u5584|\u8c03\u6574|\u586b\u5199|\u586b\u5165)/.test(text)) return false;
   if (/\u5982\u4f55|\u600e\u4e48|\bhow (?:do|to)\b/i.test(text)) return false;
   return !isCustomerCreation(text) && /\u5f53\u524d|\u8fd9\u4e2a|\u8fd9\u5bb6|\u672c\u5ba2\u6237|\u6b64\u5ba2\u6237|\b(?:this|current)\b/i.test(text) && text.length <= 4000 && !/\u5206\u6790|\u8bc4\u4f30|\u5386\u53f2|\u7b56\u7565|\u5546\u673a|\u62dc\u8bbf|\u5408\u540c|\u8054\u7cfb\u4eba|\u5220\u9664|\u5f52\u6863|\u4e0d\u8981|\u4e0d\u7528|\banaly|\bdelete|\barchive|\bdon't\b|\bdo not\b/i.test(text) &&
     /\u8865\u5168|\u5b8c\u5584|\u8865\u5145|\u4fee\u6539|\u66f4\u65b0|\u8c03\u6574|\u6539\u6210|\u6539\u4e3a|\u586b\u5165|\b(?:enrich|update|edit|complete|fill|change)\b/i.test(text) &&
