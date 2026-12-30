@@ -1,5 +1,6 @@
+import { memberDelegationView, currentDelegation } from "./member-delegation";
+import { effectiveGrantMode, narrowerMode } from "./lib/delegation";
 import { can } from "../../authz/decide";
-import { autopilotAuthorized } from "../../authz/gate";
 import { createHash } from "node:crypto";
 import type { Prisma, AgentExecutionStep, AgentExecutionGrant } from "@prisma/client";
 import {
@@ -18,6 +19,7 @@ import { isAutonomyMode, type AutonomyMode } from "./lib/autonomy";
 import {
   executionAllowed,
   executionRisk,
+  needsExecutionConfirmation,
   EXECUTION_RULE_VERSION,
 } from "./execution-policy";
 import { recordAuditEvent } from "../../audit/lib/record";
@@ -37,6 +39,14 @@ export interface ExecutionContext {
     operation: "save" | "publish",
     stepId: string,
   ) => Promise<TaskObject>;
+}
+async function currentExecutionRisk(live: TaskContext, form: BusinessForm, operation: "save" | "publish") {
+  if (form.module !== "opportunity" || form.fields.action !== "advance" || operation === "publish") return executionRisk(form, operation);
+  const { getPipelineStore } = await import("../shared/registry");
+  const { readStageDefinitions } = await import("../pipeline/stage-read-service");
+  const rows = await readStageDefinitions({ workspaceId: live.workspaceId, sub: live.sub, holder: live.holder, entitlement: live.entitlement, store: getPipelineStore() });
+  const stage = rows.ok ? rows.value.find(row => row.stageCode === form.fields.to) : null;
+  return executionRisk(form, operation, stage?.isTerminal);
 }
 function canonical(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(canonical);
@@ -247,8 +257,7 @@ async function grantExecutionLocked(ctx:ExecutionContext,taskId:string,input:unk
   demand(
     Array.isArray(confirmed) &&
       confirmed.every((id) => ids.includes(id)) &&
-      typeof v.mode === "string" &&
-      isAutonomyMode(v.mode),
+      (v.mode === undefined || typeof v.mode === "string" && isAutonomyMode(v.mode)),
     "invalid_execution_request",
   );
   const seconds = Number(v.seconds ?? 900),
@@ -283,13 +292,24 @@ async function grantExecutionLocked(ctx:ExecutionContext,taskId:string,input:unk
       "form_changed",
     );
   }
+  const authority = await currentDelegation(live, true);
+  const selectedMode = authority.allowed ? narrowerMode(authority.member?.mode ?? "ask_always", authority.ceiling?.mode ?? "ask_always", (v.mode as AutonomyMode | undefined) ?? "autonomous") : "ask_always";
+  for (const step of rows) {
+    if (confirmed.includes(step.id)) continue;
+    const { delegatedTaskScope } = await import("./lib/delegated-task");
+    const message = b.messages.findLast(row => row.role === "user"), draft = b.drafts.find(row => row.id === step.draftId);
+    demand(message && draft && draft.createdAt >= message.createdAt && delegatedTaskScope(message.content, formOf(step), b.references.filter(row => row.role === "target")), "task_authorization_required");
+    demand(!needsExecutionConfirmation(selectedMode, await currentExecutionRisk(live, formOf(step), step.operation as "save" | "publish")), "human_decision_required");
+  }
   const grant = await db.agentExecutionGrant.create({
     data: {
       ...scope(ctx, taskId),
       sessionHash: ctx.sessionHash,
       stepIds: ids,
       confirmedIds: confirmed,
-      mode: v.mode as string,
+      mode: selectedMode,
+      delegationRevision: authority.member?.revision ?? null,
+      ceilingUpdatedAt: authority.ceiling?.updatedAt ?? null,
       maxActions,
       ruleVersion: EXECUTION_RULE_VERSION,
       expiresAt: new Date(Date.now() + seconds * 1000),
@@ -324,7 +344,8 @@ export async function revokeExecution(
   return { revoked: true };
 }
 export async function readExecutions(ctx: ExecutionContext, taskId: string) {
-  await freshAccess(ctx, taskId);
+  const access = await freshAccess(ctx, taskId);
+  const delegation = await memberDelegationView(access);
   const db = await getPrismaClient(),
     where = scope(ctx, taskId);
   const receipts = await db.agentExecutionReceipt.findMany({
@@ -387,7 +408,7 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
   return {
     canPrepare,
     completedCustomerDraftIds: customersComplete ? nativeDrafts.map(draft => draft.id) : [],
-    steps: steps.map((s) => {
+    steps: await Promise.all(steps.map(async (s) => {
       let form: BusinessForm | undefined;
       if (draftIds.has(s.draftId)) {
         try { form = formOf(s); }
@@ -409,13 +430,14 @@ export async function readExecutions(ctx: ExecutionContext, taskId: string) {
         ruleVersion: s.ruleVersion,
         ...(form ? {
           form,
-          risk: executionRisk(form, s.operation as "save" | "publish"),
+          risk: await currentExecutionRisk(access, form, s.operation as "save" | "publish"),
         } : {}),
         lastError: available && !completed.has(s.id) ? s.lastError : null,
         status,
       };
-    }),
+    })),
     receipts: safe,
+    delegation,
     grants: grants.filter((g) => g.ruleVersion === EXECUTION_RULE_VERSION).map((g) => ({
       id: g.id,
       stepIds: g.stepIds,
@@ -437,8 +459,15 @@ async function validateStep(
   demand(grant.ruleVersion === EXECUTION_RULE_VERSION, "rule_changed");
   const form = formOf(step), operation = step.operation as "save" | "publish";
   demand(can(live.holder, live.entitlement, "copilot.action.decide", "data").allowed, "permission_denied");
-  if (!grant.confirmedIds.includes(step.id)) demand(autopilotAuthorized({ entitlement: live.entitlement, held: live.holder.permissions, workspaceOptIn: true }).allowed, "permission_denied");
-  executionAllowed({ mode: grant.mode as AutonomyMode, risk: executionRisk(form, operation), confirmed: grant.confirmedIds.includes(step.id),
+  const confirmed = grant.confirmedIds.includes(step.id);
+  let mode = grant.mode as AutonomyMode;
+  if (!confirmed) {
+    const authority = await currentDelegation(live, true);
+    demand(authority.allowed, "permission_denied");
+    demand(grant.delegationRevision !== null && grant.delegationRevision === authority.member?.revision && grant.ceilingUpdatedAt?.getTime() === authority.ceiling?.updatedAt.getTime(), "delegation_changed");
+    mode = effectiveGrantMode({ ...authority, grantMode: mode, createdAt: grant.createdAt });
+  }
+  executionAllowed({ mode, risk: await currentExecutionRisk(live, form, operation), confirmed: grant.confirmedIds.includes(step.id),
     expiresAt: grant.expiresAt, revokedAt: grant.revokedAt, stepExpiresAt: step.expiresAt, used, budget: grant.maxActions, now: new Date() });
   for (const ref of form.sources) {
     const source = await live.source(ref);
@@ -849,3 +878,25 @@ export async function continueExecution(
   };
 }
 import { isReconForm, validateReconReady } from "./lib/recon-form";
+
+/** Called once by the fresh turn, never by restoration, polling or a mode change. */
+export async function dispatchDelegatedTaskForm(ctx: ExecutionContext, taskId: string, input: { key: string; draftId: string; operation: "save" | "publish"; requestId: string }) {
+  await freshAccess(ctx, taskId);
+  const db = await getPrismaClient();
+  const existing = await db.agentExecutionStep.findFirst({ where: { ...scope(ctx, taskId), draftId: input.draftId, operation: input.operation } });
+  const previous = existing && await db.agentExecutionReceipt.findFirst({ where: { ...scope(ctx, taskId), stepId: existing.id } });
+  if (previous) return { state: "succeeded" as const, proposal: existing, receipt: { ...previous, result: await validReceipt(ctx, taskId, previous.result, true) } };
+  const live = await fresh(ctx, taskId), task = await bundle({ ...ctx, task: live }, taskId);
+  const turn = task.turns.find(row => row.requestId === input.requestId);
+  const message = turn && task.messages.find(row => row.id === turn.userMessageId && row.role === "user");
+  const draft = task.drafts.find(row => row.id === input.draftId && row.key === input.key);
+  const step = await proposeExecution(ctx, taskId, { key: input.key, draftId: input.draftId, operation: input.operation });
+  const waiting = { state: "waiting_authorization" as const, proposal: step };
+  if (!turn || turn.status !== "succeeded" || !message || !draft || draft.createdAt < message.createdAt || task.messages.findLast(row => row.role === "user")?.id !== message.id) return waiting;
+  const form = readBusinessForm(draft.text), authority = await memberDelegationView(live);
+  const { delegatedTaskScope } = await import("./lib/delegated-task");
+  if (!delegatedTaskScope(message.content, form, task.references.filter(row => row.role === "target")) || needsExecutionConfirmation(authority.effective, await currentExecutionRisk(live, form, input.operation))) return waiting;
+  const grant = await grantExecution(ctx, taskId, { stepIds: [step.id], confirmedIds: [] });
+  const receipt = await executeStep(ctx, taskId, { stepId: step.id, grantId: grant.id });
+  return { state: "succeeded" as const, proposal: step, receipt };
+}

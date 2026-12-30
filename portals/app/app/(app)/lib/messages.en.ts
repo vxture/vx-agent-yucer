@@ -1001,7 +1001,7 @@ export const en: Dictionary = {
   "edit": "Revise knowledge",
   "name": "Knowledge title",
   "content": "Business content",
-  "scope": "Audience",
+  "scope": "Only selected objects and current values are processed. Your submission confirms this action; restoring pending work never saves automatically.",
   "workspace": "Workspace",
   "members": "Selected members",
   "findMembers": "Find authorized members",
@@ -1041,7 +1041,8 @@ export const en: Dictionary = {
     checked: "Save results checked. Unverified items remain pending. If saved in the original editor, open the business record to verify.", unavailable: "Save status needs verification", changed: "The form or business context changed. Review it again before confirming.", unknown: "Save results could not be verified. Check again; changes will not be submitted twice.", partial: "Some changes are unfinished. Check results before handling the remaining items.",
     reviewTitle: (count: number) => `Confirm ${count} changes`, reviewHint: "Review the changes below. Accepting saves business records. Publishing requires separate confirmation.", noChanges: "This form has no field changes.", cancel: "Back to review", redoHint: "Tell Xiaoyu what to revise. Manually edited fields remain protected.", feedback: "Revision instructions", feedbackPlaceholder: "For example: shorten the second name and keep the other content.", unsent: "The composer has unsent content. Handle it before sending revision instructions.", sendRedo: "Send instructions", redoRequest: (titles: string, feedback: string) => `Revise the pending forms: ${titles}. Instructions: ${feedback}. Preserve manually edited fields and update the drafts for my review.`,
   },
-  XIAOYU_EXECUTION:{recordUpdated:"Saved; record updated since",recordUpdatedHint:"This is the original save result. Open the business record for its latest information.",failureReasons:{
+  XIAOYU_EXECUTION:{
+  saveSelected: "Save selected changes",recordUpdated:"Saved; record updated since",recordUpdatedHint:"This is the original save result. Open the business record for its latest information.",failureReasons:{
     segment_unknown: "The market selection failed validation; the customer has not been registered. Review and retry, or leave this optional field empty if it is unavailable.",
     region_unknown: "Choose an available sales region or leave it empty before saving.",
     name_required: "Enter the customer name before saving. Unknown optional details can stay empty.",
@@ -1061,7 +1062,7 @@ export const en: Dictionary = {
     stage_check_unavailable: "Stage conditions cannot be verified. Retry shortly.",
     exit_unmet_reason_required: "Explain why you want to advance with outstanding stage conditions.",
     business_detail_unavailable: "Business details are temporarily unavailable. Your draft is retained; retry shortly.",
-"unsupported_batch_dependency":"These changes depend on each other. Review them before saving separately.","batch_incomplete":"Some selected items are already saved. Check results and handle only the remaining items.","execution_interrupted":"Save results are unverified. Check the save status first.","invalid_form_relation":"A related record is unavailable or out of scope. Choose again.","invalid_form_owner":"Choose an active workspace member.","lead_final":"This lead has ended and cannot be changed.","campaign_settled":"This campaign has ended and cannot be changed.","campaign_completed":"This campaign is completed or cancelled; its actions cannot be changed.","duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Authorization covers only the selected form versions for 15 minutes; business permissions still apply.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
+"unsupported_batch_dependency":"These changes depend on each other. Review them before saving separately.","batch_incomplete":"Some selected items are already saved. Check results and handle only the remaining items.","execution_interrupted":"Save results are unverified. Check the save status first.","invalid_form_relation":"A related record is unavailable or out of scope. Choose again.","invalid_form_owner":"Choose an active workspace member.","lead_final":"This lead has ended and cannot be changed.","campaign_settled":"This campaign has ended and cannot be changed.","campaign_completed":"This campaign is completed or cancelled; its actions cannot be changed.","duplicate_customer": "A customer with this name or registration code already exists. Review the existing record.", "invalid_form_configuration": "Configuration options changed. Review the form again.", "invalid_form_fields": "Complete or correct the form before retrying.", "source_changed": "The business source changed. Review and prepare a new step.", "permission_denied": "Your current permissions do not allow this operation."},prepareAll:"Prepare all saves",selectAll:"Select pending steps","continue":"Continue from receipt","failed":"Failed; check before retrying","title": "Execution steps", "prepare": "Prepare save", "publish": "Prepare publish", "grant": "Authorize and run", "execute": "Run authorized steps", "confirm": "I reviewed these forms and confirm the selected steps", "scope": "Only selected objects and current values are processed. Your submission confirms this action; restoring pending work never saves automatically.", "refresh": "Check execution results", "revoke": "Revoke authorization", "pending": "Pending", "succeeded": "Completed", "result_unavailable": "Result unavailable", "open": "View business record", "error": "The submission response was interrupted. Check the execution receipts.", "save": "Save", "publishing": "Publishing changes the effective business version. Review before confirming.", "confirmPublish": "Confirm publish", "unknown": "Execution results could not be verified. Check again shortly.", "mode": "Authorization mode", "ask_always": "Confirm each action", "ask_high_risk": "Standard authorization", "autonomous": "Full authorization", "resume": "Reload the persisted list after an interruption to resume unfinished steps.", "partial": "Some steps did not complete. Check receipts before continuing.",
   "proposal_unavailable": "Step no longer current",
   "denied": "Execution details are no longer accessible."
 },
@@ -3198,29 +3199,28 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     close: "Close assistant",
   },
   AUTONOMY_TEXT: {
-    title: "Assistant authority",
-    why: "Workspace authority determines which proposals require individual confirmation. Permissions and supported execution capabilities still apply.",
+    title: "Workspace automation ceiling",
+    why: "Administrators set the workspace ceiling. Each member chooses their own Xiaoyu delegation.",
     overwriteConsequence: "This proposal changes customer information or roles and may replace existing content. Review the targets and changes.",
-    dangerHint: "Deletion, overwriting and other high-risk actions still require confirmation.",
-    saving: "Saving confirmation mode...",
-    modeLabel: "Confirmation mode",
+    dangerHint: "Explicit instructions do not need a second confirmation. Publication, factual outcomes and independent approvals retain their business requirements.",
+    saving: "Saving your delegation...",
+    modeLabel: "Xiaoyu operation delegation",
+    personalHint: "Applies only to you, this workspace and the current task scope. It does not execute old queues or restrict ordinary conversation.",
+    ceilingHint: "Unattended work is unavailable or limited by the workspace ceiling. Explicit instructions still use your original permissions.",
     modes: {
       ask_high_risk: "Routine authority",
       ask_always: "Confirm every action",
       autonomous: "Extended authority",
     } as Record<string, string>,
     modeSummary: {
-      autonomous: "Act automatically within the authorized scope.",
-      ask_high_risk: "Routine actions run; important or uncertain ones ask.",
-      ask_always: "Ask before each operation.",
+      autonomous: "Carry out routine and important work in this task; ask for personal factual decisions.",
+      ask_high_risk: "Carry out routine work in this task; ask for important actions.",
+      ask_always: "Ask for unapproved business actions; do not repeat explicit instructions.",
     } as Record<string, string>,
     modeWhy: {
-      ask_high_risk:
-        "Research, analysis and drafts continue automatically. Important business operations or uncertainty require confirmation.",
-      ask_always:
-        "Every proposal waits for you. This is where a workspace that has never opened this setting stands: not set is not authorised.",
-      autonomous:
-        "Act automatically within the authorized scope. Deletion, overwriting and other high-risk operations still ask for confirmation.",
+      ask_always: "Unattended work is unavailable; explicit member instructions can still execute.",
+      ask_high_risk: "Members may choose routine delegation. Important actions need explicit instructions or confirmation.",
+      autonomous: "Members may choose extended delegation. Personal factual decisions and independent approvals remain required.",
     } as Record<string, string>,
     risk: {
       irreversible: "replacement or high-risk operation",
@@ -3229,8 +3229,8 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     } as Record<string, string>,
     modeCanDo: (actions: string) => `Right now it performs: ${actions}.`,
     modeCanDoNone: "Right now it performs nothing on its own.",
-    riskWhy: (floor: number) =>
-      `Routine authority asks before important business writes or when confidence is under ${floor}%. Replacement and other high-risk operations require confirmation in every mode.`,
+    riskWhy: (_floor: number) =>
+      "This ceiling is not member consent. Each member chooses their own delegation. Legacy suggestions still need explicit acceptance; raising the ceiling never executes old queues.",
     unset: "not set",
     setBy: (who: string) => `set by ${who}`,
     save: "Switch to this",
@@ -3239,6 +3239,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
       "You do not have permission to change the assistant's authority - deciding one proposal and deciding that proposals no longer need deciding are different acts.",
   },
   AUTONOMY_ERROR: {
+    delegation_changed: "Delegation changed. Review the current selection.",
     not_executable: "This proposal cannot run from its current state. Check its latest status.",
     ...GATE_ERROR,
     unknown_autonomy_mode: "Unknown authority level",

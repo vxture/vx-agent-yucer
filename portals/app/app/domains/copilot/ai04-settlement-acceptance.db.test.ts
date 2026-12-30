@@ -98,8 +98,7 @@ test("AI04 settlement service role updates only the exact reviewed contract and 
 
 test("AI04 settlement native milestone change preserves baseline, journals reason and attributes the human acceptance", { skip }, () => fixture(async f => {
   const p = await f.prepared("project", f.project.id, { action: "milestone", milestoneId: f.milestone.id, dueAt: "2027-06-15", reason: "Buyer approved a revised acceptance date", status: "done", completedAt: "2026-12-05", acceptanceAt: "2026-12-06", acceptanceBy: "Customer engineer" });
-  const unconfirmed = await p.grant(false);
-  await assert.rejects(executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: unconfirmed.id }), /human_decision_required/);
+  await assert.rejects(p.grant(false), /task_authorization_required/);
   const grant = await p.grant(), receipt = await executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: grant.id });
   const milestone = (await getDeliveryStore().listMilestones(f.workspaceId, f.project.id))[0]!;
   assert.equal(milestone.baselineDueAt?.toISOString().slice(0, 10), "2027-06-01"); assert.equal(milestone.dueAt?.toISOString().slice(0, 10), "2027-06-15");
@@ -110,8 +109,7 @@ test("AI04 settlement native milestone change preserves baseline, journals reaso
 
 test("AI04 settlement received money requires confirmation and receipt faults atomically roll back both value and lifecycle", { skip }, () => fixture(async f => {
   const p = await f.prepared("instalment", f.instalment.id, { action: "transition", to: "settled", actualAmount: 980, at: "2026-12-06" });
-  const unconfirmed = await p.grant(false);
-  await assert.rejects(executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: unconfirmed.id }), /human_decision_required/);
+  await assert.rejects(p.grant(false), /task_authorization_required/);
   const grant = await p.grant();
   await assert.rejects(executeStep({ ...f.execution, write: async (...args) => { await f.execution.write(...args); throw Error("settlement_receipt_fault"); } }, p.record.id, { stepId: p.step.id, grantId: grant.id }), /settlement_receipt_fault/);
   let saved = (await getDeliveryStore().listInstalments(f.workspaceId, f.project.id))[0]!;
@@ -151,8 +149,7 @@ test("AI04 settlement new delivery creation rolls back on missing receipt and re
 test("AI04 settlement renewal returns a new contract receipt and one append-only lineage event", { skip }, () => fixture(async f => {
   const p = await f.prepared("contract", null, { action: "renew", parentContractId: f.contract.id, contractNo: "CON-AI04-NEXT", name: "AI04 renewed equipment", accountId: f.customer.id, opportunityId: f.deal.id, totalAmount: 1200, currency: "CNY", status: "active", noticeDays: 30, termStart: "2028-01-01", termEnd: "2028-12-31" });
   assert.ok(p.form.sources.some(item => item.kind === "contract" && item.id === f.contract.id));
-  const unconfirmed = await p.grant(false);
-  await assert.rejects(executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: unconfirmed.id }), /human_decision_required/);
+  await assert.rejects(p.grant(false), /task_authorization_required/);
   const grant = await p.grant(), receipt = await executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: grant.id });
   assert.equal(receipt.result.object.kind, "contract"); assert.notEqual(receipt.result.object.id, f.contract.id);
   const successor = await getDeliveryStore().getContract(f.workspaceId, receipt.result.object.id), original = await getDeliveryStore().getContract(f.workspaceId, f.contract.id);

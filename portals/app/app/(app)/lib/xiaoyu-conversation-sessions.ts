@@ -43,8 +43,9 @@ export class XiaoyuConversationSessions {
   /** An explicit display choice, never a module pointer or task mutation. */
   carry(session: XiaoyuConversationSession): boolean {
     const entry = this.entries.get(session.key), state = session.client.getSnapshot();
-    if (!entry || entry.session !== session || !state.bundle || state.loading || state.revalidating) return false;
-    this.carried = { session, taskId: state.bundle.task.id };
+    const taskId = state.bundle?.task.id ?? state.direct?.taskId;
+    if (!entry || entry.session !== session || !taskId || state.busy || state.loading || state.revalidating) return false;
+    this.carried = { session, taskId };
     return true;
   }
   clearCarry(): void { this.carried = null; }
@@ -78,7 +79,7 @@ export class XiaoyuConversationSessions {
 
   private ownsTask(entry: SessionEntry, taskId: string): boolean {
     const state = entry.session.client.getSnapshot();
-    const current = state.bundle?.task.id ?? state.recoveryTaskId ?? entry.pointerId;
+    const current = state.bundle?.task.id ?? state.direct?.taskId ?? state.recoveryTaskId ?? entry.pointerId;
     if (current) return current.toLowerCase() === taskId;
     // A denied explicit task stays on one empty/error session. Clearing its
     // storage pointer must not create a new client on every provider render.

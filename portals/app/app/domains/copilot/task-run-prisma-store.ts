@@ -12,10 +12,11 @@ export async function lockTaskRun(tx: SQL, s: TaskScope, taskId: string, request
   const rows = await tx.$queryRaw<DBRun[]>`SELECT * FROM yucer_agent.agent_task_run WHERE task_id=${taskId}::uuid AND request_id=${requestId}::uuid AND workspace_id=${s.workspaceId}::uuid AND actor_sub=${s.actorSub} FOR UPDATE`;
   return rows[0];
 }
-export async function completeTaskRun(tx: SQL, s: TaskScope, taskId: string, requestId: string, result: "succeeded" | "failed" | "interrupted") {
+export async function completeTaskRun(tx: SQL, s: TaskScope, taskId: string, requestId: string, result: "succeeded" | "failed" | "interrupted", defer = false) {
   const row = await lockTaskRun(tx, s, taskId, requestId);
   if (!row) return; // Old turns predate this sidecar and retain their normal recovery.
   if (result === "succeeded" && row.status === "stop_requested") throw new TaskStopRequested();
+  if (defer && result === "succeeded") return row.status;
   const status = row.status === "stop_requested" ? "interrupted" : result;
   await tx.$executeRaw`UPDATE yucer_agent.agent_task_run SET status=${status},finished_at=now() WHERE task_id=${taskId}::uuid AND request_id=${requestId}::uuid AND workspace_id=${s.workspaceId}::uuid AND actor_sub=${s.actorSub} AND status IN ('running','stop_requested')`;
   return status;

@@ -139,7 +139,7 @@ export interface TaskStore {
     taskId: string,
     turnId: string,
     result:
-      | { answer: string; tokens: number; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
+      | { answer: string; tokens: number; deferRunCompletion?: boolean; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
       | { errorCode: string; interrupted?: boolean; artifacts?: TaskArtifacts },
   ): Promise<boolean>;
 }
@@ -384,7 +384,7 @@ export class InMemoryTaskStore implements TaskStore {
     id: string,
     turnId: string,
     result:
-      | { answer: string; tokens: number; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
+      | { answer: string; tokens: number; deferRunCompletion?: boolean; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
       | { errorCode: string; interrupted?: boolean; artifacts?: TaskArtifacts },
   ): Promise<boolean> {
     const b = this.owned(scope, id),
@@ -395,7 +395,7 @@ export class InMemoryTaskStore implements TaskStore {
         const old=b.references.find(r=>r.kind===ref.kind&&r.id===ref.id&&r.role===ref.role);
         if(old&&old.version!==ref.version)throw Error("source_changed");
       }
-      this.runs.complete(scope, id, turn.requestId, "succeeded");
+      this.runs.complete(scope, id, turn.requestId, "succeeded", result.deferRunCompletion);
       for(const ref of result.references??[]) {
         if(!b.references.some(r=>r.kind===ref.kind&&r.id===ref.id&&r.role===ref.role))b.references.push({...copy(ref),referenceId:randomUUID()});
       }

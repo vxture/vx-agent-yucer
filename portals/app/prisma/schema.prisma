@@ -1739,6 +1739,17 @@ model AgentTaskKnowledge {
   @@schema("yucer_agent")
 }
 
+model AgentMemberDelegation {
+  workspaceId String @map("workspace_id") @db.Uuid
+  actorSub String @map("actor_sub") @db.VarChar(128)
+  mode String @db.VarChar(24)
+  revision Int @default(1)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+  @@id([workspaceId,actorSub])
+  @@map("agent_member_delegation")
+  @@schema("yucer_agent")
+}
+
 model AgentAutonomy {
   workspaceId  String   @id @map("workspace_id") @db.Uuid
   mode         String   @default("ask_always") @db.VarChar(32)
@@ -2866,6 +2877,8 @@ model AgentExecutionGrant {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
   expiresAt DateTime @map("expires_at") @db.Timestamptz()
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz()
+  delegationRevision Int? @map("delegation_revision")
+  ceilingUpdatedAt DateTime? @map("ceiling_updated_at") @db.Timestamptz()
   @@unique([id,taskId,workspaceId,actorSub], map:"agent_execution_grant_owner_key")
   @@index([taskId,createdAt], map:"agent_execution_grant_task")
   @@map("agent_execution_grant")

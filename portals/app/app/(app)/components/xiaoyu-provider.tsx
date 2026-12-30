@@ -201,7 +201,7 @@ export function XiaoyuProvider({ workspaceId, actorSub, enabled: permitted, chil
     }
   }, [route, sessions, state.loading, state.bundle?.task.id, state.recoveryTaskId, state.error]);
   const continuity: ContinuityControls = {
-    carried: !!sessions.carriedTaskId() && sessions.carriedTaskId() === state.bundle?.task.id,
+    carried: !!sessions.carriedTaskId() && sessions.carriedTaskId() === (state.bundle?.task.id ?? state.direct?.taskId),
     scope: route.scope,
     carry: () => { if (sessions.carry(session)) setSelectionRevision(value => value + 1); },
     clearCarry: () => { sessions.clearCarry(); setSelectionRevision(value => value + 1); },

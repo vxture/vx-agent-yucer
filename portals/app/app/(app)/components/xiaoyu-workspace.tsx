@@ -1,4 +1,6 @@
 "use client";
+
+import { directBusinessIntent } from "../../domains/copilot/lib/direct-creation";
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
 import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
 
@@ -363,7 +365,7 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       <AssistantComposer id={full ? "xiaoyu-full-input" : "xiaoyu-dock-input"} value={s.input}
         onChange={client.setInput} onSend={() => void client.send()} placeholder={T.chatPlaceholder}
         disabled={executionPending || !!s.creation || !!s.forkPending || !s.directRequestId && (ended || paused) || !!running} busy={busy}
-        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(!!basicLookupFromInput(s.input) && s.focus.mode === "auto" || isInstalmentCreation(s.input) || isMilestoneCreation(s.input) || isProjectCreation(s.input) || isContractCreation(s.input) || isSolutionCreation(s.input) || isSegmentCreation(s.input) || isExecutionCreation(s.input) || isCampaignCreation(s.input) || isVisitCreation(s.input) || isOpportunityCreation(s.input) || isProductCreation(s.input) || isContactCreation(s.input) || isLeadCreation(s.input) || isCustomerCreation(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
+        sendDisabled={!!s.pending || notesDirty || (loading || s.revalidating) && !(basicLookupFromInput(s.input) || directBusinessIntent(s.input) || s.pageContext?.object?.kind === "account" && isCustomerBasicsRequest(s.input))}
         extra={<XiaoyuInputTools disabled={frozen || !!ended || !!paused || !!s.pending}/>} compact />
     </div>
     {cancel && task ? <ConfirmDestructive open onOpenChange={setCancel} verb={T.cancel} target={readableText(task.goal,labels,F.referenceUnavailable)}

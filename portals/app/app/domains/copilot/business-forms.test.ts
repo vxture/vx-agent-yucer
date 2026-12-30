@@ -940,3 +940,33 @@ test("basic customer registration leaves a bounded preparation call for research
   assert.deepEqual(form.fields, { name: "Confirmed Company", website: "https://confirmed.example/", creditCode: "91610131634021401M" });
   assert.equal(form.fieldEvidence?.length, 2); assert.equal(result.view.turns.at(-1)?.artifacts?.research[0]?.callId, "executed-customer-search");
 });
+
+
+test("fresh turn dispatch uses persisted drafts and the exact human request while independent failures retain completed results", async () => {
+  const f = await setup("update the selected market"), dispatched: string[] = [];
+  f.c.execution = { propose: async () => assert.fail("dispatch owns this path"), receipts: async () => [], dispatch: async (id, key, operation, requestId) => {
+    const bundle = await f.store.load({workspaceId: WS, actorSub: "alice"}, id, true);
+    assert.equal(bundle!.turns.at(-1)!.requestId, requestId);
+    assert.equal(bundle!.turns.at(-1)!.status, "succeeded");
+    assert.ok(bundle!.drafts.some(row => row.key === key)); assert.equal(operation, "save");
+    dispatched.push(key); if (key === "first") throw Error("business_input_required");
+    return {state: "succeeded", receipt: {id: randomUUID()}};
+  }};
+  f.set([f.tools("prepare_business_form", {module: "segment", key: "first", fields: {name: "First"}}), f.tools("prepare_business_form", {module: "segment", key: "second", fields: {name: "Second"}}), f.tools("request_business_execution", {key: "first", operation: "save"}), f.tools("request_business_execution", {key: "second", operation: "save"}), {content: "Prepared"}]);
+  const result = unwrap(await f.turn()) as {proposals: {state: string}[]};
+  assert.deepEqual(dispatched, ["first", "second"]);
+  assert.deepEqual(result.proposals.map(row => row.state), ["proposal_unavailable", "succeeded"]);
+});
+
+test("stopping after one delegated result prevents dispatching the next queued write", async () => {
+  const f = await setup("update the selected market"); let completed = 0;
+  f.c.execution = {propose: async () => assert.fail("dispatch owns this path"), receipts: async () => [], dispatch: async (id, _key, _operation, requestId) => {
+    completed++; await f.store.runs.stop({workspaceId: WS, actorSub: "alice"}, id, requestId, randomUUID());
+    return {state: "succeeded"};
+  }};
+  f.set([f.tools("prepare_business_form", {module: "segment", key: "first", fields: {name: "First"}}), f.tools("prepare_business_form", {module: "segment", key: "second", fields: {name: "Second"}}), f.tools("request_business_execution", {key: "first", operation: "save"}), f.tools("request_business_execution", {key: "second", operation: "save"}), {content: "Prepared"}]);
+  const result = await f.turn();
+  assert.equal(completed, 1); assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.violations[0]!.code, "request_interrupted");
+  assert.equal((await f.store.load({workspaceId: WS, actorSub: "alice"}, f.task.id, true))!.drafts.length, 2);
+});

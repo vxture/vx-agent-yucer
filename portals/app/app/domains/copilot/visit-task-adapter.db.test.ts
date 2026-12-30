@@ -96,8 +96,7 @@ test("AI04 service-role visit create/confirm/feedback/correction produce durable
   const created = await f.execute(null, { action: "create", accountId: f.account.id, subject: "AI04 native visit", plan: f.plan });
   const id = created.receipt.result.object.id, before = await f.read(id);
   const confirm = await f.proposal(id, { action: "confirm_plan", planRevisionId: before.visit.currentPlanId });
-  const unconfirmed = await confirm.grant(false);
-  await assert.rejects(executeStep(f.execution, confirm.record.id, { stepId: confirm.step.id, grantId: unconfirmed.id }), /human_decision_required/);
+  await assert.rejects(confirm.grant(false), /task_authorization_required/);
   const confirmGrant = await confirm.grant(); await executeStep(f.execution, confirm.record.id, { stepId: confirm.step.id, grantId: confirmGrant.id });
   const feedback = await f.execute(id, f.feedback()), again = await executeStep(f.execution, feedback.record.id, { stepId: feedback.step.id, grantId: feedback.grant.id });
   assert.equal(again.id, feedback.receipt.id);
@@ -126,8 +125,7 @@ test("AI04 real report persistence preserves visit parent source and publishes o
   assert.ok(reports.sources.some(row => row.kind === "visit_report"));
   const report = (await getVisitAdviceReportStore().report(f.ws, generated.object.id))!, block = report.content.blocks.find(row => row.opportunityId === f.a.id)!;
   const prepared = await f.proposal(id, { action: "publish_report", reportId: report.id, targetOpportunityId: f.a.id, blockIds: [block.id] }, "publish");
-  const unconfirmed = await prepared.grant(false);
-  await assert.rejects(executeStep(f.execution, prepared.record.id, { stepId: prepared.step.id, grantId: unconfirmed.id }), /human_decision_required/);
+  await assert.rejects(prepared.grant(false), /task_authorization_required/);
   // Publication's normal writeBusinessForm dispatcher uses a request-session
   // resolver. This isolated harness passes its verified session explicitly to
   // the same adapter while retaining exact execution transactions and receipts.

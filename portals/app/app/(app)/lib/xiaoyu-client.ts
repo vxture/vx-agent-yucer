@@ -1,23 +1,10 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
 import { creationFields, directBusinessIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
-import { isInstalmentCreation } from "../../domains/delivery/lib/instalment-creation";
-import { isMilestoneCreation } from "../../domains/delivery/lib/milestone-creation";
-import { isProjectCreation } from "../../domains/delivery/lib/project-creation";
-import { isContractCreation } from "../../domains/delivery/lib/contract-creation";
-import { isSolutionCreation } from "../../domains/catalog/lib/solution-creation";
-import { isSegmentCreation } from "../../domains/strategy/lib/segment-creation";
-import { isExecutionCreation } from "../../domains/campaign/lib/execution-creation";
-import { isCampaignCreation } from "../../domains/campaign/lib/creation";
-import { isVisitCreation } from "../../domains/account/lib/visit-draft";
-import { isOpportunityCreation } from "../../domains/pipeline/lib/opportunity-draft";
-import { isProductCreation } from "../../domains/catalog/lib/product-draft";
 import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
-import { isContactCreation } from "../../domains/account/lib/contact-draft";
-import { isLeadCreation } from "../../domains/signal/lib/lead-draft";
 import { businessPageHref } from "../../domains/copilot/lib/business-route";
 
 export type TaskView = TaskBundle & {
@@ -270,6 +257,25 @@ export class XiaoyuClient {
       this.update({ pending: null });
     }
   }
+  /** Material/skill controls share the same private task owner as the composer. */
+  async ensureToolsTask(goal: string): Promise<string | null> {
+    if (!this.active || this.executionReadPause || this.state.busy || this.state.loading || this.state.revalidating || this.state.pending || this.state.forkPending || this.state.directRequestId) return null;
+    if (this.state.bundle) return this.state.bundle.task.id;
+    const generation = this.generation, lifetime = this.lifetime;
+    this.mutationEpoch++;
+    this.update({ busy: true, error: null });
+    try {
+      const task = await this.request<TaskRecord>("", "POST", { requestId: crypto.randomUUID(), goal: this.state.input.trim().slice(0, 1000) || goal, targets: [] });
+      if (!this.active || generation !== this.generation || lifetime !== this.lifetime) return null;
+      this.selectedId = task.id; this.remember(task.id);
+      const view = await this.request<TaskView>(`/${task.id}`);
+      if (generation !== this.generation || lifetime !== this.lifetime) return null;
+      this.accept(view, true);
+      this.navigation?.selected?.(task.id);
+      return task.id;
+    } catch (error) { if (generation === this.generation) this.fail(error); return null; }
+    finally { if (lifetime === this.lifetime) this.update({ busy: false }); }
+  }
   setInput = (input: string) => {
     if (!this.active) return;
     this.inputs.set(this.selectedId ?? "new", input);
@@ -492,6 +498,7 @@ export class XiaoyuClient {
    * revealed. Private unsent input and dirty notes remain bound to this client. */
   async revalidate(fallbackTaskId?: string | null) {
     if (!this.active || this.state.loading) return;
+    if (this.state.directRequestId) { await this.checkDirectCreation(); return; }
     this.invalidateExecutionReadPause();
     // A denied explicit link keeps its stable view session after the private
     // pointer is cleared. Retrying that link may read its task again; never
@@ -635,12 +642,12 @@ export class XiaoyuClient {
     const state = this.state.direct;
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directBusinessIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
-    const intent = directBusinessIntent(text), page = this.state.pageContext?.object, module = intent?.module;
+    const intent = directBusinessIntent(text), page = this.state.focus.mode === "manual" ? this.state.focus.object : this.state.focus.mode === "none" ? undefined : this.state.pageContext?.object, module = intent?.module;
     const creationDefaults = !intent?.businessOperation && !intent?.catalogUpdate;
-    if (!continuing && creationDefaults && ["milestone", "instalment"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "project" && !Object.hasOwn(fields ?? {}, "projectId")) fields = { projectId: page.id, ...fields };
-    if (!continuing && creationDefaults && module === "execution" && this.state.focus.mode === "auto" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
-    if (!continuing && creationDefaults && ["visit", "contract", "project"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields(module!, text).companyName) fields = { opportunityId: page.id, ...fields };
-    if (!continuing && creationDefaults && ["contact", "opportunity", "visit", "contract", "project", "instalment"].includes(module ?? "") && this.state.focus.mode === "auto" && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId") && !(module === "instalment" && (fields?.projectId || creationFields(module, text).projectRef))) {
+    if (!continuing && creationDefaults && ["milestone", "instalment"].includes(module ?? "") && page?.kind === "project" && !Object.hasOwn(fields ?? {}, "projectId")) fields = { projectId: page.id, ...fields };
+    if (!continuing && creationDefaults && module === "execution" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
+    if (!continuing && creationDefaults && ["visit", "contract", "project"].includes(module ?? "") && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields(module!, text).companyName) fields = { opportunityId: page.id, ...fields };
+    if (!continuing && creationDefaults && ["contact", "opportunity", "visit", "contract", "project", "instalment"].includes(module ?? "") && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId") && !(module === "instalment" && (fields?.projectId || creationFields(module, text).projectRef))) {
       fields = { accountId: page.id, ...fields };
     }
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }
@@ -692,82 +699,17 @@ export class XiaoyuClient {
   }
   async send() {
     const direct = this.state.direct;
-    const continuing = direct && !["succeeded", "existing", "cancelled"].includes(direct.status);
+    const continuing = direct && !["succeeded", "existing", "cancelled"].includes(direct.status) && !basicLookupFromInput(this.state.input);
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && this.state.input.trim() &&
-      (continuing || this.state.focus.mode === "auto" && !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && directBusinessIntent(this.state.input))) {
+      (continuing || directBusinessIntent(this.state.input))) {
       if (this.state.directError && this.state.directRequestId) { await this.checkDirectCreation(); return; }
       await this.sendDirectCreation(this.state.input.trim()); return;
     }
     if (this.state.directRequestId && !direct && this.state.directError) { await this.checkDirectCreation(); return; }
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.creation && !this.state.forkPending && !this.state.notesDirty &&
-      !this.state.bundle?.drafts.some(d => d.key === "selected-skill") && this.state.focus.mode === "auto" && basicLookupFromInput(this.state.input) && this.navigation?.lookup?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isInstalmentCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createInstalment?.(this.state.input.trim(), object?.kind === "project" ? object.id : undefined, object?.kind === "account" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isMilestoneCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createMilestone?.(this.state.input.trim(), object?.kind === "project" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isProjectCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createProject?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined, object?.kind === "opportunity" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isContractCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createContract?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined, object?.kind === "opportunity" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isSolutionCreation(this.state.input) && this.navigation?.createSolution?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-    }
-    if(this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isSegmentCreation(this.state.input) && this.navigation?.createSegment?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId??"new","");this.update({input:"",inputDirty:false,error:null});return;
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isExecutionCreation(this.state.input)) {
-      const focus = this.state.pageContext?.object;
-      if (this.navigation?.createExecution?.(this.state.input.trim(), focus?.kind === "campaign" ? focus.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isCampaignCreation(this.state.input) && this.navigation?.createCampaign?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isVisitCreation(this.state.input)) {
-      const focus = this.state.pageContext?.object;
-      if (this.navigation?.createVisit?.(this.state.input.trim(), focus?.kind === "account" ? focus.id : undefined, focus?.kind === "opportunity" ? focus.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isOpportunityCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createOpportunity?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isProductCreation(this.state.input) &&
-      this.navigation?.createProduct?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-    }
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty && isContactCreation(this.state.input)) {
-      const object = this.state.pageContext?.object;
-      if (this.navigation?.createContact?.(this.state.input.trim(), object?.kind === "account" ? object.id : undefined)) {
-        this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
-      }
-    }
-
-    if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty &&
-      isLeadCreation(this.state.input) && this.navigation?.createLead?.(this.state.input.trim())) {
-      this.inputs.set(this.selectedId ?? "new", ""); this.update({ input: "", inputDirty: false, error: null }); return;
+      basicLookupFromInput(this.state.input) && this.navigation?.lookup?.(this.state.input.trim())) {
+      this.directPointer?.write(null);
+      this.inputs.set(this.selectedId ?? "new", ""); this.update({ direct: null, directRequestId: null, directError: false, directQuestion: undefined, input: "", inputDirty: false, error: null }); return;
     }
     const account = this.state.pageContext?.object;
     if (this.active && !this.executionReadPause && !this.state.busy && !this.state.pending && !this.state.notesDirty &&
