@@ -1914,3 +1914,15 @@ test("a late material task cannot attach to a suspended identity or replace anot
   const creating = f.client.ensureToolsTask("Material task"); await tick(); f.client.suspend(); gate.resolve(Response.json(f.task));
   assert.equal(await creating, null); assert.equal(f.client.getSnapshot().bundle, null);
 });
+
+test("current customer compound instructions bind the visible native customer and use one direct call", async () => {
+  const id = crypto.randomUUID(), f = await fixture({ sync: async () => {}, open: () => assert.fail("stay on the original business page"), editCustomer: () => assert.fail("the supported compound operation is handled directly") });
+  await f.client.start(f.task.id); f.client.setPageContext(routePageContext(`/account/${id}`, ""));
+  f.setHook(shortCreationReply);
+  f.client.setInput("把当前客户的级别修改为关键级，省份填写为陕西省。"); await f.client.send();
+  const calls = f.calls.filter(call => call.url === "/api/copilot/create");
+  assert.equal(calls.length, 1); assert.deepEqual(calls[0]!.body.target, { kind: "account", id });
+  assert.equal(f.calls.filter(call => call.url.endsWith("/turn") && call.method === "POST").length, 0);
+  assert.equal(f.client.getSnapshot().busy, false); assert.equal(f.client.getSnapshot().input, "");
+  f.client.suspend();
+});

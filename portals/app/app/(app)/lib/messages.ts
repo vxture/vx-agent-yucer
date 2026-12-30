@@ -12455,6 +12455,7 @@ export const CATALOG_UPDATE_TEXT = {
 } as const;
 
 export const BUSINESS_OPERATION_TEXT = {
+  resultTitle: "操作结果",
   "working": "\u6b63\u5728\u5904\u7406\u2026",
   "check": "\u6838\u5bf9\u539f\u8bf7\u6c42\u7ed3\u679c",
   "unknown": "\u7ed3\u679c\u6682\u672a\u6838\u5b9e\uff0c\u5185\u5bb9\u5df2\u4fdd\u7559\u3002",
@@ -12506,6 +12507,7 @@ export const BUSINESS_OPERATION_TEXT = {
     "lead.convert": "\u7ebf\u7d22\u5df2\u8f6c\u4e3a\u5546\u673a",
     "lead.close": "\u7ebf\u7d22\u5df2\u5173\u95ed",
     "lead.delete": "\u7ebf\u7d22\u5df2\u5220\u9664",
+    "account.profile": "客户资料已更新",
     "account.edit": "\u5ba2\u6237\u8d44\u6599\u5df2\u66f4\u65b0",
     "account.parent": "\u5ba2\u6237\u7ec4\u7ec7\u5173\u7cfb\u5df2\u66f4\u65b0",
     "account.assign": "\u5ba2\u6237\u8d1f\u8d23\u4eba\u5df2\u8f6c\u79fb",
@@ -12803,6 +12805,12 @@ export const BUSINESS_OPERATION_TEXT = {
     "unmet": "\u672a\u6ee1\u8db3"
   },
   "errors": {
+    "province_unknown": "请填写有效的省份全称，例如陕西省；其他已填资料会保留。",
+    "employee_count_invalid": "员工数请填写不小于0的整数，未知可清空。",
+    "unknown_tier": "请选择普通级、关键级或战略级。",
+    "plan_period_invalid": "经营周期请填写有效年度、季度或月份，例如2027或2027-Q1。",
+    "plan_target_invalid": "经营目标金额请填写有效的非负数字。",
+    "credit_code_taken": "这个信用代码已有客户使用，请核对客户名称或打开已有客户。",
     "operation_target_missing": "\u672a\u627e\u5230\u53ef\u8bbf\u95ee\u7684\u539f\u5bf9\u8c61\uff0c\u8bf7\u66f4\u6b63\u540d\u79f0\u6216\u7f16\u53f7\u3002",
     "operation_choose_target": "\u5b58\u5728\u540c\u540d\u6216\u591a\u4e2a\u7248\u672c\uff0c\u8bf7\u9009\u62e9\u51c6\u786e\u5bf9\u8c61\u3002",
     "strategy_draft_conflict": "\u8349\u7a3f\u5df2\u53d1\u751f\u53d8\u5316\uff0c\u8bf7\u5148\u6253\u5f00\u5f53\u524d\u7248\u672c\u6838\u5bf9\uff1b\u4e0d\u4f1a\u53d1\u5e03\u65e7\u8d44\u6599\u3002",

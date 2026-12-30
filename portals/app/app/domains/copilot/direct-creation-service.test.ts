@@ -195,3 +195,19 @@ test("a required-field answer from the native form is not erased by its empty or
   const leadSaved = await f.answer(lead, "Store upgrade", { companyName: "Acme", subject: "" });
   assert.equal(leadSaved.status, "succeeded"); assert.equal(leadSaved.fields.subject, "Store upgrade");
 });
+
+test("a page can bind only an explicit current-customer profile instruction, never a named customer or another action", async () => {
+  const f = fixture(), id = randomUUID();
+  const text = "把当前客户的级别修改为关键级，省份填写为陕西省。";
+  const draft = await directCreation(f.ctx, { action: "start", requestId: randomUUID(), text: text + "先别保存", target: { kind: "account", id } }, f.deps);
+  assert.equal(draft.fields.targetId, id); assert.equal(draft.perform, false); assert.equal(f.calls.write, 0);
+  for (const [command, target] of [
+    ["客户 ACC-0045 的级别改为关键级", { kind: "account", id }],
+    ["新增客户 QA", { kind: "account", id }],
+    [text, { kind: "opportunity", id }],
+    [text, { kind: "account", id: "not-an-id" }],
+    [text, { kind: "account", id, workspaceId: randomUUID() }],
+  ]) await assert.rejects(directCreation(f.ctx, { action: "start", requestId: randomUUID(), text: command, target }, f.deps), /invalid_creation_fields/);
+  await assert.rejects(directCreation(f.ctx, { action: "check", requestId: draft.requestId, target: { kind: "account", id } }, f.deps), /invalid_creation_input/);
+  assert.equal(f.calls.write, 0); assert.equal(f.calls.prepare, 0);
+});

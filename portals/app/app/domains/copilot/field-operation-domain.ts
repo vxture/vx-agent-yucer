@@ -3,6 +3,8 @@ import type { AppSession } from "../../(app)/lib/session";
 import { can } from "../../authz/decide";
 import { getDeliveryStore, getFieldStore, getStrategyStore } from "../shared/registry";
 import { updateAccountBasics, setAccountParent, reassignAccount, addAccountCollaborator, removeAccountCollaborator, recomputeHealth, closeAccountPlan, reopenAccountPlan, deleteEmptyAccount, upsertContact, searchExistingContacts, linkExistingContact, unlinkContact } from "../account/service";
+import { writeAccountProfile } from "./account-profile-domain";
+import { currentAccountReference } from "./lib/account-profile";
 import { recordInteraction, createCommitment, closeCommitment } from "../account/field-service";
 import { isChannel, isDirection, isCommitmentStatus } from "../account/lib/commitment";
 import { CONTACT_STATUSES, type ContactStatus } from "../account/lib/contact";
@@ -15,7 +17,18 @@ import { resolveVisitOperation, writeVisitOperation } from "./visit-operation-do
 
 export const isFieldOperation=(key:string)=>Object.hasOwn(FIELD_OPERATIONS,key);
 const specOf=(key:string)=>FIELD_OPERATIONS[key as keyof typeof FIELD_OPERATIONS];
+async function bindAccountProfile(s: AppSession, state: DirectCreation): Promise<DirectCreation> {
+  if (state.businessOperation?.key !== "account.profile") return state;
+  const tiers: Record<string, string> = { "\u666e\u901a\u7ea7": "standard", "\u5173\u952e\u7ea7": "key", "\u6218\u7565\u7ea7": "strategic" };
+  const fields = { ...state.fields };
+  if (fields.tier && Object.hasOwn(tiers, fields.tier)) fields.tier = tiers[fields.tier]!;
+  if (!currentAccountReference(fields.targetRef ?? "") || !fields.targetId) return { ...state, fields };
+  const row = await s.stores.account().getAccount(s.workspaceId, fields.targetId);
+  if (!row) return { ...state, fields: { ...fields, targetId: "" }, status: "needs_input", missing: ["targetId"], error: "operation_target_missing" };
+  return { ...state, fields: { ...fields, targetRef: row.accountNo || row.name } };
+}
 export async function resolveFieldOperation(s:AppSession,state:DirectCreation):Promise<DirectCreation>{
+  state = await bindAccountProfile(s, state);
   const aliases:Record<string,string>={"phone":"call","\u7535\u8bdd":"call","\u4f1a\u8bae":"meeting","\u5373\u65f6\u6c9f\u901a":"im","\u62dc\u8bbf":"visit","\u90ae\u4ef6":"email","\u6211\u65b9\u627f\u8bfa":"we_owe","\u5bf9\u65b9\u627f\u8bfa":"they_owe","\u5df2\u5151\u73b0":"met","\u672a\u5151\u73b0":"missed","\u5df2\u8c41\u514d":"waived","\u5728\u804c":"active","\u5df2\u79bb\u804c":"left","\u65e0\u6548":"invalid"};
   const fieldsCopy={...state.fields};for(const field of ["channel","direction","status"])if(aliases[fieldsCopy[field]!])fieldsCopy[field]=aliases[fieldsCopy[field]!]!;state={...state,fields:fieldsCopy};
   if(state.module==="opportunity")return resolvePipelineOperation(s,state);
@@ -36,6 +49,7 @@ export async function writeFieldOperation(s:AppSession,state:DirectCreation):Pro
   if(checked.module==="contact")return writeContact(s,checked);
   const f=checked.fields,key=checked.businessOperation!.key,ctx={...operationBase(s),store:s.stores.account(),strategy:getStrategyStore()},row=await ctx.store.getAccount(s.workspaceId,f.targetId!);
   if(!row)return issue("operation_target_missing","targetId");
+  if(key==="account.profile") return writeAccountProfile(s,checked,row);
   const result=namedResult("account",row,row.accountNo,`/account/${row.id}`),success=(r:{ok:boolean;violations?:readonly {code:string;field?:string}[]}):OperationReply=>r.ok?{result}:issue(r.violations?.[0]?.code??"definition_invalid",r.violations?.[0]?.field);
   if(key==="account.edit"){
     const field=checked.businessOperation!.field!;if(!(specOf(key).fields as readonly string[]).includes(field))return issue("definition_invalid");

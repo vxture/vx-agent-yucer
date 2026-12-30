@@ -4,11 +4,14 @@ import type { TurnDeps } from "../../../../../domains/copilot/turn-service";
 import { errorResponse } from "../../../../../platform/envelope";
 import { privateRequest, readTaskBody, taskResponse } from "../../http";
 import { requireCopilotMemberToken } from "../../../member-token";
+import { directTaskTurn } from "../../direct-turn";
+import type { DirectCreation } from "../../../../../domains/copilot/lib/direct-creation";
 
 export async function taskTurnHttp(request: Request, taskId: string,
   resolve: () => Promise<{ context: TaskContext; session: AppSession } | null>,
   clients: TurnDeps,
-  completed: (context: TaskContext, taskId: string, deps: TurnDeps & { tenantId: string; subjectToken?: string }) => void) {
+  completed: (context: TaskContext, taskId: string, deps: TurnDeps & { tenantId: string; subjectToken?: string }) => void,
+  runShort?: (session: AppSession, input: unknown, signal: AbortSignal) => Promise<DirectCreation>) {
   const rejected = privateRequest(request);
   if (rejected) return rejected;
   const parsed = await readTaskBody(request);
@@ -16,6 +19,10 @@ export async function taskTurnHttp(request: Request, taskId: string,
   try {
     const access = await resolve();
     if (!access) return errorResponse(403, "COPILOT_TASK_ACCESS_DENIED", "task access refused");
+    if (runShort) {
+      const direct = await directTaskTurn(request, taskId, parsed.value, access, runShort);
+      if (direct) return direct;
+    }
     const tenantId = tenantIdOf(access.session);
     if (!tenantId) return errorResponse(400, "COPILOT_TASK_TENANT_REQUIRED", "no active tenant");
     const ticket = await requireCopilotMemberToken(access.session);

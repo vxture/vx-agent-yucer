@@ -1,3 +1,4 @@
+import { readDealSource } from "../read-detail-source";
 import { VisitEntry } from "../../components/visit-workspace/visit-entry";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
@@ -5,7 +6,7 @@ import { DealContentCard, DealContentSection } from "../../components/deal-conte
 import { SectionActionButton } from "../../components/section-actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { Banner, Button, EmptyState, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
 import dossierStyles from "../../components/account-dossier.module.css";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
@@ -231,13 +232,13 @@ export default async function OpportunityDetailPage({
   // Through the service, not the store. A page holding a store handle is how a
   // URL becomes a way around the gate the hidden nav entry only appeared to
   // enforce - the same mistake getAccountDetail() was added to correct.
-  const detail = await getOpportunityDetail(ctx, id);
+  const detail = await readDealSource("record", () => getOpportunityDetail(ctx, id));
   if (!detail.ok) {
     // Both panes even here: the shell leaves them to this route.
     return (
       <>
         <WorkspaceContent>
-          <EmptyState title={SHELL_TEXT.loadFailed} description={OPPORTUNITY_TEXT.notFound} />
+          <EmptyState title={SHELL_TEXT.loadFailed} description={detail.violations.some(v => v.code === "detail_source_unavailable") ? LOAD_ERROR.unknown : OPPORTUNITY_TEXT.notFound} />
         </WorkspaceContent>
       </>
     );
@@ -245,26 +246,26 @@ export default async function OpportunityDetailPage({
   const opportunity = detail.value;
 
   const [history, stall, exit, claims, scoreWeights] = await Promise.all([
-    stageHistory(ctx, id),
-    stallRules(ctx),
+    readDealSource("stage_history", () => stageHistory(ctx, id)),
+    readDealSource("stall_rules", () => stallRules(ctx)),
     // Why it ended, for a lost or abandoned deal (YC-065 R6).
-    opportunity.status === "lost" || opportunity.status === "abandoned" ? dealExit(ctx, id) : Promise.resolve(null),
+    opportunity.status === "lost" || opportunity.status === "abandoned" ? readDealSource("exit", () => dealExit(ctx, id)) : Promise.resolve(null),
     // 声明变更日志 and slippage (incr/0084, YC-065 R2).
-    claimHistory(ctx, id),
+    readDealSource("claims", () => claimHistory(ctx, id)),
     // 商机评估分's weights (incr/0091).
-    dealScoreWeights(ctx),
+    readDealSource("score_weights", () => dealScoreWeights(ctx)),
   ]);
   // 购买证据槽 (incr/0085) and the exit criteria (incr/0087).
-  const [evidence, exitCriteria] = await Promise.all([evidenceOf(ctx, id), listExitCriteria(ctx)]);
+  const [evidence, exitCriteria] = await Promise.all([readDealSource("evidence", () => evidenceOf(ctx, id)), readDealSource("exit_criteria", () => listExitCriteria(ctx))]);
   // 竞争位置 (incr/0094): rivals, the buyer's decision criteria, win rates.
-  const competition = await competitionOf(ctx, id);
+  const competition = await readDealSource("competition", () => competitionOf(ctx, id));
 
   // NAMES, NOT IDS (polish, 2026-09-24): the owner card printed usr_demo_m010,
   // the plan triangle three raw subs and 来源战役 camp_demo_1. The member
   // directory and campaign list use the existing authorised reads. Unknown
   // campaign names stay unavailable rather than exposing an opaque id as a name.
   const memberNameOf = new Map(
-    (await getAuthzStore().listMembers(session.workspaceId)).map((m) => [m.sub, m.displayName]),
+    (await getAuthzStore().listMembers(session.workspaceId).catch(() => [])).map((m) => [m.sub, m.displayName]),
   );
   const nameOf = (sub: string | null) => (sub ? (memberNameOf.get(sub) ?? sub) : null);
   const campaignsRead = opportunity.campaignId
@@ -314,7 +315,7 @@ export default async function OpportunityDetailPage({
   const catalogCtx = { ...ctx, store: getCatalogStore() };
   const [account, chain, roles, projects, feed, proposals, lineRows, productRows, unitRows, stageRows, contractTypeRows, businessFormRows] =
     await Promise.all([
-      getAccountDetail(accountCtx, opportunity.accountId),
+      readDealSource("account", () => getAccountDetail(accountCtx, opportunity.accountId)),
       // incr/0027. THIS PAGE IS A DEAL, so it asks the deal's question. It used
       // to call the account-level chain, which is the defect ADR-024 opens
       // with: every open deal at one customer rendered the same committee and
@@ -324,30 +325,30 @@ export default async function OpportunityDetailPage({
       // The plural verb even for one deal, because it returns the PEOPLE with
       // this deal's roles resolved onto them - which the full DecisionChain
       // rendering needs and the coverage-only verb does not carry.
-      decisionChainsByOpportunity(accountCtx, opportunity.accountId, [
+      readDealSource("decision_chain", () => decisionChainsByOpportunity(accountCtx, opportunity.accountId, [
         { id: opportunity.id, name: opportunity.name },
-      ]),
-      buyingRolesFor(accountCtx, opportunity.id),
+      ])),
+      readDealSource("buying_roles", () => buyingRolesFor(accountCtx, opportunity.id)),
       listProjects(
         { ...ctx, store: getDeliveryStore() },
         { accountId: opportunity.accountId },
       ).catch(() => null),
-      cachedFeed({
+      readDealSource("judgements", () => cachedFeed({
         workspaceId: session.workspaceId,
         sub: session.user.sub,
         holder: session.authz,
         entitlement: session.entitlement,
-      }),
-      listProposals(
+      })),
+      readDealSource("proposals", () => listProposals(
         { ...ctx, store: getCopilotStore() },
         { status: "proposed" },
-      ),
-      listOpportunityLines(catalogCtx),
-      listCatalogProducts(catalogCtx),
-      listCatalogUnits(catalogCtx),
-      listStageDefinitions(ctx),
-      listContractTypes(ctx),
-      listBusinessForms(ctx),
+      )),
+      readDealSource("lines", () => listOpportunityLines(catalogCtx)),
+      readDealSource("products", () => listCatalogProducts(catalogCtx)),
+      readDealSource("units", () => listCatalogUnits(catalogCtx)),
+      readDealSource("stages", () => listStageDefinitions(ctx)),
+      readDealSource("contract_types", () => listContractTypes(ctx)),
+      readDealSource("business_forms", () => listBusinessForms(ctx)),
     ]);
   const unitName = new Map(
     (unitRows.ok ? unitRows.value : []).map((u) => [u.id, u.name]),
@@ -376,7 +377,7 @@ export default async function OpportunityDetailPage({
   const tier = account.ok ? account.value.account.tier : "standard";
   // 重要度 × 客户级别 = 优先级 (incr/0090, YC-065 R11). Levels and the matrix
   // are the account domain's rows; this page only looks the cell up.
-  const scheme = await importanceScheme(accountCtx);
+  const scheme = await readDealSource("importance", () => importanceScheme(accountCtx));
   const accountLevel =
     scheme.ok && account.ok ? accountLevelOf(account.value.account, scheme.value.account) : null;
   const dealLevel = scheme.ok ? opportunityLevelOf(opportunity, scheme.value.opportunity) : null;
@@ -397,7 +398,7 @@ export default async function OpportunityDetailPage({
   // 结局与复盘, in place on a closed deal (YC-065 R7).
   const closedDeal = opportunity.status !== "open";
   const [review, reviewReasons] = closedDeal
-    ? await Promise.all([winLossReviewOf(ctx, id), listWinLossReasons(ctx)])
+    ? await Promise.all([readDealSource("review", () => winLossReviewOf(ctx, id)), readDealSource("review_reasons", () => listWinLossReasons(ctx))])
     : [null, null];
 
   // THE ONE CHAIN (2026-09-05 convergence). This page used to render it twice
@@ -458,8 +459,8 @@ export default async function OpportunityDetailPage({
     pipelineStore: session.stores.pipeline(),
   };
   const [interactions, commitments] = await Promise.all([
-    listInteractions(fieldCtx, { opportunityId: id }),
-    listCommitments(fieldCtx, { opportunityId: id }),
+    readDealSource("interactions", () => listInteractions(fieldCtx, { opportunityId: id })),
+    readDealSource("commitments", () => listCommitments(fieldCtx, { opportunityId: id })),
   ]);
 
   // THE BRIEF - the war room's single verdict (owner ruling 2026-09-05).
@@ -477,7 +478,7 @@ export default async function OpportunityDetailPage({
   const contactName = new Map((account.ok ? account.value.contacts : []).map((c) => [c.id, c.name]));
   const buyerRecency =
     opportunity.accountId && dealChain
-      ? await chainRecency(fieldCtx, opportunity.accountId, dealChain.people, [], { now: briefNow })
+      ? await readDealSource("chain_recency", () => chainRecency(fieldCtx, opportunity.accountId, dealChain.people, [], { now: briefNow }))
       : ({ ok: false } as const);
   const brief = dealBrief({
     deal: {
@@ -848,6 +849,8 @@ export default async function OpportunityDetailPage({
   const theirLate = openCommitments.filter((c) => c.direction === "they_owe" && c.dueAt < briefNow);
   // One assembly with 预测检视台 (deal batch 9d): lib/deal-score.ts.
   const competitionFacts = competition.ok ? competitionFactsFrom(competition.value) : undefined;
+  const assessmentAvailable = [history, stall, claims, scoreWeights, evidence, exitCriteria, competition, account, chain, roles, feed, lineRows, interactions, commitments].every(source => source.ok) && (!dealChain || buyerRecency.ok);
+  const partialDetail = !assessmentAvailable || [proposals, productRows, unitRows, stageRows, contractTypeRows, businessFormRows, scheme].some(source => !source.ok);
   const scoreParams = scoreWeights.ok ? scoreWeights.value : DEFAULT_DEAL_SCORE_WEIGHTS;
   const score = dealScore(
     scoreFactsFrom({
@@ -897,7 +900,7 @@ export default async function OpportunityDetailPage({
     i.tone === "good" || !i.gap ? null : gapText(i.gap, true);
   // The indicators a panel shows on its own rows are left out of its
   // checklist (owner 2026-09-26: 指标与明细去重 - 同一件事只说一次).
-  const dimChecks = (d: string, onRows: readonly string[] = []) => (
+  const dimChecks = (d: string, onRows: readonly string[] = []) => !assessmentAvailable ? <p className="text-body-small text-muted-foreground">{DT.unavailable}</p> : (
     <DimensionChecks
       rows={dimOf(d)
         .indicators.filter((i) => !onRows.includes(i.key))
@@ -911,12 +914,13 @@ export default async function OpportunityDetailPage({
     />
   );
   const markOf = (d: string, key: string) => {
+    if (!assessmentAvailable) return undefined;
     const i = dimOf(d).indicators.find((x) => x.key === key);
     return i ? { tone: i.tone, verdict: verdictOf(i), work: workOf(i) } : undefined;
   };
   const dimTag = (d: string) => {
     const x = dimOf(d);
-    if (x.score === null) return <Tag tone="neutral">{DEAL_SCORE_TEXT.verdict.unknown}</Tag>;
+    if (!assessmentAvailable || x.score === null) return <Tag tone="neutral">{DEAL_SCORE_TEXT.verdict.unknown}</Tag>;
     const band = dealScoreBand(x.score);
     return <Tag tone={band === "good" ? "success" : band === "warn" ? "warning" : "danger"}>{x.score}</Tag>;
   };
@@ -1180,9 +1184,9 @@ export default async function OpportunityDetailPage({
           health's disc; the hover says the band and the one biggest loss -
           not the dimensions again, they are 态势判决's. */}
       <DimensionStat
-        figure={<HealthCoin score={score.score} label={`${DEAL_SCORE_TEXT.coinLabel} ${score.score}`} />}
+        figure={assessmentAvailable ? <HealthCoin score={score.score} label={`${DEAL_SCORE_TEXT.coinLabel} ${score.score}`} /> : <Tag tone="neutral">{DT.unavailable}</Tag>}
         label={DEAL_SCORE_TEXT.coinLabel}
-        value={
+        value={assessmentAvailable ?
           <>
             <div>
               {score.score} · {DEAL_SCORE_TEXT.band[dealScoreBand(score.score)]}
@@ -1196,7 +1200,7 @@ export default async function OpportunityDetailPage({
                 : DEAL_SCORE_TEXT.noConcern}
             </div>
             <div className="opacity-60">{DEAL_SCORE_TEXT.howTo}</div>
-          </>
+          </> : DT.unavailable
         }
       />
     </div>
@@ -1264,7 +1268,7 @@ export default async function OpportunityDetailPage({
     opportunity.opportunityNo,
     accountName,
     amountValue === null ? DEAL_PAGE_TEXT.amountNone : formatMoney(amountValue, opportunity.currency),
-    `${DEAL_SCORE_TEXT.coinLabel} ${score.score}`,
+    `${DEAL_SCORE_TEXT.coinLabel} ${assessmentAvailable ? score.score : DT.unavailable}`,
   ].join(COLLAPSE_TEXT.separator);
 
   // 产品方案 (YC-069 §04b): the combination and this deal's customisation,
@@ -1287,7 +1291,7 @@ export default async function OpportunityDetailPage({
       .filter((a) => a.payload.slot === slot)
       .map((a) => ({
         id: a.id,
-        text: String(a.payload.statement ?? ""),
+        text: typeof a.payload.statement === "string" ? a.payload.statement : "",
         quote: typeof a.payload.quote === "string" ? a.payload.quote : null,
         source: typeof a.payload.interactionId === "string" ? (noteLabel.get(a.payload.interactionId) ?? null) : null,
         decidable: canDecideProposal(session.authz, session.entitlement, a.capability, "ui").allowed,
@@ -1539,18 +1543,18 @@ export default async function OpportunityDetailPage({
               // card that owns the five dimensions was the only panel in 栏2
               // without a number, while all six below wear theirs. The disc in
               // 栏1 keeps the band and the biggest loss; this is the figure.
-              tags={
+              tags={!assessmentAvailable ? <Tag tone="neutral">{DT.unavailable}</Tag> :
                 <Tag tone={
                   dealScoreBand(score.score) === "good" ? "success" : dealScoreBand(score.score) === "warn" ? "warning" : "danger"
                 }>
                   {score.score}
                 </Tag>
               }
-              summary={verdictSummary}
+              summary={assessmentAvailable ? verdictSummary : DT.unavailable}
               viewHref={opportunity.accountId ? `/copilot?opportunity=${encodeURIComponent(id)}&account=${encodeURIComponent(opportunity.accountId)}` : undefined}
               editHint={PANEL_MENU_TEXT.derived}
             >
-              <WarRoom
+              {!assessmentAvailable ? <p className="text-body text-muted-foreground">{DT.partialDetail}</p> : <WarRoom
                 cards={assessmentCards}
                 actionsLabel={
                   <PanelSub
@@ -1575,7 +1579,7 @@ export default async function OpportunityDetailPage({
                 ) : (
                   <FoldedList items={actionItems.map((x) => x.node)} />
                 )}
-              </WarRoom>
+              </WarRoom>}
             </DealPanel>
 
   </>;
@@ -1993,6 +1997,7 @@ export default async function OpportunityDetailPage({
               />
             </div>
 
+            {partialDetail ? <Banner tone="warning" title={DT.partialDetail}/> : null}
             <DealWorkspace key={id} opportunityId={id} initialView={workspace.view} initialStep={workspace.step} canRecord={canRecordInteraction && account.ok}
               summary={{
                 name: opportunity.name, number: opportunity.opportunityNo,

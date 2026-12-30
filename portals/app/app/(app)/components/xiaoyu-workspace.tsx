@@ -35,6 +35,7 @@ import { AssistantComposer, AssistantMessage, AssistantTranscript } from "./assi
 import { useXiaoyu, useXiaoyuContinuity } from "./xiaoyu-provider";
 import { XiaoyuTaskContext } from "./xiaoyu-task-context";
 import { XiaoyuDirectCreation } from "./xiaoyu-direct-creation";
+import { XiaoyuOperationSummary } from "./xiaoyu-operation-summary";
 import { TaskBriefPanel } from "./xiaoyu-task-brief";
 import { useMessages } from "../lib/i18n/provider";
 import { workspaceHref } from "../lib/xiaoyu-client";
@@ -98,32 +99,17 @@ export function XiaoyuWorkspace({ initialTask, today = false, editor }: { readon
   return <XiaoyuSurface full editor={editor} />;
 }
 
-function TaskBoard({ outputKey, editor, labels }: {
-  readonly labels: Record<string,string>;
-  readonly editor?: ReactNode;
-  readonly outputKey: string;
-}) {
-  const { XIAOYU_TEXT: T, HOME_OVERVIEW_TEXT: H, XIAOYU_FORMS: F } = useMessages();
-  const { bundle, busy, loading, recoveryTaskId } = useXiaoyu();
+function TaskResultPanel({ panel, labels }: { readonly panel: string; readonly labels: Record<string, string> }) {
+  const { XIAOYU_TEXT: T, XIAOYU_FORMS: F } = useMessages();
+  const { bundle } = useXiaoyu();
+  if (panel === "context") return <TaskContext labels={labels}/>;
+  if (panel === "forms") return <XiaoyuFormLinks/>;
+  if (panel === "sources") return <XiaoyuResearch/>;
+  if (panel === "activity") return <TaskActivity/>;
   const view = taskWorkspaceView(bundle);
-  const latest = bundle?.messages.find(m => m.id === view.overviewMessageId);
-  return <section data-xiaoyu-board className={styles.board} aria-label={T.boardTitle}>
-    <header className={styles.boardHeader}>
-      <div className="flex min-w-0 flex-1 items-center gap-md">
-        <span className="flex shrink-0 items-center gap-sm">
-        <Icon name="squares-four" size="sm" />
-        <h1 className="text-heading-2">{H.workspace}</h1>
-        </span>
-        {bundle ? <TaskIdentity view={busy && bundle.task.status === "active" ? {...view,stage:"running"} : view} /> : null}
-      </div>
-      <Button asChild size="md" variant="ghost"><Link href="/copilot/today" aria-label={H.today}><span className={styles.sceneLinkLabel}>{H.today}</span><Icon name="arrow-right" size="sm" /></Link></Button>
-    </header>
-    <div className={styles.boardScroll} >
-      {editor}
-      {bundle ? <TaskBriefPanel /> : null}
-      {loading ? <p role="status" className="text-body text-muted-foreground">{H.taskRestoring}</p> : outputKey ? <>
-        {recoveryTaskId ? <XiaoyuFormLinks /> : null}
-        {view.panels.map(panel => panel === "context" ? <TaskContext key={panel} labels={labels} /> : panel === "forms" ? <XiaoyuFormLinks key={panel} /> : panel === "sources" ? <XiaoyuResearch key={panel} /> : panel === "activity" ? <TaskActivity key={panel} /> : latest ? <Card key={panel} className="gap-sm p-md">
+  const latest = bundle?.messages.find(message => message.id === view.overviewMessageId);
+  if (!latest) return null;
+  return <Card className="gap-sm p-md">
           <h3 className="flex items-center gap-sm text-label"><Icon name="lightbulb" size="sm" />{T.boardConclusion}</h3>
           <Collapsible key={latest.id}>
             <div className={`${styles.reportPreview} line-clamp-4`}><XiaoyuMarkdown text={latest.content} labels={labels} unavailable={F.referenceUnavailable}/></div>
@@ -132,12 +118,41 @@ function TaskBoard({ outputKey, editor, labels }: {
               <span className={styles.expandReport}>{T.expandConclusion}</span><span className={styles.collapseReport}>{T.collapseConclusion}</span><Icon name="chevron-down" size="sm" />
             </Button></CollapsibleTrigger>
           </Collapsible>
-        </Card> : null)}
-      </> : <div className={styles.boardEmpty}>
-        <Icon name="clipboard" size="lg" className="text-muted-foreground" />
-        <h2 className="text-label-medium">{T.boardEmpty}</h2>
-        <p className="max-w-prose text-body text-muted-foreground">{T.boardEmptyHint}</p>
-      </div>}
+        </Card>;
+}
+function TaskBoardResult({ outputKey, labels }: { readonly outputKey: string; readonly labels: Record<string, string> }) {
+  const { XIAOYU_TEXT: T, HOME_OVERVIEW_TEXT: H } = useMessages();
+  const { bundle, loading, recoveryTaskId, direct, directRequestId } = useXiaoyu();
+  if (loading) return <output className="text-body text-muted-foreground">{H.taskRestoring}</output>;
+  if (direct || directRequestId) return <XiaoyuOperationSummary/>;
+  if (!outputKey) return <div className={styles.boardEmpty}>
+    <Icon name="clipboard" size="lg" className="text-muted-foreground"/>
+    <h2 className="text-label-medium">{T.boardEmpty}</h2>
+    <p className="max-w-prose text-body text-muted-foreground">{T.boardEmptyHint}</p>
+  </div>;
+  return <>
+    {recoveryTaskId ? <XiaoyuFormLinks/> : null}
+    {taskWorkspaceView(bundle).panels.map(panel => <TaskResultPanel key={panel} panel={panel} labels={labels}/>)}
+  </>;
+}
+function TaskBoard({ outputKey, editor, labels }: { readonly labels: Record<string, string>; readonly editor?: ReactNode; readonly outputKey: string }) {
+  const { XIAOYU_TEXT: T, HOME_OVERVIEW_TEXT: H } = useMessages();
+  const { bundle, busy, direct, directRequestId } = useXiaoyu();
+  const short = !!direct || !!directRequestId;
+  const view = taskWorkspaceView(bundle);
+  if (busy && bundle?.task.status === "active") view.stage = "running";
+  return <section data-xiaoyu-board className={styles.board} aria-label={T.boardTitle}>
+    <header className={styles.boardHeader}>
+      <div className="flex min-w-0 flex-1 items-center gap-md">
+        <span className="flex shrink-0 items-center gap-sm"><Icon name="squares-four" size="sm"/><h1 className="text-heading-2">{H.workspace}</h1></span>
+        {bundle && !short ? <TaskIdentity view={view}/> : null}
+      </div>
+      <Button asChild size="md" variant="ghost"><Link href="/copilot/today" aria-label={H.today}><span className={styles.sceneLinkLabel}>{H.today}</span><Icon name="arrow-right" size="sm"/></Link></Button>
+    </header>
+    <div className={styles.boardScroll}>
+      {editor}
+      {bundle && !short ? <TaskBriefPanel/> : null}
+      <TaskBoardResult outputKey={outputKey} labels={labels}/>
       {busy ? <p className="text-body-small text-muted-foreground">{T.boardUpdating}</p> : null}
     </div>
   </section>;

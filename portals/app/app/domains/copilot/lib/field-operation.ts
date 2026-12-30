@@ -1,5 +1,7 @@
 import { namedOperationIntent, targetOperation } from "./named-operation";
+import { ACCOUNT_PROFILE_FIELDS } from "./account-profile";
 export const FIELD_OPERATIONS = {
+  "account.profile": targetOperation("account", "account.upsert", ACCOUNT_PROFILE_FIELDS, []),
   "account.edit": targetOperation("account", "account.upsert", ["name", "website", "creditCode", "province", "region", "employeeCount"], []),
   "account.parent": targetOperation("account", "account.upsert", ["companyName"], ["companyName"]),
   "account.assign": targetOperation("account", "account.upsert", ["ownerName"], ["ownerName"]),

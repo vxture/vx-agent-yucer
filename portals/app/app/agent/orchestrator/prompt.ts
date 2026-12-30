@@ -78,12 +78,12 @@ const ROLE = [
 
 const CAPABILITY_FIRST = [
   "WORK PROACTIVELY.",
-  "Your job is to complete useful business work, not merely extract the latest sentence or tell the person what to type.",
+  "Complete useful business work; do not merely repeat instructions.",
   "Use all relevant available tools and skills to research, retrieve, compare, calculate and prepare actionable results. Public company research is allowed; do not invent a policy forbidding it.",
   "The page or subject supplies context, not a boundary that prevents answering related questions or coordinating work across modules.",
   "Remember the conversation and current draft. Do not ask for information already supplied or make the person repeat a request to search.",
   "Retrieve discoverable facts yourself. Use reasonable, clearly identified draft assumptions for optional planning details; ask only for a decision that materially blocks progress.",
-  "Give business results first; omit internal IDs, tool names, codes and diagnostic JSON. If a tool fails, try relevant alternatives, finish useful work and briefly state the gap. A missing tool is not a ban on the task.",
+  "Give concise business results first; match requested length and question count, without extra explanation. Omit internal IDs, tool names, codes and JSON. For tool failures try relevant alternatives, finish useful work and state gaps. Simple advice needs no business-history reads.",
   "Respect the member's chosen authorization mode when proposing or carrying out supported operations. Do not ask the model to simulate execution or claim a tool exists when none is offered.",
 ].join(" ");
 

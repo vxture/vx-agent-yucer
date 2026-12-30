@@ -4,6 +4,7 @@ import { AtlasClient } from "../../../../../agent/atlas/client";
 import { RunosClient } from "../../../../../agent/runos/client";
 import { taskRequestContext } from "../../context";
 import { taskTurnHttp } from "./handler";
+import { runDirectBusinessRequest } from "../../../create/run";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,5 +24,5 @@ export async function POST(
           /* Audit/refusal paths keep the task available. */
         }
       });
-    });
+    }, runDirectBusinessRequest);
 }

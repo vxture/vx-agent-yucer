@@ -14,7 +14,7 @@ export const DIRECT_CREATION_CONTRACT = "private-notes/1";
 export const DIRECT_CREATION_RULE = "xiaoyu-create/1";
 export type CreationModule = "signal" | "sales_plan" | "sales_target" | "strategy" | "account" | "lead" | ReferenceCreationModule | SalesCreationModule | SettlementCreationModule;
 export type CreationStatus = "needs_input" | "draft" | "ready" | "succeeded" | "existing" | "cancelled";
-export interface CreationResult { details?: Array<{ key: string; subject?: string; value: string | number | null; currency?: string }>; removed?: true; transferred?: true; change?: { field: string; before: string; after: string }; reportingScope?: { scopeType: "workspace" | "territory" | "owner"; territoryId: string | null; ownerSub: string | null }; operation?: string; kind: CreationModule | "forecast"; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
+export interface CreationResult { changes?: Array<{ field: string; before: string; after: string }>; details?: Array<{ key: string; subject?: string; value: string | number | null; currency?: string }>; removed?: true; transferred?: true; change?: { field: string; before: string; after: string }; reportingScope?: { scopeType: "workspace" | "territory" | "owner"; territoryId: string | null; ownerSub: string | null }; operation?: string; kind: CreationModule | "forecast"; id: string; name: string; number: string; href: string; version?: string; accountId?: string; campaignId?: string; projectId?: string }
 export interface CreationChoice { value: string; label: string }
 export interface DirectCreation {
   ruleVersion: typeof DIRECT_CREATION_RULE;
@@ -148,7 +148,7 @@ export const creationFieldLimit = (key: string) => ["items", "requirement", "att
 export function creationReady(state: DirectCreation): DirectCreation {
   const required = creationRequiredFields(state);
   const missing = required.filter(key => {
-    if (state.businessOperation?.field === key && operationAllowsBlank(state.businessOperation, key)) return !Object.hasOwn(state.fields, key);
+    if (state.businessOperation && (state.businessOperation.field === key || state.businessOperation.fields?.includes(key)) && operationAllowsBlank(state.businessOperation, key)) return !Object.hasOwn(state.fields, key);
     if (key === "value" && state.catalogUpdate) return !Object.hasOwn(state.fields, "value") || state.catalogUpdate.field === "name" && !state.fields.value?.trim();
     return !state.fields[key]?.trim();
   });
