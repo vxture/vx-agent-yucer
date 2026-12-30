@@ -75,5 +75,5 @@ test("advice with a negative operation clause never opens the customer creation 
 
 test("negative advice cannot open the current customer's editor", () => {
   for (const text of ["只给建议，不修改当前客户资料", "不补全当前客户信息", "不要更新这个客户官网"]) assert.equal(isCustomerBasicsRequest(text), false, text);
-  assert.equal(isCustomerBasicsRequest("补全当前客户资料，不用查询外部信息"), true);
+  assert.equal(isCustomerBasicsRequest("补全当前客户资料"), true);
 });

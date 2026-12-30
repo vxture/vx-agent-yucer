@@ -57,6 +57,7 @@ test("negative advice does not navigate to native customer creation", async () =
 test("a short result replaces the previous dialogue selection and reload reads that result without a write", async () => {
   const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
   await f.client.start(f.task.id);
+  f.client.setPageContext(routePageContext("/copilot", `task=${f.task.id}`));
   const task = await f.store.create(f.scope, "Add a customer", TASK_RULE_VERSION, [], crypto.randomUUID());
   let direct: DirectCreation;
   f.setHook(async (url, method, body) => {
@@ -96,6 +97,17 @@ test("opening a completed short solution task repairs its old result link withou
   assert.equal(JSON.parse((await f.bundle()).drafts.find(d => d.key === DIRECT_CREATION_KEY)!.text).result.href, historical.result!.href);
   f.client.suspend();
 });
+test("a short result never retargets an open native form", async () => {
+  const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
+  await f.client.start(f.task.id);
+  f.client.setPageContext(routePageContext("/account/new", `xyTask=${f.task.id}&xyForm=original`));
+  const selections = selected.length;
+  f.setHook(shortCreationReply); f.client.setInput("Add a customer Acme"); await f.client.send();
+  assert.equal(f.client.getSnapshot().direct?.status, "succeeded");
+  assert.equal(selected.length, selections);
+  f.client.suspend();
+});
+
 function readClock(t: TestContext) {
   let now = 0;
   const deadlines: { milliseconds: number; at: number; controller: AbortController }[] = [];

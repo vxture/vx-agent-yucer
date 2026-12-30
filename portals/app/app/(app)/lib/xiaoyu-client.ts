@@ -689,7 +689,7 @@ export class XiaoyuClient {
         ...(input.action === "check" && (this.state.input === this.state.directQuestion || this.state.input === reply.state.command) ? { input: "", inputDirty: false } : {}) });
       if (typeof reply.state.taskId === "string" && UUID.test(reply.state.taskId)) {
         this.remember(reply.state.taskId);
-        this.navigation?.selected?.(reply.state.taskId);
+        if (this.state.pageContext?.module === "copilot") this.navigation?.selected?.(reply.state.taskId);
       }
       if (input.action !== "check") this.inputs.set(this.selectedId ?? "new", this.state.input);
     } catch {
