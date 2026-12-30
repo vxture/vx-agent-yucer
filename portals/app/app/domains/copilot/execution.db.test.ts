@@ -540,8 +540,8 @@ test("HTTP authorizes concrete steps, reports partial failure and recovers recei
   const request=(value?:unknown)=>new Request("http://localhost/api/copilot/tasks/task/execution",value===undefined?undefined:{method:"POST",body:JSON.stringify(value)});
   const resolve=async()=>f.ctx;
   const denied=await executionHttp(request({action:"grant",stepIds:[f.step.id],confirmedIds:[],mode:"ask_always"}),f.record.id,resolve);
-  assert.equal(denied.status,200);
-  assert.equal((await denied.json()).state,"partial_or_waiting");
+  assert.equal(denied.status,409);
+  assert.equal((await denied.json()).code,"COPILOT_EXECUTION_TASK_AUTHORIZATION_REQUIRED");
   const result=await executionHttp(request({action:"grant",stepIds:[f.step.id],confirmedIds:[f.step.id],mode:"ask_always"}),f.record.id,resolve);
   const completed=await result.json();
   assert.equal(completed.state,"succeeded");

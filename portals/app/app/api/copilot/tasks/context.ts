@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { getOidcConfig } from "../../../auth/lib/config";
 import { getPrismaClient, prismaEnabled } from "../../../lib/db";
 import type { ContinuationReceipt } from "../../../domains/copilot/task-continuity";
-import { proposeExecution,readExecutions, type ExecutionContext } from "../../../domains/copilot/execution-service";
+import { dispatchDelegatedTaskForm,proposeExecution,readExecutions, type ExecutionContext } from "../../../domains/copilot/execution-service";
 import { writeBusinessForm } from "../../../domains/copilot/execution-domain";
 import { topicFeed } from "../../../domains/judgement/topic-feed";
 import { scheduledJudgementFeed } from "../../../domains/judgement/scheduled-feed";
@@ -265,6 +265,7 @@ export async function taskRequestContext(): Promise<{
       execution:cookie?{
         propose:async(taskId,key,operation)=>{const ctx=await execution(),b=await ctx.task.store.load({workspaceId:ctx.task.workspaceId,actorSub:ctx.task.sub},taskId,true),draft=b?.drafts.find(d=>d.key===key&&d.contractVersion==="business-form/1");if(!draft)throw Error("form_changed");return proposeExecution(ctx,taskId,{key,draftId:draft.id,operation});},
         receipts:async taskId=>(await readExecutions(await execution(),taskId)).receipts,
+        dispatch:async(taskId,key,operation,requestId)=>{const ctx=await execution(),b=await ctx.task.store.load({workspaceId:ctx.task.workspaceId,actorSub:ctx.task.sub},taskId,true),draft=b?.drafts.find(d=>d.key===key&&d.contractVersion==="business-form/1");if(!draft)throw Error("form_changed");return dispatchDelegatedTaskForm(ctx,taskId,{key,draftId:draft.id,operation,requestId});},
       }:undefined,
       workspaceId: session.workspaceId,
       sub: session.user.sub,

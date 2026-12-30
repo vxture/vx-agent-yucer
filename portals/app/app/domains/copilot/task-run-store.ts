@@ -23,10 +23,11 @@ export class InMemoryTaskRunStore implements TaskRunStore {
     const run = this.rows.get(this.key(s, taskId, requestId))?.run;
     if (run && ["running", "stop_requested"].includes(run.status)) addRunEvent(run, event);
   }
-  complete(s: TaskScope, taskId: string, requestId: string, status: "failed" | "interrupted" | "succeeded") {
+  complete(s: TaskScope, taskId: string, requestId: string, status: "failed" | "interrupted" | "succeeded", defer = false) {
     const run = this.rows.get(this.key(s, taskId, requestId))?.run;
     if (run && ["running", "stop_requested"].includes(run.status)) {
       if (status === "succeeded" && run.status === "stop_requested") throw new TaskStopRequested();
+      if (defer && status === "succeeded") return run.status;
       run.status = run.status === "stop_requested" ? "interrupted" : status;
       run.finishedAt = new Date().toISOString();
     }

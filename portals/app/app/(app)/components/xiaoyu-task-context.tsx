@@ -40,7 +40,7 @@ export function XiaoyuTaskContext({ labels = {} }: { readonly labels?: Record<st
       </DropdownMenu></dd>
     </dl>
     <div className="flex flex-wrap items-center gap-xs" data-task-continuity-actions>
-      {s.bundle && !continuity?.carried ? <Button size="default" disabled={disabled} onClick={continuity?.carry}><Icon name="arrow-right" size="sm" />{C.carry}</Button> : null}
+      {(s.bundle || s.direct?.taskId) && !continuity?.carried ? <Button size="default" disabled={disabled} onClick={continuity?.carry}><Icon name="arrow-right" size="sm" />{C.carry}</Button> : null}
       {continuity?.carried ? <Button size="default" variant="outline" onClick={continuity.returnToBoard}>{C.returnToBoard}</Button> : null}
       {s.bundle || s.recoveryTaskId ? <InheritanceDialog key={`${continuity?.scope}:${s.bundle?.task.id ?? s.recoveryTaskId}:${!!s.bundle}`} /> : null}
     </div>

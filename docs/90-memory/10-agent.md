@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：U07整体交付，原CI／正式镜像核验
+
+用户要求“继续推进07，整体完成，不需要走一步停一步”，不新建子代理。实际工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u07-unified-entry基于fresh main976ee61e；U06 PR998／v0.14.0已完成源码CI镜像，不重做。U07个人模式＋管理员上限、双模式源移除、明确短指令不受焦点／技能挡回长分析、fresh target-bound task dispatch、材料单owner／语音作用域／短请求carry和receipt-only恢复已实施。目标功能v0.15.0，完整任务与限制在193§27。
+
+新增本产品0151个人委托表及grant版本绑定，Prisma／列锁同步；未来上线必须先原db-init本人审批。仅本机完整PG18、真实yucer_svc验证，无线上DDL。源码回归发现已保存动作重复核对source_changed，改先核可访问回执、不重写；客户级别未注册的旧长表单未放宽，重要动作测试用已支持的主体名称更正。模式变化不扫旧队列；未绑定新目标／分析／材料／人工字段不无人写。
+
+中英文320／390隔离fixture真实组件通过无焦点新增结果和统一三模式菜单；HTTPmock与真PG证据分列，不冒充生产或手机viewport。fixture已归档移除、4077本轮dev已停、tab18关闭、.next/dev清理。全量、原PR六门CodeQL／实际Sonar及正式镜像继续按原流程统一收尾，最终精确证据留私有u07/，不跳过原门。
+
+U00／01／02基本生产完成；U03至U07源码交付与生产分别计。容器／部署／生产继续延期，不探Docker、不dispatchdeploy、不重复询问；最近验证生产v0.2.1／0901ce1e、统一5/11＋客户基线、追加0/2不变。无Platform／Atlas／费用、DS／依赖／lockfile／workflow修改。
+
+以下为历史检查点。
+
 
 ## 当前：U06五域代码及本机验证完成，PR998交付门
 

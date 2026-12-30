@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   Checkbox,
-  NativeSelect,
 } from "@vxture/design-ui";
 import { useXiaoyu } from "./xiaoyu-provider";
 import { useMessages } from "../lib/i18n/provider";
@@ -18,9 +17,7 @@ import {
 } from "../../domains/copilot/lib/business-form";
 import { needsExecutionConfirmation } from "../../domains/copilot/execution-policy";
 import { isConfirmedSaveBatch } from "../../domains/copilot/lib/execution-batch";
-import type {
-  AutonomyMode,
-} from "../../domains/copilot/lib/autonomy";
+import { AssistantMode } from "./assistant-mode";
 import { useXiaoyuExecution, type ExecutionStep as Step, type ExecutionReceipt as Receipt } from "./xiaoyu-execution-provider";
 type Selection = { ids: string[]; confirmed: boolean };
 const emptySelection: Selection = { ids: [], confirmed: false };
@@ -41,7 +38,6 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
   const execution = useXiaoyuExecution()!;
   const { data, readError, pending, outcome, refresh, work, selectedStep } = execution;
   const [selection, setSelection] = useState<Selection>(emptySelection),
-    [mode, setMode] = useState<AutonomyMode>("ask_always"),
     [publish, setPublish] = useState<string | null>(null);
   useEffect(() => {
     const eligible = new Set(data?.steps.filter(selectable).map(step => step.id));
@@ -87,10 +83,6 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
   });
   if (!drafts.length && !steps.length && !recoveryTaskId && !outcome) return null;
   const selected = steps.filter((s) => selectable(s) && selection.ids.includes(s.id));
-  const confirmed = selection.confirmed && selected.length === selection.ids.length;
-  const requiresConfirmation = selected.some((s) =>
-    needsExecutionConfirmation(mode, s.risk ?? "destructive"),
-  );
   const activeGrant = data?.grants.find((g) =>
     selected.length > 0 &&
     !g.revokedAt &&
@@ -256,44 +248,23 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
         ) : null}
         {selected.length && !activeGrant ? (
           <div className="space-y-sm">
-            <NativeSelect
-              value={mode}
-              aria-label={T.mode}
-              disabled={pending || busy}
-              onChange={(e) => {
-                setMode(e.target.value as AutonomyMode);
-                setSelection((old) => ({ ...old, confirmed: false }));
-              }}
-            >
-              {(["ask_always", "ask_high_risk", "autonomous"] as const).map((m) => (
-                <option key={m} value={m}>{T[m]}</option>
-              ))}
-            </NativeSelect>
-            <label className="flex items-start gap-sm text-body">
-              <Checkbox
-                checked={confirmed}
-                onCheckedChange={(v) => setSelection((old) => ({ ...old, confirmed: v === true }))}
-                disabled={pending || busy}
-              />
-              {T.confirm}
-            </label>
+            <AssistantMode />
             <Button
               size="md"
-              disabled={pending || busy || (requiresConfirmation && !confirmed)}
+              disabled={pending || busy}
               onClick={() =>
                 void work(async (post) => {
                   const ids = selected.map((s) => s.id);
                   const result = await post<{ state: "succeeded" | "partial_or_waiting" }>({
                     action: "grant",
                     stepIds: ids,
-                    confirmedIds: confirmed ? ids : [],
-                    mode,
+                    confirmedIds: ids,
                   });
                   if (result.state === "partial_or_waiting") return { outcome: "partial" };
                 })
               }
             >
-              {T.grant}
+              {T.saveSelected}
             </Button>
           </div>
         ) : null}

@@ -65,6 +65,7 @@ export interface TaskContext {
   execution?: {
     propose:(taskId:string,key:string,operation:"save"|"publish")=>Promise<unknown>;
     receipts:(taskId:string)=>Promise<unknown>;
+    dispatch?:(taskId:string,key:string,operation:"save"|"publish",requestId:string)=>Promise<unknown>;
   };
   business?: {
     access: TaskSource;
@@ -998,7 +999,7 @@ async function runPrivateTaskTurnScoped(
             demand(live.execution&&Object.keys(args).every(k=>["key","operation"].includes(k))&&typeof args.key==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(args.key)&&(args.operation==="save"||args.operation==="publish"),"task_tool_denied");
             demand(forms.has(args.key)||b.drafts.some(d=>d.key===args.key&&d.contractVersion===BUSINESS_FORM_CONTRACT),"invalid_form_fields");
             executionQueue.set(args.key,args.operation as "save"|"publish");
-            return {state:"proposal_queued_for_review",saved:false,published:false,authorization:"User must authorize exact form snapshot; workspace mode alone is insufficient."};
+            return {state:"proposal_queued",saved:false,published:false,authorization:"The server checks the current human instruction, member delegation, task targets and native business rules. A model cannot authorize an operation."};
           },
           async read_execution_receipts(live,args) {
             demand(live.execution&&Object.keys(args).length===0,"task_tool_denied");
@@ -1166,7 +1167,7 @@ async function runPrivateTaskTurnScoped(
         modelFinished = !directFacts;
         stage = "validate";
         demand(result.answer.trim().length > 0 || result.privateFormsFinalized || forms.size > 0 || existingCustomers.size > 0, "task_model_failed");
-        if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,
+        if (now.business) result.answer = taskAnswer(result.answer, { executionQueued: executionQueue.size > 0 && !!now.execution?.dispatch, forms: forms.size, verifiedReceipt,
           finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures,
           preparedForms: [...forms.values()].map(draft => readBusinessForm(draft.text)), unavailableContext,
           existingCustomers:[...existingCustomers.values()],customerSelectionRequired,duplicateCheckUnavailable:unverifiedCustomerLookups.size>0 });
@@ -1183,6 +1184,7 @@ async function runPrivateTaskTurnScoped(
           await ctx.store.finishTurn(scopeOf(ctx), id, turn.id, {
             answer: result.answer,
             tokens: result.totalTokens,
+            deferRunCompletion: executionQueue.size > 0 && !!now.execution?.dispatch,
             artifacts: { ...taskArtifacts(result, researchStartedAt), verification: observation.snapshot() },
             references:[...turnSources.values()].map(r=>({...r,role:"context"})),
             forms:[...forms.values()],
@@ -1194,7 +1196,7 @@ async function runPrivateTaskTurnScoped(
         const completed = await owned(completedContext, id, true);
         const proposals=[];
         for(const [key,operation] of executionQueue){
-          try{proposals.push({key,operation,state:"waiting_authorization",proposal:await (await current(ctx)).execution?.propose(id,key,operation)});}
+          try{await deps.checkRun?.();checkExecution(control);const execution=(await current(ctx)).execution;proposals.push({key,operation,...(execution?.dispatch ? await execution.dispatch(id,key,operation,v.requestId as string) as object : {state:"waiting_authorization",proposal:await execution?.propose(id,key,operation)})});}
           catch{proposals.push({key,operation,state:"proposal_unavailable"});}
         }
         await recordAuditEvent({

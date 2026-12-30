@@ -166,3 +166,18 @@ export async function changeAutonomy(input: {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+
+/** Personal delegation never changes the workspace automation ceiling. */
+export async function changePersonalDelegation(input: { mode: string; revision: number }) {
+  const session = await resolveAppSession();
+  if (!session) return { ok: false as const, error: "not_authenticated" };
+  try {
+    const { changeMemberDelegation } = await import("../../domains/copilot/member-delegation");
+    const delegation = await changeMemberDelegation({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement }, input);
+    revalidatePath("/", "layout");
+    return { ok: true as const, delegation };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error && ["delegation_changed", "unknown_autonomy_mode"].includes(error.message) ? error.message : "denied" };
+  }
+}

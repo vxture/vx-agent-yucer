@@ -395,7 +395,7 @@ export class PrismaTaskStore implements TaskStore {
     id: string,
     turnId: string,
     result:
-      | { answer: string; tokens: number; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
+      | { answer: string; tokens: number; deferRunCompletion?: boolean; artifacts?: TaskArtifacts; references?: Omit<TaskReference,"referenceId">[]; forms?: {key:string;text:string}[] }
       | { errorCode: string; interrupted?: boolean; artifacts?: TaskArtifacts },
   ): Promise<boolean> {
     const p = await getPrismaClient();
@@ -414,7 +414,7 @@ export class PrismaTaskStore implements TaskStore {
           where: { ...scoped(scope, id), id: turnId, status: "running" },
         });
         if (!turn) throw new TaskWriteConflict();
-        const runStatus = await completeTaskRun(tx, scope, id, turn.requestId, "answer" in result ? "succeeded" : result.interrupted ? "interrupted" : "failed");
+        const runStatus = await completeTaskRun(tx, scope, id, turn.requestId, "answer" in result ? "succeeded" : result.interrupted ? "interrupted" : "failed", "answer" in result && result.deferRunCompletion);
         let assistantMessageId: string | null = null;
         if ("answer" in result) {
           const existing = await tx.agentTaskReference.findMany({ where: scoped(scope, id) });

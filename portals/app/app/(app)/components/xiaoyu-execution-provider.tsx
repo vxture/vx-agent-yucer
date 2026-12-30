@@ -11,7 +11,7 @@ import type { AutonomyMode, OperationRisk } from "../../domains/copilot/lib/auto
 export type ExecutionStep = FormHandoffStep & { readonly risk?: OperationRisk };
 export type ExecutionReceipt = FormHandoffReceipt;
 type Grant = { id: string; stepIds: string[]; confirmedIds: string[]; mode: AutonomyMode; expiresAt: string; revokedAt: string | null; remainingActions: number };
-export type ExecutionState = { canPrepare: boolean; completedCustomerDraftIds?: string[]; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
+export type ExecutionState = { delegation?: import("../../domains/copilot/lib/delegation").DelegationView; canPrepare: boolean; completedCustomerDraftIds?: string[]; steps: ExecutionStep[]; receipts: ExecutionReceipt[]; grants: Grant[] };
 type WorkResult = { autoSelect?: string; outcome?: "partial" } | void;
 type Post = <T>(input: object) => Promise<T>;
 type ExecutionWrite = { request: AbortController; pause: ExecutionReadPause; cancel: () => void };
@@ -115,9 +115,10 @@ function TaskExecution({ client, state, taskId, children }: {
     const businessUpdated = () => { if (document.visibilityState === "visible" && !writing.current && !client.getSnapshot().busy) void refresh(); };
     window.addEventListener("focus", check);
     window.addEventListener("yucer:business-updated", businessUpdated);
+    window.addEventListener("xiaoyu:delegation-changed", businessUpdated);
     document.addEventListener("visibilitychange", check);
     const timer = window.setInterval(check, 15000);
-    return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", businessUpdated); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
+    return () => { window.removeEventListener("focus", check); window.removeEventListener("yucer:business-updated", businessUpdated); window.removeEventListener("xiaoyu:delegation-changed", businessUpdated); document.removeEventListener("visibilitychange", check); window.clearInterval(timer); };
   }, [client, hasContent, refresh]);
 
   function beginWrite(): ExecutionWrite | null {

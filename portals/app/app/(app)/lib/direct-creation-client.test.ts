@@ -155,3 +155,22 @@ test("a stopped correction that never reached the server clears its dead request
   const client=f.create();await client.start(null);client.setInput(command);await client.send();assert.equal(client.getSnapshot().directError,true);
   await client.checkDirectCreation();assert.equal(client.getSnapshot().directRequestId,null);assert.equal(client.getSnapshot().direct,null);assert.equal(client.getSnapshot().input,command);client.suspend();
 });
+
+test("manual and absent focus never send an explicit business instruction through old task analysis", async () => {
+  for (const focus of [{ mode: "none" as const }, { mode: "manual" as const, object: { kind: "account" as const, id: crypto.randomUUID() } }]) {
+    const f = fixture(), client = f.create(); await client.start(null); client.setFocus(focus);
+    client.setInput("Add a customer Acme"); await client.send();
+    assert.equal(f.calls[0]?.action, "start"); assert.equal(client.getSnapshot().direct?.status, "succeeded"); client.suspend();
+  }
+});
+
+test("a manually selected customer supplies a default, and changing pages never retargets a required answer", async () => {
+  const f = fixture(), client = f.create(), selected = crypto.randomUUID(), page = crypto.randomUUID();
+  await client.start(null); client.setFocus({ mode: "manual", object: { kind: "account", id: selected } });
+  client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", object: { kind: "account", id: page } });
+  f.setHandler(async body => Response.json({ ok: true, state: { ...pending(String(body.requestId)), module: "contact", command: "新增联系人张三", fields: { accountId: selected }, missing: ["name"], status: "needs_input" } }));
+  client.setInput("新增联系人张三"); await client.send(); assert.equal((f.calls[0]?.fields as Record<string, string>).accountId, selected);
+  client.setFocus({ mode: "auto" }); client.setPageContext({ contractVersion: "page-context/1", module: "account", view: "detail", object: { kind: "account", id: page } });
+  client.setInput("张三"); await client.send(); assert.equal(f.calls[1]?.action, "answer"); assert.equal(f.calls[1]?.requestId, f.calls[0]?.requestId); assert.equal(f.calls[1]?.fields, undefined);
+  client.suspend();
+});

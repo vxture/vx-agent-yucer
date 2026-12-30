@@ -408,3 +408,19 @@ test("deactivation suppresses navigation without clearing notes and invalid poin
   assert.equal(f.sessions.isForeground(strategy),false);assert.equal(strategy.client.getSnapshot().notes,"Unsaved local note");
   assert.throws(()=>f.sessions.get({scope:"copilot",taskId:"invalid",explicit:true}),/invalid_conversation_task/);
 });
+
+test("an explicitly carried short request stays on its original identity and only checks its receipt on the next board", async () => {
+  const f = await fixture(), taskId = crypto.randomUUID();
+  f.setHook(async call => call.url === "/api/copilot/create" ? Response.json({ ok: true, state: {
+    requestId: call.body.requestId, taskId, revision: 2, command: "Add a customer Acme", answers: [], fields: {}, status: "needs_input", missing: ["name"],
+  } }) : undefined);
+  const first = f.sessions.get({ scope: "account" }); await f.sessions.activate(first, "account");
+  first.client.setInput("Add a customer Acme"); await first.client.send();
+  assert.equal(f.sessions.carry(first), true);
+  f.sessions.deactivate(first);
+  const next = f.sessions.get({ scope: "pipeline" }); assert.equal(next, first);
+  await f.sessions.activate(next, "pipeline");
+  assert.equal(next.client.getSnapshot().direct?.taskId, taskId);
+  assert.deepEqual(f.calls.filter(call => call.url === "/api/copilot/create").map(call => call.body.action), ["start", "check"]);
+  f.sessions.dispose();
+});

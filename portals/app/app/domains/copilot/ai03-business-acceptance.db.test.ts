@@ -217,8 +217,7 @@ test("AI03 a promise derives the correct customer and deal, retries once, and re
 test("AI03 stage advance requires exact confirmation and records one native journal event", { skip }, () => fixture(async f => {
   for (const to of ["won", "lost", "qualify"]) await assert.rejects(f.task.business!.prepare(mergeForm(null, "opportunity", f.first.id, { action: "advance", to })), /stage_action_not_registered/);
   const p = await f.prepared("opportunity", f.first.id, { action: "advance", to: "discover", reason: "Reviewed qualification outcome" });
-  const unconfirmed = await p.grant(false);
-  await assert.rejects(executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: unconfirmed.id }), /confirmation|required|permission_denied/);
+  await assert.rejects(p.grant(false), /task_authorization_required/);
   const grant = await p.grant(), before = (await getPipelineStore().listStageEvents(f.workspaceId, f.first.id)).length;
   const receipt = await executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: grant.id });
   await executeStep(f.execution, p.record.id, { stepId: p.step.id, grantId: grant.id });

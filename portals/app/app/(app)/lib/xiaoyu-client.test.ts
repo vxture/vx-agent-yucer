@@ -1839,3 +1839,20 @@ for (const question of ["比较客户“Acme”的商机", "比较客户ACC-0042
   const opened: string[] = []; const f = await fixture({ sync: async () => assert.fail("no task sync"), open: () => {}, lookup: text => { opened.push(text); return true; } });
   try { await f.client.start(f.task.id); await tick(); const before = f.calls.length; f.client.setInput(question); await f.client.send(); await f.client.send(); assert.deepEqual(opened, [question]); assert.equal(f.calls.length, before); assert.equal(f.client.getSnapshot().input, ""); } finally { f.client.suspend(); }
 });
+
+test("material controls create one private task through the conversation owner and keep unsent input", async () => {
+  const f = await fixture(); await f.client.start(null); f.client.setInput("Use this material for the current request");
+  const first = f.client.ensureToolsTask("Material task"), second = f.client.ensureToolsTask("Material task");
+  assert.equal(await first, f.task.id); assert.equal(await second, null);
+  assert.equal(f.calls.filter(call => call.method === "POST" && call.url === "/api/copilot/tasks").length, 1);
+  assert.equal(f.client.getSnapshot().input, "Use this material for the current request");
+  assert.equal(await f.client.ensureToolsTask("Material task"), f.task.id);
+  assert.equal(f.calls.some(call => call.url.endsWith("/turn")), false); f.client.suspend();
+});
+
+test("a late material task cannot attach to a suspended identity or replace another task", async () => {
+  const f = await fixture(), gate = deferred<Response>(); await f.client.start(null);
+  f.setHook(async (url, method) => url === "/api/copilot/tasks" && method === "POST" ? gate.promise : undefined);
+  const creating = f.client.ensureToolsTask("Material task"); await tick(); f.client.suspend(); gate.resolve(Response.json(f.task));
+  assert.equal(await creating, null); assert.equal(f.client.getSnapshot().bundle, null);
+});
