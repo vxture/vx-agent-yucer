@@ -1,5 +1,6 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
 import { creationFields, directBusinessIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
+import { directStartRequest } from "../../domains/copilot/lib/direct-request";
 import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
 import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
@@ -643,22 +644,16 @@ export class XiaoyuClient {
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directBusinessIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
     const intent = directBusinessIntent(text), page = this.state.focus.mode === "manual" ? this.state.focus.object : this.state.focus.mode === "none" ? undefined : this.state.pageContext?.object, module = intent?.module;
-    const creationDefaults = !intent?.businessOperation && !intent?.catalogUpdate;
-    if (!continuing && creationDefaults && ["milestone", "instalment"].includes(module ?? "") && page?.kind === "project" && !Object.hasOwn(fields ?? {}, "projectId")) fields = { projectId: page.id, ...fields };
-    if (!continuing && creationDefaults && module === "execution" && page?.kind === "campaign" && !Object.hasOwn(fields ?? {}, "campaignId")) fields = { campaignId: page.id, ...fields };
-    if (!continuing && creationDefaults && ["visit", "contract", "project"].includes(module ?? "") && page?.kind === "opportunity" && !Object.hasOwn(fields ?? {}, "opportunityId") && !Object.hasOwn(fields ?? {}, "accountId") && !creationFields(module!, text).companyName) fields = { opportunityId: page.id, ...fields };
-    if (!continuing && creationDefaults && ["contact", "opportunity", "visit", "contract", "project", "instalment"].includes(module ?? "") && page?.kind === "account" && !Object.hasOwn(fields ?? {}, "accountId") && !(module === "instalment" && (fields?.projectId || creationFields(module, text).projectRef))) {
-      fields = { accountId: page.id, ...fields };
-    }
-    await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) }
-      : { action: "start", requestId, text, ...(fields ? { fields } : {}) });
+    const initial = continuing ? null : directStartRequest(text, requestId, page, fields);
+    if (!continuing && !initial) return;
+    await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) } : initial!);
   }
   checkDirectCreation = async () => {
     const requestId = this.state.directRequestId;
     if (requestId) await this.runDirectCreation({ action: "check", requestId });
   };
   stopDirectCreation = () => this.directAbort?.abort();
-  private async runDirectCreation(input: { action: string; requestId: string; text?: string; revision?: number; fields?: Record<string, string> }) {
+  private async runDirectCreation(input: { action: string; requestId: string; text?: string; revision?: number; fields?: Record<string, string>; target?: { kind: "account"; id: string } }) {
     if (!this.active || this.state.busy || this.executionReadPause) return;
     if (input.action === "start") {
       // This is a new, scoped business request. Keep the old task in history,
@@ -775,8 +770,14 @@ export class XiaoyuClient {
       const remaining = this.state.input === input && (!creation || input.trim() === question) ? "" : this.state.input;
       this.inputs.set(task.id, remaining);
       this.update({ pending, input: remaining, inputDirty: remaining !== "" });
-      const result=await this.request<{navigation?:string;replayed?:boolean;view?:TaskView}>(`/${task.id}/turn`, "POST", pending);
+      const result=await this.request<{navigation?:string;replayed?:boolean;view?:TaskView;short?:DirectCreation}>(`/${task.id}/turn`, "POST", pending);
       if (!current()) return;
+      if (result.short?.requestId === pending.requestId && UUID.test(result.short.taskId)) {
+        this.selectedId = result.short.taskId; this.remember(result.short.taskId);
+        this.update({ bundle: null, direct: result.short, directRequestId: pending.requestId, directError: false, pending: null });
+        this.navigation?.selected?.(result.short.taskId); delivered = true;
+        return;
+      }
       const view = result.view;
       if (view?.task?.id === task.id && view.task.workspaceId === task.workspaceId && view.task.actorSub === task.actorSub &&
         Array.isArray(view.turns) && Array.isArray(view.messages) && view.turns.some(turn => turn.requestId === pending.requestId &&

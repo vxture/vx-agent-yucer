@@ -7,6 +7,7 @@ import { Button, Field, FieldLabel, Input, NativeSelect, StatusBadge, Textarea }
 import { useLocale, useMessages } from "../lib/i18n/provider";
 import { useXiaoyu } from "./xiaoyu-provider";
 import { AssistantMessage } from "./assistant-conversation";
+import { XiaoyuResultChanges } from "./xiaoyu-operation-summary";
 import { operationDefinition, type BusinessOperation } from "../../domains/copilot/lib/business-operation";
 import { operationOptions } from "../../domains/copilot/lib/operation-options";
 import type { DirectCreation } from "../../domains/copilot/lib/direct-creation";
@@ -18,7 +19,7 @@ function Outcome() {
   if (s.directError) return <><StatusBadge tone="warning">{T.unknown}</StatusBadge><Button variant="secondary" onClick={() => void s.client.checkDirectCreation()}>{T.check}</Button></>;
   if (result && op) return <>
     <StatusBadge tone="success">{T.titles[op.key]}</StatusBadge><p className="break-words">{readableText(result.name)} {readableBusinessNumber(result.number)}</p>
-    {result.change ? <dl className="flex min-w-0 flex-col gap-sm"><div><dt className="text-body-small text-muted-foreground">{T.before}</dt><dd className="whitespace-pre-wrap break-words">{result.change.before || T.empty}</dd></div><div><dt className="text-body-small text-muted-foreground">{T.after}</dt><dd className="whitespace-pre-wrap break-words">{result.change.after || T.empty}</dd></div></dl> : null}
+    <XiaoyuResultChanges result={result}/>
     {result.details ? <dl className="flex min-w-0 flex-col gap-sm">{result.details.map((row, i) => <div key={i}><dt className="text-body-small text-muted-foreground">{T.fields[row.key as keyof typeof T.fields] ?? T.detail}{row.subject ? ` / ${row.subject}` : ""}</dt><dd className="whitespace-pre-wrap break-words">{row.value === null ? T.empty : row.key === "objective" ? row.value : typeof row.value === "number" ? row.value.toLocaleString(locale) : T.values[row.value as keyof typeof T.values] ?? row.value}{row.currency ? ` ${row.currency}` : ""}</dd></div>)}</dl> : null}
     <Button asChild><Link href={result.href}>{T.open}</Link></Button>
   </>;
@@ -40,7 +41,7 @@ function OperationInput({ state }: { readonly state: DirectCreation & { business
   const s = useXiaoyu(), { BUSINESS_OPERATION_TEXT: T } = useMessages(), op = state.businessOperation, spec = operationDefinition(op);
   const [fields, setFields] = useState({ ...state.fields });
   const missing = state.missing.filter(key => (spec.fields as readonly string[]).includes(key));
-  const keys: readonly string[] = op.field ? [...new Set([op.field, ...missing])] : state.status === "draft" || state.error && !missing.length && !state.missing.length ? spec.fields : missing;
+  const keys: readonly string[] = op.fields ? [...new Set([...op.fields, ...missing])] : op.field ? [...new Set([op.field, ...missing])] : state.status === "draft" || state.error && !missing.length && !state.missing.length ? spec.fields : missing;
   const patch = () => Object.fromEntries([...(spec.target ? ["targetRef"] : []), ...keys].filter(key => Object.hasOwn(fields, key)).map(key => [key, fields[key]!]));
   return <form className="flex min-w-0 flex-col gap-md" onSubmit={event => { event.preventDefault(); void s.client.sendDirectCreation(T.save, patch()); }}>
     <p>{state.status === "draft" ? T.draft : T.needed}</p>

@@ -111,6 +111,25 @@ test("explicit management tools commit through the original service role and req
       const health=await start(`重算客户健康度 ${a.accountNo}`);assert.equal(health.status,"succeeded",JSON.stringify(health));
       const refused=await start(`删除客户 ${a.accountNo}`);assert.equal(refused.status,"needs_input");assert.equal(refused.error,"account_not_empty");
     });
+    await t.test("compound customer facts and designation share the actual service-role receipt transaction", async () => {
+      const row = (await getAccountStore().listAccounts(ws)).find(row => row.name === "U06 Buyer")!;
+      const saved = await start(`客户 ${row.accountNo} 的级别改为关键级，省份填写为陕西省`);
+      assert.equal(saved.status, "succeeded", JSON.stringify(saved));
+      assert.equal(saved.answers.length, 0); assert.equal(saved.result?.changes?.length, 2);
+      const after = await getAccountStore().getAccount(ws, row.id);
+      assert.equal(after?.tier, "key"); assert.equal(after?.province, "陕西省"); assert.equal(after?.website, row.website);
+      assert.deepEqual((await start(saved.command, saved.requestId)).result, saved.result);
+      const bad = await start(`客户 ${row.accountNo} 的级别改为普通级，省份填写为不存在省`);
+      assert.equal(bad.status, "needs_input"); assert.equal(bad.error, "province_unknown");
+      assert.deepEqual(await getAccountStore().getAccount(ws, row.id), after);
+      rollback = true;
+      try { await assert.rejects(start(`客户 ${row.accountNo} 的级别改为普通级，省份填写为北京市`), /qa_receipt_failure/); }
+      finally { rollback = false; }
+      assert.deepEqual(await getAccountStore().getAccount(ws, row.id), after);
+      const current = await directCreation(live, { action: "start", requestId: randomUUID(), text: "把当前客户的级别改为普通级，省份填写为北京市", target: { kind: "account", id: row.id } }, deps);
+      assert.equal(current.status, "succeeded", JSON.stringify(current));
+      assert.equal((await getAccountStore().getAccount(ws, row.id))?.province, "北京市");
+    });
     await t.test("opportunity terms, buying role, evidence and competition have separate native effects",async()=>{
       const opp=(await getPipelineStore().listOpportunities(ws,{}))[0]!;assert.ok(opp);const before=await getPipelineStore().getOpportunity(ws,opp.id);
       const amount=await start(`商机 ${opp.opportunityNo} 的金额改为 300`);assert.equal(amount.status,"succeeded",JSON.stringify(amount));assert.equal((await getPipelineStore().getOpportunity(ws,opp.id))?.amount?.amount,300);assert.equal((await getPipelineStore().getOpportunity(ws,opp.id))?.stage,before?.stage);

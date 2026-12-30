@@ -35,6 +35,7 @@ import { AssistantComposer, AssistantMessage, AssistantTranscript } from "./assi
 import { useXiaoyu, useXiaoyuContinuity } from "./xiaoyu-provider";
 import { XiaoyuTaskContext } from "./xiaoyu-task-context";
 import { XiaoyuDirectCreation } from "./xiaoyu-direct-creation";
+import { XiaoyuOperationSummary } from "./xiaoyu-operation-summary";
 import { TaskBriefPanel } from "./xiaoyu-task-brief";
 import { useMessages } from "../lib/i18n/provider";
 import { workspaceHref } from "../lib/xiaoyu-client";
@@ -104,7 +105,8 @@ function TaskBoard({ outputKey, editor, labels }: {
   readonly outputKey: string;
 }) {
   const { XIAOYU_TEXT: T, HOME_OVERVIEW_TEXT: H, XIAOYU_FORMS: F } = useMessages();
-  const { bundle, busy, loading, recoveryTaskId } = useXiaoyu();
+  const { bundle, busy, loading, recoveryTaskId, direct, directRequestId } = useXiaoyu();
+  const short = !!direct || !!directRequestId;
   const view = taskWorkspaceView(bundle);
   const latest = bundle?.messages.find(m => m.id === view.overviewMessageId);
   return <section data-xiaoyu-board className={styles.board} aria-label={T.boardTitle}>
@@ -114,14 +116,14 @@ function TaskBoard({ outputKey, editor, labels }: {
         <Icon name="squares-four" size="sm" />
         <h1 className="text-heading-2">{H.workspace}</h1>
         </span>
-        {bundle ? <TaskIdentity view={busy && bundle.task.status === "active" ? {...view,stage:"running"} : view} /> : null}
+        {bundle && !short ? <TaskIdentity view={busy && bundle.task.status === "active" ? {...view,stage:"running"} : view} /> : null}
       </div>
       <Button asChild size="md" variant="ghost"><Link href="/copilot/today" aria-label={H.today}><span className={styles.sceneLinkLabel}>{H.today}</span><Icon name="arrow-right" size="sm" /></Link></Button>
     </header>
     <div className={styles.boardScroll} >
       {editor}
-      {bundle ? <TaskBriefPanel /> : null}
-      {loading ? <p role="status" className="text-body text-muted-foreground">{H.taskRestoring}</p> : outputKey ? <>
+      {bundle && !short ? <TaskBriefPanel /> : null}
+      {loading ? <p role="status" className="text-body text-muted-foreground">{H.taskRestoring}</p> : short ? <XiaoyuOperationSummary/> : outputKey ? <>
         {recoveryTaskId ? <XiaoyuFormLinks /> : null}
         {view.panels.map(panel => panel === "context" ? <TaskContext key={panel} labels={labels} /> : panel === "forms" ? <XiaoyuFormLinks key={panel} /> : panel === "sources" ? <XiaoyuResearch key={panel} /> : panel === "activity" ? <TaskActivity key={panel} /> : latest ? <Card key={panel} className="gap-sm p-md">
           <h3 className="flex items-center gap-sm text-label"><Icon name="lightbulb" size="sm" />{T.boardConclusion}</h3>

@@ -12455,6 +12455,7 @@ export const CATALOG_UPDATE_TEXT = {
 } as const;
 
 export const BUSINESS_OPERATION_TEXT = {
+  resultTitle: "操作结果",
   "working": "\u6b63\u5728\u5904\u7406\u2026",
   "check": "\u6838\u5bf9\u539f\u8bf7\u6c42\u7ed3\u679c",
   "unknown": "\u7ed3\u679c\u6682\u672a\u6838\u5b9e\uff0c\u5185\u5bb9\u5df2\u4fdd\u7559\u3002",
@@ -12506,6 +12507,7 @@ export const BUSINESS_OPERATION_TEXT = {
     "lead.convert": "\u7ebf\u7d22\u5df2\u8f6c\u4e3a\u5546\u673a",
     "lead.close": "\u7ebf\u7d22\u5df2\u5173\u95ed",
     "lead.delete": "\u7ebf\u7d22\u5df2\u5220\u9664",
+    "account.profile": "客户资料已更新",
     "account.edit": "\u5ba2\u6237\u8d44\u6599\u5df2\u66f4\u65b0",
     "account.parent": "\u5ba2\u6237\u7ec4\u7ec7\u5173\u7cfb\u5df2\u66f4\u65b0",
     "account.assign": "\u5ba2\u6237\u8d1f\u8d23\u4eba\u5df2\u8f6c\u79fb",

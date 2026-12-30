@@ -10591,6 +10591,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
   },
 
   BUSINESS_OPERATION_TEXT: {
+  resultTitle: "Operation result",
   "working": "Working\u2026",
   "check": "Check original result",
   "unknown": "The result is not yet verified. Your input is retained.",
@@ -10642,6 +10643,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     "lead.convert": "Lead converted to opportunity",
     "lead.close": "Lead closed",
     "lead.delete": "Lead deleted",
+    "account.profile": "Customer details updated",
     "account.edit": "Customer updated",
     "account.parent": "Customer parent updated",
     "account.assign": "Customer reassigned",

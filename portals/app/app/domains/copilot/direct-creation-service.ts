@@ -3,6 +3,7 @@ import { can, type PermissionHolder } from "../../authz/decide";
 import type { Entitlement } from "../../entitlement/types";
 import type { DirectCreationStore } from "./direct-creation-store";
 import { UUID, type TaskScope } from "./lib/task-contract";
+import { currentAccountReference } from "./lib/account-profile";
 import { creationFieldLimit, creationFields, creationReady, creationRequiredFields, continueCreation, directBusinessIntent, CREATION_FIELDS, DIRECT_CREATION_RULE, type CreationModule, type CreationResult, type DirectCreation } from "./lib/direct-creation";
 
 export interface DirectCreationContext {
@@ -48,11 +49,16 @@ async function prepareCreation(ctx: DirectCreationContext, state: DirectCreation
 export async function directCreation(ctx: DirectCreationContext, input: unknown, deps: DirectCreationDeps): Promise<DirectCreation> {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("invalid_creation_input");
   const v = input as Record<string, unknown>;
-  if (Object.keys(v).some(key => !["action", "requestId", "text", "revision", "fields"].includes(key)) || typeof v.requestId !== "string" || !UUID.test(v.requestId)) throw Error("invalid_creation_input");
+  if (Object.keys(v).some(key => !["action", "requestId", "text", "revision", "fields", "target"].includes(key)) || typeof v.requestId !== "string" || !UUID.test(v.requestId)) throw Error("invalid_creation_input");
   if (v.action === "start") {
     if (typeof v.text !== "string" || v.revision !== undefined) throw Error("invalid_creation_input");
     const intent = directBusinessIntent(v.text);
     if (!intent) throw Error("invalid_creation_intent");
+    if (v.target !== undefined) {
+      const target = v.target as Record<string, unknown>;
+      if (!target || typeof target !== "object" || Object.keys(target).some(key => !["kind", "id"].includes(key)) || target.kind !== "account" || typeof target.id !== "string" || !UUID.test(target.id) || intent.businessOperation?.key !== "account.profile" || !currentAccountReference(intent.businessOperation.originalTarget)) throw Error("invalid_creation_fields");
+      intent.fields = { ...intent.fields, targetId: target.id };
+    }
     if ((intent.catalogUpdate || intent.businessOperation) && v.fields !== undefined) throw Error("invalid_creation_fields");
     if (v.fields !== undefined && (!v.fields || typeof v.fields !== "object" || Array.isArray(v.fields) ||
       Object.entries(v.fields).some(([key, value]) => !(CREATION_FIELDS[intent.module] as readonly string[]).includes(key) || typeof value !== "string" || value.length > creationFieldLimit(key)))) throw Error("invalid_creation_fields");
@@ -69,6 +75,7 @@ export async function directCreation(ctx: DirectCreationContext, input: unknown,
     return perform(ctx, state, deps);
   }
   const state = await deps.store.read(scope(ctx), v.requestId);
+  if (v.target !== undefined) throw Error("invalid_creation_input");
   if (!state) throw Error("creation_not_found");
   gate(ctx, state.module, state.catalogUpdate?.field, state.businessOperation);
   if (v.action === "check") {

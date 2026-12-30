@@ -3,6 +3,7 @@ import { DELIVERY_OPERATIONS, deliveryOperationIntent } from "./delivery-operati
 import { PLANNING_OPERATIONS, planningOperationIntent } from "./planning-operation";
 import { MARKETING_OPERATIONS, marketingOperationIntent } from "./marketing-operation";
 import type { DirectCreation } from "./direct-creation";
+import { accountProfileIntent } from "./account-profile";
 
 export const BUSINESS_OPERATIONS = {
   ...FIELD_OPERATIONS, ...DELIVERY_OPERATIONS,
@@ -16,7 +17,7 @@ export const BUSINESS_OPERATIONS = {
   "strategy.analyse": { module: "strategy", permission: "strategy.plan.view", fields: [], required: [], target: true },
 } as const;
 export type BusinessOperationKey = keyof typeof BUSINESS_OPERATIONS;
-export interface BusinessOperation { key: BusinessOperationKey; originalTarget: string; field?: string }
+export interface BusinessOperation { key: BusinessOperationKey; originalTarget: string; field?: string; fields?: string[] }
 export const operationDefinition = (op: BusinessOperation) => BUSINESS_OPERATIONS[op.key];
 const clean = (value: string) => value.trim().replace(/^["\u201c]|["\u201d]$/g, "").trim();
 const periodFields: Record<string, string> = { "\u540d\u79f0": "name", "\u5468\u671f": "period", "\u76ee\u6807": "objective", "\u4fee\u8ba2\u539f\u56e0": "changeReason", name: "name", period: "period", objective: "objective", reason: "changeReason" };
@@ -27,6 +28,8 @@ export function businessOperationIntent(text: string) {
   if (!input || input.length > 4000 || /^(?:["\u201c]|\u4e0d\u8981|\u522b|\u5982\u679c|\u600e\u4e48|\u5982\u4f55|\u539f\u6587|\u6750\u6599|if\b|how\b|do not\b)/i.test(input)) return null;
   const draft = /[,;\s]*(?:\u5148\u4e0d\u4fdd\u5b58|\u5148\u522b\u4fdd\u5b58|\u4e0d\u8981\u4fdd\u5b58|\u7b49\u6211\u770b\u4e00\u4e0b|\u5148\u522b\u63d0\u4ea4|\u522b\u63d0\u4ea4|\u4e0d\u8981\u63d0\u4ea4|\u5148\u4e0d\u63d0\u4ea4|\u6682\u4e0d\u4fdd\u5b58|\u53ea\u8981\u8349\u7a3f|\u53ea\u8349\u7a3f|draft only|do not save|do not submit|don't save|wait for me)[\s\u3002.!]*$/i;
   const perform = !draft.test(input); input = input.replace(draft, "").replace(/^(?:\u8bf7|please)\s*/i, "");
+  const profile = accountProfileIntent(input, perform);
+  if (profile) return profile;
   const planning = planningOperationIntent(input, perform);
   if (planning) return planning;
   const fieldOperation = fieldOperationIntent(input, perform);
@@ -69,6 +72,10 @@ export function operationRequiredFields(state: DirectCreation): string[] {
   const op = state.businessOperation!;
   const spec = operationDefinition(op);
   const required: string[] = [...(spec.target ? ["targetId"] : []), ...spec.required, ...(op.field ? [op.field] : [])];
+  if (op.key === "account.profile") {
+    required.push(...(op.fields ?? []));
+    if (state.fields.tier === "strategic" || state.fields.tier === "\u6218\u7565\u7ea7") required.push("period", "targetAmount", "contactCadenceDays", "execCadenceDays");
+  }
   if ((op.key === "target.create" || op.key.startsWith("forecast.")) && state.fields.scopeType === "territory") required.push("territoryName");
   if (op.key === "account.designate" && state.fields.tier === "strategic") required.push("period", "targetAmount", "contactCadenceDays", "execCadenceDays");
   if (op.key === "account.designate" && state.fields.period) required.push("contactCadenceDays", "execCadenceDays");
@@ -109,6 +116,7 @@ export function continueBusinessOperation(state: DirectCreation, text: string, p
 /** Explicitly clearing a nullable native field is still a supplied answer. */
 export function operationAllowsBlank(op: BusinessOperation, field: string): boolean {
   const nullable: Partial<Record<BusinessOperationKey, readonly string[]>> = {
+    "account.profile": ["website", "creditCode", "province", "region", "employeeCount"],
     "strategy.edit": ["objective", "changeReason"],
     "account.edit": ["website", "creditCode", "province", "region", "employeeCount"],
     "contact.edit": ["title", "department", "email", "mobile", "wechat"],

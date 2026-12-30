@@ -1,5 +1,6 @@
 export const DEAL_WORKSPACE_COPY = {
   "zh-CN": {
+    "partialDetail": "\u90e8\u5206\u8d44\u6599\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6\uff0c\u5df2\u4fdd\u7559\u53ef\u7528\u5185\u5bb9\uff1b\u76f8\u5173\u8bc4\u4f30\u6682\u505c\u663e\u793a\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002",
     "terms": "\u5546\u52a1\u6761\u4ef6",
     "editTerms": "\u7f16\u8f91\u4ea4\u6613\u6761\u4ef6",
     "probability": "\u9884\u6d4b\u8d62\u7387",
@@ -63,6 +64,7 @@ export const DEAL_WORKSPACE_COPY = {
     "closedNote": "\u672c\u5546\u673a\u5df2\u7ed3\u675f\uff0c\u4ee5\u4e0b\u4fdd\u7559\u7ed3\u5c40\u3001\u4e8b\u5b9e\u4f9d\u636e\u4e0e\u590d\u76d8\uff1b\u5982\u9700\u7ee7\u7eed\u63a8\u8fdb\uff0c\u53ef\u4ece\u64cd\u4f5c\u83dc\u5355\u91cd\u5f00\u3002"
   },
   "en-US": {
+    "partialDetail": "Some details are unavailable. Available records remain visible; dependent assessments are withheld. Please try again later.",
     "terms": "Commercial terms",
     "editTerms": "Edit commercial terms",
     "probability": "Forecast probability",

@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：U08整体收口候选，本机与原CI准备
+
+实际工作树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-u08-completion从origin/main aa881fda创建。193§33为当前计划与六项生产验收门。新account.profile同客户复合级别／省份等字段、当前对象仅明确current绑定、原事务保存；通用turn与sidebar共用runDirectBusinessRequest，原model run恢复不替换。结果板显示原回执before/after，未知结果warning。商机补充源失败提示并暂停评估，Next16.4 retry本地化边界；旧digest具体根因仍未明，不称精准定位。
+
+本机186专项、21真实PG18.6全DDL原svc零skip、37原多步预算专项与7文字集中检查通过。首提示过长挤预算已压缩，首全量文字集中失败已修，须最终全量原门。UIfixture320px中英文／处理中／未知／缺项／错误重试实际走查；按钮32px高、139px宽非满栏。fixture已删，4078自己dev已停，.next/dev已清。原账号测试授权持续有效，复用ACC0045基线employee25、standard、province空；OPP47/48原QA复用，不造重复。生产仍v0152/26b7fba6，候选计划v0160，未提交／PR／部署，不冒称生产。
+
+只Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。Docker用户延期不探测，发布原六门CodeQL和实际Sonar、精确main/正式镜像；production必须owner本人点击。发布前全量和构建、文档精确数字继续。私有xiaoyu-u08-completion-20261230。
+
+以下为历史检查点。
+
 ## 当前：U08 v0.15.2两项生产缺陷复验通过，文档收尾
 
 用户本人批准Yucer deploy52739289407，success；v0.15.2／26b7fba6／production／buildTime2026-12-30T11:13:01Z公网一致。原build52738029880/2复用首轮镜像，首轮仅阿里云auth连接reset；回执ZIP／原helper／tag-main／匿名OCI核验PASS，Trivy12含3HIGH新增0。PR1004最终e5835209正常squash26b7fba6，tree7c1a8c46完全一致，原六门／CodeQL、708admin＋145svc真PG零失败零skip，实际PRSonarOK83.3%dup0／未解决新增issue0，main原15同keyERROR新增0。

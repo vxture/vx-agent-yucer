@@ -1573,6 +1573,40 @@ export async function updateAccountBasics(
   return ok(updated as AccountRecord);
 }
 
+/** Same-customer basic facts and designation, prevalidated before either write.
+ * The short request's domain transaction owns both writes and its receipt. */
+export async function updateAccountProfile(ctx: AccountContext, accountId: string, patch: AccountBasicsPatch,
+  designation?: { tier: AccountTier; plan?: AccountPlanDraft }): Promise<RuleResult<AccountRecord>> {
+  const gate = can(ctx.holder, ctx.entitlement, "account.upsert", "data");
+  if (!gate.allowed) return denied(gate);
+  const current = await ctx.store.getAccount(ctx.workspaceId, accountId);
+  if (!current) return fail(violation("not_found", "customer was not found", "accountId"));
+  const invalid = basicsViolation(patch);
+  if (invalid) return fail(invalid);
+  const region = await accountRegionSelection(ctx, patch.region, current);
+  if (!region.ok) return region;
+  if (designation) {
+    if (!(ACCOUNT_TIERS as readonly string[]).includes(designation.tier)) return fail(violation("unknown_tier", "unknown customer tier", "tier"));
+    const planError = accountPlanViolation(designation.tier, designation.plan);
+    if (planError) return fail(planError);
+    if (designation.plan) {
+      const previous = await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, accountId, designation.plan.period);
+      // Editing an existing operating plan remains its own versioned operation.
+      if (previous) return fail(violation("plan_conflict", "use the existing operating plan", "period"));
+    }
+  }
+  const saved = await updateAccountBasics(ctx, accountId, patch);
+  if (!saved.ok) return saved;
+  if (designation) {
+    const designated = await designateAccount(ctx, { accountId, ...designation });
+    // Any unexpected race must abort the encompassing receipt transaction.
+    if (!designated.ok) throw Error("account_profile_write_conflict");
+  }
+  const result = await ctx.store.getAccount(ctx.workspaceId, accountId);
+  if (!result) throw Error("account_profile_write_conflict");
+  return ok(result);
+}
+
 /**
  * Fill one field on a customer record.
  *
