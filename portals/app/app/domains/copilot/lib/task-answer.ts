@@ -11,7 +11,7 @@ const AGENT_CLAIMS = [
 const agentClaim = (text: string) => AGENT_CLAIMS.some(pattern => pattern.test(text));
 const SUCCESS_CLAIM = /^[\s*#>-]*(?:successfully (?:saved|published|submitted|created)|\u5df2(?:\u7ecf)?\u6210\u529f(?:\u4fdd\u5b58|\u53d1\u5e03|\u63d0\u4ea4|\u521b\u5efa))/i;
 
-interface AnswerState { forms: number; verifiedReceipt: boolean; finalized?: boolean; truncated?: boolean;
+interface AnswerState { executionQueued?: boolean; forms: number; verifiedReceipt: boolean; finalized?: boolean; truncated?: boolean;
   formFailures?: readonly { module: string; code: string }[];
   preparedForms?: readonly BusinessForm[]; unavailableContext?: readonly string[];
   existingCustomers?: readonly {name:string;href:string}[];customerSelectionRequired?:boolean;duplicateCheckUnavailable?:boolean }
@@ -44,9 +44,11 @@ function preparedResult(state: AnswerState): string {
   });
   const basic = state.preparedForms.some(form => form.module === "account" && !form.targetId)
     ? `\n${R.basicAftercare}` : "";
-  return `${R.continueLabel}\n\n${names.join("\n")}\n\n${R.reviewAndSave}${basic}`;
+  const next = state.executionQueued ? "\u529e\u7406\u7ed3\u679c\u3001\u5f85\u8865\u5145\u548c\u5f85\u786e\u8ba4\u5185\u5bb9\u4f1a\u5728\u6267\u884c\u7ed3\u679c\u4e2d\u663e\u793a\u3002" : R.reviewAndSave;
+  return `${R.continueLabel}\n\n${names.join("\n")}\n\n${next}${basic}`;
 }
 function operationStatus(state: AnswerState) {
+  if (state.executionQueued) return "\u8d44\u6599\u5df2\u51c6\u5907\uff0c\u5c06\u6309\u672c\u8f6e\u64cd\u4f5c\u6388\u6743\u529e\u7406\u3002\u5b9e\u9645\u7ed3\u679c\u8bf7\u67e5\u770b\u6267\u884c\u7ed3\u679c\u3002";
   if (state.verifiedReceipt) return "\u672c\u8f6e\u64cd\u4f5c\u6838\u9a8c\uff1a\u5df2\u8bfb\u53d6\u73b0\u6709\u6267\u884c\u56de\u6267\uff0c\u5b9e\u9645\u4fdd\u5b58\u6216\u53d1\u5e03\u72b6\u6001\u8bf7\u4ee5\u6267\u884c\u6e05\u5355\u4e3a\u51c6\u3002";
   if (state.forms) return `\u672c\u8f6e\u64cd\u4f5c\u6838\u9a8c\uff1a\u5df2\u51c6\u5907 ${state.forms} \u4efd\u5f85\u590d\u6838\u8868\u5355\uff0c\u672a\u4fdd\u5b58\u6216\u53d1\u5e03\u4e1a\u52a1\u8bb0\u5f55\u3002`;
   return "\u672c\u8f6e\u64cd\u4f5c\u6838\u9a8c\uff1a\u672a\u751f\u6210\u8868\u5355\u8349\u7a3f\uff0c\u672a\u4fdd\u5b58\u6216\u53d1\u5e03\u4e1a\u52a1\u8bb0\u5f55\u3002";
@@ -57,6 +59,8 @@ function operationStatus(state: AnswerState) {
  * record-state wording gets an authoritative status, not a blanket rewrite.
  * This is presentation defence, never authorization or an execution receipt. */
 export function taskAnswer(answer: string, state: AnswerState) {
+  if (state.executionQueued) answer = answer.split(/(?<=[\u3002\uff01\uff1f\n])|(?<=[.!?])\s+/u)
+    .filter(clause => !/(?:\u8bf7|\u7b49\u5f85)(?:\u4f60|\u60a8)?(?:\u786e\u8ba4|\u5ba1\u6838|\u590d\u6838)|\u5c1a\u672a\u4fdd\u5b58|\u672a\u4fdd\u5b58|not saved|ready for your (?:authorization|confirmation)|please (?:review|confirm|save)|review and save/i.test(clause)).join("").trim();
   // A budget-closing model reply may describe an enrichment it never sent to
   // the preparation tool. Report the actual private forms in this case; their
   // fields remain visible in the review, and research receipts stay available.

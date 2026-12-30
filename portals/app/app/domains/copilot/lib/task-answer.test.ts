@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { taskAnswer } from "./task-answer";
+import { mergeForm } from "./business-form";
 
 test("existing published records and Markdown survive operation-status verification", () => {
   const analysis = "## \u5e02\u573a\u63a8\u8fdb\n\n\u5df2\u53d1\u5e03\u6218\u7565\u4ecd\u5728\u6267\u884c\u3002\n\n| Status | Count |\n| --- | --- |\n| published | 2 |\n\n\u5efa\u8bae\u4f18\u5148\u6838\u5bf9\u8fdb\u5ea6\u3002";
@@ -86,4 +87,14 @@ test("a verified source mismatch still delivers the focused entity question alon
   });
   assert.match(answer, /Candidate Company/); assert.ok(answer.includes("Is this the intended legal entity?"));
   assert.match(answer, /Original shorthand/);
+});
+
+
+test("queued business work uses receipt-owned status instead of stale unsaved or repeat-confirmation claims", () => {
+  const form = mergeForm(null, "account", crypto.randomUUID(), {website: "https://example.com"});
+  for (const answer of ["请确认后保存。保留已查到的官网。", "Ready for your authorization. Website is sourced."]) {
+    const result = taskAnswer(answer, {forms: 1, verifiedReceipt: false, executionQueued: true, preparedForms: [form]});
+    assert.doesNotMatch(result, /未保存|请确认|Ready for your authorization|复核并保存/);
+    assert.match(result, /执行结果/); assert.match(result, /官网|Website is sourced/);
+  }
 });

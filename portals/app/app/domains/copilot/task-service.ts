@@ -1167,7 +1167,7 @@ async function runPrivateTaskTurnScoped(
         modelFinished = !directFacts;
         stage = "validate";
         demand(result.answer.trim().length > 0 || result.privateFormsFinalized || forms.size > 0 || existingCustomers.size > 0, "task_model_failed");
-        if (now.business) result.answer = taskAnswer(result.answer, { forms: forms.size, verifiedReceipt,
+        if (now.business) result.answer = taskAnswer(result.answer, { executionQueued: executionQueue.size > 0 && !!now.execution?.dispatch, forms: forms.size, verifiedReceipt,
           finalized: result.privateFormsFinalized, truncated: result.truncated, formFailures: result.privateFormFailures,
           preparedForms: [...forms.values()].map(draft => readBusinessForm(draft.text)), unavailableContext,
           existingCustomers:[...existingCustomers.values()],customerSelectionRequired,duplicateCheckUnavailable:unverifiedCustomerLookups.size>0 });
