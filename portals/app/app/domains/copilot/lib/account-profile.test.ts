@@ -37,3 +37,8 @@ test("native parent defaults are shared by the sidebar and general task turn wit
   assert.equal(directStartRequest("新增一个联系人，姓名：王明", requestId, { kind: "account", id }, { accountId: "" })?.fields?.accountId, "");
   assert.equal(directStartRequest("只给建议，不新增客户", requestId, { kind: "account", id }), null);
 });
+
+test("compound parsing rejects ambiguous, duplicate or unsupported clauses without saving a subset", () => {
+  for (const input of ["客户 的级别改为关键级", "客户 ACC-1 的级别改为关键级，级别改为普通级", "客户 ACC-1 的级别改为关键级，备注改为未知", "客户 ACC-1 的级别关键级", "客户 ACC-1 的省份填写为", "客户 ACC-1 的级别改为关键级，然后删除客户", "客户 " + "a".repeat(256) + " 的级别改为关键级"]) assert.equal(directBusinessIntent(input), null, input);
+  assert.equal(directBusinessIntent("将客户 ACC-1 的级别改为关键级，并且省份填写为陕西省")?.fields?.province, "陕西省");
+});

@@ -37,11 +37,19 @@ export function XiaoyuBusinessOperation() {
   </section>;
 }
 
+function operationInputKeys(state: DirectCreation & { businessOperation: BusinessOperation }, missing: readonly string[]): readonly string[] {
+  const op = state.businessOperation;
+  if (op.fields) return [...new Set([...op.fields, ...missing])];
+  if (op.field) return [...new Set([op.field, ...missing])];
+  if (state.status === "draft" || state.error && !missing.length && !state.missing.length) return operationDefinition(op).fields;
+  return missing;
+}
+
 function OperationInput({ state }: { readonly state: DirectCreation & { businessOperation: BusinessOperation } }) {
   const s = useXiaoyu(), { BUSINESS_OPERATION_TEXT: T } = useMessages(), op = state.businessOperation, spec = operationDefinition(op);
   const [fields, setFields] = useState({ ...state.fields });
   const missing = state.missing.filter(key => (spec.fields as readonly string[]).includes(key));
-  const keys: readonly string[] = op.fields ? [...new Set([...op.fields, ...missing])] : op.field ? [...new Set([op.field, ...missing])] : state.status === "draft" || state.error && !missing.length && !state.missing.length ? spec.fields : missing;
+  const keys = operationInputKeys(state, missing);
   const patch = () => Object.fromEntries([...(spec.target ? ["targetRef"] : []), ...keys].filter(key => Object.hasOwn(fields, key)).map(key => [key, fields[key]!]));
   return <form className="flex min-w-0 flex-col gap-md" onSubmit={event => { event.preventDefault(); void s.client.sendDirectCreation(T.save, patch()); }}>
     <p>{state.status === "draft" ? T.draft : T.needed}</p>

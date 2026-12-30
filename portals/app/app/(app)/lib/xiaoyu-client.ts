@@ -1,5 +1,5 @@
 import { basicLookupFromInput } from "../../domains/copilot/lib/basic-lookup";
-import { creationFields, directBusinessIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
+import { directBusinessIntent, DIRECT_CREATION_KEY, DIRECT_CREATION_CONTRACT, type DirectCreation } from "../../domains/copilot/lib/direct-creation";
 import { directStartRequest } from "../../domains/copilot/lib/direct-request";
 import type { TaskRun } from "../../domains/copilot/lib/task-run";
 import type { TaskBundle, TaskRecord, TaskDraft } from "../../domains/copilot/task-store";
@@ -643,7 +643,7 @@ export class XiaoyuClient {
     const state = this.state.direct;
     const continuing = state && !["succeeded", "existing", "cancelled"].includes(state.status) && (!directBusinessIntent(text) || text.trim() === state.command);
     const requestId = continuing ? state.requestId : crypto.randomUUID();
-    const intent = directBusinessIntent(text), page = this.state.focus.mode === "manual" ? this.state.focus.object : this.state.focus.mode === "none" ? undefined : this.state.pageContext?.object, module = intent?.module;
+    const page = this.state.focus.mode === "manual" ? this.state.focus.object : this.state.focus.mode === "none" ? undefined : this.state.pageContext?.object;
     const initial = continuing ? null : directStartRequest(text, requestId, page, fields);
     if (!continuing && !initial) return;
     await this.runDirectCreation(continuing ? { action: "answer", requestId, revision: state.revision, text, ...(fields ? { fields } : {}) } : initial!);
@@ -653,6 +653,24 @@ export class XiaoyuClient {
     if (requestId) await this.runDirectCreation({ action: "check", requestId });
   };
   stopDirectCreation = () => this.directAbort?.abort();
+  private validateDirectReply(response: Response, reply: { ok?: boolean; state?: DirectCreation }, requestId: string): asserts reply is { ok: true; state: DirectCreation } {
+    if (response.ok && reply.ok && reply.state?.requestId === requestId) return;
+    if (response.status === 401 || response.status === 403) {
+      this.directPointer?.write(null); this.update({ direct: null, directRequestId: null, directQuestion: undefined });
+    }
+    if (response.status === 404) { this.directPointer?.write(null); this.update({ directRequestId: null }); }
+    throw new Error("creation_unavailable");
+  }
+  private acceptDirectReply(state: DirectCreation, action: string) {
+    const clearInput = action === "check" && [this.state.directQuestion, state.command].includes(this.state.input);
+    this.update({ direct: state, directError: false, directQuestion: undefined, error: null,
+      ...(clearInput ? { input: "", inputDirty: false } : {}) });
+    if (typeof state.taskId === "string" && UUID.test(state.taskId)) {
+      this.remember(state.taskId);
+      if (this.state.pageContext?.module === "copilot") this.navigation?.selected?.(state.taskId);
+    }
+    if (action !== "check") this.inputs.set(this.selectedId ?? "new", this.state.input);
+  }
   private async runDirectCreation(input: { action: string; requestId: string; text?: string; revision?: number; fields?: Record<string, string>; target?: { kind: "account"; id: string } }) {
     if (!this.active || this.state.busy || this.executionReadPause) return;
     if (input.action === "start") {
@@ -675,18 +693,8 @@ export class XiaoyuClient {
       const response = await this.transport("/api/copilot/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal: controller.signal });
       const reply = await response.json();
       if (!this.active || lifetime !== this.lifetime || generation !== this.generation) return;
-      if (!response.ok || !reply.ok || reply.state?.requestId !== input.requestId) {
-        if (response.status === 401 || response.status === 403) { this.directPointer?.write(null); this.update({ direct: null, directRequestId: null, directQuestion: undefined }); }
-        if (response.status === 404) { this.directPointer?.write(null); this.update({ directRequestId: null }); }
-        throw Error("creation_unavailable");
-      }
-      this.update({ direct: reply.state, directError: false, directQuestion: undefined, error: null,
-        ...(input.action === "check" && (this.state.input === this.state.directQuestion || this.state.input === reply.state.command) ? { input: "", inputDirty: false } : {}) });
-      if (typeof reply.state.taskId === "string" && UUID.test(reply.state.taskId)) {
-        this.remember(reply.state.taskId);
-        if (this.state.pageContext?.module === "copilot") this.navigation?.selected?.(reply.state.taskId);
-      }
-      if (input.action !== "check") this.inputs.set(this.selectedId ?? "new", this.state.input);
+      this.validateDirectReply(response, reply, input.requestId);
+      this.acceptDirectReply(reply.state, input.action);
     } catch {
       if (this.active && lifetime === this.lifetime && generation === this.generation) this.update({ directError: true,
         ...(!this.state.input && input.text ? { input: input.text, inputDirty: true } : {}) });

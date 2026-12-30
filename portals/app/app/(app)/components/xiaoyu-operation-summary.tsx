@@ -22,16 +22,33 @@ export function XiaoyuOperationSummary() {
   const { direct: state, busy, directError } = useXiaoyu();
   return <XiaoyuOperationReceipt state={state ?? null} busy={busy} failed={directError}/>;
 }
-export function XiaoyuOperationReceipt({ state, busy = false, failed = false }: { readonly state: DirectCreation | null; readonly busy?: boolean; readonly failed?: boolean }) {
+interface ReceiptProps { readonly state: DirectCreation | null; readonly busy?: boolean; readonly failed?: boolean }
+function SavedReceipt({ state, result }: { readonly state: DirectCreation; readonly result: CreationResult }) {
   const { BUSINESS_OPERATION_TEXT: T, DIRECT_CREATION_TEXT: C } = useMessages();
-  const result = state?.result;
+  let label: string = C.saved;
+  if (state.businessOperation) label = T.titles[state.businessOperation.key];
+  else if (state.status === "existing") label = C.existing;
+  return <>
+    <StatusBadge tone="success">{label}</StatusBadge>
+    <p className="break-words text-label-medium">{readableText(result.name)} {readableBusinessNumber(result.number)}</p>
+    <XiaoyuResultChanges result={result}/>
+    <Button asChild variant="secondary" className="self-start"><Link href={result.href}>{T.open}</Link></Button>
+  </>;
+}
+function ReceiptContent({ state, busy, failed }: ReceiptProps) {
+  const { BUSINESS_OPERATION_TEXT: T } = useMessages();
+  if (busy) return <output>{T.working}</output>;
+  if (failed) return <StatusBadge tone="warning">{T.unknown}</StatusBadge>;
+  if (state?.result) return <SavedReceipt state={state} result={state.result}/>;
+  let label: string = T.needed;
+  if (state?.status === "cancelled") label = T.cancelled;
+  if (state?.status === "draft") label = T.draft;
+  return <p>{label}</p>;
+}
+export function XiaoyuOperationReceipt(props: ReceiptProps) {
+  const { BUSINESS_OPERATION_TEXT: T } = useMessages();
   return <Card className="gap-md p-lg" data-xiaoyu-operation-summary>
     <h2 className="text-heading-3">{T.resultTitle}</h2>
-    {busy ? <p role="status">{T.working}</p> : failed ? <StatusBadge tone="warning">{T.unknown}</StatusBadge> : result ? <>
-      <StatusBadge tone="success">{state.businessOperation ? T.titles[state.businessOperation.key] : state.status === "existing" ? C.existing : C.saved}</StatusBadge>
-      <p className="break-words text-label-medium">{readableText(result.name)} {readableBusinessNumber(result.number)}</p>
-      <XiaoyuResultChanges result={result}/>
-      <Button asChild variant="secondary" className="self-start"><Link href={result.href}>{T.open}</Link></Button>
-    </> : <p>{state?.status === "cancelled" ? T.cancelled : state?.status === "draft" ? T.draft : T.needed}</p>}
+    <ReceiptContent {...props}/>
   </Card>;
 }

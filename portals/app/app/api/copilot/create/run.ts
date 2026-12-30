@@ -28,13 +28,13 @@ import { prepareExecutionDraft } from "../../../domains/campaign/execution-creat
 
 const context = (s: AppSession) => ({ workspaceId: s.workspaceId, sub: s.user.sub, holder: s.authz, entitlement: s.entitlement });
 
-export async function runDirectBusinessRequest(session: AppSession, input: unknown, signal: AbortSignal) {
+export async function runDirectBusinessRequest(session: AppSession, input: unknown, signal: AbortSignal, refreshSession: () => Promise<AppSession | null> = resolveFreshAppSession) {
     let live = session;
     return directCreation(context(session), input, {
       store: new PrismaDirectCreationStore(),
       resolve: state => resolveReferenceCreation(live, state),
       refresh: async () => {
-        const next = await resolveFreshAppSession();
+        const next = await refreshSession();
         if (!next) return null;
         live = next;
         return context(next);
@@ -56,7 +56,7 @@ export async function runDirectBusinessRequest(session: AppSession, input: unkno
         // must not roll a valid operation back or introduce a default year.
         if (state.businessOperation) return saved;
         const source = saved.result.removed ? removalSource : await readTaskSource(live, creationSourceObject(saved.result));
-        if (!source) throw Error("creation_result_unavailable");
+        if (!source) throw new Error("creation_result_unavailable");
         return { ...saved, result: { ...saved.result, version: source.version } };
       },
       prepare: state => {

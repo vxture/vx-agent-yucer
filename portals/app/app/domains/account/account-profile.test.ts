@@ -28,3 +28,17 @@ test("an invalid province or incomplete strategic plan leaves every original fie
   const denied = await updateAccountProfile({ ...ctx, holder: { permissions: new Set() } }, row.id, { province: "陕西省" }, { tier: "key" });
   assert.equal(denied.ok, false); assert.deepEqual(await ctx.store.getAccount(ctx.workspaceId, row.id), row);
 });
+
+test("strategic customer facts require a complete new plan and cannot silently overwrite an existing period", async () => {
+  const { ctx, row } = await fixture();
+  const plan = { period: "2027", targetAmount: 100000, contactCadenceDays: 30, execCadenceDays: 7 };
+  const saved = await updateAccountProfile(ctx, row.id, { province: "陕西省" }, { tier: "strategic", plan });
+  assert.ok(saved.ok);
+  const existing = await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, row.id, plan.period);
+  assert.ok(existing);
+  const conflict = await updateAccountProfile(ctx, row.id, { province: "北京市" }, { tier: "strategic", plan: { ...plan, targetAmount: 200000 } });
+  assert.equal(conflict.ok, false);
+  assert.deepEqual(await ctx.store.getAccount(ctx.workspaceId, row.id), saved.value);
+  assert.deepEqual(await ctx.store.getAccountPlanForPeriod(ctx.workspaceId, row.id, plan.period), existing);
+  assert.equal((await updateAccountProfile(ctx, crypto.randomUUID(), { province: "陕西省" })).ok, false);
+});

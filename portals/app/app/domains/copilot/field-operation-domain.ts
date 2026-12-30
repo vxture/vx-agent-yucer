@@ -17,16 +17,18 @@ import { resolveVisitOperation, writeVisitOperation } from "./visit-operation-do
 
 export const isFieldOperation=(key:string)=>Object.hasOwn(FIELD_OPERATIONS,key);
 const specOf=(key:string)=>FIELD_OPERATIONS[key as keyof typeof FIELD_OPERATIONS];
+async function bindAccountProfile(s: AppSession, state: DirectCreation): Promise<DirectCreation> {
+  if (state.businessOperation?.key !== "account.profile") return state;
+  const tiers: Record<string, string> = { "\u666e\u901a\u7ea7": "standard", "\u5173\u952e\u7ea7": "key", "\u6218\u7565\u7ea7": "strategic" };
+  const fields = { ...state.fields };
+  if (fields.tier) fields.tier = tiers[fields.tier] ?? fields.tier;
+  if (!currentAccountReference(fields.targetRef ?? "") || !fields.targetId) return { ...state, fields };
+  const row = await s.stores.account().getAccount(s.workspaceId, fields.targetId);
+  if (!row) return { ...state, fields: { ...fields, targetId: "" }, status: "needs_input", missing: ["targetId"], error: "operation_target_missing" };
+  return { ...state, fields: { ...fields, targetRef: row.accountNo || row.name } };
+}
 export async function resolveFieldOperation(s:AppSession,state:DirectCreation):Promise<DirectCreation>{
-  if (state.businessOperation?.key === "account.profile") {
-    const tiers: Record<string, string> = { \u666e\u901a\u7ea7: "standard", \u5173\u952e\u7ea7: "key", \u6218\u7565\u7ea7: "strategic" };
-    state = { ...state, fields: { ...state.fields, ...(state.fields.tier ? { tier: tiers[state.fields.tier] ?? state.fields.tier } : {}) } };
-    if (currentAccountReference(state.fields.targetRef ?? "") && state.fields.targetId) {
-      const row = await s.stores.account().getAccount(s.workspaceId, state.fields.targetId);
-      if (!row) return { ...state, fields: { ...state.fields, targetId: "" }, status: "needs_input", missing: ["targetId"], error: "operation_target_missing" };
-      state = { ...state, fields: { ...state.fields, targetRef: row.accountNo || row.name } };
-    }
-  }
+  state = await bindAccountProfile(s, state);
   const aliases:Record<string,string>={"phone":"call","\u7535\u8bdd":"call","\u4f1a\u8bae":"meeting","\u5373\u65f6\u6c9f\u901a":"im","\u62dc\u8bbf":"visit","\u90ae\u4ef6":"email","\u6211\u65b9\u627f\u8bfa":"we_owe","\u5bf9\u65b9\u627f\u8bfa":"they_owe","\u5df2\u5151\u73b0":"met","\u672a\u5151\u73b0":"missed","\u5df2\u8c41\u514d":"waived","\u5728\u804c":"active","\u5df2\u79bb\u804c":"left","\u65e0\u6548":"invalid"};
   const fieldsCopy={...state.fields};for(const field of ["channel","direction","status"])if(aliases[fieldsCopy[field]!])fieldsCopy[field]=aliases[fieldsCopy[field]!]!;state={...state,fields:fieldsCopy};
   if(state.module==="opportunity")return resolvePipelineOperation(s,state);

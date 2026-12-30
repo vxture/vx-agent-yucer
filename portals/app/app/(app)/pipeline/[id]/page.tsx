@@ -6,7 +6,7 @@ import { DealContentCard, DealContentSection } from "../../components/deal-conte
 import { SectionActionButton } from "../../components/section-actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Banner, Button, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { Banner, Button, EmptyState, ViewLayout } from "@vxture/design-ui";
 import { DealWorkspace } from "../../components/deal-workspace";
 import dossierStyles from "../../components/account-dossier.module.css";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
@@ -1291,7 +1291,7 @@ export default async function OpportunityDetailPage({
       .filter((a) => a.payload.slot === slot)
       .map((a) => ({
         id: a.id,
-        text: String(a.payload.statement ?? ""),
+        text: typeof a.payload.statement === "string" ? a.payload.statement : "",
         quote: typeof a.payload.quote === "string" ? a.payload.quote : null,
         source: typeof a.payload.interactionId === "string" ? (noteLabel.get(a.payload.interactionId) ?? null) : null,
         decidable: canDecideProposal(session.authz, session.entitlement, a.capability, "ui").allowed,
