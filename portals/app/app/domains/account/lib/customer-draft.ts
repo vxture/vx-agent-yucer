@@ -27,6 +27,7 @@ export function customerNameFromInput(text: string): string {
     for (let i = 0; i < 3; i++) value = value.replace(/^(?:(?:\u4e00\u4e2a|\u4e00\u5bb6|\u5ba2\u6237|\u516c\u53f8|\u4f01\u4e1a|\u540d\u4e3a|\u53eb\u505a|\u53eb)|(?:a\s+|customer\s*|company\s*|client\s*|named\s*|called\s*))\s*[:\s]*/i, "");
     value = value.replace(/^(?:\u5ba2\u6237|\u516c\u53f8|\u4f01\u4e1a|\u540d\u4e3a|\u53eb\u505a)\s*[:\s]*/, "");
   }
+  value = value.replace(/^[,\s]+/, "");
   value = value.split(/[\n,\u3002;]|\s+(?:and|with)\s+/i)[0]!.trim().replace(/^["\u201c\u2018]|["\u201d\u2019]$/g, "");
   if (value.length < 2 || value.length > 200 || /^(?:\u4f60|\u8bf7|\u5e2e|\u67e5\u8be2|\u5177\u4f53|\u8d44\u6599|\u57fa\u672c|\u4e00\u4e2a|\u4e00\u5bb6|\u5ba2\u6237$|\u516c\u53f8$|\u4f01\u4e1a$)/.test(value)) return "";
   return value;

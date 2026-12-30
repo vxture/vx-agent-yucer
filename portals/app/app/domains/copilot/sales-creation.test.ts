@@ -1,3 +1,5 @@
+import { opportunityDraftFromInput } from "../pipeline/lib/opportunity-draft";
+import { salesCreationFields } from "./lib/sales-creation";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -15,7 +17,7 @@ import { InMemoryPlanningStore } from "../planning/store";
 import { setCatalogStore, setStrategyStore, setPlanningStore, setVisitStore } from "../shared/registry";
 import { directCreation, type DirectCreationDeps } from "./direct-creation-service";
 import { prepareDirectCreation } from "./direct-creation-preparation";
-import { creationSourceObject, directCreationIntent, type DirectCreation, type CreationModule } from "./lib/direct-creation";
+import { creationOperationCount, creationSourceObject, directCreationIntent, type DirectCreation, type CreationModule } from "./lib/direct-creation";
 import { resolveReferenceCreation } from "./reference-creation-domain";
 import { writeDirectCreation, readDirectCreationResult } from "./direct-creation-domain";
 import type { TaskScope } from "./lib/task-contract";
@@ -211,3 +213,36 @@ test("an explicit customer beats even an unavailable page default, and a selecte
   const saved = await f.answer(pending, "保存", { assigneeSub: "", assigneeName: "" }); assert.equal(saved.status, "succeeded");
   assert.equal((await f.strategy.listExecutions(f.ws, id)).length, 1);
 }));
+
+
+test("an explicit named-customer test opportunity uses the same direct business workflow", () => {
+  const text = "给刚登记的陕西省环境信息中心（陕西省环境监控中心）新增一个测试商机，名称：小聿走查-环境信息平台维护，需求：验证客户关联、信息填写和后续修改；金额：10000元。";
+  assert.equal(directCreationIntent(text)?.module, "opportunity");
+  const fields = salesCreationFields("opportunity", text);
+  assert.equal(fields.companyName, "陕西省环境信息中心(陕西省环境监控中心)");
+  assert.equal(fields.name, "小聿走查-环境信息平台维护");
+  assert.equal(fields.amount, "10000");
+  assert.equal(opportunityDraftFromInput(text, {accounts:[],territories:[]}).literalOnly, true);
+  assert.equal(fields.requirement, "验证客户关联、信息填写和后续修改");
+  for (const value of ["不要"+text, "如何"+text, "“"+text, text+"再新增商机B"]) assert.equal(directCreationIntent(value), null, value);
+});
+
+
+test("the named-customer shortcut saves one real domain record and check never creates another", () => withFixture(async f => {
+  const text = "给刚登记的测试客户新增一个测试商机，名称：平台维护；需求：验证关联；金额：10000元。";
+  const saved = await f.start(text);
+  assert.equal(saved.status, "succeeded");
+  const row = await f.pipeline.getOpportunity(f.ws, saved.result!.id);
+  assert.equal(row?.accountId, f.customer.id); assert.equal(row?.amount?.amount, 10000);
+  assert.equal((await f.start(text, undefined, saved.requestId)).result?.id, saved.result!.id);
+  assert.equal((await f.pipeline.listOpportunities(f.ws, {})).length, 1);
+}));
+
+
+test("effect counting preserves compound creation boundaries without a monolithic expression", () => {
+  for (const text of ["新增客户A，再新增一个测试商机B", "安排明天下午去一次拜访，再新增客户B", "create a delivery project and add a collection plan"])
+    assert.equal(creationOperationCount(text), 2, text);
+  for (const text of ["新增客户联系人A", "新增一个测试商机A", "安排下周上午拜访", "create an opportunity", "create delivery   project"])
+    assert.equal(creationOperationCount(text), 1, text);
+  assert.equal(creationOperationCount("新增产品组合"), 0);
+});

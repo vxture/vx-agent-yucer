@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {fieldPatch,pathValue,readableText,reviewValue,REVIEW_FIELDS,reviewFieldsFor,formReviewTitle} from "./form-review";
+import {fieldPatch,pathValue,readableText,reviewValue,REVIEW_FIELDS,reviewFieldsFor,formReviewTitle,readableBusinessNumber} from "./form-review";
 import {mergeForm,fieldsFor} from "./business-form";
 const id="a0000000-0000-4000-a000-000000000001";
 const missing="Needs review",labels={[id]:"Medium business",active:"Active"};
@@ -63,4 +63,15 @@ test("payment transition reviews clear settlement-only fields when a person choo
   const changed=mergeForm(form,"instalment",id,{to:"invoiced"},true);
   assert.equal(changed.fields.actualAmount,undefined);assert.equal(changed.fields.at,undefined);
   assert.ok(!reviewFieldsFor(changed).some(field=>["actualAmount","at"].includes(field.path)));
+});
+
+
+test("generated record codes and model request hashes do not appear as business text", () => {
+  for (const value of ["VIS-"+"a1".repeat(16), "CAMP-"+"B2".repeat(16), "a1".repeat(32), id]) {
+    assert.equal(readableBusinessNumber(value), "");
+    assert.doesNotMatch(readableText(value), /[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9-]{27}/i);
+  }
+  for (const value of ["ACC-0044", "OPP-00047", "HT-QA-20261230", "91610131634021401M"]) {
+    assert.equal(readableText(value), value); assert.equal(readableBusinessNumber(value), value);
+  }
 });

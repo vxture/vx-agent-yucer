@@ -55,3 +55,10 @@ test("new customer intent and how-to questions cannot reuse the current customer
 test("customer and lead creation together remain a generic multi-action request", () => {
   assert.equal(isCustomerCreation("Add a customer Acme and create a lead"), false);
 });
+
+
+test("a comma after the customer keyword retains the supplied agency name", () => {
+  assert.equal(customerNameFromInput("增加一个客户，陕西生态环境信息中心，具体资料你来查询补充。"), "陕西生态环境信息中心");
+  assert.equal(customerNameFromInput("增加一个客户，具体资料你来查询补充。"), "");
+  assert.equal(customerNameFromInput("新增客户：陕西省环境信息中心（陕西省环境监控中心）"), "陕西省环境信息中心(陕西省环境监控中心)");
+});

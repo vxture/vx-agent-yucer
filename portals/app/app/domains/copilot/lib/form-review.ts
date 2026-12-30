@@ -90,7 +90,12 @@ export function usesCompactTaskEditor(form: BusinessForm): boolean {
 const UUID_TEXT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 /** Display only. Internal keys, form snapshots and URL targets stay untouched. */
 export function readableText(text: string, labels: Record<string,string> = {}, unavailable = "\u5173\u8054\u4fe1\u606f\u5f85\u6838\u5bf9"): string {
-  return text.replace(UUID_TEXT, id => labels[id.toLowerCase()] ?? unavailable);
+  return text.replace(/\b(?:[A-Z]+-)?[0-9a-f]{32}(?:[0-9a-f]{32})?\b/gi, unavailable)
+    .replace(UUID_TEXT, id => labels[id.toLowerCase()] ?? unavailable);
+}
+/** Keep useful business numbers; generated storage tokens add no sales context. */
+export function readableBusinessNumber(value: string): string {
+  return /(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f-]{27})/i.test(value) ? "" : value;
 }
 export function pathValue(fields: FormFields, path: string): unknown {
   return path.split(".").reduce<unknown>((v,key)=>v && typeof v === "object" ? (v as FormFields)[key] : undefined, fields);
