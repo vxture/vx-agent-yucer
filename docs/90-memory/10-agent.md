@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：U08 v0.15.2两项生产缺陷复验通过，文档收尾
+
+用户本人批准Yucer deploy52739289407，success；v0.15.2／26b7fba6／production／buildTime2026-12-30T11:13:01Z公网一致。原build52738029880/2复用首轮镜像，首轮仅阿里云auth连接reset；回执ZIP／原helper／tag-main／匿名OCI核验PASS，Trivy12含3HIGH新增0。PR1004最终e5835209正常squash26b7fba6，tree7c1a8c46完全一致，原六门／CodeQL、708admin＋145svc真PG零失败零skip，实际PRSonarOK83.3%dup0／未解决新增issue0，main原15同keyERROR新增0。
+
+原Ruyin/default/Stone真实UI验收：原否定建议不再开表单，task a59a4107给业务建议，进度默认收起、能力调用0、持久分析5.2s；回复偏长保留体验问题。普通对话转ACC0045人数25→26，task0a0abf45地址正确，刷新同task／空输入／原生26；下一26→27 task19589886观察1.586s。客户原生页侧栏27→25 task5fe18a09观察1.520s，原URL不变，刷新原生25及侧栏原结果一致。0新客户／0新商机，清单reload仍45家。模态编辑只打开取消未保存，运行中原生表单并发边界仅原单测，不冒称生产通过。首建议22.673s和首修改13.805s含错误等待器／采样空档，不入准确时延；含工具单样本非P95。
+
+本轮两项缺陷结案，U08完整走查保留：级别＋省份复合修改未通过、OPP00047详情偶发500根因未明、通用长分析与短工具能力差额、快捷结果工作板仍无分析的体验及回复篇幅；原Docker／多身份／P95／异常延期不抹掉。用户要求持续可用，不能把两项通过泛化全产品通过。193§32、00／189与本memory正常docsPR，不另发应用tag；私有xiaoyu-business-walkthrough-20261230/release-v0152/保存deployment-verification及production-acceptance-results，测试客户最终25、商机OPP48仍15000／2027-04-30。
+
+实际工作树ai05d-yucer-reconciliation/yucer，当前docs分支codex/xiaoyu-v0152-production-walkthrough基于最新origin/main26b7fba6。Git fetch若超时，可读GitHub已验证签名payload，以原signature末尾空continuation及空行恢复原commit，hash精确一致才更新本地origin/main；此次已完成，无远端绕过。无跨仓／费用／DS／依赖／DDL／workflow／子代理。用户授权生产测试持续有效，不重问；部署仍owner本人点击。
+
+以下为历史检查点。
+
 ## 当前：U03／U04八项生产补验完成，文档收尾
 
 用户继续完成收尾，已按193§14/15计划在v0.15.0原账号执行8个QA样本，不新发版。原ACC0042/7dc98877下商机6cb8ecab(OPP00046)、拜访96564ad2、合同c9494ca9(HT-QA-U04-20261230-01)、项目947bd547(PRJ-QA-U04-20261230-01)、其序号1未开始节点及计划CNY100一期；独立活动91315701及执行项50fa231b。全部明确非真实。原生独立回读和八任务已完成历史通过，最后回款原task54c301f1-3280-4fbe-8771-648745982669恢复仍一期。无新客户/实收/发送/签署/权限扩大，原编辑只读取消未保存。
