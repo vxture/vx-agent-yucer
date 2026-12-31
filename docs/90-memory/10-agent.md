@@ -1,5 +1,29 @@
 # Agent entry point
 
+## 当前：U08 v0.16.0已上线，六项基础验收通过，正常文档PR收尾
+
+本人stonesmoker批准deploy52771368322，prepare/deploy success；公网v0160/c031fbbf/production/buildTime2026-12-30T14:25:45Z与build52769569071/2一致。原PR1006、mainCI52766018709六门CodeQL与854真实PG通过，普通5234/729条件skip；PR实际SonarOK86.1%dup0/新增issue0，main原15同keyERROR新增0。镜像回执/独立OCI PASS，Trivy原12含3HIGH新增0，Docker仍延期；主机完整digest日志被部分遮罩，不称独立完整观测。
+
+原Stone/Ruyin/default真实生产六项通过，193§35为最终记录。当前客户复合tier+province task0d52893b，1.650s；具名恢复a4aa2568，1.642s；无效员工2.5+陕西taskcdfb9fad，1.582s具体提示，原生25/省份空未部分写；同task手改26保存1.139s后原生26/陕西，表单消失；恢复task4f5fe3a2，1.448s，最终原生25/standard/province空。侧栏reload同原回执/空输入，workboard真实changes及后续URL同步/刷新通过。已有客户建档入口task77535f36直接原ACC0045，无新客户；列表45。建议task40e4eb00只有三问无解释，进度默认closed，展开四公开步骤，持久分析2.1s/capability0；首反馈408ms，13.737s含采样间隔不作为精确效率。OPP47原五views与商务页reload正常/12000/2027-03-31，异步拜访读完。旧digest根因未明，未做生产受控故障，不冒称全局稳定性。共4成功客户更新、1验证失败、1已有客户返回、1模型建议；0新客户/商机/外发/生命周期/权限变更。
+
+U00—U08本轮基本交付完成，历史Docker、多身份/P95/广泛异常、U05完整读取、U06完整管理矩阵、U07另外两档/停止时序和严格效率缺口不抹掉。当前仅4docs正常PR收尾，不再代码/应用tag/部署。工作树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-u08-production-closeout基于main c031fbbf。证据private xiaoyu-u08-completion-20261230/release-v0160/{deployment-verification,approval-verification,production-acceptance-results}.json。完成docs原门/merge后报告即可；无跨仓/费用/DS/依赖/DDL/workflow/新子代理。
+
+以下为历史检查点。
+
+## 当前：U08 v0.16.0已具备发布条件，等待本人审批和六项生产验收
+
+实际工作树ai05d-yucer-reconciliation/yucer，docs分支codex/xiaoyu-u08-production-closeout从origin/main c031fbbf创建；4docs本机待提交，193§34是当前状态。PR1006最终090c118c正常squash c031fbbf5a7bbddb75f72ecf2fe3a09f67f1cbf5，tree1b9276e237f279f8be037abe3a9138d1c5743dee相同。原PR/main六门CodeQL，普通5234/729条件DBskip，709admin＋145svc真PG全过；PR实际SonarOK86.1%dup0/issue0，main原15同keyERROR新增0。
+
+v0.16.0 build52769569071/2成功，A1镜像已推送，阿里云oauth连接reset，A2正常复用原镜像。原回执/ZIP/helper/tag-main/双registry声明与独立匿名OCI PASS，Trivy原12含3HIGH新增0。buildTime2026-12-30T14:25:45Z；manifest7948d97916504e4806327251bb80691502c228336e6875181603563794c3f4fa，config9894111fda153d041408de0f86592250af90db1715b534f6fa18713eb2cb9f34。Docker仍用户延期。
+
+部署52771368322 https://github.com/vxture/vx-agent-yucer/actions/runs/52771368322 预检success，production waiting，required reviewer stonesmoker本人。代理不可UI/API代批；下一用户若批准先GET核实run与health版本/提交/buildTime，再做193§34六项实际UI，不重复发版或代批。当前生产旧v0152，U08未结案。
+
+原Stone/Ruyin/default生产测试授权持续有效，无需重问。复用ACC0045 id0b9921bf-8823-4c7c-b4ed-63389e357b37，最后读到employee25/standard/省份空；先新鲜读取基线，改关键级+陕西省，核对原生与工作板/刷新，恢复基线。OPP47 id9d03b8a9-9ac7-4c00-a7d1-d44078b81546、OPP48 id3910a8b8-4b50-4442-8fd5-36686f7a3a71，原生五views。另验简短三问、公开进度默认收起、实际单样本计时；非P95。旧digest4157461839根因未明，不冒称定位。当前客户45，本轮尚无新业务/模型调用。若登录过期走正常登录交接，不索要密码。
+
+私有 /Users/stonesmoker/.codex/xiaoyu-u08-completion-20261230/release-v0160/{release-review.md,owner-gate-ready.json,build-binding.json,public-oci-verification-v2.json}；根目录pr/main-final-verification.json含精确门与基线。191专项、21原svc真PG含共享生产runner/回滚/撤权/完整经营计划、类型和90页构建、中英文320px组件复验已过，fixture4078已删停。代码冻结；六项过后4docs添加真实结果并正常PR原门/合并，不另应用tag。无跨仓/费用/DS/依赖/DDL/workflow/新子代理。
+
+以下为历史检查点。
+
 ## 当前：U08整体收口候选，本机与原CI准备
 
 PR1006 b2519c37已实际SonarOK85.7%dup0及原六门CodeQL通过；随后发现资料快改不可吞掉独立经营字段，补最后边界并清理3处不阻断可读性。191专项／类型／21原svc真PG复验通过，精确新head重跑原门，仍未合并部署。PR1006当前进行质量门收口。首head ee5519ce的六门CodeQL、普通5232／729DBskip、709admin＋145svc真PG全过，但实际SonarERROR78.9%新覆盖、37issues。已修正分段解析／拆小函数／output状态／默认字符串等；191专项、21原svc真实PG（含直接调用生产runner及撤权回放）、类型／90页build和组件复验通过，待新head重跑原门。未合并、未tag、未部署，不称U08完成。private quality-unit/db.lcov局部覆盖估计84.3%，不是Sonar通过结论。
