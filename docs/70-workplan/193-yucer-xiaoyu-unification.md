@@ -1,7 +1,7 @@
 # 193 - 全产品小聿执行与优化：融合既有11项能力
 
 日期：2026-12-26 America/Los_Angeles。仓库：vxture/vx-agent-yucer。
-状态：U00／U01／U02基本生产交付完成；U03至U06源码、原CI与正式镜像完成。U07统一入口、个人授权和跨板块收敛已实施，目标v0.15.0，交付与核验边界见§27。容器／部署／生产依用户决定延期，最近验证生产v0.2.1／0901ce1e、统一5/11＋客户基线、追加0/2不变。
+状态：U00至U08本轮基本交付和生产验收按§35完成；2026-12-31补齐当前v0.16.0的Docker隔离启动、原完整Docker数据库矩阵及资源清理，见§36。其余多身份／P95／广泛异常及各批完整矩阵仍开放。
 U01只接客户／线索明确指令，没有更改全局模式存储或其他板块授权。
 承接[41业务规格](../20-specs/41-xiaoyu-business-execution.md)、[192业务梳理](192-xiaoyu-business-execution-design.md)
 和[189能力台账](189-xiaoyu-usable-functions-and-efficiency.md)。
@@ -1303,3 +1303,27 @@ U00至U07既有基本交付保持，**U08本轮代码、上线及六项基础验
 原Docker、多身份／P95／广泛异常、U05完整读取、U06完整管理矩阵、U07另外两档／停止时序及原严格效率缺口继续延期。本次为基础可用范围结案，不代表任意自然语言、任意字段CRUD、复杂长分析及全产品异常认证完成。旧详情间歇错误的具体根因与生产受控故障复验单列，不抹掉。
 
 私有证据在`/Users/stonesmoker/.codex/xiaoyu-u08-completion-20261230/release-v0160/`的`deployment-verification.json`、`approval-verification.json`、`production-acceptance-results.json`及原镜像核验。四份文档只走正常文档PR和原CI，不再发应用tag或重复部署。
+
+## 36. Docker延期补验完成
+
+用户2026-12-31告知Docker已恢复，授权继续延期工作。本轮只补本机Docker验收及台账，不修改应用、依赖、DS、DDL或工作流，不发新应用tag、不重复部署。当前生产仍v0.16.0／c031fbbf。前批文档PR1007已合入a1fc2091，精确main原六门、CodeQL完成；实际Sonar仍原15个同key历史问题，新增／移除0，未把工作流success当作实际质量门OK。
+
+### 已完成的延期项目
+
+| 项目 | 实际结果 |
+| --- | --- |
+| Docker引擎恢复 | Docker客户端／服务端29.10.1，linux/amd64引擎正常响应。初始无容器、仅bridge／host／none三个默认网络；此前空任务网络已不存在，本轮没有冒称删除历史网络。 |
+| 当前正式镜像身份 | 匿名按原manifest digest拉取v0.16.0；完整提交c031fbbf5a7bbddb75f72ecf2fe3a09f67f1cbf5、manifest `sha256:7948d97916504e4806327251bb80691502c228336e6875181603563794c3f4fa`、config `sha256:9894111fda153d041408de0f86592250af90db1715b534f6fa18713eb2cb9f34`及原registry配置／rootfs一致。 |
+| 精确应用镜像隔离启动 | 原镜像未重建，内部网络、无宿主端口／挂载、非root、cap-drop ALL、no-new-privileges，调度器关闭；未提供业务／生产凭证。连续两次`/api/health`均200，v0.16.0／c031fbbf／production／buildTime2026-12-30T14:25:45Z一致，重启0。这里只验证进程和无依赖健康检查，不声称生产业务或数据库就绪检查通过。 |
+| Docker PostgreSQL原完整矩阵 | 使用预存精确PG18镜像、全新任务卷和数据库，按原CI的00／97／98＋全部incr顺序应用155份DDL；原`db-test-lanes.mjs admin`／`service`两组顺序执行，管理员709＋服务角色145＝854项通过，失败0、skip0。测试源与生产c031fbbf的应用／数据库／测试脚本完全一致；主机Node v22.24.0驱动临时Docker数据库，未把它描述成测试在正式应用镜像内运行。 |
+| 清理与原资源保护 | 应用容器／内部网络／本次新拉镜像和空认证目录均已清理。数据库容器／专有卷／网络按精确任务label清理并核实不存在；既有11个镜像、4个卷及3个默认网络保留，最终容器0。未执行prune、全局Docker配置修改或Docker login。 |
+
+数据库实际版本为PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu。临时PG只通过127.0.0.1随机端口供原测试访问，使用独立bridge和任务卷；Docker internal网络不发布该回环端口，最初两次仅环境准备即停止并完整清理，未运行测试或影响生产。另一次预检发现原本机依赖软链接指向已清理临时路径，全部测试未加载即失败；按原锁文件离线恢复394项依赖、使用原CI同代Node22并显式生成原Prisma客户端后完整重跑，保留失败日志。最终原矩阵未删测试、未改断言或授权。临时数据库无生产数据，测试进程只传入本机路径／临时数据库环境，无模型或外部业务调用。
+
+### 结案与剩余边界
+
+本次解除的是**U03至U08累积当前版本的本机Docker运行验收和任务资源清理延期**。没有逐一重跑已被替代的v0.3.0至v0.15.x旧镜像，也不追认历史构建当时已验。U08本轮六项基础生产验收及基本创建11/11＋客户基线、追加2/2原结论保持；没有新增生产测试记录或模型请求。
+
+剩余多身份／硬租户真实场景、P95、广泛生产异常、U05完整读取、U06完整管理操作、U07另外两档／长任务／停止时序，以及原严格效率／AI06缺口继续单列。旧商机详情间歇错误的具体根因和生产受控故障复验仍未补齐；Docker通过不替代这些验收。
+
+私有原始证据位于`/Users/stonesmoker/.codex/xiaoyu-docker-deferred-20261231/`：`ai05-runtime-c031fbbf-8dde5707/isolated-runtime-verification.json`、`docker-db-verification.json`、原DDL与两角色完整日志、前后Docker清单及前批精确main质量核验。本次四份文档走正常PR／原CI合入，不另发应用版本。
