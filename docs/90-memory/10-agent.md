@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：v0.16.3已上线，常用管理本组生产6/6结案
+
+本人stonesmoker批准deploy52965812816，success；生产v0163／73be2d6e／buildTime2026-12-31T12:15:19Z与build52962728003/1一致。PR1012最终02c87882正常squash73be2d6e，tree78856e18一致；原PR／main六门CodeQL及Sonar工作流完成，实际PRSonarOK新覆盖100%／dup0／issues0，main仍原15同key历史ERROR新增0。普通5248pass／729条件DBskip另列，真实PG709+145零skip；本机172专项／21真实PG及类型90页构建完成。首Sonar65%失败、缺里程碑更正理由失败及默认bridge清单FAIL均保留，不改旧结论。精确原镜像OCI／Trivy原12含3HIGH新增0／Docker两health200及任务清理完成，原11镜像4卷保留，default bridge身份差异原因未明。
+
+新鲜tab11原历史project task4e03ece0、campaign task5d76276f恢复显示各自当次保存名称，通过且未重执行。四次新增可逆QA更新全过：project set25808ee8（2.613s）/restore840f1821；campaign set0a764e31/restore4be76a59（1.244s）。新名结果、原生独立回读及set task刷新一致；最终项目QA-U04-20261230-项目(非真实)/筹备和活动QA-U03-20261230-活动(非真实)/草稿、一项邀约及空字段保持。本组8+4=12成功更新、0新对象/0主动model分析，六项生产验收PASS。两条等待器匹配错误样本排除，不是产品失败、未重写；有效样本含工具开销非P95。原tab1保留部署前JS／导航中止及旧标签观察，新鲜页通过，不宣称全局旧页刷新已修。临时tab11已关，用户tab1及nativeTab10保留，原账号仍登录，CUA无openactivity；不要再验写。
+
+当前实际树ai05d-yucer-reconciliation/yucer，docs分支codex/xiaoyu-v0163-production-closeout从verified origin/main73be创建，仅四docs正常PR／原CI／合并收尾，不另tag／deploy。193§42为最终结果，private xiaoyu-management-followup-20261231/release-v0163/production-acceptance-results.json及deployment-verification保存证据。原U00—U08基本交付与v0162六修结案保持；79+26全矩阵／另外两档空间禁用／真实多身份OIDC／广泛异常和复杂模型P95仍单列，无跨仓／费用／DS依赖／DDL／workflow／新子代理。
+
+以下为历史检查点。
+
 ## 当前：四类管理补验8次更新已恢复，修正改名回执旧名称
 
 用户在v0162／六项6/6结案后要求继续。实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-management-followup从fresh origin/main9e2ea6bb创建。四类contact.edit/opportunity.edit/project.edit/campaign.edit已生产各修改＋恢复，共8更新/0新对象/0主动model，基线均恢复，1.506—1.829s单样本非P95。联系人title NULL/部门联系方式NULL在职；OPP47需求原“内部测试客户关联及资料修改”、12000CNY/2027-03-31/10%/合格；PRJ-QA-U04-20261230-01原名QA-U04-20261230-项目(非真实)/筹备；原活动原名QA-U03-20261230-活动(非真实)/草稿保持。
