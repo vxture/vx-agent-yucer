@@ -84,3 +84,31 @@ test("annual source permissions remain mandatory for strategy and member snapsho
 test("original workspace-shared target facts stay available without pretending they are private achievement totals",async()=>{
  const f=fixture(),r=await readBasicLookup({...f.ctx,scope:undefined},{kind:"sales_target",term:f.target.id});assert.ok(r.ok&&r.result.state==="found");assert.doesNotMatch(JSON.stringify(r),/achieved|attainment|forecast/);
 });
+
+
+test("planning lookup decodes complete categorized prerequisites before excerpting and keeps stored text unchanged", async () => {
+  const f = fixture(), original = "@yucer/plan-prerequisites:v1\n" + JSON.stringify({ general: ["Known precondition"], customers: ["a".repeat(1700)], products: ["Demo ready"], people: ["Named owner"], services: ["Delivery available"] });
+  f.current.content.assumptions = original; f.plans.read = async () => f.plan;
+  const reply = await readBasicLookup(f.ctx, {kind: "sales_plan", term: "2027"});
+  assert.ok(reply.ok && reply.result.state === "found");
+  const fields = reply.result.fields;
+  assert.equal(fields.find(row => row.key === "assumptions")?.value, "Known precondition");
+  assert.deepEqual(fields.find(row => row.key === "customerPrerequisites"), { key: "customerPrerequisites", value: "a".repeat(1600), truncated: true });
+  assert.equal(fields.find(row => row.key === "productPrerequisites")?.value, "Demo ready");
+  assert.equal(fields.find(row => row.key === "peoplePrerequisites")?.value, "Named owner");
+  assert.equal(fields.find(row => row.key === "servicePrerequisites")?.value, "Delivery available");
+  assert.doesNotMatch(JSON.stringify(fields), /@yucer/);
+  assert.equal(f.current.content.assumptions, original);
+});
+
+test("malformed or unknown internal prerequisite formats preserve plan facts without showing a storage envelope", async () => {
+  for (const content of ["@yucer/plan-prerequisites:v1\n{invalid}", "@yucer/plan-prerequisites:v2\n{}", "@yucer/plan-prerequisites:v1\n" + JSON.stringify({ general: "wrong", customers: [], products: [], people: [], services: [] })]) {
+    const f = fixture(); f.current.content.assumptions = content; f.plans.read = async () => f.plan;
+    const reply = await readBasicLookup(f.ctx, {kind: "sales_plan", term: "2027"});
+    assert.ok(reply.ok && reply.result.state === "found");
+    assert.deepEqual(reply.result.fields.find(row => row.key === "assumptions"), {key: "assumptions", value: null, unavailable: true});
+    assert.ok(reply.result.planning?.targets.length);
+    assert.doesNotMatch(JSON.stringify(reply.result.fields), /@yucer/);
+    assert.equal(f.current.content.assumptions, content);
+  }
+});

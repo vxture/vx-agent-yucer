@@ -1,10 +1,10 @@
 # Agent entry point
 
-## 当前：本轮整体收尾已启动，生产登录待恢复
+## 当前：整体走查120次查询通过，三处展示修正准备正常发布
 
-用户要求继续整体完成。实际树ai05d-yucer-reconciliation/yucer；codex/xiaoyu-round-complete-acceptance从origin/main d9c33b5a创建，5docs本机计划与核对完成，尚未PR。DockerPR1008已正常合入d9c33b5a，原六门CodeQL通过，实际main Sonar原15同keyERROR新增0；不再重跑Docker/854真PG。193§37为有限清单：16类读取＋5关联／2列表／1比较；79实际management（U08新增account.profile）＋26catalog字段组合（7/6/13）；三模式／停止恢复；六类20样本初始时序；异常隔离；统一交付。私有xiaoyu-round-complete-20261231/{remaining-acceptance-plan,registered-capabilities,focused-regression-results}.json，58原定向普通回归全部pass、0fail/skip。全量数据库与生产样本分开，不以注册清单或58项冒称105动作生产通过。42语义目录“待接”历史已改当前实际映射，原权限风险不变。
+实际树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-round-complete-acceptance基于main d9c33b5a。原账号Stone/Ruyin/default已恢复，勿重复要求登录。16类基本读与原生核对、5关联空态／2列表／同客户比较已观察；生产六类20次共120次，P95 818—963ms，含工具开销，无模型／写入，非复杂分析SLA。方案SOL20261226001简介改／清两次写入后原生NULL和项数量2恢复，客户仍45。模式只有逐项，另两档受空间上限禁用，未擅自升级。
 
-CUA浏览器2原tab1从yucer/signal正常继续登录到Accounts，真实登录表单（验证码／密码／飞书／钉钉），原账号会话过期；当前新生产样本0。最后正常页URL login_challenge=8da0bde2-3932-4e9c-ba11-d4bf4b7a5bd3，不索要密码或令牌。恢复原Stone Smoker／Ruyin Studio／default workspace后，先R01读和原生对照，再R02五域连续验。原QA账号测试授权持续，无需重问；优先ACC0042/0045、OPP47/48，新QA明确非真实。当前空间曾只允许逐项，不擅自升上限；真实其他账号不存在时记具体阻塞，不伪造会话。不可逆删除／组织发布／报送／实收不为凑覆盖乱执行，隔离PG与生产分列。无需新版本，除非发现实际缺陷。无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。
+本机修正规划前提封套JSON、销售目标ID、信号来源码／哈希展示；原业务存储和权限不变。中英文320/390真实组件无溢出，fixture归档删除、4079自建服务停、生成dev类型清理。完整普通5235pass/0fail/734条件DBskip及90页构建通过；原854真PG/Docker复用，不重跑凑数。下一正常PR六门CodeQL与实际Sonar／精确main／补丁v0.16.1镜像Docker，production必须owner本人批准，再复验三处。193§37与private xiaoyu-round-complete-20261231为当前证据。79管理＋26目录是实际库存，非全生产通过；继续安全的五域样本及证据映射，其他模式需原空间上限条件，多身份需真实账号，不伪造。仅Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。
 
 以下为历史检查点。
 
