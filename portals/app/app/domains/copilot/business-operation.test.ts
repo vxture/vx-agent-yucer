@@ -7,11 +7,12 @@ import type { AppSession } from "../../(app)/lib/session";
 import { InMemoryStrategyStore, type PlanRecord } from "../strategy/store";
 import { setStrategyStore } from "../shared/registry";
 import { businessOperationIntent } from "./lib/business-operation";
-import { directBusinessIntent, type DirectCreation } from "./lib/direct-creation";
+import { directBusinessIntent, creationReady, DIRECT_CREATION_RULE, type DirectCreation, type CreationResult } from "./lib/direct-creation";
 import { directCreation, type DirectCreationDeps } from "./direct-creation-service";
 import type { DirectCreationStore } from "./direct-creation-store";
 import { resolveReferenceCreation } from "./reference-creation-domain";
 import { writeDirectCreation, readDirectCreationResult } from "./direct-creation-domain";
+import { readPlanningOperationResult } from "./planning-operation-domain";
 
 afterEach(() => setStrategyStore(null));
 function fixture() {
@@ -71,4 +72,42 @@ test("management respects draft-only language and an explicitly empty nullable f
   for(const suffix of ["先别提交","，不要提交","，别提交","，只要草稿","，wait for me"]){const state=await f.start("战略 STR-2026-01 的目标改为 Revised"+suffix);assert.equal(state.status,"draft");assert.equal(state.fields.objective,"Revised");}
   assert.equal(f.writes(),0);
   const clear=await f.start("战略 STR-2026-01 的目标改为，先不保存");const saved=await f.answer(clear,"保存",{objective:""});assert.equal(saved.status,"succeeded");assert.equal((await f.store.getPlan(f.ws,f.draft))?.objective,null);
+});
+
+test("explicit clear remains a short named edit, while required values still need a replacement",()=>{
+  for(const [text,key,field] of [
+    ["清空拜访 QA-U03-20261230-拜访(非真实) 的地点","visit.edit","location"],
+    ["清空客户 ACC-1 的官网","account.edit","website"],
+    ["清空线索 LEAD-1 的需求摘要","lead.edit","summary"],
+    ["清空合同 HT-1 的金额","contract.edit","totalAmount"],
+  ] as const){
+    const intent=directBusinessIntent(text);assert.ok(intent?.businessOperation,text);assert.equal(intent.businessOperation.key,key);assert.equal(intent.fields?.[field],"");
+    const state=creationReady({...intent,ruleVersion:DIRECT_CREATION_RULE,taskId:randomUUID(),sources:[],requestId:randomUUID(),revision:1,command:text,status:"draft",answers:[],missing:[],fields:{...intent.fields,targetId:randomUUID()}});
+    assert.equal(state.status,"ready",text);assert.deepEqual(state.missing,[]);
+    assert.equal(businessOperationIntent(text+"，先不保存")?.perform,false);
+    for(const prefix of ["不要","如何","原文:"])assert.equal(businessOperationIntent(prefix+text),null);
+  }
+  const intent=directBusinessIntent("清空客户 ACC-1 的名称");assert.ok(intent?.businessOperation);
+  const state=creationReady({...intent,ruleVersion:DIRECT_CREATION_RULE,taskId:randomUUID(),sources:[],requestId:randomUUID(),revision:1,command:"clear required name",status:"draft",answers:[],missing:[],fields:{...intent.fields,targetId:randomUUID()}});
+  assert.equal(state.status,"needs_input");assert.deepEqual(state.missing,["name"]);
+  assert.equal(businessOperationIntent("清空拜访 QA 的地点然后删除客户 ACC-1"),null);
+  for(const text of ["清空发布战略 STR-1 的目标","清空新建战略草稿 QA 的目标；周期:2027"])assert.equal(businessOperationIntent(text),null);
+  for(const text of ["清空拜访 的","清空的地点","清空","清空"+"x".repeat(3900)])assert.equal(businessOperationIntent(text),null);
+  const parent=directBusinessIntent("清空联系人 QA 的职务；客户:ACC-1");assert.equal(parent?.fields?.companyName,"ACC-1");assert.equal(parent?.fields?.title,"");
+  assert.equal(directBusinessIntent("清空拜访 QA的回访 的地点")?.fields?.targetRef,"QA的回访");
+});
+
+test("recovered forecast receipts open their original period and authorized reporting scope",async()=>{
+  const f=fixture(),session={workspaceId:f.ws,user:{sub:"alice"},authz:f.ctx.holder,entitlement:f.ctx.entitlement,scope:{kind:"workspace"}} as unknown as AppSession;
+  for(const [scope,expected] of [
+    [{scopeType:"workspace",territoryId:null,ownerSub:null},"workspace"],
+    [{scopeType:"owner",territoryId:null,ownerSub:"alice"},"owner:alice"],
+    [{scopeType:"territory",territoryId:randomUUID(),ownerSub:null},null],
+  ] as const){
+    const receipt:CreationResult={kind:"forecast",id:randomUUID(),name:"Y2027",number:"Y2027",href:"/forecast",operation:"forecast.prepare",reportingScope:scope};
+    const result=await readPlanningOperationResult(session,receipt);assert.ok(result);
+    const link=new URL(result.href,"https://example.test");assert.equal(link.pathname,"/attainment");assert.equal(link.searchParams.get("period"),"Y2027");assert.equal(link.searchParams.get("view"),"review");assert.equal(link.searchParams.get("scope"),expected??`territory:${scope.territoryId}`);
+    assert.deepEqual(result.reportingScope,receipt.reportingScope);assert.equal(receipt.href,"/forecast");
+    assert.equal(await readPlanningOperationResult({...session,authz:{...session.authz,permissions:new Set()}},receipt),null);
+  }
 });

@@ -11,6 +11,7 @@ import { XiaoyuResultChanges } from "./xiaoyu-operation-summary";
 import { operationDefinition, type BusinessOperation } from "../../domains/copilot/lib/business-operation";
 import { operationOptions } from "../../domains/copilot/lib/operation-options";
 import type { DirectCreation } from "../../domains/copilot/lib/direct-creation";
+import { businessOperationInputPatch } from "../lib/business-operation-input";
 
 function Outcome() {
   const locale = useLocale();
@@ -50,7 +51,7 @@ function OperationInput({ state }: { readonly state: DirectCreation & { business
   const [fields, setFields] = useState({ ...state.fields });
   const missing = state.missing.filter(key => (spec.fields as readonly string[]).includes(key));
   const keys = operationInputKeys(state, missing);
-  const patch = () => Object.fromEntries([...(spec.target ? ["targetRef"] : []), ...keys].filter(key => Object.hasOwn(fields, key)).map(key => [key, fields[key]!]));
+  const patch = () => businessOperationInputPatch(op, fields, keys, spec.target);
   return <form className="flex min-w-0 flex-col gap-md" onSubmit={event => { event.preventDefault(); void s.client.sendDirectCreation(T.save, patch()); }}>
     <p>{state.status === "draft" ? T.draft : T.needed}</p>
     {state.error ? <p role="alert" className="text-body-small text-warning-text">{T.errors[state.error as keyof typeof T.errors] ?? T.kept}</p> : null}

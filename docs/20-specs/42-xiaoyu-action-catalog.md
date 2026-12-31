@@ -1,5 +1,9 @@
 # 42 - 小聿业务动作目录与接入差额
 
+当前v0.16.0／c031fbbf已上线；基本创建11/11＋客户基线、追加2/2及U08基础生产验收保持，当前Docker延期已补齐。实现清单为79个具名管理操作和26个目录模块×字段组合；本表是业务语义目录，不按行数冒充注册工具数，逐操作生产覆盖继续见[193 §37](../70-workplan/193-yucer-xiaoyu-unification.md#37-本轮整体收尾读取业务操作授权与效率)。以下接入差额已同步已完成实现；“已接”仅说明原服务适配存在，生产验证按193真实证据计。
+
+以下为历史检查点。
+
 当前生产v0.15.0／3d5601f7。用户继续收尾后，已按原计划完成U03四项和U04四项真实创建及独立原生回读：商机、拜访、活动、执行项、合同草稿、筹备项目、未开始里程碑、计划回款。仅原QA客户ACC-0042下及独立QA活动新增8条非真实记录，无新客户、无对外动作或实收；八任务历史均已完成，回款刷新恢复仍仅一期。统一基本创建现为11/11＋客户基线、追加2/2。详[193 §29](../70-workplan/193-yucer-xiaoyu-unification.md#29-u03u04八项创建生产补验与基本结案)。
 
 U00契约、U01至U04基本业务和U07本轮基础生产完成，全部计划源码已上线。U05完整读取、多身份／P95／异常、U06管理矩阵、U07另外两档长任务／停止时序、本机Docker与原严格效率缺口仍延期；原三轮严格0/3不变。此次只补验与文档，不发应用版本或再次部署，不触及跨仓／费用／DS／依赖。
@@ -73,15 +77,15 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
 | --- | --- | --- | --- | --- |
 | `segment.create` | 新建细分市场 | 常规；名称、合法客群规则，行业不冒充市场 | createNativeSegment；R3-01，原任务也有segment表单 | U02 |
-| `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | U06-A01先接名称／五项文字；筛选、关联及setSegmentStatus仍待A02 | U06-A |
+| `segment.update` | 改市场定义／启停 | 重要；明确规则和状态，不暗改已有客户归属 | catalogUpdate已接名称／五项文字、筛选／关联及setSegmentStatus；仅指定字段 | U06-A |
 | `product.create` | 新建产品基本资料 | 常规；名称／单位等原必需项，不自动建价格 | upsertProduct；R1-03；U02短动作从原服务取真实ID，旧saveProduct不作为其结果依据 | U02 |
-| `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | U06-A01名称定点更正；分类／单位及setProductStatus仍待A02，不用通用覆盖 | U06-A |
+| `product.update` | 改产品基本资料／启停 | 常规字段更正；上下架等影响销售可用性为重要独立效果 | catalogUpdate已接名称、分类／单位及setProductStatus；不作通用覆盖 | U06-A |
 | `price.change` | 新建／调整／移除价格 | 重要；产品、价目、币种、单位及明确值；原底价审批保留 | setPrice／removePrice；不由product.create顺带执行 | U06-A |
 | `solution.create` | 新建明确产品组合方案 | 常规；匹配现有产品／数量，不另造产品或发报价 | createNativeSolution；R3-02，复用原方案表单 | U02 |
-| `solution.update` | 改方案组成／启停 | 重要；范围及组合明确，不重写既有报价 | U06-A01名称／简介／场景定点更正；组成／setSolutionStatus仍待A02 | U06-A |
+| `solution.update` | 改方案组成／启停 | 重要；范围及组合明确，不重写既有报价 | catalogUpdate已接名称／简介／场景、组成及setSolutionStatus；保留原条目身份 | U06-A |
 | `strategy.draft` | 新建／修订战略草稿 | 常规；范围、周期、假设与事实分开 | createPlan／editPlan／reviseStrategy；原任务strategy表单 | U06-A |
 | `strategy.analyse` | 市场、产品组合与战略诊断 | 读；相关证据与建议，不变组织目标 | 原诊断／analysePriceBook／analyseSolutionSet；Runos按需 | U06-A |
-| `strategy.publish` | 发布战略版本 | 本人；精确版本、组织范围和原审批资格 | publishStrategy；原任务publish路径；新授权未接 | U06-A |
+| `strategy.publish` | 发布战略版本 | 本人；精确版本、组织范围和原审批资格 | strategy.publish接publishStrategy；原精确版本及审批资格保留 | U06-A |
 | `catalog.delete` | 删除市场／产品／方案或战略草稿 | 本人；具体种类、对象和依赖，原服务允许才执行 | removeSegment／removeProduct／removeSolution／discardStrategyDraft；不提供通用表删除 | U06-A |
 
 ## 4. 作战部署
@@ -93,12 +97,12 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | 动作键 | 业务效果 | 类别／必要事实与边界 | 原路径／接入差额 | 批次 |
 | --- | --- | --- | --- | --- |
 | `sales_plan.draft` | 准备／调整销售规划草稿 | 重要；年度、范围、币种和计划数字；文字整理可先草拟 | changeSalesPlan；原任务sales_plan表单；与发布分开 | U06-B |
-| `sales_plan.publish` | 发布整版规划 | 本人；精确版本及组织承诺，原审批人权限 | changeSalesPlan的正式动作；新统一授权未接 | U06-B |
+| `sales_plan.publish` | 发布整版规划 | 本人；精确版本及组织承诺，原审批人权限 | sales_plan.publish接原正式发布动作；原编辑版本与封存规则保留 | U06-B |
 | `target.change` | 新建／调整销售目标 | 重要；周期、责任范围、数值和币种 | createTarget／updateTarget；不从分析建议直接改目标 | U06-B |
-| `target.delete` | 删除目标 | 本人；依赖及具体对象 | removeTarget；原生限制保留，AI适配待核 | U06-B |
+| `target.delete` | 删除目标 | 本人；依赖及具体对象 | target.delete接removeTarget；原生依赖限制保留 | U06-B |
 | `key_account.arrange` | 重点客户集合／经营安排 | 重要；重点标记、客户级别和负责人分开 | designateAccount、规划支撑等原服务；逐项核对现有能力 | U06-B |
 | `forecast.prepare` | 预测／承诺达成分析与草稿 | 读／草稿；周期、口径、范围、时点 | forecastHistory／scorecard等；不是客户往来承诺 | U06-B |
-| `forecast.submit` | 正式报送预测／承诺快照 | 本人；具体周期、对象和预测类别，追加快照 | submitForecast；统一动作待接 | U06-B |
+| `forecast.submit` | 正式报送预测／承诺快照 | 本人；具体周期、对象和预测类别，追加快照 | forecast.submit接submitForecast；原周期／范围与追加快照规则保留 | U06-B |
 | `win_loss.review` | 整理／登记赢丢复盘 | 常规草稿；结论须有依据，不能顺便关单 | recordWinLossReview；正式商机结果另动作 | U06-B |
 
 ## 5. 战场侦察
@@ -113,7 +117,7 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | `campaign.transition` | 启动／暂停等合法状态变化 | 重要；具体状态；正式发布／外部发送另为本人 | transitionCampaign；原状态条件保留 | U06-C |
 | `campaign_item.create` | 新建活动执行项 | 常规；父活动与原必需项明确；不是小聿执行步骤 | createNativeExecution；R2-04 | U03 |
 | `campaign_item.update` | 更正执行项／安排责任与日期 | 常规文字／重要安排，按效果拆分 | upsertExecution；原活动状态约束保留 | U06-C |
-| `campaign_item.delete` | 删除活动执行项 | 本人；对象和依赖明确 | removeExecution；统一适配待接 | U06-C |
+| `campaign_item.delete` | 删除活动执行项 | 本人；对象和依赖明确 | execution.delete接removeExecution；原生命周期限制保留 | U06-C |
 | `signal.collect` | 获取／登记信号 | 常规；证据原文、来源及归因不篡改 | registerSignal／ingestSignals；采集配置不在普通授权内 | U06-C |
 | `signal.score` | 评分 | 常规；规则／分数和需求事实分开 | rescoreSignal；旧批量／权益路径保留 | U06-C |
 | `signal.triage` | 判重、忽略、关联客户／升线索 | 重要；对象、处置依据，原证据不可重写 | triageSignal／matchSignalAccount／promoteSignal；原合法动作逐个接入 | U06-C |
@@ -136,22 +140,22 @@ U03源码／CI／v0.3.0镜像已完成，容器和生产阶段延期；U04四项
 | `account.update_basics` | 补空／按给定值改官网、说明等 | 常规；仅本次差异、人工值优先 | updateAccountBasics／fillAccountField；普通更正不因targetId升级 | U06-D |
 | `account.change_identity` | 改主体、客户级别、组织关系 | 重要；身份冲突单独选择；不能自动合并 | 原updateAccountBasics／setAccountParent等允许字段；无实现的身份修改不虚构 | U06-D |
 | `account.assign` | 转移负责人／协作者 | 重要；指定成员、范围和原归属规则 | reassignAccount／addAccountCollaborator／removeAccountCollaborator | U06-D |
-| `account.health` | 重算健康度 | 常规；规则计算，不让模型手写分数 | recomputeHealth；新动作待接 | U06-D |
+| `account.health` | 重算健康度 | 常规；规则计算，不让模型手写分数 | account.health接recomputeHealth；按原规则计算 | U06-D |
 | `account.plan_transition` | 经营计划关结／重开 | 重要；当前计划与原因，不等于客户删除 | closeAccountPlan／reopenAccountPlan | U06-D |
 | `account.delete` | 删除空客户 | 本人；原服务须允许，禁止连带删历史 | deleteEmptyAccount；不宣称具备合并客户功能 | U06-D |
 | `contact.create` | 新建联系人及任职 | 常规；姓名、所属主体等必需项；职务不等于采购角色 | upsertContact；R1-02；U02短动作接真实person及任职，旧长任务无contact模块 | U02 |
 | `contact.update_link` | 更正人员资料／关联任职 | 常规普通资料；解除任职／组织关系为重要独立效果 | upsertContact／linkExistingContact／unlinkContact；不能改成整个人被删 | U06-D |
 | `opportunity.create` | 新建基础商机 | 常规；客户、需求与原必需项，用户给出的金额可用 | createNativeOpportunity；R2-01；与仅编辑已有单的任务适配区分 | U03 |
-| `opportunity.update_basics` | 改需求／说明 | 常规；只改本单，不漂移客户与原归因 | 既有商机表单及原服务；新授权未接 | U06-D |
+| `opportunity.update_basics` | 改需求／说明 | 常规；只改本单，不漂移客户与原归因 | opportunity.edit接原服务；需求／名称与商业条款按实际字段分别处理 | U06-D |
 | `opportunity.change_terms` | 改金额、预计日期、概率／类别等 | 重要；各字段含义独立，不相互推断 | updateCommercialTerms等原服务；每项仅开放原支持字段 | U06-D |
-| `opportunity.stage` | 非终态推进／回退 | 重要；原阶段条件与阶段事件不变 | advanceStage；当前execution-policy仍始终确认，U06-D才迁移 | U06-D |
-| `opportunity.outcome` | 赢单／丢单／放弃／重开 | 本人；准确状态、必要原因和原流程 | 原阶段／dealExit／abandonOpportunity等；重开未核能力不虚构 | U06-D |
+| `opportunity.stage` | 非终态推进／回退 | 重要；原阶段条件与阶段事件不变 | opportunity.stage接advanceStage；明确当前指令不重复问，原状态条件和本人事实保留 | U06-D |
+| `opportunity.outcome` | 赢单／丢单／放弃／重开 | 本人；准确状态、必要原因和原流程 | opportunity.stage／abandon接原阶段及abandonOpportunity；重开须原阶段规则允许 | U06-D |
 | `buying_role.change` | 指定／移除本单采购角色 | 重要；联系人、本单和真实角色依据 | setBuyingRole／removeBuyingRole；不能从职务猜决策人 | U06-D |
 | `deal_evidence.record` | 登记本单证据 | 常规；原文、来源、事实／推断区分 | recordEvidence；正式认定或状态后果另列 | U06-D |
 | `competition.update` | 竞争信息／决策标准 | 常规记录；改变商业判断为重要独立效果 | recordCompetitor／saveDecisionCriterion等；不同单分开 | U06-D |
 | `interaction.record` | 保存普通跟进原文 | 常规；原话、对象、时间，不把计划说成发生 | 原field-service；追加更正，不能覆写历史原文 | U06-D |
 | `commitment.arrange` | 登记双方真实约定 | 重要；谁承诺什么、向谁、截止日 | 原field-service承诺动作；AI建议不是客户承诺 | U06-D |
-| `commitment.outcome` | 认定承诺结果 | 本人；实际结果和依据，不从到期自动兑现 | 原field-service状态动作；适配待核 | U06-D |
+| `commitment.outcome` | 认定承诺结果 | 本人；实际结果和依据，不从到期自动兑现 | commitment.outcome接原field-service状态动作，必要证据缺项才补问 | U06-D |
 | `visit.create` | 创建拜访草稿 | 常规；客户及原必需项，商机只选同客户有权对象 | createVisit；R2-02 | U03 |
 | `visit.plan` | 改计划／排行动 | 常规草稿；责任／时间调整按重要效果 | saveVisitPlan／scheduleVisitAction；不自动确认发生 | U06-D |
 | `visit.confirm_record` | 确认计划、正式反馈／更正、行动结果 | 本人；分别列清精确动作与必要事实 | confirmVisitPlan／recordVisitFeedback／recordVisitActionResult；原文追加 | U06-D |

@@ -11,6 +11,7 @@ import type { LookupReply } from "./basic-lookup-service";
 import type { LookupInput, LookupRecord, LookupResult } from "./lib/basic-lookup";
 import { isPlanningLookupKind, PLANNING_LOOKUP_TERM_LIMIT, type PlanningRevisionState } from "./lib/planning-lookup";
 import { UUID } from "./lib/task-contract";
+import { planningAssumptionFields } from "./planning-assumption-fields";
 
 export type PlanningLookupContext = Omit<PlanningContext, "store"> & {
   scope?: DataScope; planningStore?: () => PlanningContext["store"]; salesPlanStore?: () => SalesPlanStore;
@@ -63,7 +64,7 @@ export async function readPlanningLookup(ctx: PlanningLookupContext, value: unkn
       const lines = row.content.targets;
       return { ok: true, result: { state: "found", kind, record: { id: row.id, name: raw, number: "", href: href(row.id) }, readAt,
         fields: [{ key: "period", value: raw }, { key: "versionNo", value: row.version }, { key: "planningState", value: status(row.id) },
-          { key: "planningClosed", value: state.closed ? "closed" : "open" }, { key: "effectiveAt", value: release?.effectiveAt ?? null }, text("assumptions", row.content.assumptions)],
+          { key: "planningClosed", value: state.closed ? "closed" : "open" }, { key: "effectiveAt", value: release?.effectiveAt ?? null }, ...planningAssumptionFields(row.content.assumptions)],
         planning: { versions: visible.slice(0, 20).map(r => ({ id: r.id, version: r.version, state: status(r.id), href: href(r.id) })), versionTotal: visible.length,
           targets: lines.slice(0, 10).map(line => ({ period: line.period, metric: line.metric, workspaceScope: line.scope === "workspace",
             scopeName: row.content.regions.find(r => `territory:${r.id}` === line.scope)?.name ?? null, target: line.target, currency: line.currency })), targetTotal: lines.length } } };

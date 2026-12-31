@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：整体走查120次查询通过，三处展示修正准备正常发布
+
+实际树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-round-complete-acceptance基于main d9c33b5a。原账号Stone/Ruyin/default已恢复，勿重复要求登录。16类基本读与原生核对、5关联空态／2列表／同客户比较已观察；生产六类20次共120次，P95 818—963ms，含工具开销，无模型／写入，非复杂分析SLA。方案SOL20261226001简介改／清两次写入后原生NULL和项数量2恢复，客户仍45。模式只有逐项，另两档受空间上限禁用，未擅自升级。
+
+本机修正规划前提封套JSON、销售目标ID、信号来源码／哈希展示；原业务存储和权限不变。中英文320/390真实组件无溢出，fixture归档删除、4079自建服务停、生成dev类型清理。完整普通5235pass/0fail/734条件DBskip及90页构建通过；原854真PG/Docker复用，不重跑凑数。已开PR1009 cd781d5a首轮CI；其后又发现预测源链接丢周期、清空字段未命中短流程、未触碰空表单遗漏值三项，继续同PR补修；98相关回归／类型通过；f796原六门CodeQL/实际PRSonarOK89.8%dup0，普通5243/729DBskip、709+145真实PG通过。随后将清空潜在回溯正则改字符串分段、五处标签嵌套改可测文案函数，精确最终head原CI重跑，不能复用f796结论。拜访96564ad2原location NULL现明确QA地点/rev2，修正上线后必须清空回读；手动空值草稿b7f3已取消无保存。线索摘要／合同30→31→30回读恢复，成功写入共7次，旧清空普通turn是否上游调用未核实。下一正常PR六门CodeQL与实际Sonar／精确main／补丁v0.16.1镜像Docker，production必须owner本人批准，再复验三处。193§37与private xiaoyu-round-complete-20261231为当前证据。79管理＋26目录是实际库存，非全生产通过；继续安全的五域样本及证据映射，其他模式需原空间上限条件，多身份需真实账号，不伪造。仅Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。
+
+以下为历史检查点。
+
 ## 当前：Docker延期补验通过，正常文档PR收尾
 
 用户确认Docker恢复，本机Docker29.10.1正常。v0.16.0/c031fbbf精确原镜像匿名digest拉取、内部网络无端口无挂载非root启动，两次/api/health200同版本／SHA／buildTime，restart0；容器／网络／本次新镜像／空认证目录清理通过。临时Docker PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu全新库，原155份DDL，原两角色完整lane：709admin＋145svc＝854pass，fail0/skip0。主机Node v22.24.0，应用／DDL／测试源码与生产c031fbbf一致，非镜像内业务测试。初始无容器仅3默认网络；先前空任务网络已不存在，本轮未冒称清除。临时PG私有bridge、127.0.0.1随机端口、专有卷；internal不发布端口的两次准备失败已清理。另一次测试加载前失败因旧依赖软链失效，按原锁文件离线恢复394项并生成Prisma后全量重跑，失败日志保留。最终本批资源全清，原11镜像／4卷／3网络保留，无生产凭证／写入／模型。

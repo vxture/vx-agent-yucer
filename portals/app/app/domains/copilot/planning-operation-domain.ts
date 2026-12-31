@@ -9,6 +9,8 @@ import { TARGET_METRICS, type TargetMetric } from "../planning/lib/target";
 import { resolveForecastTargetBasis } from "../planning/effective-targets";
 import { designateAccount, getAccountDetail, listMarketDivisions } from "../account/service";
 import { salesRegionTerritories } from "../../(app)/lib/sales-regions";
+import { attainmentHref } from "../../(app)/lib/attainment-workspace";
+import { forecastScopeKey } from "../../(app)/lib/forecast-scope";
 import { forecastNewLogos } from "../pipeline/cooperation-read";
 import { forecastHistory, getOpportunityDetail, listWinLossReasons, recordWinLossReview, submitForecast } from "../pipeline/service";
 import { planSnapshot, type ForecastScope, type ForecastTotals } from "../pipeline/lib/forecast";
@@ -154,8 +156,9 @@ async function writeForecast(session: AppSession, state: DirectCreation): Promis
     if (!saved.ok) return issue(saved.violations[0]!.code);
     totals = saved.value;
   }
-  return { result: { kind: "forecast", id: state.requestId, name: period, number: period, href: "/forecast", reportingScope: scope, details: forecastDetails(totals) } };
+  return { result: { kind: "forecast", id: state.requestId, name: period, number: period, href: forecastResultHref(period, scope), reportingScope: scope, details: forecastDetails(totals) } };
 }
+const forecastResultHref = (period: string, scope: ForecastScope) => attainmentHref({ period, scope: forecastScopeKey(scope), view: "review" });
 function forecastDetails(totals: ForecastTotals): NonNullable<CreationResult["details"]> {
   const rows: NonNullable<CreationResult["details"]> = ([
     ["closedAmount", totals.closedAmount], ["commitAmount", totals.commitAmount], ["bestCaseAmount", totals.bestCaseAmount], ["pipelineAmount", totals.pipelineAmount],
@@ -190,10 +193,11 @@ export async function readPlanningOperationResult(session: AppSession, receipt: 
   if (receipt.kind === "forecast") {
     const scope = receipt.reportingScope;
     if (!scope || !canReadReportingScope(session.scope, scope, session.user.sub) || !can(session.authz, session.entitlement, "pipeline.forecast.view", "data").allowed) return null;
-    if (receipt.operation === "forecast.prepare") return receipt;
+    const href = forecastResultHref(receipt.number, scope);
+    if (receipt.operation === "forecast.prepare") return { ...receipt, href };
     const rows = await forecastHistory({ ...base(session), store: session.stores.pipeline() }, receipt.number, scope);
     const row = rows.ok ? rows.value.find(row => row.id === receipt.id && row.submittedBySub === session.user.sub) : null;
-    return row ? { ...receipt, details: forecastDetails(row) } : null;
+    return row ? { ...receipt, href, details: forecastDetails(row) } : null;
   }
   if (receipt.kind === "sales_target" && receipt.removed) return can(session.authz, session.entitlement, "planning.target.view", "data").allowed ? receipt : null;
   const kind = receipt.kind === "sales_plan" ? "sales_plan" : receipt.kind === "sales_target" ? "sales_target" : receipt.kind === "account" ? "account" : "opportunity";
