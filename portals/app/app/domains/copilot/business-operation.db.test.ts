@@ -65,6 +65,7 @@ test("explicit management tools commit through the original service role and req
     });
     await t.test("forecast uses original scoped totals and target basis; one submission has one immutable snapshot",async()=>{
       const prepared=await start("准备销售预测 2027；范围:workspace");assert.equal(prepared.status,"succeeded",JSON.stringify(prepared));assert.ok(prepared.result?.details?.some(row=>row.key==="closedAmount"&&row.value===0));
+      assert.equal(prepared.result?.href,"/attainment?period=Y2027&scope=workspace&view=review");
       const submitted=await start("报送销售预测 2027；范围:workspace");assert.equal(submitted.status,"succeeded",JSON.stringify(submitted));
       const snapshots=await getPipelineStore().listForecastSnapshots(ws,{period:"Y2027",scopeType:"workspace"});assert.equal(snapshots.length,1);assert.equal(snapshots[0]?.id,submitted.requestId);
       const replay=await start(submitted.command,submitted.requestId);assert.deepEqual(replay.result,submitted.result);assert.equal((await getPipelineStore().listForecastSnapshots(ws,{period:"Y2027",scopeType:"workspace"})).length,1);
@@ -165,6 +166,10 @@ test("explicit management tools commit through the original service role and req
       const created=await createVisit({workspaceId:ws,sub:ctx.sub,holder:ctx.holder,entitlement:ctx.entitlement,store:getVisitStore(),accountStore:getAccountStore(),pipelineStore:getPipelineStore(),fieldStore:getFieldStore()},{requestId:randomUUID(),accountId:a.id,subject:"U06 Visit",plan:{schemaVersion:1,opportunityIds:[],goals:[{id:randomUUID(),text:"Understand rollout",opportunityId:null,expectation:"full",expectedResult:"Agree scope"}],attendees:[{contactId:person.id,externalName:null,roleAtTime:null}],plannedAt:"2027-01-03T10:00:00+08:00",timeZone:"Asia/Shanghai",durationMinutes:60,mode:"solo",partners:[],location:null}});assert.ok(created.ok);if(!created.ok)return;
       const no=created.value.visit.visitNo;
       const edited=await start(`拜访 ${no} 的地点改为 Customer office`);assert.equal(edited.status,"succeeded",JSON.stringify(edited));
+      const cleared=await start(`清空拜访 ${no} 的地点`);assert.equal(cleared.status,"succeeded",JSON.stringify(cleared));assert.equal(cleared.answers.length,0);
+      const clearedVisit=await getVisitStore().load(ws,created.value.visit.id);assert.ok(clearedVisit);
+      assert.equal(clearedVisit.plans.find(plan=>plan.id===clearedVisit.visit.currentPlanId)?.content.location,null);
+      const replay=await directCreation(ctx,{action:"check",requestId:cleared.requestId},deps);assert.deepEqual(replay.result,cleared.result);
       const confirmed=await start(`确认拜访计划 ${no}`);assert.equal(confirmed.status,"succeeded",JSON.stringify(confirmed));
       const at=new Date(Date.now()-60000).toISOString();
       const feedback=await start(`记录拜访反馈 ${no}；原文:Agreed rollout scope；发生时间:${at}；渠道:meeting；联系人:Buyer Person`);assert.equal(feedback.status,"succeeded",JSON.stringify(feedback));
