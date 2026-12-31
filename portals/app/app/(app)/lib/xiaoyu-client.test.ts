@@ -120,6 +120,45 @@ test("opening historical forecast tasks retains their recorded period and exact 
     f.client.suspend();
   }
 });
+test("historical completed renames show the committed name without modifying the stored receipt or writing again", async () => {
+  for (const module of ["contract", "project", "milestone", "campaign"] as const) {
+    const f=await fixture(), id=crypto.randomUUID(), operation=`${module}.edit` as const;
+    const historical:DirectCreation={ruleVersion:DIRECT_CREATION_RULE,requestId:crypto.randomUUID(),taskId:f.task.id,revision:3,
+      module,command:"Rename the original QA record",answers:[],perform:true,fields:{targetId:id,name:"  Saved QA name  "},status:"succeeded",missing:[],sources:[],
+      businessOperation:{key:operation,originalTarget:"QA-1",field:"name"},
+      result:{kind:module,id,name:"Previous QA name",number:"QA-1",href:"/original-record",operation}};
+    await f.store.mutate(f.scope,f.task.id,f.task.revision,{ruleVersion:TASK_RULE_VERSION,
+      draft:{key:DIRECT_CREATION_KEY,text:JSON.stringify(historical),contractVersion:DIRECT_CREATION_CONTRACT}});
+    await f.client.start(f.task.id);
+    assert.deepEqual(f.client.getSnapshot().direct?.result,{...historical.result,name:"Saved QA name"});
+    assert.ok(f.calls.every(call=>call.method==="GET"),"name recovery must not create, rename, submit or invoke a model");
+    assert.deepEqual(JSON.parse((await f.bundle()).drafts.find(d=>d.key===DIRECT_CREATION_KEY)!.text),historical);
+    f.client.suspend();
+  }
+});
+test("pending, unrelated and mismatched historical results never take a name from unsaved fields", async () => {
+  const id=crypto.randomUUID();
+  const base:DirectCreation={ruleVersion:DIRECT_CREATION_RULE,requestId:crypto.randomUUID(),taskId:"",revision:3,
+    module:"project",command:"Rename original QA record",answers:[],perform:true,fields:{targetId:id,name:"Uncommitted name"},status:"succeeded",missing:[],sources:[],
+    businessOperation:{key:"project.edit",originalTarget:"QA-1",field:"name"},
+    result:{kind:"project",id,name:"Receipt name",number:"QA-1",href:"/original-record",operation:"project.edit"}};
+  const variants:Partial<DirectCreation>[]=[{status:"draft"},{status:"needs_input"},{status:"cancelled"},
+    {businessOperation:{key:"project.edit",originalTarget:"QA-1",field:"endsAt"}},
+    {fields:{targetId:crypto.randomUUID(),name:"Another record"}},
+    {fields:{targetId:id,name:"   "}},
+    {result:{...base.result!,operation:"contract.edit"}},
+    {result:{...base.result!,kind:"contract"}},
+    {result:{...base.result!,removed:true}},
+    {result:{...base.result!,transferred:true}}];
+  for(const patch of variants){
+    const f=await fixture(),historical={...structuredClone(base),...patch,taskId:f.task.id};
+    await f.store.mutate(f.scope,f.task.id,f.task.revision,{ruleVersion:TASK_RULE_VERSION,
+      draft:{key:DIRECT_CREATION_KEY,text:JSON.stringify(historical),contractVersion:DIRECT_CREATION_CONTRACT}});
+    await f.client.start(f.task.id);
+    assert.deepEqual(f.client.getSnapshot().direct?.result,historical.result);
+    assert.ok(f.calls.every(call=>call.method==="GET"));f.client.suspend();
+  }
+});
 test("a short result never retargets an open native form", async () => {
   const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
   await f.client.start(f.task.id);

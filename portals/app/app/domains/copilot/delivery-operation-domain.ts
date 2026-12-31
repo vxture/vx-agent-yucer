@@ -52,7 +52,8 @@ export async function writeDeliveryOperation(s:AppSession,state:DirectCreation):
     if(["totalAmount","noticeDays"].includes(field)){value=value===null?null:operationNumber(f[field]);if(value===null&&(field==="noticeDays"||operationText(f[field])!==null))return issue("amount_invalid",field);}
     if(field==="status"&&!(CONTRACT_STATUSES as readonly string[]).includes(f.status!))return issue("unknown_status",field);
     const input:ContractDraft={contractNo:row.contractNo,name:row.name,accountId:row.accountId,opportunityId:row.opportunityId,totalAmount:row.totalAmount,currency:row.currency,termStart:row.termStart,termEnd:row.termEnd,noticeDays:row.noticeDays,status:row.status,signedAt:row.signedAt,[field]:value};
-    return saved(await upsertContract(ctx,input,id));
+    const changed=await upsertContract(ctx,input,id);
+    return changed.ok?{result:{...result,name:changed.value.name}}:saved(changed);
   }
   if(checked.module==="project"){
     const row=await ctx.store.getProject(s.workspaceId,id);if(!row)return issue("operation_target_missing","targetId");
@@ -63,7 +64,8 @@ export async function writeDeliveryOperation(s:AppSession,state:DirectCreation):
     if(field==="endsAt"){value=operationDay(f[field]);if(value===undefined)return issue("date_invalid",field);}
     if(field==="managerName"){value=value===null?null:await operationMember(s,f.managerName!);if(value===null&&operationText(f[field])!==null)return issue("member_unavailable",field);}
     if(field==="engagementType"&&!(ENGAGEMENT_TYPES as readonly string[]).includes(f.engagementType!))return issue("definition_invalid",field);
-    return saved(await editProject(ctx,id,{name:row.name,managerSub:row.managerSub,contractAmount:row.contractAmount?.amount??null,currency:row.currency,endsAt:row.endsAt,engagementType:row.engagementType,[field==="managerName"?"managerSub":field]:value}));
+    const changed=await editProject(ctx,id,{name:row.name,managerSub:row.managerSub,contractAmount:row.contractAmount?.amount??null,currency:row.currency,endsAt:row.endsAt,engagementType:row.engagementType,[field==="managerName"?"managerSub":field]:value});
+    return changed.ok?{result:{...result,name:field==="name"?f.name!.trim():row.name}}:saved(changed);
   }
   const parentId=f.parentId!,parent=await ctx.store.getProject(s.workspaceId,parentId);if(!parent)return issue("operation_target_missing","projectRef");
   let result=namedResult("project",parent,parent.projectNo,f.parentHref??businessPageHref("project",parentId)!,parent.accountId),saved=(r:{ok:boolean;violations?:readonly {code:string;field?:string}[]}):OperationReply=>r.ok?{result}:issue(r.violations?.[0]?.code??"definition_invalid",r.violations?.[0]?.field);
@@ -91,7 +93,8 @@ export async function writeDeliveryOperation(s:AppSession,state:DirectCreation):
   }
   const completedAt=field==="status"&&f.status==="done"?(operationDay(f.completedAt)??row.completedAt):field==="status"&&f.status!=="done"?null:row.completedAt;
   if(field==="status"&&f.status==="done"&&!completedAt)return issue("completion_required","completedAt");
-  return saved(await upsertMilestone(ctx,parentId,{...row,acceptance,completedAt,...(field==="acceptedAt"?{}:{[field]:value})},{reason:f.reason??""}));
+  const changed=await upsertMilestone(ctx,parentId,{...row,acceptance,completedAt,...(field==="acceptedAt"?{}:{[field]:value})},{reason:f.reason??""});
+  return changed.ok?{result:{...result,name:changed.value.name}}:saved(changed);
 }
 export async function readDeliveryOperationResult(s:AppSession,r:CreationResult):Promise<CreationResult|null>{
   const key=r.operation!,spec=DELIVERY_OPERATIONS[key as keyof typeof DELIVERY_OPERATIONS];if(!spec||!can(s.authz,s.entitlement,spec.permission,"data").allowed)return null;

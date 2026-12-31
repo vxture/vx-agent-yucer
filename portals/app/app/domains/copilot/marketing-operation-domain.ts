@@ -109,7 +109,7 @@ async function writeCampaign(session: AppSession, state: DirectCreation): Promis
     const input = { name: parent.name, planId: parent.planId, segmentId: parent.segmentId, channel: parent.channel, budgetAmount: parent.budgetAmount?.amount ?? null, currency: parent.currency, ownerSub: parent.ownerSub, startsAt: parent.startsAt, endsAt: parent.endsAt };
     const key = field === "ownerName" ? "ownerSub" : field;
     const saved = await editCampaign(ctx, id, { ...input, [key]: next });
-    return saved.ok ? { result: identity } : issue(saved.violations[0]!.code, field);
+    return saved.ok ? { result: { ...identity, name: field === "name" ? f.name!.trim() : parent.name } } : issue(saved.violations[0]!.code, field);
   }
   const rows = await readCampaignExecutions(ctx, parent.id, { id }), current = rows.ok ? rows.value[0] : null;
   if (!current) return issue("operation_target_missing", "targetId");
