@@ -10,6 +10,18 @@ import { businessPageHref } from "../../domains/copilot/lib/business-route";
 import { attainmentHref } from "./attainment-workspace";
 import { forecastScopeKey } from "./forecast-scope";
 
+/** Older successful rename receipts stored the pre-write display name. */
+function restoredOperationResult(direct: DirectCreation) {
+  const operation = direct.businessOperation, result = direct.result;
+  if (direct.status === "succeeded" && operation?.field === "name" &&
+    ["contract.edit", "project.edit", "milestone.edit", "campaign.edit"].includes(operation.key) &&
+    result?.operation === operation.key && result.kind === direct.module && result.id === direct.fields.targetId &&
+    !result.removed && !result.transferred && direct.fields.name?.trim()) {
+    return { ...result, name: direct.fields.name.trim() };
+  }
+  return result;
+}
+
 export type TaskView = TaskBundle & {
   currentRuleVersion: string;
   ruleChanged: boolean;
@@ -240,6 +252,7 @@ export class XiaoyuClient {
           if (direct.result?.kind === "forecast" && direct.result.reportingScope) {
             direct.result = { ...direct.result, href: attainmentHref({ period: direct.result.number, scope: forecastScopeKey(direct.result.reportingScope), view: "review" }) };
           }
+          direct.result = restoredOperationResult(direct);
           this.update({ direct, directRequestId: direct.requestId, directError: false });
         }
       } catch { /* No authorization is derived from an unreadable draft. */ }
