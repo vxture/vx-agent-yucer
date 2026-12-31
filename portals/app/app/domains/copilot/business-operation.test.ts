@@ -92,6 +92,9 @@ test("explicit clear remains a short named edit, while required values still nee
   assert.equal(state.status,"needs_input");assert.deepEqual(state.missing,["name"]);
   assert.equal(businessOperationIntent("清空拜访 QA 的地点然后删除客户 ACC-1"),null);
   for(const text of ["清空发布战略 STR-1 的目标","清空新建战略草稿 QA 的目标；周期:2027"])assert.equal(businessOperationIntent(text),null);
+  for(const text of ["清空拜访 的","清空的地点","清空","清空"+"x".repeat(3900)])assert.equal(businessOperationIntent(text),null);
+  const parent=directBusinessIntent("清空联系人 QA 的职务；客户:ACC-1");assert.equal(parent?.fields?.companyName,"ACC-1");assert.equal(parent?.fields?.title,"");
+  assert.equal(directBusinessIntent("清空拜访 QA的回访 的地点")?.fields?.targetRef,"QA的回访");
 });
 
 test("recovered forecast receipts open their original period and authorized reporting scope",async()=>{

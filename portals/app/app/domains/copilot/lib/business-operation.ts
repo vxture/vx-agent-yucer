@@ -26,6 +26,13 @@ function clearedField<T extends { module: DirectCreation["module"]; perform: boo
   if (clearing && !field) return null;
   return clearing && field ? { ...intent, fields: { ...intent.fields, [field]: "" } } : intent;
 }
+function clearOperationText(input: string): string | null {
+  const [head = "", ...parameters] = input.slice(2).split(/[;\n]/);
+  const boundary = head.lastIndexOf("\u7684"), target = head.slice(0, boundary).trim(), field = head.slice(boundary + 1).trim();
+  if (boundary < 1 || !target || !field) return null;
+  const tail = parameters.length ? `;${parameters.join(";")}` : "";
+  return `${target}\u7684${field}\u6539\u4e3a${tail}`;
+}
 
 /** Only the current human's complete named instruction selects a write tool. */
 export function businessOperationIntent(text: string) {
@@ -33,18 +40,18 @@ export function businessOperationIntent(text: string) {
   if (!input || input.length > 4000 || /^(?:["\u201c]|\u4e0d\u8981|\u522b|\u5982\u679c|\u600e\u4e48|\u5982\u4f55|\u539f\u6587|\u6750\u6599|if\b|how\b|do not\b)/i.test(input)) return null;
   const draft = /[,;\s]*(?:\u5148\u4e0d\u4fdd\u5b58|\u5148\u522b\u4fdd\u5b58|\u4e0d\u8981\u4fdd\u5b58|\u7b49\u6211\u770b\u4e00\u4e0b|\u5148\u522b\u63d0\u4ea4|\u522b\u63d0\u4ea4|\u4e0d\u8981\u63d0\u4ea4|\u5148\u4e0d\u63d0\u4ea4|\u6682\u4e0d\u4fdd\u5b58|\u53ea\u8981\u8349\u7a3f|\u53ea\u8349\u7a3f|draft only|do not save|do not submit|don't save|wait for me)[\s\u3002.!]*$/i;
   const perform = !draft.test(input); input = input.replace(draft, "").replace(/^(?:\u8bf7|please)\s*/i, "");
-  const clearing = /^\u6e05\u7a7a\s*([^;\n]+?)\s*\u7684([^;\n]+)([;\n][\s\S]*)?$/.exec(input);
-  if (clearing) input = `${clearing[1]}\u7684${clearing[2]}\u6539\u4e3a${clearing[3] ?? ""}`;
+  const clearing = input.startsWith("\u6e05\u7a7a");
+  if (clearing) { const edit = clearOperationText(input); if (!edit) return null; input = edit; }
   const profile = accountProfileIntent(input, perform);
-  if (profile) return clearedField(profile, Boolean(clearing));
+  if (profile) return clearedField(profile, clearing);
   const planning = planningOperationIntent(input, perform);
-  if (planning) return clearedField(planning, Boolean(clearing));
+  if (planning) return clearedField(planning, clearing);
   const fieldOperation = fieldOperationIntent(input, perform);
-  if (fieldOperation) return clearedField(fieldOperation, Boolean(clearing));
+  if (fieldOperation) return clearedField(fieldOperation, clearing);
   const delivery = deliveryOperationIntent(input, perform);
-  if (delivery) return clearedField(delivery, Boolean(clearing));
+  if (delivery) return clearedField(delivery, clearing);
   const marketing = marketingOperationIntent(input, perform);
-  if (marketing) return clearedField(marketing, Boolean(clearing));
+  if (marketing) return clearedField(marketing, clearing);
   const creation = /^(?:\u65b0\u5efa|\u521b\u5efa)\u6218\u7565\u8349\u7a3f\s*(.*)$/i.exec(input) ?? /^create strategy draft\s*(.*)$/i.exec(input);
   let key: BusinessOperationKey, ref: string, field: string | undefined;
   const fields: Record<string, string> = {};
@@ -72,7 +79,7 @@ export function businessOperationIntent(text: string) {
   if (ref.length > 200 || /[,;\n?\uff1f]|(?:\u7136\u540e|\u540c\u65f6|\band\b|\bthen\b)/i.test(ref)) return null;
   if (Object.values(fields).some(value => /(?:[,;]\s*(?:\u7136\u540e|\u5220\u9664|\u53d1\u5e03|\u65b0\u5efa|and\b|then\b))/.test(value))) return null;
   const businessOperation: BusinessOperation = { key, originalTarget: ref, ...(field ? { field } : {}) };
-  return clearedField({ module: BUSINESS_OPERATIONS[key].module, perform, businessOperation, fields }, Boolean(clearing));
+  return clearedField({ module: BUSINESS_OPERATIONS[key].module, perform, businessOperation, fields }, clearing);
 }
 
 export function operationRequiredFields(state: DirectCreation): string[] {
