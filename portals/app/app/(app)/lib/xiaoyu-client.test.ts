@@ -97,6 +97,29 @@ test("opening a completed short solution task repairs its old result link withou
   assert.equal(JSON.parse((await f.bundle()).drafts.find(d => d.key === DIRECT_CREATION_KEY)!.text).result.href, historical.result!.href);
   f.client.suspend();
 });
+
+test("opening historical forecast tasks retains their recorded period and exact scope with GETs only", async () => {
+  for (const [period, reportingScope, expectedScope, operation] of [
+    ["Y2027", { scopeType:"workspace", ownerSub:null, territoryId:null }, "workspace", "forecast.prepare"],
+    ["2027Q2", { scopeType:"owner", ownerSub:"alice&view=history", territoryId:null }, "owner:alice&view=history", "forecast.submit"],
+    ["2027-03", { scopeType:"territory", ownerSub:null, territoryId:"east" }, "territory:east", "forecast.prepare"],
+  ] as const) {
+    const f=await fixture();
+    const historical:DirectCreation={ ruleVersion:DIRECT_CREATION_RULE, requestId:crypto.randomUUID(), taskId:f.task.id, revision:3,
+      module:"sales_plan", command:"Prepare original forecast", answers:[], perform:true, fields:{period}, status:"succeeded", missing:[], sources:[],
+      result:{ kind:"forecast", id:crypto.randomUUID(), name:period, number:period, href:"/forecast", reportingScope, operation,
+        details:[{key:"commitAmount",value:0,currency:"EUR"}] } };
+    await f.store.mutate(f.scope,f.task.id,f.task.revision,{ruleVersion:TASK_RULE_VERSION,draft:{key:DIRECT_CREATION_KEY,text:JSON.stringify(historical),contractVersion:DIRECT_CREATION_CONTRACT}});
+    await f.client.start(f.task.id);
+    const result=f.client.getSnapshot().direct?.result;assert.ok(result);
+    const href=new URL(result.href,"https://example.test");assert.equal(href.pathname,"/attainment");assert.equal(href.searchParams.get("period"),period);
+    assert.equal(href.searchParams.get("scope"),expectedScope);assert.equal(href.searchParams.get("view"),"review");
+    assert.deepEqual({...result,href:"/forecast"},historical.result);
+    assert.ok(f.calls.every(call=>call.method==="GET"),"recovering the link must not rerun preparation, write, model or submission");
+    assert.deepEqual(JSON.parse((await f.bundle()).drafts.find(d=>d.key===DIRECT_CREATION_KEY)!.text),historical,"persisted original receipt remains untouched");
+    f.client.suspend();
+  }
+});
 test("a short result never retargets an open native form", async () => {
   const selected: string[] = [], f = await fixture({ sync: async () => {}, open: () => assert.fail("no business navigation"), selected: id => selected.push(id) });
   await f.client.start(f.task.id);

@@ -7,6 +7,8 @@ import { UUID, type TaskObject } from "../../domains/copilot/lib/task-contract";
 import { COMPOSER_DRAFT_KEY, validPageFilter, type TaskFocus, type TaskPageContext } from "../../domains/copilot/lib/page-context";
 import { isCustomerCreation, isCustomerBasicsRequest } from "../../domains/account/lib/customer-draft";
 import { businessPageHref } from "../../domains/copilot/lib/business-route";
+import { attainmentHref } from "./attainment-workspace";
+import { forecastScopeKey } from "./forecast-scope";
 
 export type TaskView = TaskBundle & {
   currentRuleVersion: string;
@@ -235,6 +237,9 @@ export class XiaoyuClient {
         const direct = JSON.parse(creation.text) as DirectCreation;
         if (direct.taskId === bundle.task.id && UUID.test(direct.requestId)) {
           if (direct.result?.kind === "solution") direct.result = { ...direct.result, href: businessPageHref("solution", direct.result.id)! };
+          if (direct.result?.kind === "forecast" && direct.result.reportingScope) {
+            direct.result = { ...direct.result, href: attainmentHref({ period: direct.result.number, scope: forecastScopeKey(direct.result.reportingScope), view: "review" }) };
+          }
           this.update({ direct, directRequestId: direct.requestId, directError: false });
         }
       } catch { /* No authorization is derived from an unreadable draft. */ }
