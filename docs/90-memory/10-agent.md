@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：v0.16.2已上线，本轮六项修正生产6/6，文档收尾
+
+实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-v0162-production-closeout fresh origin/main2e6b5f00。PR1010已合入2e6b5f00ea6fd290a22dd00882536c225d644bb2，普通5246pass/729条件DBskip，真PG709+145零skip；PR实际SonarOK/issue0且无coverage值不称100%，精确main原六门CodeQL通过，实际Sonar同15历史key新增0。build52942414791/1回执、OCI、Trivy原12含3HIGH新增0及Docker同原镜像两health通过。临时资源已清，11原镜像/4卷保留；默认bridge ID/创建时间有真实差异原因未明，不称全部Docker身份不变，本任务未重启或改配置。
+
+stonesmoker本人批准deploy52943640802，success；公网v0162/2e6b5f00/production/buildTime2026-12-31T09:47:47Z。原预测taskda1b6ff5恢复href/attainment?period=Y2027&scope=workspace&view=review，点击到原生公司/2027/全年/报送复核；金额0/500000/390000/14207180CNY保持，原生万单位末项1420.72；再次恢复同task仍正确。仅原任务读取/链接导航/重载，无新任务、模型分析或业务保存动作。结合v0161五通过，本轮六项6/6；拜访NULL/rev7/60min、此前累计12成功QA写入不增加。不要重复验写或再发应用tag/DDL。
+
+193§40及00/189/本记忆四docs更新，继续正常docsPR/原CI/检查后合并即可。私有xiaoyu-round-complete-20261231/release-v0162保存生产验收/部署/ownerapproval及发布全部证据。当前浏览器qaTab1回原taskda1b6ff5，原账号仍登录；无openactivity。79+26是inventory非全生产，其他两模式空间禁用、多身份真实条件未具备，广泛异常/复杂模型效率旧缺口分列，不追认全通过。仅Yucer，无跨仓/费用/DS/依赖/DDL/workflow/新子代理。旧stash v0161-docs-await-production-results已经应用并合入PR1010，勿再次apply。
+
+以下为历史检查点。
+
 ## 当前：v0.16.1生产5/6通过，历史预测恢复最小修正
 
 实际树ai05d-yucer-reconciliation/yucer，源码分支codex/xiaoyu-forecast-task-link fresh origin/main b32bf048。原4份待结案docs stash已apply本分支（stash仍保留，勿重复apply）；将随本补修PR带出§38/39。v0.16.1 owner批准deploy52931336614 success，health b32bf048/time2026-12-31T08:01Z；无须再审批该run或再发v0161。
