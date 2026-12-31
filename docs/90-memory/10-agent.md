@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：本轮整体收尾已启动，生产登录待恢复
+
+用户要求继续整体完成。实际树ai05d-yucer-reconciliation/yucer；codex/xiaoyu-round-complete-acceptance从origin/main d9c33b5a创建，5docs本机计划与核对完成，尚未PR。DockerPR1008已正常合入d9c33b5a，原六门CodeQL通过，实际main Sonar原15同keyERROR新增0；不再重跑Docker/854真PG。193§37为有限清单：16类读取＋5关联／2列表／1比较；79实际management（U08新增account.profile）＋26catalog字段组合（7/6/13）；三模式／停止恢复；六类20样本初始时序；异常隔离；统一交付。私有xiaoyu-round-complete-20261231/{remaining-acceptance-plan,registered-capabilities,focused-regression-results}.json，58原定向普通回归全部pass、0fail/skip。全量数据库与生产样本分开，不以注册清单或58项冒称105动作生产通过。42语义目录“待接”历史已改当前实际映射，原权限风险不变。
+
+CUA浏览器2原tab1从yucer/signal正常继续登录到Accounts，真实登录表单（验证码／密码／飞书／钉钉），原账号会话过期；当前新生产样本0。最后正常页URL login_challenge=8da0bde2-3932-4e9c-ba11-d4bf4b7a5bd3，不索要密码或令牌。恢复原Stone Smoker／Ruyin Studio／default workspace后，先R01读和原生对照，再R02五域连续验。原QA账号测试授权持续，无需重问；优先ACC0042/0045、OPP47/48，新QA明确非真实。当前空间曾只允许逐项，不擅自升上限；真实其他账号不存在时记具体阻塞，不伪造会话。不可逆删除／组织发布／报送／实收不为凑覆盖乱执行，隔离PG与生产分列。无需新版本，除非发现实际缺陷。无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。
+
+以下为历史检查点。
+
 ## 当前：Docker延期补验通过，正常文档PR收尾
 
 用户确认Docker恢复，本机Docker29.10.1正常。v0.16.0/c031fbbf精确原镜像匿名digest拉取、内部网络无端口无挂载非root启动，两次/api/health200同版本／SHA／buildTime，restart0；容器／网络／本次新镜像／空认证目录清理通过。临时Docker PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu全新库，原155份DDL，原两角色完整lane：709admin＋145svc＝854pass，fail0/skip0。主机Node v22.24.0，应用／DDL／测试源码与生产c031fbbf一致，非镜像内业务测试。初始无容器仅3默认网络；先前空任务网络已不存在，本轮未冒称清除。临时PG私有bridge、127.0.0.1随机端口、专有卷；internal不发布端口的两次准备失败已清理。另一次测试加载前失败因旧依赖软链失效，按原锁文件离线恢复394项并生成Prisma后全量重跑，失败日志保留。最终本批资源全清，原11镜像／4卷／3网络保留，无生产凭证／写入／模型。
