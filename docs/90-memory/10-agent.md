@@ -1,5 +1,13 @@
 # Agent entry point
 
+## 当前：Docker延期补验通过，正常文档PR收尾
+
+用户确认Docker恢复，本机Docker29.10.1正常。v0.16.0/c031fbbf精确原镜像匿名digest拉取、内部网络无端口无挂载非root启动，两次/api/health200同版本／SHA／buildTime，restart0；容器／网络／本次新镜像／空认证目录清理通过。临时Docker PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu全新库，原155份DDL，原两角色完整lane：709admin＋145svc＝854pass，fail0/skip0。主机Node v22.24.0，应用／DDL／测试源码与生产c031fbbf一致，非镜像内业务测试。初始无容器仅3默认网络；先前空任务网络已不存在，本轮未冒称清除。临时PG私有bridge、127.0.0.1随机端口、专有卷；internal不发布端口的两次准备失败已清理。另一次测试加载前失败因旧依赖软链失效，按原锁文件离线恢复394项并生成Prisma后全量重跑，失败日志保留。最终本批资源全清，原11镜像／4卷／3网络保留，无生产凭证／写入／模型。
+
+193§36为本次结果；补齐U03至U08累积当前版本Docker门，不逐个验旧tag。原生产六项、11/11基本创建＋客户基线、追加2/2保持；多身份／P95／广泛异常、U05完整读／U06管理／U07其他模式停止及旧效率缺口不抹掉。无跨仓／费用／DS／依赖／DDL／workflow／新子代理。私有xiaoyu-docker-deferred-20261231，runtime证据子目录ai05-runtime-c031fbbf-8dde5707、docker-db-verification.json。实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-docker-deferred-closeout从origin/main a1fc2091创建；只4docs正常PR／原门，不发tag／deploy。前批docsPR1007已正常合入a1fc2091，CI52881866520六门CodeQL完成，实际Sonar原15同keyERROR新增0。
+
+以下为历史检查点。
+
 ## 当前：U08 v0.16.0已上线，六项基础验收通过，正常文档PR收尾
 
 本人stonesmoker批准deploy52771368322，prepare/deploy success；公网v0160/c031fbbf/production/buildTime2026-12-30T14:25:45Z与build52769569071/2一致。原PR1006、mainCI52766018709六门CodeQL与854真实PG通过，普通5234/729条件skip；PR实际SonarOK86.1%dup0/新增issue0，main原15同keyERROR新增0。镜像回执/独立OCI PASS，Trivy原12含3HIGH新增0，Docker仍延期；主机完整digest日志被部分遮罩，不称独立完整观测。
