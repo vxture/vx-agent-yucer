@@ -1,10 +1,12 @@
 # Agent entry point
 
-## 当前：整体走查120次查询通过，三处展示修正准备正常发布
+## 当前：v0.16.1生产5/6通过，历史预测恢复最小修正
 
-实际树ai05d-yucer-reconciliation/yucer，codex/xiaoyu-round-complete-acceptance基于main d9c33b5a。原账号Stone/Ruyin/default已恢复，勿重复要求登录。16类基本读与原生核对、5关联空态／2列表／同客户比较已观察；生产六类20次共120次，P95 818—963ms，含工具开销，无模型／写入，非复杂分析SLA。方案SOL20261226001简介改／清两次写入后原生NULL和项数量2恢复，客户仍45。模式只有逐项，另两档受空间上限禁用，未擅自升级。
+实际树ai05d-yucer-reconciliation/yucer，源码分支codex/xiaoyu-forecast-task-link fresh origin/main b32bf048。原4份待结案docs stash已apply本分支（stash仍保留，勿重复apply）；将随本补修PR带出§38/39。v0.16.1 owner批准deploy52931336614 success，health b32bf048/time2026-12-31T08:01Z；无须再审批该run或再发v0161。
 
-本机修正规划前提封套JSON、销售目标ID、信号来源码／哈希展示；原业务存储和权限不变。中英文320/390真实组件无溢出，fixture归档删除、4079自建服务停、生成dev类型清理。完整普通5235pass/0fail/734条件DBskip及90页构建通过；原854真PG/Docker复用，不重跑凑数。已开PR1009 cd781d5a首轮CI；其后又发现预测源链接丢周期、清空字段未命中短流程、未触碰空表单遗漏值三项，继续同PR补修；98相关回归／类型通过；f796原六门CodeQL/实际PRSonarOK89.8%dup0，普通5243/729DBskip、709+145真实PG通过。随后将清空潜在回溯正则改字符串分段、五处标签嵌套改可测文案函数，精确最终head原CI重跑，不能复用f796结论。拜访96564ad2原location NULL现明确QA地点/rev2，修正上线后必须清空回读；手动空值草稿b7f3已取消无保存。线索摘要／合同30→31→30回读恢复，成功写入共7次，旧清空普通turn是否上游调用未核实。下一正常PR六门CodeQL与实际Sonar／精确main／补丁v0.16.1镜像Docker，production必须owner本人批准，再复验三处。193§37与private xiaoyu-round-complete-20261231为当前证据。79管理＋26目录是实际库存，非全生产通过；继续安全的五域样本及证据映射，其他模式需原空间上限条件，多身份需真实账号，不伪造。仅Yucer，无Platform/Atlas/费用/DS/依赖/DDL/workflow/新子代理。
+六真验5pass：规划JSON、目标ID、信号码均消失，原字段和来源保持；直接clear taskfcc3b557 1.878s，未touch空表单save task0a07cb75 1.593s。拜访96564ad2地点NULL/rev7/60min，先前rev3基线历经4次有意QA写入，无新增对象，刷新已核无重复；本轮共12成功QA写入。第四项失败：旧预测taskda1b6ff5恢复仍href/forecast，root是xiaoyu-client.restoreDirectCreation直接拿历史draft，未经过server结果mapper。当前最小候选仅2源码/测试，在client restore用原period/reportingScope构成既有attainmentreview href，GET-only三种scope测试，原存储不变。目标v0162正常PR原门/正式镜像/Docker/ownerdeploy再验原task链接Y2027、workspace及原生0/500000/390000/14207180CNY；不重报预测、不调用模型。
+
+私有xiaoyu-round-complete-20261231/release-v0161保留部署/ownerapproval/health及5pass1fail，forecast-restore-regression.log当前回归；typecheck在跑。qaTab1在task0a07cb75，nativeTab10 lookup，原Stone/Ruyin/default仍登录，勿重复索登录。CUA当前无openactivity，之后按规则重新完成。193§39最新，任务未整体结案。仅Yucer，无新子代理/跨仓/费用/DS/依赖/DDL/workflow。原PR1009/精确main六门CodeQL、PRSonarOK89.6%dup0、main15历史samekeys新增0；Docker镜像/资源清理全部PASS。79+26非全生产，其他2模式空间上限禁用、多身份需真实账号，条件不伪造。
 
 以下为历史检查点。
 
