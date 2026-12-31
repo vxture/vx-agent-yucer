@@ -79,6 +79,9 @@ test("explicit management tools commit through the original service role and req
       const restored=await directCreation(ctx,{action:"check",requestId:renamed.requestId},deps);assert.equal(restored.result?.name,renamed.result?.name);
       const pending=await start("启动活动 CAM-U06-1");assert.equal(pending.error,"start_required",JSON.stringify(pending));assert.deepEqual(pending.missing,["startsAt"]);
       const running=await answer(pending,"2027-01-02");assert.equal(running.status,"succeeded",JSON.stringify(running));assert.equal((await c.store.getCampaign(ws,created.value.id))?.status,"running");
+      const budget=await start("\u6d3b\u52a8 CAM-U06-1 \u7684\u9884\u7b97\u6539\u4e3a 120");assert.equal(budget.status,"succeeded",JSON.stringify(budget));assert.equal(budget.result?.name,"U06 Event revised");
+      const invalidWindow=await start("\u6d3b\u52a8 CAM-U06-1 \u7684\u7ed3\u675f\u65e5\u671f\u6539\u4e3a 2027-01-01");assert.equal(invalidWindow.status,"needs_input");assert.equal(invalidWindow.error,"window_inverted");assert.equal(invalidWindow.result,undefined);
+      assert.equal((await c.store.getCampaign(ws,created.value.id))?.endsAt,null);assert.equal((await c.store.getCampaign(ws,created.value.id))?.budgetAmount?.amount,120);
       const item=await upsertExecution(c,created.value.id,{title:"Invite buyers",actionType:"outreach",assigneeSub:null,dueAt:null,status:"pending"});assert.ok(item.ok);if(!item.ok)return;
       const edit=await start("执行项 Invite buyers 的状态改为 done；活动:CAM-U06-1");assert.equal(edit.status,"succeeded",JSON.stringify(edit));
       const report=await start("分析活动 CAM-U06-1");assert.equal(report.status,"succeeded",JSON.stringify(report));assert.ok(report.result?.details?.some(row=>row.key==="executionDone"&&row.value===1));
@@ -187,15 +190,23 @@ test("explicit management tools commit through the original service role and req
       const edit=await start("合同 CTR-U06-1 的名称改为 U06 Agreement revised");assert.equal(edit.status,"succeeded",JSON.stringify(edit));
       assert.equal(edit.result?.name,"U06 Agreement revised");assert.equal((await getDeliveryStore().getContract(ws,contract.value.id))?.name,edit.result?.name);
       assert.equal((await directCreation(ctx,{action:"check",requestId:edit.requestId},deps)).result?.name,edit.result?.name);
+      const invalidNotice=await start("\u5408\u540c CTR-U06-1 \u7684\u901a\u77e5\u5929\u6570\u6539\u4e3a 366");assert.equal(invalidNotice.status,"needs_input");assert.equal(invalidNotice.error,"notice_out_of_range");assert.equal(invalidNotice.result,undefined);
+      assert.equal((await getDeliveryStore().getContract(ws,contract.value.id))?.noticeDays,30);
       const project=await createProject(c,{projectNo:"PRJ-U06-1",name:"U06 Delivery",accountId:a.id,opportunityId:null,managerSub:null,contractAmount:1000,currency:"CNY",endsAt:null,engagementType:"one_off"},{accountFound:true});assert.ok(project.ok);if(!project.ok)return;
       const pe=await start("交付项目 PRJ-U06-1 的名称改为 U06 Delivery revised");assert.equal(pe.status,"succeeded",JSON.stringify(pe));
       assert.equal(pe.result?.name,"U06 Delivery revised");assert.equal((await getDeliveryStore().getProject(ws,project.value.id))?.name,pe.result?.name);
       assert.equal((await directCreation(ctx,{action:"check",requestId:pe.requestId},deps)).result?.name,pe.result?.name);
+      const manager=await start("\u4ea4\u4ed8\u9879\u76ee PRJ-U06-1 \u7684\u8d1f\u8d23\u4eba\u6539\u4e3a me");assert.equal(manager.status,"succeeded",JSON.stringify(manager));assert.equal(manager.result?.name,"U06 Delivery revised");
+      assert.equal((await getDeliveryStore().getProject(ws,project.value.id))?.managerSub,ctx.sub);
+      const clearedAmount=await start("\u6e05\u7a7a\u4ea4\u4ed8\u9879\u76ee PRJ-U06-1 \u7684\u5408\u540c\u91d1\u989d");assert.equal(clearedAmount.status,"succeeded",JSON.stringify(clearedAmount));assert.equal(clearedAmount.result?.name,"U06 Delivery revised");
+      const ends=await start("\u4ea4\u4ed8\u9879\u76ee PRJ-U06-1 \u7684\u7ed3\u675f\u65e5\u671f\u6539\u4e3a 2027-12-31");assert.equal(ends.status,"succeeded",JSON.stringify(ends));assert.equal((await getDeliveryStore().getProject(ws,project.value.id))?.contractAmount,null);
       const gate=await upsertMilestone(c,project.value.id,{sequence:1,name:"Delivery gate",dueAt:null,completedAt:null,status:"pending",baselineDueAt:null,acceptance:null});assert.ok(gate.ok);if(!gate.ok)return;
       const held=await start("里程碑 Delivery gate 的状态改为 done；项目:PRJ-U06-1");assert.deepEqual(held.missing,["completedAt"]);
       const done=await answer(held,new Date().toISOString().slice(0,10));assert.equal(done.status,"succeeded",JSON.stringify(done));
       const date=new Date().toISOString().slice(0,10),accepted=await start(`里程碑 Delivery gate 的验收日期改为 ${date}；项目:PRJ-U06-1；验收人:Buyer Person`);assert.equal(accepted.status,"succeeded",JSON.stringify(accepted));
-      const renamed=await start("\u91cc\u7a0b\u7891 Delivery gate \u7684\u540d\u79f0\u6539\u4e3a Verified delivery gate\uff1b\u9879\u76ee:PRJ-U06-1\uff1b\u539f\u56e0:Correct recorded label");assert.equal(renamed.status,"succeeded",JSON.stringify(renamed));
+      const missingReason=await start("\u91cc\u7a0b\u7891 Delivery gate \u7684\u540d\u79f0\u6539\u4e3a Verified delivery gate\uff1b\u9879\u76ee:PRJ-U06-1");assert.equal(missingReason.status,"needs_input");assert.equal(missingReason.error,"change_reason_required");assert.equal(missingReason.result,undefined);
+      assert.equal((await getDeliveryStore().listMilestones(ws,project.value.id))[0]?.name,"Delivery gate");
+      const renamed=await answer(missingReason,"Correct recorded label");assert.equal(renamed.status,"succeeded",JSON.stringify(renamed));
       assert.equal(renamed.result?.name,"Verified delivery gate");assert.equal((await getDeliveryStore().listMilestones(ws,project.value.id))[0]?.name,renamed.result?.name);
       assert.equal((await directCreation(ctx,{action:"check",requestId:renamed.requestId},deps)).result?.name,renamed.result?.name);
       const scheduled=await createInstalment(c,{projectId:project.value.id,milestoneId:gate.value.id,plannedAmount:1000,currency:"CNY",dueAt:null});assert.ok(scheduled.ok);if(!scheduled.ok)return;
@@ -204,6 +215,10 @@ test("explicit management tools commit through the original service role and req
       const paid=await answer(pending,"980");assert.equal(paid.status,"succeeded",JSON.stringify(paid));assert.equal(paid.result?.kind,"instalment");assert.equal(paid.result?.id,scheduled.value.id);assert.ok(paid.result?.details?.some(row=>row.key==="actualAmount"&&row.value===980));
       const row=(await getDeliveryStore().listInstalments(ws,project.value.id))[0]!;assert.equal(row.actualAmount?.amount,980);assert.equal(row.plannedAmount.amount,1000);
       const refused=await start("删除回款计划 1；项目:PRJ-U06-1");assert.equal(refused.status,"needs_input");assert.equal((await getDeliveryStore().listInstalments(ws,project.value.id)).length,1);
+      const closed=await createProject(c,{projectNo:"PRJ-U06-CLOSED",name:"Historical delivery",accountId:a.id,opportunityId:null,managerSub:null,contractAmount:null,currency:"CNY",endsAt:null,engagementType:"one_off"},{accountFound:true});assert.ok(closed.ok);if(!closed.ok)return;
+      const cancelled=await start("\u53d6\u6d88\u4ea4\u4ed8\u9879\u76ee PRJ-U06-CLOSED");assert.equal(cancelled.status,"succeeded",JSON.stringify(cancelled));
+      const blockedRename=await start("\u4ea4\u4ed8\u9879\u76ee PRJ-U06-CLOSED \u7684\u540d\u79f0\u6539\u4e3a Disallowed rewrite");assert.equal(blockedRename.status,"needs_input");assert.equal(blockedRename.error,"project_settled");assert.equal(blockedRename.result,undefined);
+      assert.equal((await getDeliveryStore().getProject(ws,closed.value.id))?.name,"Historical delivery");
     });
     await t.test("customer organization, collaborators, operating plan, contact affiliation and empty-shell deletion use exact native effects",async()=>{
       const a=(await getAccountStore().listAccounts(ws)).find(row=>row.name==="U06 Buyer")!,base={workspaceId:ws,sub:ctx.sub,holder:ctx.holder,entitlement:ctx.entitlement,store:getAccountStore()};
