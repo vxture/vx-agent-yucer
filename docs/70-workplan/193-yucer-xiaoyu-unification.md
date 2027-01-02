@@ -1,7 +1,7 @@
 # 193 - 全产品小聿执行与优化：融合既有11项能力
 
 日期：2026-12-26 America/Los_Angeles。仓库：vxture/vx-agent-yucer。
-状态：U00至U08本轮基本交付和生产验收按§35完成；2026-12-31补齐当前v0.16.0的Docker隔离启动、原完整Docker数据库矩阵及资源清理，见§36。其余多身份／P95／广泛异常及各批完整矩阵仍开放。
+状态：U00至U08本轮基本交付完成；最新v0.16.4合同／里程碑本组生产结案见§44，Docker累计版本补验见§36及后续发布。完整矩阵／多身份／严格效率等剩余工作转入194集中跟踪，下一阶段DS/FW迁移见195和§45，不追认全产品AI全部完成。
 U01只接客户／线索明确指令，没有更改全局模式存储或其他板块授权。
 承接[41业务规格](../20-specs/41-xiaoyu-business-execution.md)、[192业务梳理](192-xiaoyu-business-execution-design.md)
 和[189能力台账](189-xiaoyu-usable-functions-and-efficiency.md)。
@@ -1595,3 +1595,17 @@ Docker直拉原镜像180秒超时，未启动容器；随后匿名下载原10层
 原U00—U08基本交付、v0.16.2六项修正、§42四类管理补验均保持结案。本组不代表79个管理操作＋26个目录组合全生产通过；其他两档因空间上限禁用、真实多身份／硬租户OIDC、广泛异常、复杂模型P95以及先前短暂其他组织“尚未开通”的根因仍单列未验／未明，未为补计数提高权限或扩展工作范围。
 
 私有`/Users/stonesmoker/.codex/xiaoyu-delivery-management-20261231/`保留生产四次及所有失败／修正证据；`release-v0164/production-acceptance-results.json`为本次4/4只读结果，另含owner-approval-observed、deployment-verification、正式回执／OCI／Trivy／runtime及资源差异。当前仅四份结案台账／记忆按正常PR／原CI合并，不再应用tag／部署或追加QA写入，无Platform／Atlas、费用、DS／依赖、DDL、workflow或新子代理。
+
+## 45. 剩余转待办与 DS / FW 下一阶段（2027-01-02）
+
+用户要求把剩余工作列入待办，下一阶段融合 DS／FW、参考 vxtpl，进行底层升级。
+[194](194-xiaoyu-remaining-acceptance-backlog.md)现为剩余工作的集中入口：八组 AI 待办与一项
+Docker 严格资源清单差异，各有范围、条件和退出要求；原基本交付和限定组结案不变。
+
+[195](195-ds-framework-foundation-upgrade.md)登记六批 F00 至 F05。
+F00 已核对当前官方发行和精确参考，目标 DS18.1.4／UI15.1.0／Tokens6.1.0、FW四包2.4.0；
+F01 从 Node24 运行基线开始，之后迁移控件／应用外壳、身份会话和小聿合约，再做业务回归与发布。
+本次只登记计划，未更新依赖、锁文件、DDL、workflow 或生产应用。
+
+迁移继承一个小聿、多业务工具、明确指令已授权、缺项人工补充、可选项留空和短流程优先；
+不把 vxtpl 的样例确认策略搬成新的重复确认。待办实证可复用于迁移验收，不重复生产写入凑数量。

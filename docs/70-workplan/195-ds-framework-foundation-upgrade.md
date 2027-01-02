@@ -1,0 +1,146 @@
+# 195 - DS / FW 融合与 Yucer 底层升级
+
+日期：2027-01-02。仓库：`vxture/vx-agent-yucer`。
+状态：F00 调研、版本目标核验和计划登记完成；F01 至 F05 待实施。
+本次仅登记计划，尚未修改运行时、依赖、锁文件或生产应用。
+用户已明确授权本次参考 vxtpl 融合 DS / FW；无需再次询问是否开始本次 DS 升级。
+
+## 1. 目标与边界
+
+把通用控件、应用外壳、身份／会话机制、小聿交互基础分别收敛到 DS 与 FW 的正式接口，
+减少 Yucer 重复维护的底层实现。Yucer 保留五个功能域的业务布局、领域服务、数据、
+动作授权语义、快速流程和现有构建／部署分离机制。
+
+升级以“现有业务继续可用、结构更一致、维护更少”为结果，不以装上几个依赖包结案。
+不重做一个小聿、不复制 vxtpl 业务、不建立第二套权威会话／任务状态，不全局改成通用模板页面。
+剩余 AI 验收另见 [194](194-xiaoyu-remaining-acceptance-backlog.md)，本计划不追认其通过。
+
+## 2. 本次冻结的参考与目标版本
+
+F00 对官方 GitHub 主干和 GitHub Packages 元数据作只读核对；下列均为已发布稳定版本，
+版本依赖和 SHA512 integrity 已保存。源码清单中的 `workspace:*` 不作为产品安装版本。
+
+| 项目 | 当前 Yucer | 本次迁移目标 |
+| --- | --- | --- |
+| `@vxture/design-system` | 17.1.0 | **18.1.4** |
+| `@vxture/design-ui` | 14.1.0，产品直接引用 | **15.1.0**，继续直接精确声明 |
+| `@vxture/design-tokens` | 6.0.0，间接依赖 | **6.1.0**，与 DS／UI 共享一个解析运行时 |
+| `@vxturestudio/app-framework` | 未接入 | **2.4.0** |
+| `@vxturestudio/app-framework-server` | 未接入 | **2.4.0** |
+| `@vxturestudio/ai-framework` | 未接入 | **2.4.0** |
+| `@vxturestudio/ai-framework-server` | 未接入 | **2.4.0** |
+| Node | 根 engines `>=22`；Docker／主要 CI 使用 22；无 `.node-version` | **24.x，`>=24 <25`**，FW 服务端的必要条件 |
+| pnpm | 10.30.3 | 保持 10.30.3，除非实际兼容问题另有依据 |
+
+DS 18.1.4 的正式依赖是 UI 15.1.0／Tokens 6.1.0；FW App／AI 客户端的 DS peer 均精确为
+18.1.4，两份 Server 包分别依赖同版客户端 2.4.0。Node 的表述是受支持主版本，
+F01 再记录实际验证的补丁版和正式镜像身份。
+
+参考固定为：
+
+- [vxtpl 36913121](https://github.com/vxture/vx-agent-vxtpl/tree/36913121ade252ffa4d6f211115931f4b0549316)：
+  已消费 DS 18.1.4 和四份 FW 2.4.0；采用 Node 24、产品 host 组合和标准 Header。
+- [FW 8a8da732](https://github.com/VXTURESTUDIO/vxture-framework/tree/8a8da7321df2f161304a6ea4336e4be43bfb7ad0)：
+  包 exports、配套版本、Header、身份和 AI 合约。
+- [DS 9be75b27](https://github.com/vxture/vxture-design/tree/9be75b27162a9e43082111944a40230f73470aba)：
+  18.1.4 变更记录、UI 15.1.0／Tokens 6.1.0。
+- Yucer 起点：[main a0e20718](https://github.com/vxture/vx-agent-yucer/commit/a0e20718666c99bc303cc42b88e2e91e2a0761ad)，
+  运行应用仍为 v0.16.4。其他本地旧 vxtpl checkout 不作参考。
+
+本次授权覆盖上述迁移目标；实施期间出现更新版本时，不顺手改目标。
+每个直接 DS/UI/FW 包用精确版本，提交 lockfile；以后升级仍需用户明确指令。
+未来不以 `latest`、范围版本、源码路径、link 或本地打包代替官方发行包。
+当前生效依赖仍以 package.json／lockfile 和 CLAUDE.md 的已安装版本为准，不能把目标写成已上线。
+
+## 3. F00 实际盘点
+
+扫描 Yucer `portals/app/app` 的非测试 TS／TSX／CSS（文本引用盘点，不是编译错误数量）：
+
+| 项目 | 实际引用／文件 | 迁移含义 |
+| --- | --- | --- |
+| DS/UI import | 436 处／422 文件 | 不能只升级 Header，必须覆盖所有实际消费者 |
+| `asChild` | 244 处／132 文件 | 按 Base UI 的 `render`／原生按钮合约逐项处理，不机械替换属性 |
+| `LevelMarker` | 1 处／1 文件 | 先判断真实引用性质，使用处改为正式 Avatar／circleBadge 等合适组合 |
+| `Empty` | 34 处／27 文件 | 区分原数据配方与新组合组件，按需用 EmptyState |
+| `Pagination` | 7 处／3 文件 | 区分原生链接与受控表格，按 UI 15.1 正式 Pagination 迁移 |
+| `Combobox` | 7 处／3 文件 | 旧数据驱动用途与新组合用途区分，必要时用 SearchSelect |
+| `ViewModeSwitch` | 4 处／2 文件 | 检查已移除的 appearance 等参数 |
+
+当前盘点未命中 FilterPanel／InputOTP 不代表导入别名或其他目录没有迁移项。
+F02 必须用正式安装后的类型检查和页面运行补全盘点。
+
+已确定的结构差异：
+
+- DS 18 将 Radix 改为 Base UI 1.9.0；触发器、焦点、键盘、关闭时序和状态属性都可能变化。
+- 五种页面模板、HeaderTools、偏好持久化／SSR 初始化移到 FW。不能删除旧实现后遗漏接入。
+- 当前 `app-shell.tsx` 组合了自有导航、Workspace、并行 deck、Header 搜索、偏好、小聿与原生表单。
+  必须逐 slot 保留当前能力，不能用模板文件覆盖。
+- 当前 Providers 和根 layout 保留主题／语言、toast、tooltip、全屏等职责；需要重新核对服务端与客户端边界。
+- 当前 `.npmrc` 只有 `@vxture`；FW 需要 `@vxturestudio` registry scope 和各构建主体实际读权限。
+- Yucer 使用 Next 16.4／React 19.3／Prisma 7.10／TypeScript 7；不因 vxtpl 使用不同版本而降级。
+- FW 部分 README 仍含旧阶段／旧 DS 文案；以正式包元数据、exports、当前消费代码和实测为依据。
+
+## 4. 分工与产品适配
+
+| 层 | 复用对象 | Yucer 保留的责任 |
+| --- | --- | --- |
+| DS | tokens、控件、图标、排版、焦点／可访问性合约 | 批准的业务布局与 scoped CSS；不 fork DS、不全局覆盖基础控件 |
+| FW App | ProductShell、页面模板、Header、偏好、公开 session snapshot | 五域导航、详情上下文、页面入口、并行面板、业务按钮及菜单权限 |
+| FW Server | 产品 host 注册、身份／会话与平台协议机制 | 自有部署配置／凭据闭包、两道门、资源和动作授权、租户数据库、C3 本地用量边界 |
+| FW AI | 对话 UI、controller、提交／事件／回执的基础合约 | 一个小聿、已验证任务存储、意图分流、工具、专用流程、业务文案与三模式语义 |
+| 原领域服务 | 已有事务、幂等、字段／状态规则、审计和原生表单 | 继续作为页面与小聿共用执行端，不迁到模型、浏览器或模板里 |
+
+vxtpl 的产品 host、路由配置、scope 校验和包配套检查作为参考；
+其样例技能确认、时限、助手调度和身份 rollout 不能直接成为 Yucer 业务规则。
+遵守 [ADR-047](../30-design/decisions/ADR-047-explicit-business-instructions-authorize-actions.md)
+及 [41 规格](../20-specs/41-xiaoyu-business-execution.md)：明确新增／修改已授权，不能再确认同义操作。
+高后果动作、必须本人确认的事实和原业务审批仍由具体动作决定。
+
+## 5. 六批实施任务
+
+| 批次／状态 | 具体任务与范围 | 依赖 | 批次退出标准 |
+| --- | --- | --- | --- |
+| [x] F00 基线与计划 | 剩余 AI 归集；官方包版本／配套关系核验；vxtpl／FW／DS 精确参考；迁移盘点和验收计划 | 当前用户指令 | 194／195 与索引、旧台账和记忆关联；明确目标不等于已安装。本文已完成该范围 |
+| [ ] F01 Node 24 与安装基线 | 新分支从最新已验证 main；记录本机 Node 24 补丁；更新 engines／本机版本入口／现有 Node CI 与 Docker 基线，类型依赖同步；核对两 registry 的清洁安装读权限及 lockfile 行为 | F00 | 使用 Node 24 的 frozen install、原类型／测试／真 PG／构建；精确镜像启动。不安装没有实际消费者的 FW 来凑进度，不改 build／deploy 分离和 owner 门 |
+| [ ] F02 DS 18 与应用外壳 | 在同一兼容候选中迁移 Base UI 消费者、DS/UI/Tokens 及 FW App 的 Shell／Header／偏好／模板；实际用到服务端配套时一起接入。修订精确版本和单运行时检查；迁移产品路由和样式 source | F01 | 原 90 页及实际原生／并行面板入口构建通过；五域桌面／窄屏、表单／菜单／弹窗／键盘走查；偏好重载／SSR 正确，无缺失控件和上下文重复实例 |
+| [ ] F03 身份与会话 host | 参考 vxtpl registration／bootstrap／customer identity 接入 FW Server 正式端口；映射现有配置、Redis、已验证身份和平台协议，统一服务端缓存／scope；调查 AI-R04 的重载组织异常 | F02；现有平台注册／服务配置可满足正式合约 | 单一部署选择单一路径，已选正式路径失败不回落到旧会话；登录／续期／退出／重检和原草稿恢复正确；真实多身份条件不足仍留 AI-R04，不伪造生产通过 |
+| [ ] F04 小聿框架融合 | App/AI 四包保持目标配套；用官方 AI UI／controller 接原任务／事件／回执适配器；服务端如接协调器须适配原 PG／执行租约，收敛旧调度而非双跑。保留三入口共用和快速业务服务 | F02／F03 的身份和 UI 合约 | 工作台／侧栏／原生表单同任务一致；明确创建、填写、修改、补充实际回读；缺项可手改、部分成功可续；刷新／停止无重复执行；三模式前后端一致；进度默认收起且无私有推理 |
+| [ ] F05 业务与发布验收 | 合并必要的迁移后回归和 194 待办样本；五域和客户快速建档优先，验证清洁安装／镜像／升级前后效率，清除本轮已替代的底层实现；正常 PR／原门／独立构建／本人部署／生产回读 | F01 至 F04 相应变更通过；实际发布范围冻结 | 下文六项有精确版本和证据；说明保留待办与限制，不把欠缺条件扩大成所有功能阻塞；实际新能力用 minor，兼容修正用 patch，发布时再确定 tag |
+
+F02 的配套变更不能拆成“先上 DS 18、之后再补已移走的 FW 功能”的不可用中间生产版本。
+每批可以有多个小 PR，但每个合并状态必须能独立安装／构建／运行。
+应用发布可在经过验证的兼容里程碑进行，不为文档、未接线依赖或中间坏态发版本。
+不改变平台规范；若正式接口缺失，先记录具体上游问题，只在实际必要时提出最小联动。
+
+## 6. 六项业务验收
+
+1. **安装与单一运行时。** 清洁目录用官方 registry 和冻结 lockfile 安装；DS／UI／Tokens 只有一套，
+   FW 配套版本与 peer 相符，manifest／lock／tarball integrity 一致；无源码链接、影子组件库或双 controller。
+2. **五域页面可用。** 列表、详情、表单、并行 deck、门禁、设置和全局小聿逐入口检查；
+   标题遵循 DS，保留现有业务布局和主／副／更多／展开操作；宽屏、390px 与 320px、键盘及焦点恢复有实测。
+3. **偏好与身份正确。** 语言、主题、密度、字号、面板显隐／宽度重载保持，首屏无错误偏好闪变；
+   续期／退出／重检不串 scope。用户凭据只在服务端；C2 权益与本地权限原顺序保持，资源展示不取得业务授权。
+4. **快速业务仍快。** 用户给公司概要后，一个主来源、必要时一次短整理、原服务创建；必填未知只补事实，
+   可选未知留空，允许人工快改。不增加完整记忆／上下文扫描、多源重复检索、通用长分析或“是否新增”的第二次确认。
+5. **对话与执行一致。** 实际保存和原生回读相符，当前与历史结果各自正确；业务文本不显示任务 UUID／HTTP JSON；
+   默认收起公开处理步骤，不把模型私有推理作为可展开内容。失败／部分成功给明确可操作入口，停止／刷新不重复写。
+6. **时效与发布可追溯。** 同一场景比较升级前后首次反馈、可编辑／可用结果、保存、恢复、模型与总耗时；
+   单样本不冒充 P95，无意义的检查不进入业务关键路径。保留原六门、真 PG、Sonar 实际结论、扫描差异、
+   精确镜像 Docker 和生产证据；生产由 owner 本人批准，异常可回滚到已验证的上一镜像。
+
+若涉及持久结构或会话格式迁移，须在对应批次先写兼容／退出方案，再评估回滚；
+不能仅凭上一镜像仍存在就宣称可以安全回滚。历史任务、草稿、授权记录和只增不改的日志须可读取。
+
+## 7. F00 证据与下一执行点
+
+私有证据根：`/Users/stonesmoker/.codex/yucer-foundation-upgrade-20270102/`。
+
+- `reference-binding.json`：参考 vxtpl 精确提交。
+- `published-package-cohort.json`：七包正式 registry 版本、依赖／peer、Node、发布时间、下载地址和 integrity。
+- `published-tarball-verification.json`：七份官方发行包均已实际下载，SHA512 与 registry 一致；仅只读解包，未安装到产品。
+- `migration-inventory.json`：当前非测试源码文本引用与逐文件路径。
+- `vxtpl-reference/`、`framework-reference/`、`design-reference/`：只读的精确参考内容，不用于源码安装。
+
+下一执行点为 **F01**。开始时重新核对 Yucer 最新 main，保持本次冻结的 DS/FW 目标；
+先使 Node 24 下原应用可安装、可构建、可运行，再开始跨主版本的控件和外壳迁移。
+本文件完成不表示 FW 已接入或生产版本已变化。
