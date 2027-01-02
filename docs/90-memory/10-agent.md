@@ -1,5 +1,29 @@
 # Agent entry point
 
+## 当前：剩余 AI 待办已归集，下一阶段 DS / FW 底层升级
+
+用户2027-01-02要求剩余工作登记待办，下一步参考当前vxtpl融合DS/FW。194为集中待办：
+AI-R01完整读取、R02管理79键＋目录26组合、R03另外两档／长任务、R04真实多身份及重载组织gate异常、
+R05广泛异常、R06原创建严格尾项、R07复杂分析／P95、R08历史专项；ENG-R01保留Docker默认bridge清单差异。
+原U00—U08基本交付、v0164及各限定组结案不变，不称全AI全矩阵完成。
+
+195为F00至F05升级计划。F00官方metadata／依赖配套和盘点已完成；下一F01 Node24运行基线，
+继而F02 BaseUI／DS与FWShell偏好、F03身份会话host、F04小聿合约、F05五域业务与正式发布。
+本次目标冻结DS18.1.4／UI15.1.0／Tokens6.1.0、FW App/AppServer/AI/AIServer均2.4.0，
+已验证官方GitHub Packages元数据；当前安装仍17.1.0／14.1.0／6.0.0、无FW，不改CLAUDE为已升级。
+本次指令就是DS升级授权，不再次询问；之后其他版本仍需明确指令。FW要求Node>=24<25。
+保留Next16／React19现有应用不降级，独立build/deploy和owner本人审批不动。
+
+精确只读参考vxtpl36913121ade252ffa4d6f211115931f4b0549316、FW8a8da7321df2f161304a6ea4336e4be43bfb7ad0、
+DS9be75b27162a9e43082111944a40230f73470aba，证据.codex/yucer-foundation-upgrade-20270102。
+旧本地vxtpl checkout过期不可用。当前实际树ai05d-yucer-reconciliation/yucer，计划分支
+codex/foundation-ds-fw-plan从verified origin/main a0e20718创建，仅六份docs，不发应用tag。
+用户业务原则必须保留：一个小聿，原业务工具／PG任务存储，明确指令即该操作授权，必填缺事实才问，
+可选未知留空，快速路径不进长分析。不要复制vxtpl样例的重复技能确认或新增双任务调度。
+新阶段不顺带改Platform／Atlas、费用、业务DDL或扩大授权上限。无新子代理。
+
+以下为前轮交付与历史检查点。
+
 ## 当前：v0.16.4已上线，合同与里程碑本组验收4/4结案
 
 stonesmoker本人批准deploy53278131963，success；生产v0164/e925241e/buildTime2027-01-02T09:12:12Z与build53276751961/1一致，审批和部署实际证据已保存。PR1014最终b42f5c28正常squash e925241eaf677da18c96616a080a9b35bd5ef184，tree306f79eb一致。PR及精确main原六门CodeQL/Sonarworkflow通过，实际PRSonarOK/dup0/issues0（无newcoverage值，不称100%），main同15历史keyERROR新增0。普通CI5248/0fail/729条件skip；真实PG709+145=854/0fail/0skip。本机66相关/9年度/实际双语0/1/2文本渲染/类型、本机普通5243/734skip分列；两个旧年度夹具失败已修且原失败不覆盖，PG8/8真库复验通过。
