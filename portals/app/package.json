@@ -14,7 +14,7 @@
     "test:db:lcov": "mkdir -p coverage && node --enable-source-maps --import tsx --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov-db.info \"app/**/*.db.test.ts\""
   },
   "dependencies": {
-    "@fontsource/funnel-display": "^5.3.0",
+    "@fontsource/funnel-display": "^5.3.1",
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
