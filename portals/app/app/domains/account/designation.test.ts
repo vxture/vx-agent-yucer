@@ -11,12 +11,14 @@ const WS = "ws_designation";
 const basics = { name: "New account", region: null, province: null, industryId: null, segmentId: null,
   customerTypeId: null, customerSizeId: null, customerNatureId: null, creditCode: null, website: null, employeeCount: null };
 const plan = { period: "Y2026", targetAmount: 500000, contactCadenceDays: 14, execCadenceDays: 60 };
+// Current-plan assertions below observe this fixture during its own year.
 const context = (store = new InMemoryAccountStore()): AccountContext => ({ workspaceId: WS, sub: "operator",
   holder: { permissions: new Set(permissionsForRoles(["sales_leader"])) },
   entitlement: { ...EMPTY_ENTITLEMENT, workspace_id: WS, product: "yucer", tier: "pro" }, store });
 const error = (r: { ok: boolean; violations?: { code: string }[] }) => r.ok ? null : r.violations![0]!.code;
 
-test("the existing create verb accepts ordinary accounts with or without operating information", async () => {
+test("the existing create verb accepts ordinary accounts with or without operating information", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-07-01T00:00:00Z") });
   const c = context();
   const ordinary = unwrap(await createAccount(c, basics));
   assert.equal(ordinary.tier, "standard");
@@ -26,7 +28,8 @@ test("the existing create verb accepts ordinary accounts with or without operati
   assert.equal((await c.store.getAccountPlan(WS, planned.id))?.targetAmount, null);
 });
 
-test("strategic creation stores the same customer record and its complete plan", async () => {
+test("strategic creation stores the same customer record and its complete plan", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-07-01T00:00:00Z") });
   const c = context();
   const levels = unwrap(await importanceScheme(c));
   const made = unwrap(await createAccount(c, { ...basics, tier: "strategic", plan }));
@@ -56,7 +59,8 @@ test("strategic required fields and invalid numbers fail before any customer is 
   assert.equal((await c.store.listAccounts(WS)).length, 0);
 });
 
-test("linking upgrades the original id and preserves owner and existing operating assignments", async () => {
+test("linking upgrades the original id and preserves owner and existing operating assignments", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-07-01T00:00:00Z") });
   const c = context();
   const made = unwrap(await createAccount(c, { ...basics, creditCode: "CODE-1", plan }));
   await c.store.updateAccount(WS, made.id, { ownerSub: "sales_owner" });

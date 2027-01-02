@@ -1,5 +1,19 @@
 # Agent entry point
 
+## 当前：合同与里程碑4次补验完成，修正改名被叫作改期
+
+用户继续验证，原Stone/Ruyin/default重新登录后，在v0163原QA合同c9494ca9/HT-QA-U04-20261230-01和项目947bd547下seq1节点各更名／恢复，共4成功更新/0新对象/0主动model/0对外或生命周期动作。合同set4346c701、restore0efcf8b9，2.345/2.335s；里程碑set721ad0ca初缺reason，原表单补QA计划名称复核后save2.654s，restore带reason的d2d08e9b为1.385s。结果新名／原生独立回读／set task刷新与空输入通过。最终合同原名／草稿／notice30及空日期金额、原项目／seq1／未开始／未排期／0%与原节点名恢复。两条真实名称变更日志保留，原生显示“改期2次”是缺陷；不能说全状态恢复或删除日志。
+
+ADR-025明确name和due_at都需原因／append-only历史，故原因是必要事实不是再授权，勿放宽规则。page.changeCount原本数全部field记录，当前仅messages.ts/en.ts把“改期N次”改为“变更记录N条”/change records，并说明名称和日期都需原因；不是改计数或历史。本机66原字典／milestone／service tests通过，类型检查通过，组件中英文0/1/2记录实际渲染继续核验。193§43记录计划和实际，候选未部署；下一原PR／CI／正式v0164补丁和owner本人部署后只读复验原项目“变更记录2条”及原task，不新增写入。实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-delivery-management-verification fresh origin/main fb9eeb8b。
+
+PR1014首5d656f6a构建静态安全通过，普通5243pass/5fail/729条件DBskip。两旧test固定2026却用now当前年，跨2027导致get当前计划空及effective_outside_period；本机同5fail已复现，只给5个现有用例固定2026-07-01 Date clock，两文件9/9通过，未改应用年度规则。实际component文本zh/en×0/1/2全过，Node初CSS加载失败后只忽略CSS模块重跑，非布局验收。全量／类型和精确新head原门继续，首失败保留。
+
+第二d9cf5cff普通5248pass/0fail/729skip；PGadmin708pass1fail，svc145pass零fail/skip，整门失败不称854过。唯一strategy-handoff.db.test.ts当年Jan10在当前Jan2是未来，被原DB规则正确拒绝；本机155DDL真PG复现7pass1fail、资源清完。只把fixture改Jan1（仍Q1、非未来），不改DDL／服务，本机全新PG18.7同155DDL复验8/8零skip、原资源保持／任务全清。中间初始化临时PG的ready假阳性在测试前失败已保留，私有探针等正式TCP就绪后通过。新head原门继续；本机完整普通5243pass/0fail/734条件skip（无Redis等），不与CI5248混淆。
+
+一次原生reload短暂显示Stone/如影智能“尚未开通”，正常重新检查后回Ruyin/default且后续原生合同与项目正常；未切设置／无此页写入，不宣称根因或硬隔离验收。工具waiter在已可见结果／新对话上曾报超时，以随后实际AX为准，未重发业务。临时tab12/13已关，CUA无openactivity，无须再登录；private xiaoyu-delivery-management-20261231/plan及production-results保存真实四次与问题。原四类12写已结案不重复计为本组4；剩余完整矩阵／其他两档／真实多身份／广泛异常P95保持。无新子代理／跨仓／费用／DS依赖／DDL／workflow。
+
+以下为历史检查点。
+
 ## 当前：v0.16.3已上线，常用管理本组生产6/6结案
 
 本人stonesmoker批准deploy52965812816，success；生产v0163／73be2d6e／buildTime2026-12-31T12:15:19Z与build52962728003/1一致。PR1012最终02c87882正常squash73be2d6e，tree78856e18一致；原PR／main六门CodeQL及Sonar工作流完成，实际PRSonarOK新覆盖100%／dup0／issues0，main仍原15同key历史ERROR新增0。普通5248pass／729条件DBskip另列，真实PG709+145零skip；本机172专项／21真实PG及类型90页构建完成。首Sonar65%失败、缺里程碑更正理由失败及默认bridge清单FAIL均保留，不改旧结论。精确原镜像OCI／Trivy原12含3HIGH新增0／Docker两health200及任务清理完成，原11镜像4卷保留，default bridge身份差异原因未明。

@@ -9,6 +9,7 @@ import { InMemorySalesPlanStore } from "./plan-store";
 import { InMemoryPlanningStore } from "./store";
 import { effectiveTargets, withSalesPlanTargets } from "./effective-targets";
 
+// Release and projection share the 2026 fixture clock, even after year-end.
 async function released() {
   const workspaceId = randomUUID(), store = new InMemorySalesPlanStore();
   const ctx: SalesPlanContext = {
@@ -24,7 +25,8 @@ async function released() {
   return { workspaceId, store, plan };
 }
 
-test("projected target identity is a stable workspace/plan/line UUID while adopted IDs remain unchanged", async () => {
+test("projected target identity is a stable workspace/plan/line UUID while adopted IDs remain unchanged", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-07-01T00:00:00Z") });
   const { plan } = await released();
   const at = new Date().toISOString();
   const rows = effectiveTargets([], [plan], at);
@@ -46,7 +48,8 @@ test("projected target identity is a stable workspace/plan/line UUID while adopt
   assert.equal(effectiveTargets([legacy], [plan], at)[0]!.id, legacy.id);
 });
 
-test("projected UUIDs stay read-only through the planning store, including direct store calls", async () => {
+test("projected UUIDs stay read-only through the planning store, including direct store calls", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-07-01T00:00:00Z") });
   const { workspaceId, store, plan } = await released();
   const raw = new InMemoryPlanningStore(), wrapped = withSalesPlanTargets(raw, store);
   const row = (await wrapped.listTargets(workspaceId))[0]!;
