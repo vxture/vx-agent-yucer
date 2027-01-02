@@ -185,7 +185,10 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
+
+      - name: Framework runtime prerequisites
+        run: node scripts/guardrails/check-runtime.mjs
 
       - name: Enable corepack (pnpm from packageManager)
         run: corepack enable
@@ -247,7 +250,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
 
       - name: Enable corepack (pnpm from packageManager)
         run: corepack enable
@@ -283,9 +286,9 @@ jobs:
           node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/image-provenance.info" scripts/ci/assert-image-provenance.test.mjs scripts/ci/release-image.test.mjs scripts/ci/deploy-image.test.mjs scripts/ci/assert-release-forward.test.mjs
           node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info "$RUNNER_TEMP/image-provenance.info"
 
-      - name: Database lane inventory regression checks and coverage
+      - name: Database lane and runtime regression checks and coverage
         run: |
-          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/db-lanes.info" scripts/ci/db-test-lanes.test.mjs scripts/ci/http-handler-tests.test.mjs
+          node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/db-lanes.info" scripts/ci/db-test-lanes.test.mjs scripts/ci/http-handler-tests.test.mjs scripts/guardrails/check-runtime.test.mjs
           node scripts/ci/merge-lcov.mjs portals/app/coverage/lcov.info portals/app/coverage/lcov.info "$RUNNER_TEMP/db-lanes.info"
 
       - name: Xiaoyu supply probe regression checks and coverage
@@ -455,7 +458,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
 
       - name: Enable corepack (pnpm from packageManager)
         run: corepack enable

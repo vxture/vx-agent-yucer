@@ -14,6 +14,12 @@ the product domain fills what the template left blank.
 the Dockerfile deps stage, and the osv `--lockfile=pnpm-lock.yaml` path are all
 pnpm. Do not reintroduce npm workspaces.
 
+**Runtime: Node 24** (`>=24 <25`, `.node-version`). Local commands, CI setup,
+Node type definitions and the container builder/runner follow this supported
+major for the Vxture Framework integration. `pnpm check:runtime` checks the
+product's runtime wiring. See workplan 195 for phased DS/FW adoption; a runtime
+upgrade alone does not mean the application framework has been integrated.
+
 Authority for the design lives in the platform repo (`D:\MyWebSite\vxture`), not
 here: `140-repo-governance-standard.md` (WHAT), `product_240_repo-template.md`
 (template design), `20-self-rectify-runbook.md` (HOW + machine checks),
