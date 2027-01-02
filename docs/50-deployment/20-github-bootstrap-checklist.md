@@ -6,7 +6,7 @@ section 1 / section 6 and `product_240_repo-template.md` section 2.8.
 
 ## BEFORE the first push - regenerate the lockfile
 
-- [ ] Run `pnpm install` on a host that has Node 22+ and a `NODE_AUTH_TOKEN` with
+- [ ] Run `pnpm install` on a host that has Node 24 and a `NODE_AUTH_TOKEN` with
       `read:packages`, then commit the updated `pnpm-lock.yaml`.
 
 `portals/app/package.json` declares `@vxture/design-system@^9.0.4`, but

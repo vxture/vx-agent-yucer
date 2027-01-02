@@ -3,7 +3,7 @@
 # Build context = repo root (so the workspace and lockfile are visible).
 # Produces the single owned image <code>-app.
 
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 
@@ -11,7 +11,7 @@ RUN corepack enable
 FROM base AS builder
 WORKDIR /repo
 COPY . .
-# The GitHub Packages token (for @vxture/*, e.g. @vxture/shared - TD-001) rides
+# The GitHub Packages token (for @vxture/* and @vxturestudio/*) rides
 # a BuildKit secret, read via .npmrc's ${NODE_AUTH_TOKEN} - never a build-arg,
 # never baked into a layer. Required: the app depends on @vxture/shared.
 ARG VXTURE_NPM_REGISTRY

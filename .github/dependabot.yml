@@ -65,7 +65,7 @@ updates:
         patterns:
           - '@vxture/*'
     ignore:
-      # Types follow the Node 22 runtime in CI and the production image.
+      # Types follow the Node 24 runtime in CI and the production image.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # Owner 2026-12-01: DS/UI stay exactly pinned; future DS upgrades require
@@ -73,6 +73,7 @@ updates:
       # upgrade PRs. This governs what gets
       # PROPOSED; the registry above is what makes resolution possible at all.
       - dependency-name: '@vxture/*'
+      - dependency-name: '@vxturestudio/*'
 
   # Keep pinned Action versions (docker/build-push-action@v6, actions/checkout@v4,
   # etc.) current - these live outside npm and would otherwise drift silently.

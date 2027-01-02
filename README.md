@@ -79,7 +79,11 @@ scripts/guardrails/     Machine-checked repo invariants
 
 ## Local development
 
+Use Node 24 (see `.node-version`) and pnpm 10.30.3. This is the runtime baseline
+for the Vxture Framework integration; the container and CI use the same major.
+
 ```bash
+pnpm check:runtime
 pnpm install
 pnpm type-check:all
 pnpm lint
@@ -88,7 +92,7 @@ pnpm lint:data-design
 ```
 
 A `NODE_AUTH_TOKEN` with read access to GitHub Packages must be set so
-`pnpm install` can resolve the `@vxture` scope (see root `.npmrc`).
+`pnpm install` can resolve the `@vxture` and `@vxturestudio` scopes (see root `.npmrc`).
 
 ## Database
 
