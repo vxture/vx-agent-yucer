@@ -7300,15 +7300,15 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     milestoneSlippedLate: (n: number) => `${n}d later than committed`,
     milestoneSlippedEarly: (n: number) => `${n}d earlier than committed`,
     milestoneAcceptedByName: (who: string) => `Accepted by ${who}`,
-    milestoneChanged: (n: number) => (n === 1 ? "moved once" : `moved ${n} times`),
+    milestoneChanged: (n: number) => `${n} change record${n === 1 ? "" : "s"}`,
     milestoneAwaitingAcceptance: "Awaiting customer sign-off",
     milestoneAcceptedBy: "Signed off by (customer)",
     milestoneAcceptedByHint: "who signed on the customer's side",
     milestoneAcceptedAt: "Acceptance date",
     milestoneChangeReason: "Reason for the change",
-    milestoneChangeReasonHint: "why this gate is moving",
+    milestoneChangeReasonHint: "why this gate is changing",
     milestoneChangeWhy:
-      "This gate was committed to and has money bound to it. Moving it writes an append-only change record; the committed date itself is not rewritten.",
+      "Changing a milestone name or planned date requires a reason and keeps a change record. The original committed date stays unchanged.",
     milestoneAffectsHealth:
       "Sequence is unique within a project and cannot be changed - it IS the milestone's identity, so saving the same sequence again edits that one. A missed milestone overrides the manager's reported green in the table above.",
     moveDenied: "You cannot change collections",

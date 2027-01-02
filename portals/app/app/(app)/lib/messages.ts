@@ -6352,7 +6352,7 @@ export const DELIVERY_TEXT = {
   milestoneSlippedLate: (n: number) => `晚于承诺 ${n} 天`,
   milestoneSlippedEarly: (n: number) => `早于承诺 ${n} 天`,
   milestoneAcceptedByName: (who: string) => `客户已验收 · ${who}`,
-  milestoneChanged: (n: number) => (n === 1 ? "改期 1 次" : `改期 ${n} 次`),
+  milestoneChanged: (n: number) => `变更记录 ${n} 条`,
   milestoneAwaitingAcceptance: "待客户验收",
   milestoneAcceptedBy: "客户验收人",
   milestoneAcceptedByHint: "客户方签字确认的人",
@@ -6360,7 +6360,7 @@ export const DELIVERY_TEXT = {
   milestoneChangeReason: "变更原因",
   milestoneChangeReasonHint: "为什么要改这个关口",
   milestoneChangeWhy:
-    "这个关口已经承诺过，上面挂着回款。改期会记一条只增不改的变更记录，承诺日本身不会被改掉。",
+    "修改节点名称或计划日期时，需要填写原因并保留变更记录；原承诺日期不变。",
   milestoneAffectsHealth:
     "序号在一个项目内唯一且不可改，它就是这个节点的身份——同一序号再存一次是修改那一条。一个「已错过」的里程碑会推翻上面表里项目经理上报的绿色。",
   moveDenied: "你没有修改回款的权限",

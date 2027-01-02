@@ -1,5 +1,15 @@
 # Agent entry point
 
+## 当前：合同与里程碑4次补验完成，修正改名被叫作改期
+
+用户继续验证，原Stone/Ruyin/default重新登录后，在v0163原QA合同c9494ca9/HT-QA-U04-20261230-01和项目947bd547下seq1节点各更名／恢复，共4成功更新/0新对象/0主动model/0对外或生命周期动作。合同set4346c701、restore0efcf8b9，2.345/2.335s；里程碑set721ad0ca初缺reason，原表单补QA计划名称复核后save2.654s，restore带reason的d2d08e9b为1.385s。结果新名／原生独立回读／set task刷新与空输入通过。最终合同原名／草稿／notice30及空日期金额、原项目／seq1／未开始／未排期／0%与原节点名恢复。两条真实名称变更日志保留，原生显示“改期2次”是缺陷；不能说全状态恢复或删除日志。
+
+ADR-025明确name和due_at都需原因／append-only历史，故原因是必要事实不是再授权，勿放宽规则。page.changeCount原本数全部field记录，当前仅messages.ts/en.ts把“改期N次”改为“变更记录N条”/change records，并说明名称和日期都需原因；不是改计数或历史。本机66原字典／milestone／service tests通过，类型检查通过，组件中英文0/1/2记录实际渲染继续核验。193§43记录计划和实际，候选未部署；下一原PR／CI／正式v0164补丁和owner本人部署后只读复验原项目“变更记录2条”及原task，不新增写入。实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-delivery-management-verification fresh origin/main fb9eeb8b。
+
+一次原生reload短暂显示Stone/如影智能“尚未开通”，正常重新检查后回Ruyin/default且后续原生合同与项目正常；未切设置／无此页写入，不宣称根因或硬隔离验收。工具waiter在已可见结果／新对话上曾报超时，以随后实际AX为准，未重发业务。临时tab12/13已关，CUA无openactivity，无须再登录；private xiaoyu-delivery-management-20261231/plan及production-results保存真实四次与问题。原四类12写已结案不重复计为本组4；剩余完整矩阵／其他两档／真实多身份／广泛异常P95保持。无新子代理／跨仓／费用／DS依赖／DDL／workflow。
+
+以下为历史检查点。
+
 ## 当前：v0.16.3已上线，常用管理本组生产6/6结案
 
 本人stonesmoker批准deploy52965812816，success；生产v0163／73be2d6e／buildTime2026-12-31T12:15:19Z与build52962728003/1一致。PR1012最终02c87882正常squash73be2d6e，tree78856e18一致；原PR／main六门CodeQL及Sonar工作流完成，实际PRSonarOK新覆盖100%／dup0／issues0，main仍原15同key历史ERROR新增0。普通5248pass／729条件DBskip另列，真实PG709+145零skip；本机172专项／21真实PG及类型90页构建完成。首Sonar65%失败、缺里程碑更正理由失败及默认bridge清单FAIL均保留，不改旧结论。精确原镜像OCI／Trivy原12含3HIGH新增0／Docker两health200及任务清理完成，原11镜像4卷保留，default bridge身份差异原因未明。
