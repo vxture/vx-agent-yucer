@@ -338,7 +338,8 @@ F03实际安装官方`@vxturestudio/app-framework-server@2.4.0`，与已安装Ap
 `logoutResponse`继续在Redis故障时清浏览器指针并导航可信Accounts退出地址，保留id_token_hint和切换标记；
 不增加一个依赖discovery成功才能退出的新条件。没有第二会话库、定时器、身份默认值或服务身份fallback。
 
-此阶段使用正式**协议host**，尚非`createRegisteredPlaneApp`／`createBoundPlaneApp`整页会话host全量替换。
+此阶段使用正式**协议host**，尚非`createRegisteredPlaneApp`／`createBoundPlaneApp`整页会话host全量替换；
+产品单会话调度适配登记为operations TD-043，并明确退出条件。
 FW默认被动central及token到期策略不足以表达现有前台活动／组织context刷新；
 不能套空ports宣称整页接入。F03仍需按本节真实结果核对完整生命周期和scope兼容后结案，
 原AI-R04多身份重载组织异常根因未实证，继续留194，不称已修复。
@@ -346,9 +347,17 @@ FW默认被动central及token到期策略不足以表达现有前台活动／组
 本机Node24初轮普通回归5,240通过／734条件skip／0失败；删除的3份本地协议测试已被正式FW＋
 真实HTTP和签名token的更高层测试替代，不通过保留旧测试旁路维持双实现。
 身份全选110通过／5真实Redis条件skip／0失败；新增并发expiry、在途配置变化、公钥轮换与不可达恢复、
-scope差异后，host16项通过／0skip。另新增真实Redis＋本地HTTP IdP的完整联动测试，
-验证单次state、旧Redis格式、前台／后台区别、三并发仅一次续期、跨workspace旧请求拒绝、unknown恢复及撤销阻止迟到回调；该项待真实Redis运行。
+scope差异后，host16项通过／0skip。真实Redis7.4.7＋本地HTTP IdP与原store共22项通过／0skip，
+验证单次state、旧Redis格式、前台／后台区别、三并发仅一次续期、跨workspace旧请求拒绝、unknown恢复及撤销阻止迟到回调。
+Docker引擎正常，但Docker Hub连接超时；此次改用官方Redis7.4.7源码构建临时本机进程，
+只绑定127.0.0.1、关闭持久化，不使用生产凭据。测试完成已停进程、清空测试namespace并移除下载／构建目录；
+Docker原11镜像、4卷、3网络、0容器保持，之前ENG-R01的历史差异不因本次保持而追认为已修。
+最终复核补齐metadata端点目录的缓存前校验：无效端点不得缓存，服务恢复后下次即可重试；
+最新host16项通过，Redis1项在该次无服务运行中条件跳过，最终原CI将再跑真实Redis。
 首专项夹具时钟失败保留，修正仅在fixture，不改产品时钟规则。
 Node24最终类型检查和90页生产构建通过；完整真实Redis、真实PG和安全门继续由原CI验证。
 未调用模型、未生产业务写入、未改Platform／Atlas／费用／DDL／原工作流门槛。
 F04真实AI接入和F05整体发布验收尚未实施，生产仍v0.16.4。
+
+PR1019已建立；首head058e9118的类型／构建／普通回归／静态安全／CodeQL已通过，数据库与实际Sonar未完成。
+最终缓存修正与本机联动结果同步后，按最终精确head重新核对原检查，不沿用旧head结论。

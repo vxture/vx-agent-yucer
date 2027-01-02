@@ -21,7 +21,11 @@ AI-R04原多身份重载异常未实证根因，留194。F04/05未实施，不�
 
 Node24普通初轮5240pass/734条件skip/0fail；auth全选110pass/5Redis条件skip；最终host16pass含并发到期、
 在途换配置、公钥轮换/故障恢复、scope差异。原首fixture时钟失败保留且已修，仅测试夹具。
-最终类型与90页生产构建通过；另加真实Redis＋HTTP IdP完整生命周期测试待真库运行，原Redis/PG/SCA门待CI。195§12最新。无生产写/模型/跨仓/费用/DDL/workflow门改/新子代理。
+最终类型与90页生产构建通过；正式Redis7.4.7＋HTTP IdP和store22项零skip通过、进程/下载/构建全清，
+Docker Hub连接超时但原Docker11镜像4卷3网0容器本次保持（ENG-R01历史不追认）。
+最终复核补metadata无效端点不缓存，最新host16pass/1Redis条件skip；产品单调度保留登记TD043。
+PR1019首058e9118的构建/普通/静态安全/CodeQL过，PG/Sonar未完成；最终head需原CI重验。195§12最新。
+无生产写/模型/跨仓/费用/DDL/workflow门改/新子代理。
 
 以下为前检查点。
 

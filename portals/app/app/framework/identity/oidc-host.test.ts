@@ -13,7 +13,7 @@ async function provider(clientId = "yucer-test") {
   let kid = "key-1", jwksStatus = 200;
   let tokenResponse: ((form: URLSearchParams) => Promise<Record<string, unknown>>) | undefined;
   const received: { path: string; method: string; headers: Record<string, unknown>; body: string }[] = [];
-  let status = 200, failDiscovery = false, invalidDiscovery = false, oversizedDiscovery = false;
+  let status = 200, failDiscovery = false, invalidDiscovery = false, oversizedDiscovery = false, invalidEndpoint = false;
   let override: Record<string, unknown> = {}, accessChange: Record<string, unknown> = {}, idChange: Record<string, unknown> = {};
   let omitId = false, scopes = false;
   const json = (res: ServerResponse, code: number, data: unknown) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(data)); };
@@ -25,7 +25,7 @@ async function provider(clientId = "yucer-test") {
     if (path === "/.well-known/openid-configuration") {
       if (failDiscovery) { json(res, 503, {}); return; }
       json(res, 200, { issuer: invalidDiscovery ? "https://wrong.example" : cfg.issuer,
-        authorization_endpoint: cfg.authorizeUrl, token_endpoint: cfg.tokenUrl, jwks_uri: cfg.jwksUrl,
+        authorization_endpoint: cfg.authorizeUrl, token_endpoint: invalidEndpoint ? "https://unregistered.example/token" : cfg.tokenUrl, jwks_uri: cfg.jwksUrl,
         userinfo_endpoint: cfg.issuer + "/oidc/userinfo", end_session_endpoint: cfg.endSessionUrl,
         vxture_login_start_endpoint: cfg.issuer + "/oidc/authorize/prepare",
         id_token_signing_alg_values_supported: ["RS256"], ...(oversizedDiscovery ? { extra: "x".repeat(66000) } : {}) }); return;
@@ -64,11 +64,12 @@ async function provider(clientId = "yucer-test") {
     onToken: (respond: typeof tokenResponse) => { tokenResponse = respond; },
     async rotateKeys() { ({ publicKey, privateKey } = await generateKeyPair("RS256", { extractable: true })); kid = "key-2"; },
     setJwksStatus: (value: number) => { jwksStatus = value; },
-    set: (change: { status?: number; failDiscovery?: boolean; invalidDiscovery?: boolean; oversizedDiscovery?: boolean; omitId?: boolean; scopes?: boolean; override?: Record<string, unknown>; accessChange?: Record<string, unknown>; idChange?: Record<string, unknown> }) => {
+    set: (change: { status?: number; failDiscovery?: boolean; invalidDiscovery?: boolean; oversizedDiscovery?: boolean; invalidEndpoint?: boolean; omitId?: boolean; scopes?: boolean; override?: Record<string, unknown>; accessChange?: Record<string, unknown>; idChange?: Record<string, unknown> }) => {
       if (change.status !== undefined) status = change.status;
       if (change.failDiscovery !== undefined) failDiscovery = change.failDiscovery;
       if (change.invalidDiscovery !== undefined) invalidDiscovery = change.invalidDiscovery;
       if (change.oversizedDiscovery !== undefined) oversizedDiscovery = change.oversizedDiscovery;
+      if (change.invalidEndpoint !== undefined) invalidEndpoint = change.invalidEndpoint;
       if (change.omitId !== undefined) omitId = change.omitId;
       if (change.scopes !== undefined) scopes = change.scopes;
       if (change.override) override = change.override;
@@ -225,11 +226,11 @@ test("real provider: metadata cache expires, failed/invalid/oversized results re
   const p = await provider();
   try {
     const input = { state: "s".repeat(43), nonce: NONCE, challenge: "c".repeat(43) };
-    for (const fail of ["failDiscovery", "invalidDiscovery", "oversizedDiscovery"] as const) {
+    for (const fail of ["failDiscovery", "invalidDiscovery", "oversizedDiscovery", "invalidEndpoint"] as const) {
       p.advance(61000); p.set({ [fail]: true }); await assert.rejects(p.client().authorize(input));
       p.set({ [fail]: false }); await p.client().authorize(input);
     }
-    assert.equal(p.received.filter(r => r.path === "/.well-known/openid-configuration").length, 6);
+    assert.equal(p.received.filter(r => r.path === "/.well-known/openid-configuration").length, 8);
   } finally { await p.close(); }
 });
 

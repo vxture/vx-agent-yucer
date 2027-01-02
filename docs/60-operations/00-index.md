@@ -2280,3 +2280,18 @@ Robot 暂从已安装同源 Phosphor 导入，不自绘图形。
 退出条件：FW公开整页组合可保留业务指标明细和可配置工具编排，且Yucer正式scope协议就绪，
 经过五域／窄屏／键盘／草稿存续验证后替换相应产品组合。产品领域布局与数据服务仍由Yucer维护。
 相关实施与准确验收状态见[195](../70-workplan/195-ds-framework-foundation-upgrade.md)。
+
+
+### TD-043 — FW 身份协议与产品单会话调度的兼容适配
+
+2027-01-02 F03，官方FW Server2.4.0的BoundOidcClient已接登录准备、回调交换、验证和续期，
+本地同类OIDC实现已删除。整页BoundPlaneApp／RegisteredPlaneApp默认采用被动central检查与token到期续期；
+Yucer还需明确前台活动、强制组织context刷新、原Redis字段／撤销索引，以及状态与context的fenced write。
+直接替换整页默认会话会丢掉现有语义或引入第二写入者，故保留产品唯一login-state／store调度，
+由正式OIDC host提供已验证协议结果。退出导航继续用可信注册配置，避免discovery故障阻止用户退出。
+这是已记录的产品适配，不把协议接入写成整页会话host全量替换，也不复制FW协议或保留失败fallback。
+
+退出条件：FW正式整页host端口能够表达前台／后台活动、组织context同步和既有Redis写入围栏，
+或有经验证且保留草稿／撤销语义的单一路径迁移方案，再收敛保留的调度组合。
+必须重验单次state、并发续期、跨workspace旧请求拒绝、暂时不可用恢复、退出与迟到回调；
+真实多身份生产条件不足仍单列194／AI-R04。验证与实际阶段见[195 §12](../70-workplan/195-ds-framework-foundation-upgrade.md#12-f03-正式-oidc-协议-host-与原会话兼容验证)。

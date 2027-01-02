@@ -61,10 +61,15 @@ function registrationNetwork(cfg: OidcConfig, now: () => number): OidcNetworkBin
         const response = await pinned.request(url, init);
         if (!response.ok) throw Error("Identity discovery unavailable");
         const body = await boundedText(response);
-        // Reject invalid issuer/algorithm metadata before caching it.
+        // Cache only the selected registration's endpoint directory. A bad
+        // response must not survive the provider's recovery for this TTL.
         const metadata = JSON.parse(body);
+        const endpoints = { authorization_endpoint: cfg.authorizeUrl, token_endpoint: `${cfg.issuer}/oidc/token`,
+          jwks_uri: `${cfg.issuer}/oidc/jwks`, userinfo_endpoint: `${cfg.issuer}/oidc/userinfo`, end_session_endpoint: cfg.endSessionUrl };
         if (metadata?.issuer !== cfg.issuer || !Array.isArray(metadata.id_token_signing_alg_values_supported)
-          || !metadata.id_token_signing_alg_values_supported.includes("RS256")) throw Error("Identity discovery unavailable");
+          || !metadata.id_token_signing_alg_values_supported.includes("RS256")
+          || Object.entries(endpoints).some(([field, value]) => metadata[field] !== value)
+          || metadata.vxture_login_start_endpoint !== undefined && metadata.vxture_login_start_endpoint !== `${cfg.issuer}/oidc/authorize/prepare`) throw Error("Identity discovery unavailable");
         saved = { body, until: now() + 60000 };
         return body;
       })().finally(() => { pending = undefined; });
