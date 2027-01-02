@@ -58,10 +58,10 @@ export function DealWalletLine({
   }
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span className={`cursor-default font-bold tabular-nums ${share.exceeds ? "text-(color:--warning-text)" : ""}`}>
+      <TooltipTrigger render={<span className={`cursor-default font-bold tabular-nums ${share.exceeds ? "text-(color:--warning-text)" : ""}`} />} >
+
           {pct(share.share, locale)}
-        </span>
+
       </TooltipTrigger>
       <TooltipContent>
         <div className="text-body-small">

@@ -47,7 +47,7 @@ export function StrategyHandoffDrawer({ draft, content, members, regionId, canEd
   const remaining = Number(draft.amount) - draft.allocations.reduce((sum, a) => sum + Number(a.amount), 0);
   const amountInput = (id: string, value: string, change: (value: string) => void, locked = false) => <InputGroup className={draft.expectation.metric === "revenue" ? "w-44 max-w-full" : "w-24 max-w-full"}>
     <InputGroupInput id={id} inputMode={draft.expectation.metric === "revenue" ? "decimal" : "numeric"} value={value} disabled={disabled || locked} onChange={e => change(e.target.value)}/>
-    <InputGroupAddon align="end">{unit}</InputGroupAddon>
+    <InputGroupAddon align="inline-end">{unit}</InputGroupAddon>
   </InputGroup>;
   return <Drawer open width="md" className="max-w-full" title={company ? T.acceptanceDetails : canEdit ? T.editAllocation : T.details}
     description={`${region ? `${region.name} \u00b7 ` : ""}Y${content.year} \u00b7 ${metric}`} closeLabel={T.closeDetails} onClose={onClose}

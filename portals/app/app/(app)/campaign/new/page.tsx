@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -71,7 +72,7 @@ export default async function NewExecutionPage({
 
   if (execution && !executions.some(e => e.id === execution && editable.some(c => c.id === e.campaignId))) return <EmptyState title={T.executionUnavailable}/>;
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.campaign, href: "/campaign" }]}
         current={execution ? T.editExecutionTitle : T.newExecution}
@@ -92,6 +93,6 @@ export default async function NewExecutionPage({
         onSave={saveExecution}
         onDelete={deleteExecution}
       />}
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

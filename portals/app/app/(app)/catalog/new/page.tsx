@@ -6,7 +6,8 @@ import { PageCrumbs } from "../../components/page-crumbs";
 import { notFound, redirect } from "next/navigation";
 import { getMessages } from "../../lib/i18n/server";
 import { can } from "../../../authz/decide";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { resolveAppSession } from "../../lib/session";
 import { getCatalogStore } from "../../../domains/shared/registry";
 import { listProducts, listProductTypes, listProductStatuses, listProductUnits } from "../../../domains/catalog/service";
@@ -47,7 +48,7 @@ export default async function NewProductPage({
   const initial = products.find(product => id ? product.id === id : code && product.productCode === code);
   if ((id || code) && !initial) notFound();
   const editing = initial !== undefined;
-  return <ViewLayout>
+  return <FormPageTemplate>
 
             <PageCrumbs
               trail={[{ label: DOMAIN_LABEL.catalog, href: "/catalog" }]}
@@ -82,5 +83,5 @@ export default async function NewProductPage({
                 onDelete={deleteProduct}
               />
             ) : null}
-  </ViewLayout>;
+  </FormPageTemplate>;
 }

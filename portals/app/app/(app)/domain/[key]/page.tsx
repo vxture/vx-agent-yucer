@@ -2,12 +2,8 @@ import { Section } from "../../components/help-section";
 import { ViewHeader } from "../../components/business-controls";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  EmptyState,
-  Icon,
-  StatusBadge,
-  ViewLayout,
-} from "@vxture/design-ui";
+import { EmptyState, Icon, StatusBadge } from "@vxture/design-ui";
+import { DashboardTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -124,7 +120,7 @@ export default async function DomainHomePage({
   };
 
   return (
-    <ViewLayout>
+    <DashboardTemplate>
       {/* A DOMAIN HOME sits under the launcher, and the launcher lives on
           the home overview - the one page that is nobody's child. */}
       <PageCrumbs
@@ -214,6 +210,6 @@ export default async function DomainHomePage({
           )}
         </div>
       </Section> : null}
-    </ViewLayout>
+    </DashboardTemplate>
   );
 }

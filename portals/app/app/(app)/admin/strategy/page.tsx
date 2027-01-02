@@ -1,4 +1,5 @@
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { PageCrumbs } from "../../components/page-crumbs";
@@ -19,9 +20,9 @@ export default async function StrategySettingsPage() {
     holder:session.authz,entitlement:session.entitlement,store:getStrategyStore()});
   if(!result.ok)return <EmptyState title={ADMIN_TEXT.emptyTitle} description={ADMIN_TEXT.emptyDescription}/>;
   const options=await listStrategyOptions({workspaceId:session.workspaceId,sub:session.user.sub,holder:session.authz,entitlement:session.entitlement,store:getStrategyStore()});
-  return <ViewLayout>
+  return <SettingsPageTemplate>
     <PageCrumbs trail={[{label:ADMIN_TEXT.title,href:"/admin"}]} current={T.typeConfig}/>
     <StrategyTypeConfig rows={result.value} editable={can(session.authz,session.entitlement,"strategy.type.update","ui").allowed} onSave={saveStrategyTypeAction}/>
     {options.ok?<StrategyOptionConfig rows={options.value} editable={can(session.authz,session.entitlement,"strategy.type.update","ui").allowed} onSave={saveStrategyOptionAction}/>:null}
-  </ViewLayout>;
+  </SettingsPageTemplate>;
 }

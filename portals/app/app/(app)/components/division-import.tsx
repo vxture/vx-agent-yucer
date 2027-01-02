@@ -112,7 +112,7 @@ export function DivisionImport(
           {/* THE DS'S RADIO, not a bare <input> (the repo's one UI rule), and
               each label bound to its control by id so a screen reader and a
               click on the text both land on the right carve. */}
-          <RadioGroup value={chosen} onValueChange={setChosen} className="gap-md flex flex-col">
+          <RadioGroup value={chosen} onValueChange={value => { if (typeof value === "string") setChosen(value); }} className="gap-md flex flex-col">
             {templates.map((t) => (
               <label className="gap-sm flex items-start" key={t.key} htmlFor={`carve-${t.key}`}>
                 <RadioGroupItem id={`carve-${t.key}`} value={t.key} className="mt-2xs" />

@@ -1,4 +1,5 @@
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
@@ -140,10 +141,10 @@ export default async function LeadPage({ searchParams }: { readonly searchParams
     };
   });
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <ViewLayout><LeadList initialQuery={typeof search === "string" ? search : ""} focusId={focus} rows={orderLeadQueue(rows, today)}
+  return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><LeadList initialQuery={typeof search === "string" ? search : ""} focusId={focus} rows={orderLeadQueue(rows, today)}
     accounts={(accounts.ok ? accounts.value : []).map(a => ({ id: a.id, name: a.name }))}
     canTriage={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed}
     canConvert={can(session.authz, session.entitlement, "signal.lead.convert", "ui").allowed}
     canCreateAccount={can(session.authz, session.entitlement, "account.upsert", "ui").allowed}
-    today={today}/></ViewLayout>;
+    today={today}/></div>} />;
 }

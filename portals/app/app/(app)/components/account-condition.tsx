@@ -19,16 +19,16 @@ export function AccountStatus({ status, score }: Readonly<{
   const { ACCOUNT_STATUS_LABEL, ACCOUNT_TEXT } = useMessages();
   return <span className={styles.statusGroup}>
     <Tooltip>
-      <TooltipTrigger asChild><span tabIndex={0} className={styles.statusValue} aria-label={status ? ACCOUNT_STATUS_LABEL[status] ?? status : text.unavailable}>
+      <TooltipTrigger render={<span tabIndex={0} className={styles.statusValue} aria-label={status ? ACCOUNT_STATUS_LABEL[status] ?? status : text.unavailable} />} >
         {status ? <Tag tone={accountStatusTone(status)} dot>{ACCOUNT_STATUS_LABEL[status] ?? status}</Tag> : <span className={styles.muted}>-</span>}
-      </span></TooltipTrigger>
-      <BusinessTooltipContent collisionPadding={16}>{text.statusBasis}</BusinessTooltipContent>
+      </TooltipTrigger>
+      <BusinessTooltipContent >{text.statusBasis}</BusinessTooltipContent>
     </Tooltip>
     <Tooltip>
-      <TooltipTrigger asChild><span tabIndex={0} className={styles.health} aria-label={`${text.health}: ${score ?? ACCOUNT_TEXT.unscored}`}>
+      <TooltipTrigger render={<span tabIndex={0} className={styles.health} aria-label={`${text.health}: ${score ?? ACCOUNT_TEXT.unscored}`} />} >
         {score === null ? <span className={styles.muted}>-</span> : <StatusBadge tone={healthTone(score)} icon={false}>{score}</StatusBadge>}
-      </span></TooltipTrigger>
-      <BusinessTooltipContent collisionPadding={16}><p>{text.health}: {score ?? ACCOUNT_TEXT.unscored}</p><p>{text.healthBasis}</p></BusinessTooltipContent>
+      </TooltipTrigger>
+      <BusinessTooltipContent ><p>{text.health}: {score ?? ACCOUNT_TEXT.unscored}</p><p>{text.healthBasis}</p></BusinessTooltipContent>
     </Tooltip>
   </span>;
 }
@@ -50,23 +50,23 @@ export function AccountCondition({ status, score, buyerUnreachable, recency, asO
   }).format(new Date(at)) : null;
   return <div className={styles.condition}>
     <Tooltip>
-      <TooltipTrigger asChild><span tabIndex={0} className={styles.recency} aria-label={`${text.recent}: ${recent}`}>
+      <TooltipTrigger render={<span tabIndex={0} className={styles.recency} aria-label={`${text.recent}: ${recent}`} />} >
         <Tag tone={recentTone} icon="clock">{recent}</Tag>
-      </span></TooltipTrigger>
-      <BusinessTooltipContent collisionPadding={16}>
+      </TooltipTrigger>
+      <BusinessTooltipContent >
         <p>{text.recent}: {recency?.state !== "ready" ? text.unavailable : absoluteDate ?? text.noRecord}</p>
         <p>{absoluteDate ? text.recentBasis : recency?.state === "ready" ? text.noRecordBasis : text.unavailable}</p>
       </BusinessTooltipContent>
     </Tooltip>
     {buyerUnreachable ? <Popover>
       <Tooltip>
-        <TooltipTrigger asChild><PopoverTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.attentionText} data-attention aria-label={ACCOUNT_TEXT.buyerUnreachable}>
+        <TooltipTrigger render={<PopoverTrigger render={<Button variant="ghost" size="md" data-control-size="preserve" className={styles.attentionText} data-attention aria-label={ACCOUNT_TEXT.buyerUnreachable} />} />}>
           <Icon name="warning" size="xs" aria-hidden="true"/>
           <span>{ACCOUNT_TEXT.buyerUnreachable}</span>
-        </Button></PopoverTrigger></TooltipTrigger>
-        <BusinessTooltipContent collisionPadding={16} tone="warn">{ACCOUNT_TEXT.buyerUnreachable}</BusinessTooltipContent>
+        </TooltipTrigger>
+        <BusinessTooltipContent  tone="warn">{ACCOUNT_TEXT.buyerUnreachable}</BusinessTooltipContent>
       </Tooltip>
-      <PopoverContent width="lg" align="end" collisionPadding={16} avoidCollisions className={styles.conditionPanel} aria-label={text.details}>
+      <PopoverContent width="lg" align="end"   className={styles.conditionPanel} aria-label={text.details}>
         <dl className="flex flex-col gap-sm text-body-small">
           <div><dt className="text-muted-foreground">{status ? ACCOUNT_STATUS_LABEL[status] ?? status : text.unavailable}</dt><dd>{text.statusBasis}</dd></div>
           <div><dt className="text-muted-foreground">{text.health}: {score ?? ACCOUNT_TEXT.unscored}</dt><dd>{text.healthBasis}</dd></div>

@@ -220,7 +220,7 @@ function ReviewPreview({ row, filter, canPlan, onSaved, onDirtyChange }: Preview
     <div className="flex flex-wrap items-center gap-sm"><Outcome value={data.status as WinLossRow["outcome"]}/><ReviewState row={row}/><span className="tabular-nums">{formatMoney(row.amount,row.currency)}</span></div>
     {row.stale ? <p className="text-warning-text">{T.staleHelp}</p> : null}
     <ReviewContents data={data} row={row} onSaved={onSaved} onDirtyChange={onDirtyChange}/>
-    <div className="flex flex-wrap gap-sm border-t border-border pt-md"><Button asChild size="default" variant="outline"><Link className={businessLinks.link} href={`/pipeline/${encodeURIComponent(row.id)}#deal-review`}><Icon name="external-link" size="sm"/>{T.evidence}</Link></Button></div>
+    <div className="flex flex-wrap gap-sm border-t border-border pt-md"><Button render={<Link className={businessLinks.link} href={`/pipeline/${encodeURIComponent(row.id)}#deal-review`} />} nativeButton={false} size="default" variant="outline"><Icon name="external-link" size="sm"/>{T.evidence}</Button></div>
     <div className="flex flex-col gap-sm border-t border-border pt-md"><h3 className="flex items-center gap-sm font-medium"><Icon name="link" size="sm"/>{T.source}<TitleHelp topic={T.source}>{T.sourceHelp}</TitleHelp></h3><div className="flex flex-wrap gap-md">{links.map(link => <Link className={LINK} key={link.href} href={link.href}>{link.label}</Link>)}</div></div>
   </div>;
 }

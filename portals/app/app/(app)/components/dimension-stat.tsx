@@ -21,8 +21,8 @@ export function DimensionStat({
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <div className="inline-flex">{figure}</div>
+      <TooltipTrigger render={<div className="inline-flex" />} >
+        {figure}
       </TooltipTrigger>
       <TooltipContent>
         <div className="text-body-small text-muted-foreground">{label}</div>
@@ -135,8 +135,8 @@ export function DealsSummaryBadge({
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <div className="inline-flex">
+      <TooltipTrigger render={<div className="inline-flex" />} >
+
           <Coin src="/assets/icons/coin-deals.png">
             <span className="font-display text-base leading-none font-extrabold">{count}</span>
             {amountText ? (
@@ -146,7 +146,7 @@ export function DealsSummaryBadge({
               </>
             ) : null}
           </Coin>
-        </div>
+
       </TooltipTrigger>
       <TooltipContent>
         <div className="text-body-small text-muted-foreground">{countLabel}</div>

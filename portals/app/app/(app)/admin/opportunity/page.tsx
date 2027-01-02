@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -190,7 +191,7 @@ export default async function OpportunityConfigPage() {
   const scoreWeights = await dealScoreWeights(ctx);
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.opportunityConfig}
@@ -276,6 +277,6 @@ export default async function OpportunityConfigPage() {
         ageing={cutoffs.ok ? { cutoffs: cutoffs.value, onSave: saveAgeingCutoffs } : null}
         pricing={policy.ok ? { policy: policy.value, onSave: savePricingPolicy } : null}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

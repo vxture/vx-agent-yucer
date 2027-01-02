@@ -345,8 +345,8 @@ export function OrgUnitForm({
                             <option key={k.id} value={k.id}>{k.name}</option>
                           ))}
                         </NativeSelect>
-                        <Button asChild variant="secondary" className="shrink-0">
-                          <a href="/admin/org/kinds">{ORG_TEXT.kindConfigure}</a>
+                        <Button render={<a href="/admin/org/kinds" />} nativeButton={false} variant="secondary" className="shrink-0">
+                          {ORG_TEXT.kindConfigure}
                         </Button>
                       </div>
                     </Field>

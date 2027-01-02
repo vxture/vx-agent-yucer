@@ -88,11 +88,11 @@ export function NameOverflowTag({
   if (names.length === 1) return <Tag>{names[0]}</Tag>;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="gap-2xs inline-flex items-center">
+      <TooltipTrigger render={<span className="gap-2xs inline-flex items-center" />} >
+
           <Tag>{names[0]}</Tag>
           <CountCircle count={names.length} />
-        </span>
+
       </TooltipTrigger>
       <TooltipContent>{names.join(" / ")}</TooltipContent>
     </Tooltip>

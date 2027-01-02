@@ -74,30 +74,30 @@ function ContactChannels({
     <span className="gap-2xs inline-flex items-center">
       {mobile ? (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="text-muted-foreground inline-flex">
+          <TooltipTrigger render={<span className="text-muted-foreground inline-flex" />} >
+
               <Icon name="phone" size="xs" />
-            </span>
+
           </TooltipTrigger>
           <TooltipContent>{labels.mobile}</TooltipContent>
         </Tooltip>
       ) : null}
       {email ? (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="text-muted-foreground inline-flex">
+          <TooltipTrigger render={<span className="text-muted-foreground inline-flex" />} >
+
               <Icon name="mail" size="xs" />
-            </span>
+
           </TooltipTrigger>
           <TooltipContent>{labels.email}</TooltipContent>
         </Tooltip>
       ) : null}
       {wechat ? (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="text-muted-foreground inline-flex">
+          <TooltipTrigger render={<span className="text-muted-foreground inline-flex" />} >
+
               <Icon name="wechat" size="xs" />
-            </span>
+
           </TooltipTrigger>
           <TooltipContent>{labels.wechat}</TooltipContent>
         </Tooltip>
@@ -201,7 +201,7 @@ export function ContactCard({
   ) : null;
   const recencyContent = recency?.tooltip ? (
     <Tooltip>
-      <TooltipTrigger asChild><span className="inline-flex">{recencyTag}</span></TooltipTrigger>
+      <TooltipTrigger render={<span className="inline-flex" />} >{recencyTag}</TooltipTrigger>
       <TooltipContent>{recency.tooltip}</TooltipContent>
     </Tooltip>
   ) : recencyTag;

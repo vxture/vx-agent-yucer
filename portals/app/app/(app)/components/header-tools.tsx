@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-import { ShellHeaderTools } from "@vxture/design-system";
+import { ShellHeaderTools } from "@vxturestudio/app-framework/shell/tools/react";
 import { Badge } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import { TOOLBOX_ON_LADDER } from "./header-ladder";

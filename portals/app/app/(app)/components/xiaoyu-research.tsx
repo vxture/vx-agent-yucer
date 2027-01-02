@@ -9,7 +9,7 @@ export function XiaoyuResearch() {
   const turns = bundle?.turns.filter(t => t.artifacts && (t.status === "succeeded" || t.status === "failed")) ?? [];
   if (!turns.length) return null;
   return <Card className="p-md"><Collapsible>
-    <CollapsibleTrigger asChild><Button variant="ghost" size="md" className="w-full justify-between"><span className="flex items-center gap-sm"><Icon name="link" size="sm" />{T.title}</span><Icon name="chevron-down" size="sm" /></Button></CollapsibleTrigger>
+    <CollapsibleTrigger render={<Button variant="ghost" size="md" className="w-full justify-between" />}><span className="flex items-center gap-sm"><Icon name="link" size="sm" />{T.title}</span><Icon name="chevron-down" size="sm" /></CollapsibleTrigger>
     <CollapsibleContent className="mt-md space-y-md">
       {turns.map(turn => {const a=turn.artifacts!;return <section key={turn.id} className="space-y-sm border-t border-border pt-md">
         <p className="flex flex-wrap gap-x-lg gap-y-xs text-body-small text-muted-foreground"><time dateTime={a.capturedAt}>{new Date(a.capturedAt).toLocaleString()}</time><span>{T.duration}: {(a.usage.elapsedMs/1000).toFixed(1)} s</span><span>{T.tokens}: {a.usage.totalTokens}</span>{!a.failure && <span>{T.calls}: {a.calls.length}</span>}</p>

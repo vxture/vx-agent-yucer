@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShellSidebarNav } from "@vxture/design-system";
+import { AppSidebarNav } from "@vxturestudio/app-framework/shell/sidebar/react";
 import { ADMIN_NAV_GROUPS } from "../lib/admin-nav";
 import type { ResolvedNavEntry } from "../lib/navigation";
 import { useMessages } from "../lib/i18n/provider";
@@ -74,7 +74,7 @@ export function AdminNav({
      that owns its own - which is what put a border and 24px of padding around
      the menu (owner, 2026-09-08). */
   return (
-    <ShellSidebarNav
+    <AppSidebarNav
         domainName={ADMIN_TEXT.title}
         sections={sections}
         collapsed={collapsed}
@@ -83,7 +83,7 @@ export function AdminNav({
            市场划分, and a menu that unhighlighted itself the moment you opened
            a form would leave the reader unplaced. */
         isActive={(href) => pathname === href || pathname.startsWith(`${href}/`)}
-        storageKeyPrefix="yucer.admin"
+        namespace="yucer.admin-groups-closed"
         linkComponent={Link}
         labels={{
           expandNav: SHELL_TEXT.expandNav,

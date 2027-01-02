@@ -32,7 +32,7 @@ export function DeliveryRecordSource({ result }: { readonly result: Extract<Look
   const t = useMessages(), locale = useLocale(), D = t.DELIVERY_LOOKUP_TEXT, T = t.BASIC_LOOKUP_TEXT;
   const name = result.kind === "instalment" ? D.sequence(result.record.name) : result.record.name;
   return <div className="flex min-w-0 flex-col gap-lg" data-delivery-record-source>
-    <div className="flex flex-wrap items-center justify-between gap-md"><h1 className="text-heading-1">{name}</h1><Button asChild variant="secondary"><Link href="/account">{D.back}</Link></Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-md"><h1 className="text-heading-1">{name}</h1><Button render={<Link href="/account" />} nativeButton={false} variant="secondary">{D.back}</Button></div>
     <Card><CardContent className="flex flex-col gap-lg">{result.record.number ? <p className="text-body-small text-muted-foreground">{result.record.number}</p> : null}
       {result.kind === "contract" || result.kind === "instalment" ? <p className="text-body-small text-muted-foreground">{result.kind === "contract" ? D.contractHint : D.revenueHint}</p> : null}
       {result.parent ? <p className="text-body-small">{D.parent}: <Link href={result.parent.href} className="text-primary underline">{result.parent.name} / {result.parent.number}</Link></p> : null}

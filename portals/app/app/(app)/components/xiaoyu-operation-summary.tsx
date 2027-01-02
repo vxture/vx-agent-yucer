@@ -32,7 +32,7 @@ function SavedReceipt({ state, result }: { readonly state: DirectCreation; reado
     <StatusBadge tone="success">{label}</StatusBadge>
     <p className="break-words text-label-medium">{readableText(result.name)} {readableBusinessNumber(result.number)}</p>
     <XiaoyuResultChanges result={result}/>
-    <Button asChild variant="secondary" className="self-start"><Link href={result.href}>{T.open}</Link></Button>
+    <Button render={<Link href={result.href} />} nativeButton={false} variant="secondary" className="self-start">{T.open}</Button>
   </>;
 }
 function ReceiptContent({ state, busy, failed }: ReceiptProps) {

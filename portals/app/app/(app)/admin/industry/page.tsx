@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -143,7 +144,7 @@ export default async function IndustryPage() {
   }
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.industry}
@@ -195,6 +196,6 @@ export default async function IndustryPage() {
         onMove={moveIndustryAction}
         onDelete={removeIndustryAction}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

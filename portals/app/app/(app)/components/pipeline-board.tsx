@@ -503,8 +503,8 @@ function PriorityTag({ row }: { readonly row: PipelineRow }) {
   if (!row.priorityFrom) return tag;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span>{tag}</span>
+      <TooltipTrigger render={<span />} >
+        {tag}
       </TooltipTrigger>
       <TooltipContent>{DEAL_PAGE_TEXT.importanceCross(row.priorityFrom.tier, row.priorityFrom.importance)}</TooltipContent>
     </Tooltip>
@@ -521,12 +521,12 @@ function ProbabilityLine({ row, stageDefinitions }: { readonly row: PipelineRow;
   if (!p.overridden) return <span className="text-muted-foreground text-body-small tabular-nums">{PIPELINE_TEXT.probabilityLine(p.value)}</span>;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span>
+      <TooltipTrigger render={<span />} >
+
           <StatusBadge size="default" tone="info">
             {PIPELINE_TEXT.probabilityOverridden(p.value)}
           </StatusBadge>
-        </span>
+
       </TooltipTrigger>
       <TooltipContent>{PIPELINE_TEXT.probabilityHintOverridden(p.stageDefault)}</TooltipContent>
     </Tooltip>

@@ -38,7 +38,7 @@ export function ForecastSnapshotBasis({
   const money = (n: number, currency = snapshot.currency) =>
     formatMoney(n, currency, locale);
   return <DeploymentCard title={T.snapshotDetail} icon="archive" meta={<><span>{T.snapshotScope}</span><time dateTime={snapshot.snapshotAt.toISOString()}>{time}</time></>}
-    actions={canPlan && basis?.sourceKind === "sales_plan" && basis.revisionId ? <PageActionButton asChild><Link href={planningHref(Number(period.replace(/^Y/, "").slice(0, 4)), snapshot.territoryId, basis.revisionId, period)}>{T.planning}</Link></PageActionButton> : undefined}>
+    actions={canPlan && basis?.sourceKind === "sales_plan" && basis.revisionId ? <PageActionButton render={<Link href={planningHref(Number(period.replace(/^Y/, "").slice(0, 4)), snapshot.territoryId, basis.revisionId, period)} />} nativeButton={false}>{T.planning}</PageActionButton> : undefined}>
     <dl className="grid grid-cols-1 gap-md @3xl:grid-cols-2 text-body">
       <DeploymentField label={T.source}>{version}</DeploymentField>
       <DeploymentField label={T.snapshotTarget}><span className="font-medium tabular-nums text-primary-text">{target === null ? "-" : money(target, basis?.currency ?? snapshot.currency)}</span></DeploymentField>

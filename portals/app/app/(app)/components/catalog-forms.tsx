@@ -267,7 +267,7 @@ export function NewProductForm({
             {simpleCreate && missing.length ? <output className="text-body-small text-muted-foreground">{P.missing(missing.join(P.separator))}</output> : null}
           </CardContent></Card>
             <div className="flex flex-wrap items-center justify-end gap-sm">
-              <Button asChild size="md" variant="secondary"><Link href="/catalog" onClick={() => extraction.current?.abort()}>{CATALOG_TEXT.cancelProductEdit}</Link></Button>
+              <Button render={<Link href="/catalog" onClick={() => extraction.current?.abort()} />} nativeButton={false} size="md" variant="secondary">{CATALOG_TEXT.cancelProductEdit}</Button>
               <Button size="default"
                 disabled={busy || !ready}
                 onClick={() => {
@@ -436,7 +436,7 @@ export function NewSolutionForm({
     if (!creationEdited.current.has("scenario") && typeof patch.scenario === "string") setScenario(patch.scenario);
     if (patch.items) setItems(current => mergeSolutionSuggestions({ ...values, items: current }, patch, creationEdited.current, active).items);
   }
-  if (nativeSaved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint} /><p className="text-body">{nativeSaved.name} <span className="text-body-small text-muted-foreground">{nativeSaved.solutionCode}</span></p><div className="flex justify-end"><Button asChild><Link href={`/solution?solution=${encodeURIComponent(nativeSaved.id)}`}>{N.open}</Link></Button></div></div>;
+  if (nativeSaved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint} /><p className="text-body">{nativeSaved.name} <span className="text-body-small text-muted-foreground">{nativeSaved.solutionCode}</span></p><div className="flex justify-end"><Button render={<Link href={`/solution?solution=${encodeURIComponent(nativeSaved.id)}`} />} nativeButton={false}>{N.open}</Button></div></div>;
 
   return (
     <><XiaoyuFormNotice binding={xyForm}/><FormPage
@@ -597,8 +597,8 @@ export function NewSolutionForm({
 
             <Section id="solution-price-preview" title={`${CATALOG_TEXT.solutionPrices} / ${currency}`}
               help={CATALOG_TEXT.solutionPricesHint}
-              action={<Button asChild variant="ghost" size="md">
-                <a href="/catalog" target="_blank" rel="noopener noreferrer">{CATALOG_TEXT.manageProductPrices}</a>
+              action={<Button render={<a href="/catalog" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="ghost" size="md">
+                {CATALOG_TEXT.manageProductPrices}
               </Button>}>
               <div className="max-w-(--vx-container-sm)" aria-live="polite">
                 <ProductPriceValues calculated price={totals.prices} missing={totals.missing} currency={currency} />

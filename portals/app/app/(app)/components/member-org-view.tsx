@@ -304,11 +304,11 @@ export function MemberOrgView({ view, inactive, canManage, roster, roleOptions, 
     ) : (
       <span className="gap-2xs inline-flex items-center">
         <Tooltip>
-          <TooltipTrigger asChild><span><CountCircle count={r.headcount} /></span></TooltipTrigger>
+          <TooltipTrigger render={<span />} ><CountCircle count={r.headcount} /></TooltipTrigger>
           <TooltipContent>{ORG_TEXT.directMembersTooltip(r.headcount)}</TooltipContent>
         </Tooltip>
         <Tooltip>
-          <TooltipTrigger asChild><span><Tag icon="users">{r.totalHeadcount}</Tag></span></TooltipTrigger>
+          <TooltipTrigger render={<span />} ><Tag icon="users">{r.totalHeadcount}</Tag></TooltipTrigger>
           <TooltipContent>{ORG_TEXT.totalMembersTooltip(r.totalHeadcount)}</TooltipContent>
         </Tooltip>
       </span>

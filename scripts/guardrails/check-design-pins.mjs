@@ -67,6 +67,21 @@ export function checkDesignPins(root = ROOT) {
       resolved.set(name, version);
       versions[name] = pin;
     }
+    const frameworkNames = ["app-framework", "app-framework-server", "ai-framework", "ai-framework-server"];
+    const installedFramework = frameworkNames.map(name => `@vxturestudio/${name}`).filter(name => manifest.dependencies?.[name] !== undefined);
+    for (const name of installedFramework) {
+      const pin = manifest.dependencies[name];
+      if (pin !== "2.4.0") problems.push(`${name}: retain the owner-approved exact FW 2.4.0 pin`);
+      const dependency = required(dependencies, name);
+      const version = field(dependency, "version", 8);
+      if (field(dependency, "specifier", 8) !== pin || version.split("(")[0] !== pin) problems.push(`${name}: manifest and lock importer differ`);
+      runtime(name, pin, version, packages, snapshots, problems);
+      versions[name] = pin;
+    }
+    if (installedFramework.length && manifest.dependencies["@vxture/design-system"] !== "18.1.4") problems.push("FW 2.4.0 requires the approved DS 18.1.4 cohort");
+    for (const [server, client] of [["app-framework-server", "app-framework"], ["ai-framework-server", "ai-framework"]]) {
+      if (manifest.dependencies?.[`@vxturestudio/${server}`] && !manifest.dependencies?.[`@vxturestudio/${client}`]) problems.push(`${server}: declare its paired ${client} as a direct product consumer`);
+    }
     const umbrella = required(snapshots, `@vxture/design-system@${resolved.get("@vxture/design-system")}`);
     const umbrellaDependencies = required(mapping(umbrella, 4), "dependencies");
     const ui = field(umbrellaDependencies, "'@vxture/design-ui'", 6);

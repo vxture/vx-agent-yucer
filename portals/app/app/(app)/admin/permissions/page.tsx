@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -59,7 +60,7 @@ export default async function PermissionsPage() {
   const totalActions = Object.keys(ACTIONS).length;
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.permissions}
@@ -87,6 +88,6 @@ export default async function PermissionsPage() {
         }
       />
       <PermissionTree tree={tree} roles={columns} holds={holds} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

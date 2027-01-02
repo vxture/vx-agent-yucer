@@ -1,6 +1,7 @@
 import { matchesStrategyNumber, strategyNumbers } from "../../../domains/strategy/lib/plan-number";
 import { getAuthzStore } from "../../../authz/store";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { notFound, redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -95,7 +96,7 @@ export default async function NewPlanPage({
   const productOptions = products?.ok ? products.value : null;
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.strategy, href: "/strategy" }]}
         current={editable ? found.name : STRATEGY_TEXT.newPlanTitle}
@@ -136,6 +137,6 @@ export default async function NewPlanPage({
         onCreate={createStrategyPlan}
         onSave={savePlan}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

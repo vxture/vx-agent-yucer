@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -37,7 +37,7 @@ export default async function NewOrgUnitPage() {
   const divisionOptions = (divisionsResult.ok ? divisionsResult.value : []).map((d) => ({ id: d.id, name: d.name, code: d.code }));
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -64,6 +64,6 @@ export default async function NewOrgUnitPage() {
         scope="none"
         effectiveDivisionNames={[]}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

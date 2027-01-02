@@ -249,17 +249,17 @@ export function ChainCrumbs({
         <BreadcrumbList>
           {trail.map((step) => (
             <BreadcrumbItem key={step.href}>
-              <BreadcrumbLink asChild>
-                <Link href={step.href}>{step.label}</Link>
+              <BreadcrumbLink render={<Link href={step.href} />}>
+                {step.label}
               </BreadcrumbLink>
               <BreadcrumbSeparator />
             </BreadcrumbItem>
           ))}
           <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <button data-control-kind="operation" data-control-size="compact" type="button" onClick={() => setActiveId(null)}>
+            <BreadcrumbLink render={<button data-control-kind="operation" data-control-size="compact" type="button" onClick={() => setActiveId(null)} />}>
+
                 {current}
-              </button>
+
             </BreadcrumbLink>
             <BreadcrumbSeparator />
           </BreadcrumbItem>

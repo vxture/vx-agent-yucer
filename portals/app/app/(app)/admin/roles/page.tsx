@@ -2,7 +2,8 @@ import { PageActionButton } from "../../components/page-header-actions";
 import { NewEntryLink } from "../../components/form-page";
 import Link from "next/link";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -83,7 +84,7 @@ export default async function RolesPage() {
   const missing = presetList.filter((p) => !rows.some((r) => r.code === p.code)).length;
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.roles}
@@ -101,7 +102,7 @@ export default async function RolesPage() {
         pageActions={{
           secondary: editable ? (
               <>
-                <PageActionButton asChild><Link href="/admin/roles/groups">{ROLE_TEXT.groupsButton}</Link></PageActionButton>
+                <PageActionButton render={<Link href="/admin/roles/groups" />} nativeButton={false}>{ROLE_TEXT.groupsButton}</PageActionButton>
                 <RoleReset changed={changed} missing={missing} />
               </>
             ) : null,
@@ -109,6 +110,6 @@ export default async function RolesPage() {
         }}
       />
       <RolePanel rows={rows} total={PERM_CODES.length} editable={editable} members={roster} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

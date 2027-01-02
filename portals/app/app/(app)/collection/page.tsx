@@ -1,4 +1,5 @@
-import { Card, CardContent, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { Card, CardContent, EmptyState, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import Link from "next/link";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
@@ -32,11 +33,11 @@ export default async function CollectionPage({ searchParams }: {
   const schedule = await readCollectionSchedule(ctx, {
     ...ctx, store: session.stores.account(),
   }, scope, now);
-  const failure = (violations: readonly { code: string }[]) => <ViewLayout>
+  const failure = (violations: readonly { code: string }[]) => <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
     <ModuleHeadline moduleKey="collection" />
     <Card><CardContent><EmptyState title={SHELL_TEXT.loadFailed}
       description={loadFailureText(violations, LOAD_ERROR)} /></CardContent></Card>
-  </ViewLayout>;
+  </div>} />;
   if (!schedule.ok) return failure(schedule.violations);
   // Unknown policy is not silently replaced with the default ageing buckets.
   let cutoffs;
@@ -54,7 +55,7 @@ export default async function CollectionPage({ searchParams }: {
   const createHref = `/collection/instalment${query.size ? `?${query}` : ""}`;
   const canWrite = can(session.authz, session.entitlement, "delivery.revenue.upsert", "ui").allowed;
 
-  return <ViewLayout>
+  return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
     <ModuleHeadline moduleKey="collection"
       create={canWrite ? { href: createHref, label: DELIVERY_TEXT.newInstalment } : undefined}
       tags={<>
@@ -68,5 +69,5 @@ export default async function CollectionPage({ searchParams }: {
     </p> : null}
     <CollectionOverview groups={collectionCurrencyGroups(rows, now, cutoffs.value)} />
     <CollectionRoster rows={rows} canWrite={canWrite} onMove={moveInstalment} onDelete={deleteInstalment} />
-  </ViewLayout>;
+  </div>} />;
 }

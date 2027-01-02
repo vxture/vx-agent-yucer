@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../../framework/page-templates";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../../lib/session";
@@ -43,7 +43,7 @@ export default async function NewDivisionPage() {
   for (const d of rows) for (const m of d.members) heldBy.set(m.key, d.name);
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -79,6 +79,6 @@ export default async function NewDivisionPage() {
           })),
         )}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

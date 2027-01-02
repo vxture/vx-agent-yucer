@@ -34,7 +34,7 @@ function SummaryFigure({ item }: { readonly item: BusinessSummaryItem }) {
   const className = `${styles.figure} ${item.href || item.onSelect ? styles.action : ""} ${item.attention ? "bg-warning-muted text-foreground" : "bg-info-muted-hover text-foreground"}`;
   const label = [item.label, typeof item.value === "string" || typeof item.value === "number" ? item.value : null, item.suffix].filter(value => value !== null && value !== undefined).join(" ");
   let trigger: ReactNode;
-  if (item.href) trigger = <TooltipTrigger asChild><Link className={className} aria-label={label} href={item.href}>{item.value}</Link></TooltipTrigger>;
+  if (item.href) trigger = <TooltipTrigger render={<Link className={className} aria-label={label} href={item.href} />} >{item.value}</TooltipTrigger>;
   else if (item.onSelect) trigger = <TooltipTrigger type="button" className={className} data-control-size="preserve" aria-label={label} onClick={item.onSelect}>{item.value}</TooltipTrigger>;
   else trigger = <TooltipTrigger type="button" className={className} data-control-size="preserve" aria-label={label}>{item.value}</TooltipTrigger>;
   return <Tooltip>{trigger}<TooltipContent className={styles.tooltip}>{item.hint}</TooltipContent></Tooltip>;

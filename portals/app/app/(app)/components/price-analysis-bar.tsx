@@ -30,10 +30,10 @@ export function PriceAnalysisBar() {
 
   return (
     <div className="flex items-center gap-sm">
-      <Button asChild size="md" variant="secondary" title={CATALOG_TEXT.analyzeSelectedHint}>
-        <Link href={`/catalog?${next.toString()}`} scroll={false}>
+      <Button render={<Link href={`/catalog?${next.toString()}`} scroll={false} />} nativeButton={false} size="md" variant="secondary" title={CATALOG_TEXT.analyzeSelectedHint}>
+
           {CATALOG_TEXT.assessSelected}
-        </Link>
+
       </Button>
       <Button size="md" variant="secondary" disabled title={CATALOG_TEXT.priceTrendSoon}>
         {CATALOG_TEXT.priceTrend}

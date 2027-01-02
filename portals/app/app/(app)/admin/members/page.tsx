@@ -1,6 +1,7 @@
 import { NewEntryLink } from "../../components/form-page";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { can } from "../../../authz/decide";
@@ -80,7 +81,7 @@ export default async function MembersPage() {
   const active = rows.filter((r) => r.status === "active").length;
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]} current={DOMAIN_LABEL.members} />
       <ViewHeader
         divider
@@ -107,6 +108,6 @@ export default async function MembersPage() {
         }))}
         roleOptions={[...roleOf.values()]}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

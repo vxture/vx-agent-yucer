@@ -37,11 +37,11 @@ export function NewLogoEstimateDrawer({ content, line, disabled, locked, edit, o
       <div className="grid grid-cols-1 gap-md sm:grid-cols-2">
         <Field><FieldLabel htmlFor="new-logo-share">{T.share}</FieldLabel><InputGroup>
           <InputGroupInput id="new-logo-share" inputMode="decimal" value={basis.revenueShare} disabled={disabled} onChange={event => setBasis(previous => ({ ...previous, revenueShare: event.target.value }))}/>
-          <InputGroupAddon align="end">%</InputGroupAddon>
+          <InputGroupAddon align="inline-end">%</InputGroupAddon>
         </InputGroup></Field>
         <Field><FieldLabel htmlFor="new-logo-first-order">{T.firstOrder}</FieldLabel><InputGroup>
           <InputGroupInput id="new-logo-first-order" inputMode="decimal" value={basis.firstOrderAmount} disabled={disabled} onChange={event => setBasis(previous => ({ ...previous, preset: "custom", firstOrderAmount: event.target.value }))}/>
-          <InputGroupAddon align="end">{basis.currency}</InputGroupAddon>
+          <InputGroupAddon align="inline-end">{basis.currency}</InputGroupAddon>
         </InputGroup></Field>
       </div>
       <div className="flex items-baseline justify-between gap-md text-body"><span className="text-muted-foreground">{T.estimate}</span><span className="font-medium tabular-nums">{estimated === null ? "\u2014" : Number(estimated).toLocaleString(locale)}<span className="ml-xs text-body-small font-normal text-muted-foreground">{C.customerUnit}</span></span></div>

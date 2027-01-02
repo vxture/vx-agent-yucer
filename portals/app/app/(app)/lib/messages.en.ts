@@ -6066,6 +6066,7 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     prefTitle: "Preferences",
     prefLayout: "Display and layout",
     prefContentWidth: "Content width",
+    prefWidthNarrow: "Narrow",
     prefWidthStandard: "Standard",
     prefWidthWide: "Wide",
     prefLocale: "Language",

@@ -1,4 +1,5 @@
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
 import { can } from "../../authz/decide";
@@ -108,7 +109,7 @@ export default async function RenewalPage() {
   const watch = due.filter((r) => r.risk === "watch");
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       <ModuleHeadline
         moduleKey="renewal"
         tags={
@@ -144,6 +145,6 @@ export default async function RenewalPage() {
         }
         onOpen={openRenewal}
       />
-    </ViewLayout>
+    </div>} />
   );
 }

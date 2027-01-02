@@ -424,12 +424,12 @@ function Attainment({ row }: { row: AttainmentRow }) {
     // a number at all.
     return (
       <Tooltip>
-        <TooltipTrigger asChild>
-          <span>
+        <TooltipTrigger render={<span />} >
+
             <Tag>
               {PLANNING_TEXT.gapLabel[m.code]}
             </Tag>
-          </span>
+
         </TooltipTrigger>
         <TooltipContent>{PLANNING_TEXT.gapHint[m.code]}</TooltipContent>
       </Tooltip>

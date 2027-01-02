@@ -142,7 +142,7 @@ export function OrgTemplateReset({ templates, currentUnits, placed, divisionTemp
             <SectionHeader level={3} title={ORG_TEXT.templateOrgLabel} />
             {/* 三选一，描述句偏长 (owner, 2026-09-10: 每套模版的说明), 一行放
                 不下 - 这一组仍然纵向排，横向铺的是下面短得多的区域选项。 */}
-            <RadioGroup value={chosen} onValueChange={chooseOrg} className="gap-md flex flex-col">
+            <RadioGroup value={chosen} onValueChange={value => { if (typeof value === "string") chooseOrg(value); }} className="gap-md flex flex-col">
               {templates.map((t) => (
                 <label className="gap-sm flex items-start" key={t.key} htmlFor={`org-template-${t.key}`}>
                   <RadioGroupItem id={`org-template-${t.key}`} value={t.key} className="mt-2xs" />
@@ -168,9 +168,9 @@ export function OrgTemplateReset({ templates, currentUnits, placed, divisionTemp
                   选项就是一个名字加个数，短，面板加宽后一行放得下。 默认禁用
                   (owner: 小公司就不用了=默认禁用) - 小规模简单团队没有大区层，
                   这一整组随组织架构模版的选择禁用，不只是回落到"不同步"。 */}
-              <RadioGroup value={divisionChosen} onValueChange={chooseDivision} className="gap-sm flex flex-row flex-wrap">
+              <RadioGroup value={divisionChosen} onValueChange={value => { if (typeof value === "string") chooseDivision(value); }} className="gap-sm flex flex-row flex-wrap">
                 <label
-                  className="gap-sm border-border has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-muted flex items-center rounded-lg border px-md py-sm has-[[data-disabled]]:opacity-muted"
+                  className="gap-sm border-border has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary-muted flex items-center rounded-lg border px-md py-sm has-[[data-disabled]]:opacity-muted"
                   htmlFor="division-template-none"
                 >
                   <RadioGroupItem id="division-template-none" value="" disabled={!orgIsRegionAware} />
@@ -178,7 +178,7 @@ export function OrgTemplateReset({ templates, currentUnits, placed, divisionTemp
                 </label>
                 {divisionTemplates.map((t) => (
                   <label
-                    className="gap-sm border-border has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-muted flex items-center rounded-lg border px-md py-sm has-[[data-disabled]]:opacity-muted"
+                    className="gap-sm border-border has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary-muted flex items-center rounded-lg border px-md py-sm has-[[data-disabled]]:opacity-muted"
                     key={t.key}
                     htmlFor={`division-template-${t.key}`}
                   >

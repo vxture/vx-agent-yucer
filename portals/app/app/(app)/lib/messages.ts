@@ -3241,6 +3241,7 @@ export const HEADER_TEXT = {
   prefTitle: "偏好设置",
   prefLayout: "显示与布局",
   prefContentWidth: "内容宽度",
+  prefWidthNarrow: "窄屏",
   prefWidthStandard: "标准",
   prefWidthWide: "宽屏",
   prefLocale: "语言",

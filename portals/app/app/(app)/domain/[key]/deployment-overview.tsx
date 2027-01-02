@@ -30,11 +30,11 @@ function PublicationTags({ summary, text: T }: { readonly summary: DeploymentOve
 }
 
 function OverviewContent({ summary, year, text: T, labels }: OverviewProps & { readonly text: Text; readonly labels: Record<string, string> }) {
-  const planningAction = <PageActionButton asChild><Link href={`/planning?year=${year}`}>{T.openPlanning}</Link></PageActionButton>;
+  const planningAction = <PageActionButton render={<Link href={`/planning?year=${year}`} />} nativeButton={false}>{T.openPlanning}</PageActionButton>;
   if (summary.status !== "published") {
     let action: ReactNode;
     if (summary.status === "unpublished") action = planningAction;
-    else if (summary.status === "failed") action = <PageActionButton asChild><Link href={`/domain/deployment?year=${year}`}>{T.retry}</Link></PageActionButton>;
+    else if (summary.status === "failed") action = <PageActionButton render={<Link href={`/domain/deployment?year=${year}`} />} nativeButton={false}>{T.retry}</PageActionButton>;
     return <EmptyState {...T.states[summary.status]} action={action} />;
   }
   const facts = deploymentOverviewFacts(summary, year);
@@ -50,8 +50,8 @@ function OverviewContent({ summary, year, text: T, labels }: OverviewProps & { r
 
 export async function DeploymentOverviewPanel({ summary, year, canViewAttainment }: OverviewProps & { readonly canViewAttainment: boolean }) {
   const { DEPLOYMENT_HOME_TEXT: T, DOMAIN_FACT_LABEL } = await getMessages();
-  const attainmentAction = summary.status === "published" && canViewAttainment ? <PageActionButton asChild>
-    <Link href={`/attainment?period=Y${year}&planRevision=${encodeURIComponent(summary.revisionId)}`}><Icon name="chart-bar" size="sm" />{T.attainment}</Link>
+  const attainmentAction = summary.status === "published" && canViewAttainment ? <PageActionButton render={<Link href={`/attainment?period=Y${year}&planRevision=${encodeURIComponent(summary.revisionId)}`} />} nativeButton={false}>
+    <Icon name="chart-bar" size="sm" />{T.attainment}
   </PageActionButton> : undefined;
   return <section className="flex flex-col gap-md" aria-label={T.overview} data-deployment-overview>
     <CollectionToolbar title={T.overview} icon="target" help={T.help} notice={<PublicationTags summary={summary} text={T} />} actions={attainmentAction} />

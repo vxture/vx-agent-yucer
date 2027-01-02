@@ -1,4 +1,4 @@
-import { ViewLayout } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -52,7 +52,7 @@ export default async function NewAccountPage({ searchParams }: { searchParams: P
     r.ok && r.value ? r.value.map((x) => ({ id: x.id, name: x.name })) : [];
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={ACCOUNT_BASICS_TEXT.createCrumb} />
       <AccountCreateForm
         draftScope={`${session.workspaceId}:${session.user.sub}`}
@@ -69,6 +69,6 @@ export default async function NewAccountPage({ searchParams }: { searchParams: P
         }}
         onCreate={createAccountAction}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

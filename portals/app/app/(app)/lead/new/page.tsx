@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -51,7 +52,7 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
     campaign = { id: found.id, name: found.name };
   }
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.lead, href: "/lead" }]}
         current={existing?LEAD_WORKSPACE_TEXT.edit:LEAD_TEXT.addLead}
@@ -68,6 +69,6 @@ export default async function NewLeadPage({ searchParams }: { readonly searchPar
         accounts={(accounts.ok ? accounts.value : []).map((a) => ({ id: a.id, name: a.name }))}
         onSave={existing?editLeadDetails.bind(null,existing.id):saveLead}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

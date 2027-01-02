@@ -201,10 +201,10 @@ export default async function LegacyPlanningPage() {
               "planning.division.upsert",
               "ui",
             ).allowed ? (
-              <PageActionButton intent="primary" asChild>
-                <Link href="/admin/division" target="_blank" rel="noopener noreferrer">
+              <PageActionButton intent="primary" render={<Link href="/admin/division" target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
+
                   {PLANNING_TEXT.territoryNewEntry}
-                </Link>
+
               </PageActionButton>
             ) : null
           }

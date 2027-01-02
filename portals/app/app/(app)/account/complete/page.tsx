@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { can } from "../../../authz/decide";
 import { resolveAppSession } from "../../lib/session";
@@ -54,7 +55,7 @@ export default async function AccountBatchCompletePage() {
   }
 
   return (
-    <ViewLayout>
+    <DetailPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]}
         current={BATCH_COMPLETE_TEXT.title}
@@ -80,6 +81,6 @@ export default async function AccountBatchCompletePage() {
         }
         onApply={applyBatchFill}
       />
-    </ViewLayout>
+    </DetailPageTemplate>
   );
 }

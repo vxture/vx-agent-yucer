@@ -32,10 +32,10 @@ export function TruncatedText({
   };
   return (
     <Tooltip open={open} onOpenChange={(next) => setOpen(next && isCut())}>
-      <TooltipTrigger asChild>
-        <span ref={ref} className={className}>
+      <TooltipTrigger render={<span ref={ref} className={className} />} >
+
           {text}
-        </span>
+
       </TooltipTrigger>
       <TooltipContent className="max-w-[24rem]">{text}</TooltipContent>
     </Tooltip>

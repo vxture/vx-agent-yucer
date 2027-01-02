@@ -111,7 +111,7 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
       // Move only that stranded focus; keep ordinary typing and nav focus intact.
       const active = document.activeElement;
       if (active instanceof HTMLElement && root.current?.contains(active) && active.closest("[hidden], [inert]")) {
-        [...root.current.querySelectorAll<HTMLElement>('[role="tab"][data-state="active"], select')]
+        [...root.current.querySelectorAll<HTMLElement>('[role="tab"][aria-selected="true"], select')]
           .find(control => control.getClientRects().length > 0)?.focus({ preventScroll: true });
       }
     });
@@ -145,7 +145,7 @@ export function DealWorkspace({ opportunityId, initialView, initialStep, summary
         {WORKSPACE_VIEWS.map(key => <option key={key} value={key}>{text[key]}</option>)}
       </NativeSelect></div>
     </div>}/>
-    {WORKSPACE_VIEWS.map(key => visited.has(key) ? <TabsContent key={key} value={key} forceMount hidden={selection.view !== key} inert={selection.view !== key} className={styles.panel}>
+    {WORKSPACE_VIEWS.map(key => visited.has(key) ? <TabsContent key={key} value={key} keepMounted hidden={selection.view !== key} inert={selection.view !== key} className={styles.panel}>
       {panels[key]}
     </TabsContent> : null)}
   </Tabs></DealFeedbackProvider>;

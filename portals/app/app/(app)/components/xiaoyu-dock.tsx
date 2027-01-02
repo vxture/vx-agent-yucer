@@ -46,7 +46,7 @@ export function XiaoyuDock({ children, ...frame }: ComponentProps<typeof Assista
     </div>
     <div className={pageActive ? "flex min-h-0 flex-1 flex-col gap-sm" : "hidden"} hidden={!pageActive} inert={!pageActive} data-xiaoyu-page-tools>
       <header className="flex h-header-lg shrink-0 items-center gap-xs border-b border-border px-md" data-assistant-header>
-        <Button variant="ghost" size="md" asChild={lookup} onClick={lookup ? undefined : () => setSelectedPage(null)}>{lookup ? <Link href="/copilot"><Icon name="arrow-left" size="sm" />{T.name}</Link> : <><Icon name="arrow-left" size="sm" />{T.name}</>}</Button>
+        <Button variant="ghost" size="md" {...(lookup ? { render: <Link href="/copilot" />, nativeButton: false } : { onClick: () => setSelectedPage(null) })}><Icon name="arrow-left" size="sm" />{T.name}</Button>
         <span className="ml-auto"><AssistantPanelControls {...frame} /></span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-hidden px-md pb-md">

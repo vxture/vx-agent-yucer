@@ -314,17 +314,16 @@ export function ForecastWorkbench({
                       </Button>
                     )}
                     <Button
-                      asChild
+                      render={<BusinessLink
+                        href={`/pipeline/${focus.opportunityId}`}
+                        icon="file-text" />}
                       size="default"
                       variant="ghost"
                       className="text-body-small"
                     >
-                      <BusinessLink
-                        href={`/pipeline/${focus.opportunityId}`}
-                        icon="file-text"
-                      >
+
                         {T.checkEvidence}
-                      </BusinessLink>
+
                     </Button>
                     <Discuss
                       objects={[

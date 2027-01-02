@@ -182,8 +182,8 @@ export function AssistantSection({ section, compact = false, onResolve }: { read
                     </Button>
                   ) : null}
                   {item.link ? (
-                    <Button asChild size="md" variant={item.act ? "secondary" : "default"}>
-                      <a href={item.link.href}>{item.link.label}</a>
+                    <Button render={<a href={item.link.href} />} nativeButton={false} size="md" variant={item.act ? "secondary" : "default"}>
+                      {item.link.label}
                     </Button>
                   ) : null}
                   {item.ignorable !== false ? (
@@ -256,9 +256,9 @@ export function AssistantDeck({
   const count = active.reduce((total, section) => total + Math.max(section.items.length, section.footer ? 1 : 0), 0);
   return <div className="flex h-full min-h-0 flex-col gap-md overflow-hidden">
     {count ? <Collapsible open={open} onOpenChange={interaction?.setRecommendationsOpen ?? setLocalOpen} className="max-h-[40%] min-h-0 shrink overflow-y-auto" data-assistant-recommendations>
-      <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="md" className="w-full justify-between">
+      <CollapsibleTrigger render={<Button type="button" variant="ghost" size="md" className="w-full justify-between" />}>
         <span>{T.recommendations}<span className="ml-xs text-muted-foreground">({count})</span></span><Icon name={open ? "chevron-up" : "chevron-down"} size="xs" />
-      </Button></CollapsibleTrigger>
+      </CollapsibleTrigger>
       <CollapsibleContent className="mt-sm flex flex-col gap-md">
         {active.map(section => <AssistantSection key={section.id} section={section} compact onResolve={id => setResolved(current => [...current, id])} />)}
       </CollapsibleContent>

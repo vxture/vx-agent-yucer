@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, type ReactNode } from "react";
-import { ShellPageContainer, ShellSidebarFrame } from "@vxture/design-ui";
+import { ContentWidthContainer, ContentWidthProvider, ShellSidebarFrame } from "@vxture/design-system";
 import type { ContentWidth } from "../lib/content-width";
 import styles from "./workspace-insets.module.css";
 import { useDockSize } from "./use-dock-size";
@@ -13,7 +13,7 @@ export function WorkspaceLayoutProvider({ width, leftOpen, children }: {
   readonly leftOpen: boolean;
   readonly children: ReactNode;
 }) {
-  return <Context.Provider value={{ width, leftOpen }}>{children}</Context.Provider>;
+  return <ContentWidthProvider value={width}><Context.Provider value={{ width, leftOpen }}>{children}</Context.Provider></ContentWidthProvider>;
 }
 
 function useWorkspaceLayout() {
@@ -30,13 +30,12 @@ export function WorkspaceContent({ children, canvas = false }: {
   readonly children: ReactNode;
   readonly canvas?: boolean;
 }) {
-  const { width } = useWorkspaceLayout();
-  return <div className={styles.contentPane} data-workspace-content={canvas ? "canvas" : "page"}>
+  return <div className={`${styles.contentPane} vx-page-viewport`} data-workspace-content={canvas ? "canvas" : "page"}>
     <div className={canvas ? styles.canvasViewport : styles.contentScroll} data-workspace-scroll={canvas ? undefined : "content"}>
-      <ShellPageContainer width={width === "wide" ? "ultra-3xl" : "wide-2xl"}
+      <ContentWidthContainer gutter="page" blockInset="none"
         className={`${styles.contentContainer} ${canvas ? styles.canvasContainer : ""}`}>
         {children}
-      </ShellPageContainer>
+      </ContentWidthContainer>
     </div>
   </div>;
 }

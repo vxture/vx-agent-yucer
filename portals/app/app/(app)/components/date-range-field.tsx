@@ -49,17 +49,17 @@ export function DateRangeField({ id, label, startOn, endOn, onChange, disabled, 
   return <Field>
     <FieldLabel htmlFor={id}>{label ?? T.label}</FieldLabel>
     <Popover open={open} onOpenChange={next => { if (next) setDates({ startOn, endOn }); setOpen(next); }}>
-      <PopoverTrigger asChild>
-        <Button id={id} type="button" size="md" variant="outline" disabled={disabled}
-          className="w-full justify-between font-normal" data-form-value data-form-placeholder={!startOn && !endOn} data-date-range-trigger>
+      <PopoverTrigger render={<Button id={id} type="button" size="md" variant="outline" disabled={disabled}
+          className="w-full justify-between font-normal" data-form-value data-form-placeholder={!startOn && !endOn} data-date-range-trigger />}>
+
           <span className="flex min-w-0 items-center gap-xs"><Icon name="calendar" size="sm" />
             <span className="truncate tabular-nums">{startOn || T.start}{" ~ "}{endOn || T.end}</span>
           </span>
           <Icon name="chevron-down" size="sm" />
-        </Button>
+
       </PopoverTrigger>
-      <PopoverContent align="start" side={side} width="xl" collisionPadding={16}
-        className="w-auto max-w-[calc(100vw-var(--space-lg)*2)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-md" aria-label={label ?? T.label}
+      <PopoverContent align="start" side={side} width="xl"
+        className="w-auto max-w-[calc(100vw-var(--space-lg)*2)] max-h-[var(--available-height)] overflow-y-auto p-md" aria-label={label ?? T.label}
         data-date-range-panel>
         <DateRangeCalendar {...dates} onChange={(startOn, endOn) => setDates({ startOn, endOn })} />
         <div className="mt-md flex justify-end gap-sm border-t border-border pt-sm">

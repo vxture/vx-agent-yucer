@@ -22,7 +22,7 @@ export function CommitmentActionCard({
   const handleLabel = useLocale() === "zh-CN" ? "\u5904\u7406\u627f\u8bfa" : "Handle commitment";
   return (
     <ActionCard severity={severity} title={WAR_ROOM_TEXT.settleTitle(statement)} reason={reason}>
-      <Button size="default" variant="outline" asChild><Link href="#deal-commitments">{handleLabel}</Link></Button>
+      <Button size="default" variant="outline" render={<Link href="#deal-commitments" />} nativeButton={false}>{handleLabel}</Button>
     </ActionCard>
   );
 }

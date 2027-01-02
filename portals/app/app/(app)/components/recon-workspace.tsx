@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { Button, Tooltip, TooltipTrigger } from "@vxture/design-ui";
 import { BusinessTooltipContent, BusinessTooltipDetails } from "./business-tooltip";
 import { SectionActionButton } from "./section-actions";
@@ -20,7 +20,8 @@ export function ReconFilter({ children, active, tone, onClick }: {
 }
 
 export function ReconHint({ children, data, asChild = false }: { readonly children: ReactNode; readonly data: BusinessTooltipData; readonly asChild?: boolean }) {
-  return <Tooltip><TooltipTrigger asChild>{asChild ? children : <span tabIndex={0} className="inline-flex items-center gap-xs">{children}</span>}</TooltipTrigger>
+  const trigger = asChild && isValidElement(children) ? children : <span tabIndex={0} className="inline-flex items-center gap-xs">{children}</span>;
+  return <Tooltip><TooltipTrigger render={trigger}  />
     <BusinessTooltipContent><BusinessTooltipDetails data={data}/></BusinessTooltipContent></Tooltip>;
 }
 

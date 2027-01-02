@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -41,7 +41,7 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
   if (!mine) redirect("/admin/roles");
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -66,6 +66,6 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
         options={permissionOptions(PERMISSION_LABEL, { ...DOMAIN_LABEL, ...PERMISSION_TREE_TEXT.moduleLabel })}
         presets={presets.ok ? presets.value : []}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

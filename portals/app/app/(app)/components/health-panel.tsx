@@ -166,12 +166,12 @@ export function HealthPanel({
               which factors moved, by how much, is the tooltip. */}
           {change && change.moved.length > 0 ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
+              <TooltipTrigger render={<span className="inline-flex" />} >
+
                   <Tag tone={change.toScore < change.fromScore ? "danger" : "success"}>
                     {CHAIN_TEXT.changeTag(change.since.toISOString().slice(5, 10), change.toScore - change.fromScore)}
                   </Tag>
-                </span>
+
               </TooltipTrigger>
               <TooltipContent>
                 <BusinessTooltipDetails data={{
@@ -190,10 +190,10 @@ export function HealthPanel({
               and its tooltip says against how many. */}
           {benchmark && benchmark.kind === "ok" ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
+              <TooltipTrigger render={<span className="inline-flex" />} >
+
                   <Tag>{CHAIN_TEXT.benchmarkTag(benchmark.percentile)}</Tag>
-                </span>
+
               </TooltipTrigger>
               <TooltipContent>{ACCOUNT_TEXT.benchmark(benchmark)}</TooltipContent>
             </Tooltip>

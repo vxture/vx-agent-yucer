@@ -101,7 +101,7 @@ export function AnalysisTabs({
     : activeTab?.edit;
   const editLabel = activeTab?.editLabel ?? (activeTab?.edit === "contract-create" ? CONTRACT_TEXT.add : PANEL_MENU_TEXT.edit);
   const primary = editAction && editAction.hint === undefined ? editAction.href !== undefined
-    ? <SectionActionButton intent="primary" asChild><Link href={editAction.href}>{editLabel}</Link></SectionActionButton>
+    ? <SectionActionButton intent="primary" render={<Link href={editAction.href} />} nativeButton={false}>{editLabel}</SectionActionButton>
     : <SectionActionButton intent="primary" onClick={editAction.onSelect}>{editLabel}</SectionActionButton> : undefined;
   const menu =
     collapsible && activeTab && (activeTab.view || activeTab.edit)
@@ -119,7 +119,7 @@ export function AnalysisTabs({
     <TabsList aria-label={typeof title === "string" ? title : navigationLabel} className={styles.expanded}>
       {tabs.map(tab => <TabsTrigger key={tab.key} value={tab.key} className="group/tab gap-2xs">
         {tab.label}
-        {tab.count !== undefined ? <span className="text-muted-foreground group-data-[state=active]/tab:text-primary-text text-label-small leading-snug tabular-nums">{tab.count}</span> : null}
+        {tab.count !== undefined ? <span className="text-muted-foreground group-data-active/tab:text-primary-text text-label-small leading-snug tabular-nums">{tab.count}</span> : null}
       </TabsTrigger>)}
     </TabsList>
     <span className={styles.compact}>

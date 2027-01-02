@@ -630,16 +630,16 @@ export function OrgPanel({
                   ) : (
                     <span className="gap-2xs inline-flex items-center">
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span><CountCircle count={r.members} /></span>
+                        <TooltipTrigger render={<span />} >
+                          <CountCircle count={r.members} />
                         </TooltipTrigger>
                         <TooltipContent>{ORG_TEXT.directMembersTooltip(r.members)}</TooltipContent>
                       </Tooltip>
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
+                        <TooltipTrigger render={<span />} >
+
                             <Tag icon="users">{r.totalMembers}</Tag>
-                          </span>
+
                         </TooltipTrigger>
                         <TooltipContent>{ORG_TEXT.totalMembersTooltip(r.totalMembers)}</TooltipContent>
                       </Tooltip>
@@ -678,11 +678,11 @@ export function OrgPanel({
                   const firstLabel = r.territories[0]?.regions[0] ?? "";
                   return (
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="gap-2xs inline-flex items-center">
+                      <TooltipTrigger render={<span className="gap-2xs inline-flex items-center" />} >
+
                           <Tag tone={tone}>{firstLabel}</Tag>
                           {r.territories.length > 1 ? <CountCircle count={r.territories.length} /> : null}
-                        </span>
+
                       </TooltipTrigger>
                       <TooltipContent>{label}</TooltipContent>
                     </Tooltip>

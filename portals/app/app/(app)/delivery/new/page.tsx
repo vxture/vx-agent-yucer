@@ -2,7 +2,8 @@ import { MilestoneCreationForm } from "../../components/milestone-creation-form"
 import { isMilestoneCreationPage } from "../../lib/milestone-creation";
 import { milestoneCreationChoices } from "../../../domains/delivery/native-milestone-service";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -47,8 +48,8 @@ export default async function NewMilestonePage({
     const choices = await milestoneCreationChoices(ctx);
     if (!choices.ok) return <EmptyState title={T.unavailable}/>;
     const initialProjectId = choices.value.find(p => p.id === query.project)?.id;
-    return <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]} current={T.title}/><ViewHeader title={T.title} help={T.hint}/>
-      <MilestoneCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? initialProjectId ?? "new"}`} projects={choices.value} initialProjectId={initialProjectId} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createNativeMilestoneAction}/></ViewLayout>;
+    return <FormPageTemplate><PageCrumbs trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]} current={T.title}/><ViewHeader title={T.title} help={T.hint}/>
+      <MilestoneCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? initialProjectId ?? "new"}`} projects={choices.value} initialProjectId={initialProjectId} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createNativeMilestoneAction}/></FormPageTemplate>;
   }
   const projects = await listProjects(ctx, {});
   const rows = projects.ok ? projects.value : [];
@@ -92,7 +93,7 @@ export default async function NewMilestonePage({
   }
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]}
         current={DELIVERY_TEXT.milestonesTitle}
@@ -105,6 +106,6 @@ export default async function NewMilestonePage({
         onSave={saveMilestone}
         onDelete={deleteMilestone}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

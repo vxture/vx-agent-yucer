@@ -170,7 +170,7 @@ export function PlanningTargetValue({
           }
         />
         <InputGroupAddon
-          align="end"
+          align="inline-end"
           className="min-w-0 flex-1 justify-between gap-2xs"
         >
           <span data-number-role="unit">%</span>
@@ -229,7 +229,7 @@ export function PlanningTargetValue({
           )
         }
       />
-      <InputGroupAddon align="end" className="text-body-small tabular-nums">
+      <InputGroupAddon align="inline-end" className="text-body-small tabular-nums">
         <span className="w-8 text-right">{effectiveRatio ?? "\u2014"}</span>
       </InputGroupAddon>
     </InputGroup>
@@ -475,11 +475,11 @@ export function PlanTargetLedger({
       </Table> : null}
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className={`flex flex-wrap items-center ${periodsOnly ? "justify-end" : "justify-between"} gap-sm border-t border-border py-sm`}>
-          {!periodsOnly ? <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="md">
+          {!periodsOnly ? <CollapsibleTrigger render={<Button variant="ghost" size="md" />}>
+
               <Icon name={open ? "chevron-up" : "chevron-down"} size="sm" />
               {T.periodTargets}
-            </Button>
+
           </CollapsibleTrigger> : null}
           {open && hasQuarters ? (
             <Select

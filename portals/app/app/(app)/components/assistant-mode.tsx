@@ -62,19 +62,19 @@ export function AssistantMode({ placement = "footer" }: { readonly placement?: "
   const icons = { ask_always: "list-checks", ask_high_risk: "target", autonomous: "agent" } as const;
   const iconOf = (value: string) => icons[value as keyof typeof icons] ?? "list-checks";
   return <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
-    <DropdownMenuTrigger asChild>
-      <Button type="button" variant="ghost" size="md"
+    <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="md"
         aria-label={`${T.modeLabel}: ${T.modes[state.selected]}`} data-assistant-mode
-        className="min-w-0 shrink-0 gap-xs px-xs text-body-small font-normal text-muted-foreground">
+        className="min-w-0 shrink-0 gap-xs px-xs text-body-small font-normal text-muted-foreground" />}>
+
         {state.selected === "autonomous" ? <Robot size={16} aria-hidden="true" /> : <Icon name={iconOf(state.selected)} size="sm" />}
         <span>{T.modes[state.selected]}</span><Icon name={placement === "header" ? "chevron-down" : "chevron-up"} size="xs" />
-      </Button>
+
     </DropdownMenuTrigger>
     <DropdownMenuContent side={placement === "header" ? "bottom" : "top"} align="start" width="sm" className="max-w-[calc(100vw-var(--space-lg))]" aria-label={T.modeLabel}
-      onEscapeKeyDown={event => event.stopPropagation()}>
+      onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}>
       <DropdownMenuRadioGroup value={state.selected} onValueChange={state.change}>
         {["ask_always", "ask_high_risk", "autonomous"].map(value => <DropdownMenuRadioItem key={value} value={value} disabled={state.disabled || value !== "ask_always" && (state.ceiling === "ask_always" || !state.canDelegate || value === "autonomous" && state.ceiling !== "autonomous")}
-          className="gap-sm py-sm data-[state=checked]:bg-accent">
+          className="gap-sm py-sm data-checked:bg-accent">
           {value === "autonomous" ? <Robot size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" /> : <Icon name={iconOf(value)} size="sm" className="shrink-0 text-muted-foreground" />}
           <span className="flex min-w-0 flex-col gap-2xs">
             <span className="text-label text-foreground">{T.modes[value]}</span>

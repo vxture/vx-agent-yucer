@@ -31,7 +31,7 @@ export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
     : summary.missingAmount > 0 ? text.amountUnknown : "-";
   return <>
     <Tooltip>
-      <TooltipTrigger asChild><Button variant="ghost" size="md" data-control-size="preserve" className={styles.opportunityTrigger} onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)}>
+      <TooltipTrigger render={<Button variant="ghost" size="md" data-control-size="preserve" className={styles.opportunityTrigger} onClick={() => setOpen(true)} aria-label={text.summary(summary.open, summary.total)} />}>
         <span className={styles.opportunityIcon}><Icon name={OPPORTUNITY_ICON} size="sm" aria-hidden="true" /></span>
         <span className={styles.opportunityDetails}>
         <span className={styles.opportunityNumbers}>
@@ -40,8 +40,8 @@ export function AccountOpportunityPreview({ accountId, summary }: Readonly<{
         </span>
         <span className={styles.secondary}>{text.amount}{summary.missingAmount > 0 && parts ? text.known : ""}{summary.amounts.length === 1 && parts ? <><span className={styles.opportunityValue}>{parts.figure}</span>{parts.unit}{amount.currency === "CNY" && locale === "zh-CN" ? "" : ` ${amount.currency}`}</> : formattedAmount}{summary.missingAmount > 0 && parts ? " *" : ""}</span>
         </span>
-      </Button></TooltipTrigger>
-      <BusinessTooltipContent collisionPadding={16}>
+      </TooltipTrigger>
+      <BusinessTooltipContent >
         <p>{text.amountBasis}</p>
         {summary.amounts.map(item => <p key={item.currency} className="tabular-nums">{new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(item.amount)} {item.currency}</p>)}
         {summary.missingAmount > 0 ? <p>{text.missingAmount(summary.missingAmount)}</p> : null}

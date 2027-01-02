@@ -2,7 +2,8 @@ import { readDeliveryRecord } from "../../domains/copilot/delivery-lookup-servic
 import { UUID } from "../../domains/copilot/lib/task-contract";
 import { DeliveryRecordSource } from "../components/delivery-lookup-reading";
 import { fail, violation } from "../../domains/shared/result";
-import { Card, CardContent, EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { Card, CardContent, EmptyState, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import {
   getDeliveryStore,
@@ -45,7 +46,7 @@ export default async function DeliveryPage({ searchParams }: {
       accounts: session.stores.account(), pipeline: session.stores.pipeline(), deliveryStore: getDeliveryStore },
       { kind: query.read, term: query.record, ...(query.read === "instalment" ? { parentTerm: query.project } : {}) });
     if (!result.ok || result.result.state !== "found") return <EmptyState title={SHELL_TEXT.loadFailed}/>;
-    return <ViewLayout><DeliveryRecordSource result={result.result}/></ViewLayout>;
+    return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><DeliveryRecordSource result={result.result}/></div>} />;
   }
   // Not bought: the upgrade template in place of the page (owner 2026-09-28).
   const locked = lockedPage(session, "delivery");
@@ -72,10 +73,10 @@ export default async function DeliveryPage({ searchParams }: {
   }
 
   const { project } = await searchParams;
-  if (project !== undefined && !projects.value.some(item => item.id === project)) return <ViewLayout>
+  if (project !== undefined && !projects.value.some(item => item.id === project)) return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
     <ModuleHeadline moduleKey="delivery" />
     <Card><CardContent><EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText([{ code: "not_found" }], LOAD_ERROR)} /></CardContent></Card>
-  </ViewLayout>;
+  </div>} />;
 
   // Customer names, so the account column is a name and not an id fragment.
   //
@@ -145,7 +146,7 @@ export default async function DeliveryPage({ searchParams }: {
   const red = stats.byHealth.find((b) => b.key === "red")?.count ?? 0;
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       <ModuleHeadline
         moduleKey="delivery"
         create={can(session.authz, session.entitlement, "delivery.project.upsert", "ui").allowed
@@ -185,6 +186,6 @@ export default async function DeliveryPage({ searchParams }: {
         onCancel={cancelProjectAction}
       />
 
-    </ViewLayout>
+    </div>} />
   );
 }

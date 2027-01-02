@@ -112,7 +112,7 @@ const FEATURED_MODULE_KEYS = new Set(["signal", "pipeline"]);
  * divider between them is always true.
  */
 export const CROSSCUTTING_RULE =
-  "border-l border-dashed border-primary/10 dark:border-primary/20 pl-md";
+  "border-l border-dashed border-stroke-subtle pl-md";
 
 function moduleName(label: string, nativeTitle = true) {
   return <span className="truncate text-(length:--label-font-size) leading-(--label-line-height)" title={nativeTitle ? label : undefined}>{label}</span>;
@@ -129,7 +129,7 @@ function LauncherMetricLink(props: ComponentProps<typeof Link>) {
   if (!entry) return <Link {...props} />;
   const {hint, moduleKey} = entry;
   return <Tooltip>
-    <TooltipTrigger asChild><Link {...props} data-launcher-tooltip-trigger={moduleKey} /></TooltipTrigger>
+    <TooltipTrigger render={<Link {...props} data-launcher-tooltip-trigger={moduleKey} />} ></TooltipTrigger>
     <BusinessTooltipContent side="bottom" align="end" data-launcher-tooltip={moduleKey}>
       <BusinessTooltipDetails data={hint} />
     </BusinessTooltipContent>
@@ -344,15 +344,14 @@ export function DomainLauncher({
   return (
     <LauncherMetricHints.Provider value={metricHints}>
     <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger asChild>
-        <ShellIconButton
+      <PopoverTrigger render={<ShellIconButton
           className={HEADER_ICON_CONTROL}
           icon="app-grid"
-          label={LAUNCHER_TEXT.buttonLabel}
-        >
+          label={LAUNCHER_TEXT.buttonLabel} />}>
+
           {/* Match the DS ShellLauncher trigger: app-grid uses lg (24px). */}
           <Icon name="app-grid" size="lg" />
-        </ShellIconButton>
+
       </PopoverTrigger>
 
       {/* WIDER THAN THE DEFAULT, on the DS's own instruction. ShellPanelContent
@@ -374,7 +373,7 @@ export function DomainLauncher({
         align="start"
         aria-label={LAUNCHER_TEXT.panelLabel}
         data-control-size="preserve"
-        className="w-(--vx-container-7xl) max-w-(--radix-popover-content-available-width) pb-xl bg-gradient-to-b from-gradient-card-from to-gradient-card-to"
+        className="w-(--vx-container-7xl) max-w-(--available-width) pb-xl bg-gradient-to-b from-gradient-card-from to-gradient-card-to"
       >
         {/* TWO GRIDS, ONE COLUMN TEMPLATE, and that is the whole alignment
             story: the crosscutting row and the domain blocks declare the same

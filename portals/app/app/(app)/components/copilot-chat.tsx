@@ -159,15 +159,15 @@ export function CopilotChat({
     <AssistantTranscript revision={messages.length} busy={pending}>
       {messages.map((message, index) => <AssistantMessage key={message.id ?? index} role={message.role}>
         <p className="whitespace-pre-wrap break-words">{message.content}</p>
-        {message.citations?.length ? <div className="mt-sm flex flex-wrap gap-xs">{message.citations.map(citation => <Button key={citation.id} variant="outline" size="md" asChild><Link href={citation.href}>{citation.label}</Link></Button>)}</div> : null}
+        {message.citations?.length ? <div className="mt-sm flex flex-wrap gap-xs">{message.citations.map(citation => <Button key={citation.id} variant="outline" size="md" render={<Link href={citation.href} />} nativeButton={false}>{citation.label}</Button>)}</div> : null}
       </AssistantMessage>)}
       {pending ? <p role="status" className="flex items-center gap-xs text-body-small text-muted-foreground"><Icon name="spinner" size="sm" className="animate-spin" />{COPILOT_TEXT.thinking}</p> : null}
       {error ? <Card className="p-md" data-assistant-failure>
         <p role="alert" className="text-body-small text-destructive-text">{error}</p>
         <Button type="button" size="md" variant="outline" disabled={pending || !draft.trim()} onClick={() => submit(draft)}>{COPILOT_TEXT.submit}</Button>
       </Card> : null}
-      {outcome && outcome.proposalCount > 0 ? <Card className="p-md"><Button asChild size="md" variant="outline">
-        <Link href="/copilot?view=proposals#copilot-proposals">{COPILOT_TEXT.proposalsFromTurn(outcome.proposalCount)}</Link>
+      {outcome && outcome.proposalCount > 0 ? <Card className="p-md"><Button render={<Link href="/copilot?view=proposals#copilot-proposals" />} nativeButton={false} size="md" variant="outline">
+        {COPILOT_TEXT.proposalsFromTurn(outcome.proposalCount)}
       </Button></Card> : null}
       {outcome && outcome.droppedProposals > 0 ? <Tag>{COPILOT_TEXT.droppedProposals(outcome.droppedProposals)}</Tag> : null}
       {outcome?.truncated ? <StatusBadge tone="warning">{COPILOT_TEXT.truncated}</StatusBadge> : null}

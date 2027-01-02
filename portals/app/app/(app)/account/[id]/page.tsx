@@ -6,11 +6,8 @@ import { readCooperationHistory } from "../../../domains/account/cooperation-ser
 import { CooperationEditor } from "../../attainment/cooperation-editor";
 import { PageActionCrumbs } from "../../components/page-header-actions";
 import { MemberName } from "../../lib/member-names";
-import {
-  EmptyState,
-  Icon,
-  ViewLayout,
-} from "@vxture/design-ui";
+import { EmptyState, Icon } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { DealsSummaryBadge, DimensionStat, HealthCoin, TierCoin } from "../../components/dimension-stat";
 import { peerBenchmark } from "../../../domains/account/lib/benchmark";
 import { resolveAppSession } from "../../lib/session";
@@ -1352,7 +1349,7 @@ export default async function AccountDetailPage({
       </WorkspaceSidebar>
 
       <WorkspaceContent>
-      <ViewLayout>
+      <DetailPageTemplate>
 
         {/* ======== content: 面包屑行, then 栏2 - the lifecycle spine, then
             this account's own decision items. 面包屑放这里(owner: 判断题
@@ -1729,7 +1726,7 @@ export default async function AccountDetailPage({
           />
           } />
         </div>
-      </ViewLayout>
+      </DetailPageTemplate>
       </WorkspaceContent>
     </ChainViewProvider>
     </AccountEditProvider>

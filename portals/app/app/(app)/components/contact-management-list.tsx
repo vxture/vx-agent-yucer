@@ -82,8 +82,8 @@ export function ContactManagementList({
         action={
           canEdit ? (
             <span className="flex items-center gap-xs">
-              <Button asChild variant="ghost" size="md">
-                <a href={editHref}>{ACCOUNT_TEXT.contactAddButton}</a>
+              <Button render={<a href={editHref} />} nativeButton={false} variant="ghost" size="md">
+                {ACCOUNT_TEXT.contactAddButton}
               </Button>
               {linkForm}
             </span>

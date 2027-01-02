@@ -230,17 +230,16 @@ export function PeriodAttainment({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Button asChild size="sm" variant="ghost">
-                      <Link
+                    <Button render={<Link
                         href={attainmentPageHref(
                           "forecast",
                           r.period,
                           row.scope,
-                        )}
-                      >
+                        )} />} nativeButton={false} size="sm" variant="ghost">
+
                         <Icon name="arrow-right" size="sm" />
                         {T.details}
-                      </Link>
+
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -389,18 +388,17 @@ export function ScopeTargetTable({
                   </span>
                 </TableCell>
                 <TableCell>
-                  <Button asChild size="sm" variant="ghost">
-                    <Link
+                  <Button render={<Link
                       href={attainmentPageHref(
                         "region",
                         data.period,
                         r.scope,
                         data.revision?.id,
-                      )}
-                    >
+                      )} />} nativeButton={false} size="sm" variant="ghost">
+
                       <Icon name="arrow-right" size="sm" />
                       {T.viewRegion}
-                    </Link>
+
                   </Button>
                 </TableCell>
               </TableRow>
@@ -444,7 +442,7 @@ export function CompanyReading({ data }: { data: AttainmentAnalysis }) {
         level={3}
         title={T.regionTotal}
         icon="map-pin"
-        actions={{ secondary: <SectionActionButton asChild><Link href={attainmentPageHref("regions", data.period)}>{T.compareRegions}</Link></SectionActionButton> }}
+        actions={{ secondary: <SectionActionButton render={<Link href={attainmentPageHref("regions", data.period)} />} nativeButton={false}>{T.compareRegions}</SectionActionButton> }}
       >
         {regions.length ? (
           <Card className={styles.sectionCard}>

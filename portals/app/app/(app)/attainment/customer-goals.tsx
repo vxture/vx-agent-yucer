@@ -263,12 +263,11 @@ export function CustomerGoals({
                   </p>
                 </div>
             </Section>
-            <Button variant="ghost" size="sm" asChild>
-              <Link
-                href={`/named/${evidence.account.id}?year=${data.year}&period=${data.period}`}
-              >
+            <Button variant="ghost" size="sm" render={<Link
+                href={`/named/${evidence.account.id}?year=${data.year}&period=${data.period}`} />} nativeButton={false}>
+
                 {T.customerAction}
-              </Link>
+
             </Button>
           </div>
         )}

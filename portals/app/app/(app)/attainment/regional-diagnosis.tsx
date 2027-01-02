@@ -98,7 +98,7 @@ export function RegionalDiagnosis({
         </span> : null}
       </span>}
       icon="search"
-      actions={{ secondary: <SectionActionButton asChild><Link href={attainmentPageHref("forecast", data.period, scope)}>{T.forecast}</Link></SectionActionButton> }}
+      actions={{ secondary: <SectionActionButton render={<Link href={attainmentPageHref("forecast", data.period, scope)} />} nativeButton={false}>{T.forecast}</SectionActionButton> }}
       action={
         <div className={styles.diagnosisActions} data-control-size="preserve">
         {!ended && data.deals && data.accounts ? <><span className={styles.diagnosisChoices}><SegmentedControl

@@ -60,7 +60,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
         const locked = rows.every(x => x.allocations.some(a => lockedPeriods.includes(a.period)));
         return <section key={group.strategyId} className="flex flex-col gap-sm" data-company-handoff-strategy>
           <div className="flex items-center gap-sm rounded-md bg-muted/40 px-md py-xs">
-            <Checkbox aria-label={`${T.selectStrategy} ${group.name}`} checked={selected === rows.length ? true : selected ? "indeterminate" : false} disabled={disabled || locked} onCheckedChange={checked => onChange(toggleCompanyStrategy(draft, group.strategyId, checked === true, lockedPeriods))}/>
+            <Checkbox aria-label={`${T.selectStrategy} ${group.name}`} checked={selected === rows.length} indeterminate={selected > 0 && selected < rows.length} disabled={disabled || locked} onCheckedChange={checked => onChange(toggleCompanyStrategy(draft, group.strategyId, checked === true, lockedPeriods))}/>
             <Button size="default" variant="ghost" className="h-auto min-h-control-md min-w-0 flex-1 justify-between px-0" aria-expanded={expanded} onClick={() => onChange({ ...draft, active: expanded ? "" : group.strategyId })}>
               <span className="truncate text-left">{group.name}</span><span className="inline-flex shrink-0 items-center gap-sm text-body-small text-muted-foreground">V{group.version} {selected}/{rows.length}<Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm"/></span>
             </Button>
@@ -78,7 +78,7 @@ export function StrategyCompanyHandoffDrawer({ draft, content, members, year, lo
             <div className={styles.companyFields}>
                 <InputGroup>
                   <InputGroupAddon><FieldLabel htmlFor={`${id}-amount`} title={reference} className="whitespace-nowrap text-body font-normal">{metric}</FieldLabel></InputGroupAddon>
-                  <InputGroupInput id={`${id}-amount`} aria-label={`${C.annualGoal} ${metric}`} placeholder={C.missing} inputMode={x.expectation.metric === "revenue" ? "decimal" : "numeric"} className="text-right font-medium tabular-nums" value={x.amount} disabled={disabled || !selected} onChange={e => update({ ...x, amount: e.target.value })}/><InputGroupAddon align="end">{unit}</InputGroupAddon>
+                  <InputGroupInput id={`${id}-amount`} aria-label={`${C.annualGoal} ${metric}`} placeholder={C.missing} inputMode={x.expectation.metric === "revenue" ? "decimal" : "numeric"} className="text-right font-medium tabular-nums" value={x.amount} disabled={disabled || !selected} onChange={e => update({ ...x, amount: e.target.value })}/><InputGroupAddon align="inline-end">{unit}</InputGroupAddon>
                 </InputGroup>
               <MemberPicker id={`${id}-owner`} className="w-full min-w-0" label={`${T.owner} ${metric}`} options={memberOptions} value={x.ownerSub} disabled={disabled || !selected} onValueChange={sub => update({ ...x, ownerSub: sub || null })}/>
             </div>

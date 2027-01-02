@@ -56,9 +56,9 @@ function HistoryDisclosure({ defaultOpen, label, children }: {
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return <Collapsible open={open} onOpenChange={setOpen}>
-    <h3><CollapsibleTrigger asChild><Button size="default" variant="ghost" className="gap-xs text-body-small text-muted-foreground">
+    <h3><CollapsibleTrigger render={<Button size="default" variant="ghost" className="gap-xs text-body-small text-muted-foreground" />}>
       <Icon name={open ? "chevron-up" : "chevron-down"} size="sm" aria-hidden="true" />{label}
-    </Button></CollapsibleTrigger></h3>
+    </CollapsibleTrigger></h3>
     <CollapsibleContent className="pt-sm">{children}</CollapsibleContent>
   </Collapsible>;
 }

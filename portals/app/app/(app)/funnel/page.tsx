@@ -1,4 +1,4 @@
-import { ViewLayout } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { lockedPage } from "../components/locked-page";
 import { readFunnelWorkspace } from "../lib/funnel-data";
@@ -11,5 +11,5 @@ export default async function FunnelPage() {
   const locked = lockedPage(session, "funnel");
   if (locked) return locked;
   const data = await readFunnelWorkspace(session);
-  return <ViewLayout><FunnelOverview data={data}/></ViewLayout>;
+  return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><FunnelOverview data={data}/></div>} />;
 }

@@ -98,8 +98,8 @@ export function JudgementActions({
   return (
     <>
       {primaryHref ? (
-        <Button size="md" asChild>
-          <Link href={primaryHref}>{JUDGEMENT_ACTION_TEXT.go}</Link>
+        <Button size="md" render={<Link href={primaryHref} />} nativeButton={false}>
+          {JUDGEMENT_ACTION_TEXT.go}
         </Button>
       ) : (
         <Button size="md" disabled={pending} onClick={openAdopt}>
@@ -111,8 +111,8 @@ export function JudgementActions({
           {JUDGEMENT_ACTION_TEXT.toPlan}
         </Button>
       ) : null}
-      <Button size="md" variant="ghost" className={LIGHT_BUTTON} asChild>
-        <Link href={askHref}>{JUDGEMENT_ACTION_TEXT.ask}</Link>
+      <Button size="md" variant="ghost" className={LIGHT_BUTTON} render={<Link href={askHref} />} nativeButton={false}>
+        {JUDGEMENT_ACTION_TEXT.ask}
       </Button>
       {judgementId ? (
         <Button size="md" variant="ghost" className={LIGHT_BUTTON} disabled={pending} onClick={dismiss}>

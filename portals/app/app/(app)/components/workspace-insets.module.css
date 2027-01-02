@@ -31,12 +31,8 @@
 }
 .contentContainer {
   padding-top: 0;
-  padding-inline: var(--space-3xl);
   padding-bottom: calc(var(--space-6xl) + env(safe-area-inset-bottom, 0px));
   transition: max-width var(--transition-duration-slow) var(--ease-standard), padding-inline var(--transition-duration-slow) var(--ease-standard);
-}
-@container (width < 64rem) {
-  .contentContainer { padding-inline: clamp(var(--space-md), 3.2cqi, var(--space-3xl)); }
 }
 .contentContainer:has([data-attainment-fitted="true"]) {
   padding-bottom: var(--space-lg);

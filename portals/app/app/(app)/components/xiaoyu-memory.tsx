@@ -192,8 +192,8 @@ export function XiaoyuMemory() {
         description={T.subtitle}
         pageActions={{
           secondary: (
-            <Button variant="ghost" size="md" asChild>
-              <Link href="/copilot">{T.back}</Link>
+            <Button variant="ghost" size="md" render={<Link href="/copilot" />} nativeButton={false}>
+              {T.back}
             </Button>
           ),
           primary: (
@@ -262,8 +262,8 @@ export function XiaoyuMemory() {
             <p className="line-clamp-3 whitespace-pre-wrap break-words">
               {h.content}
             </p>
-            <Button size="md" variant="ghost" asChild>
-              <Link href={`/copilot?task=${h.taskId}`}>{T.openTask}</Link>
+            <Button size="md" variant="ghost" render={<Link href={`/copilot?task=${h.taskId}`} />} nativeButton={false}>
+              {T.openTask}
             </Button>
           </div>
         ))}
@@ -360,10 +360,10 @@ export function XiaoyuMemory() {
             </p>
             <div className="mt-auto flex flex-wrap items-center gap-sm">
               {item.taskId && item.available ? (
-                <Button size="md" variant="ghost" asChild>
-                  <Link href={`/copilot?task=${item.taskId}`}>
+                <Button size="md" variant="ghost" render={<Link href={`/copilot?task=${item.taskId}`} />} nativeButton={false}>
+
                     {T.openTask}
-                  </Link>
+
                 </Button>
               ) : null}
               <Button

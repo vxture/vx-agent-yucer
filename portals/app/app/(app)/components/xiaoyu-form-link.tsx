@@ -52,7 +52,7 @@ export function XiaoyuFormLinks(){
           <div className="flex flex-wrap items-center gap-sm">
             <span className="text-body-small text-muted-foreground">{T[form.module]}</span><h4 className="min-w-0 flex-1 text-label-medium">{title}</h4>
             <span className="text-body-small text-muted-foreground">{receipt?T.savedSnapshot:T.draftSnapshot}</span>
-            {!receipt?<Button asChild size="md" variant="ghost"><Link onClick={event=>void openEditor(event)} href={`/copilot?${new URLSearchParams({task:bundle!.task.id,form:d.key})}`}>{T.open}</Link></Button>:null}
+            {!receipt?<Button render={<Link onClick={event=>void openEditor(event)} href={`/copilot?${new URLSearchParams({task:bundle!.task.id,form:d.key})}`} />} nativeButton={false} size="md" variant="ghost">{T.open}</Button>:null}
           </div>
           <dl className="grid grid-cols-1 gap-x-lg gap-y-sm text-body @lg:grid-cols-2">
             {common.map(change=><div key={change.path} className="flex min-w-0 items-baseline gap-sm">
@@ -61,15 +61,15 @@ export function XiaoyuFormLinks(){
             </div>)}
           </dl>
           {!receipt?<Collapsible open={expanded[d.key]??(selected===d.key||drafts.length<=2)} onOpenChange={open=>setExpanded(previous=>({...previous,[d.key]:open}))}>
-            <CollapsibleTrigger asChild><Button size="md" variant="secondary">{T.editCommon}<Icon name="chevron-down" size="sm"/></Button></CollapsibleTrigger>
-            <CollapsibleContent forceMount className="mt-md data-[state=closed]:hidden">
+            <CollapsibleTrigger render={<Button size="md" variant="secondary" />}>{T.editCommon}<Icon name="chevron-down" size="sm"/></CollapsibleTrigger>
+            <CollapsibleContent keepMounted className="mt-md data-closed:hidden">
               {selected===d.key&&!usesCompactTaskEditor(form)?<p className="text-body-small text-muted-foreground">{T.editingOriginal}</p>:<XiaoyuFormSupplement taskId={bundle!.task.id} formKey={d.key} form={form} catalog={catalog} disabled={!available||retaining||bundle!.task.status!=="active"}/>}
             </CollapsibleContent>
           </Collapsible>:null}
           <Collapsible>
             <div className="flex flex-wrap items-center gap-sm border-t border-border pt-sm">
-              <CollapsibleTrigger asChild><Button size="md" variant="ghost">{T.fields} ({changes.length})<Icon name="chevron-down" size="sm"/></Button></CollapsibleTrigger>
-              <Button asChild size="md" variant="ghost"><Link onClick={event=>void openEditor(event)} href={formHref(form,bundle!.task.id,d.key)}>{usesCompactTaskEditor(form)?T.open:T.openOriginal}</Link></Button>
+              <CollapsibleTrigger render={<Button size="md" variant="ghost" />}>{T.fields} ({changes.length})<Icon name="chevron-down" size="sm"/></CollapsibleTrigger>
+              <Button render={<Link onClick={event=>void openEditor(event)} href={formHref(form,bundle!.task.id,d.key)} />} nativeButton={false} size="md" variant="ghost">{usesCompactTaskEditor(form)?T.open:T.openOriginal}</Button>
               {form.manualFields.length?<span className="ml-auto text-body-small text-muted-foreground">{T.protected}: {form.manualFields.length}</span>:null}
             </div>
             <CollapsibleContent><dl className="mt-sm grid grid-cols-1 gap-md text-body @lg:grid-cols-2">

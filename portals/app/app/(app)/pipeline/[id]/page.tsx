@@ -6,7 +6,8 @@ import { DealContentCard, DealContentSection } from "../../components/deal-conte
 import { SectionActionButton } from "../../components/section-actions";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Banner, Button, EmptyState, ViewLayout } from "@vxture/design-ui";
+import { Banner, Button, EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { DealWorkspace } from "../../components/deal-workspace";
 import dossierStyles from "../../components/account-dossier.module.css";
 import { DealWorkspaceActions } from "../../components/deal-workspace-actions";
@@ -1451,7 +1452,7 @@ export default async function OpportunityDetailPage({
           {meetingChoices.length > 0 ? <div className="flex flex-wrap items-center gap-sm">{meetingChoices.map((p) => <Tag key={p.id} tone="neutral">{p.name}{p.title ? ` / ${p.title}` : ""}</Tag>)}</div> : <p className="text-body-small text-muted-foreground">{WX.noPeople}</p>}
           <div className="flex flex-wrap items-center gap-sm">
             <DealMeetingButton opportunityId={id} people={meetingChoices} onBuild={buildDealMeetingPackAction} />
-            <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`}>{ASK_ABOUT_TEXT.linkRehearsal}</Link></Button>
+            <Button size="default" variant="outline" render={<Link href={`/copilot?opportunity=${encodeURIComponent(id)}&mode=rehearsal`} />} nativeButton={false}>{ASK_ABOUT_TEXT.linkRehearsal}</Button>
           </div>
         </> : <p className="text-body-small text-muted-foreground">{WX.closed}</p>}</DealContentCard>
       </div>
@@ -1462,7 +1463,7 @@ export default async function OpportunityDetailPage({
     <>
       <p className="text-body-small text-muted-foreground">{WX.feedbackHint}</p>
       {!account.ok ? <EmptyState title={SHELL_TEXT.loadFailed} description={loadFailureText(account.violations, LOAD_ERROR)} /> : can(session.authz, session.entitlement, "account.interaction.record", "ui").allowed ? <RecordFollowUp hideHeading accountId={opportunity.accountId} opportunityId={id} canRecord onRecord={captureFollowUp} contacts={contactChoices} /> : <p className="text-body-small text-muted-foreground">{WX.cannotRecord}</p>}
-      <Button size="default" variant="outline" asChild><Link href={`/copilot?opportunity=${encodeURIComponent(id)}`}>{WX.feedbackAsk}</Link></Button>
+      <Button size="default" variant="outline" render={<Link href={`/copilot?opportunity=${encodeURIComponent(id)}`} />} nativeButton={false}>{WX.feedbackAsk}</Button>
     </>
   );
 
@@ -1559,14 +1560,13 @@ export default async function OpportunityDetailPage({
                 actionsLabel={
                   <PanelSub
                     action={
-                      <Button size="md" variant="ghost" className={LIGHT_BUTTON} asChild>
-                        <Link
+                      <Button size="md" variant="ghost" className={LIGHT_BUTTON} render={<Link
                           href={`/copilot?opportunity=${encodeURIComponent(id)}&account=${encodeURIComponent(opportunity.accountId)}&ask=${encodeURIComponent(
                             WAR_ROOM_TEXT.analyseQuestion(opportunity.name, findings),
-                          )}`}
-                        >
+                          )}`} />} nativeButton={false}>
+
                           {JUDGEMENT_ACTION_TEXT.analyse}
-                        </Link>
+
                       </Button>
                     }
                   >
@@ -1723,7 +1723,7 @@ export default async function OpportunityDetailPage({
               ) : null}
             </DealPanel>
     <DealContentSection collapsible id="deal-commitments" icon="calendar" title={DT.commitments}
-      actions={{ primary: canCreateCommitment ? <SectionActionButton intent="primary" asChild><Link href={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`}>{FIELD_TEXT.commitCreate}</Link></SectionActionButton> : undefined }}
+      actions={{ primary: canCreateCommitment ? <SectionActionButton intent="primary" render={<Link href={`/capture?account=${opportunity.accountId}&opportunity=${id}&back=/pipeline/${id}`} />} nativeButton={false}>{FIELD_TEXT.commitCreate}</SectionActionButton> : undefined }}
       action={<span className="inline-flex flex-wrap items-center gap-sm text-body-small text-muted-foreground">
       <span>{DT.promises} {commitments.ok ? openCommitments.length : DT.unavailable}</span>
       {commitments.ok && overdueCommitments.length ? <Tag tone="danger">{overdueCommitments.length} {DT.overdue}</Tag> : null}
@@ -1830,7 +1830,7 @@ export default async function OpportunityDetailPage({
       </dl>
     </DealPanel>
     <DealContentSection collapsible id="deal-roster" icon="table" title={DEAL_PAGE_TEXT.quoteTitle}
-      actions={{ primary: linesHref ? <SectionActionButton intent="primary" asChild><Link href={linesHref}>{OPPORTUNITY_TEXT.linesEdit}</Link></SectionActionButton> : undefined }}>
+      actions={{ primary: linesHref ? <SectionActionButton intent="primary" render={<Link href={linesHref} />} nativeButton={false}>{OPPORTUNITY_TEXT.linesEdit}</SectionActionButton> : undefined }}>
       {lineRows.ok ? (<LineEditor
                       hideTitle
                       currency={opportunity.currency}
@@ -1919,7 +1919,7 @@ export default async function OpportunityDetailPage({
       </WorkspaceSidebar>
 
       <WorkspaceContent>
-        <ViewLayout>
+        <DetailPageTemplate>
           <div className="flex min-w-0 flex-col gap-lg">
             {/* Crumbs INSIDE 栏2 (owner, 2026-09-24: 只有 header 可以跨栏), the
                 page's editors on the right - the customer page's crumbs row. */}
@@ -2014,7 +2014,7 @@ export default async function OpportunityDetailPage({
             </DealWorkspace>
 
           </div>
-        </ViewLayout>
+        </DetailPageTemplate>
       </WorkspaceContent>
     </DealEditProvider>
   );

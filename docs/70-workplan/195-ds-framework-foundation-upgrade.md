@@ -184,3 +184,53 @@ Linux Docker Hub 访问超时，候选容器门仍开放，后续通过原构建
 
 F01 证据：`/Users/stonesmoker/.codex/yucer-foundation-upgrade-20270102/f01/`。
 此批没有生产业务写入、模型请求、权限扩大或平台应用改动。
+
+
+## 9. F01 源码交付与 F02 实施检查点
+
+PR1017 精确 head `27847b816a99cdb48bd1f546c2edcdc7b28cbe2c` 全部原检查和实际 Sonar 通过，
+新增代码覆盖 87.3%、重复 0%、新增问题／热点 0。真实 PG 双 lane 为管理员 709＋服务账号145，
+共854项通过、0失败、0 skip；该结果不是普通测试的条件跳过数。正常 squash 到 main
+`72f95a5b5ca8be48795614dd7fa141c9a328e44d`。主干检查与 Linux 镜像仍按精确提交单独核对，
+不把源码合并等同 F01 完整退出。独立 beta 构建只用于镜像验收，不部署 beta 或生产。
+
+F02 从同一正常合并 main 开始，官方冻结依赖实际安装为 DS18.1.4／UI15.1.0／Tokens6.1.0、
+FW App2.4.0；其余 Server／AI 包留给真实消费者批次，不以无用安装凑配套。
+全部直接依赖精确声明；原 design-pins 守卫扩展到已使用 FW 的固定 cohort／单实例，
+原正反例及新增FW正反例8项通过。
+
+当前实际迁移包括234处触发器组合（Base UI render）、菜单点击事件、Radio／ToggleGroup／
+Checkbox 合约、keepMounted、HoverCard延迟、关闭／选中／折叠属性和定位变量；
+保留小聿自有业务状态 data-state，不按文本一刀切。busy Dialog 的关闭保护移到正式Root接口。
+旧租户默认图片文件路径已失效，改用 DS 正式资源导出；导航分隔线使用新语义 token。
+
+FW 实际消费者包括 HeaderTools、两类 AppSidebarNav、唯一 AppPreferencesProvider／adapter／
+首屏 bootstrap，62个原页面使用正式页面模板（15表单、15列表、11详情、20设置、1总览）。
+DS 官方 ContentWidthProvider／Container 接三档宽度，旧 standard cookie 映射 default，
+保持每账号隔离；主题／密度／字号继承旧存储，locale保留服务端cookie权威。
+首屏脚本与官方adapter真实运行6项，加原宽度／分隔线共10项专项通过。
+页面盘点90页／79并行槽／1576控件声明、0错误；正式构建、完整回归和浏览器交互仍继续。
+
+### 产品外壳适配边界（TD-042）
+
+FW2.4.0 的 ProductShellPage 固定整页Header：Launcher标签仅接受字符串、工具区固定包含语言／
+全屏，scope标准面板需要尚未接入的租户切换协议。直接覆盖会丢失已批准五域业务指标明细、
+现有帮助／消息／设置编排和小聿待办数量。因此本批保留产品 AppShell 的 DS slot 组合，
+以FW公开的preferences／tools／sidebar／pages能力收敛通用实现；不复制FW源码，
+不关闭已有功能，不安装第二套会话或控制器。不能声称 ProductShellPage 已整页替换。
+详细退出条件登记在 operations TD-042，F03继续核对身份协议就绪后可收敛的scope部分。
+
+F02 尚未提交或发布。首轮完整回归发现旧分隔线颜色断言失败，已修消费者而非删除断言；
+初次dev因旧DS图片路径构建失败，已修正式资源。首次浏览器导航超时／ERR_EMPTY_RESPONSE，
+尚无成功UI证据，不追认为通过。本机无数据库或真实身份注入，仅既有开发内存数据，
+未访问生产数据或主动调用模型。F03至F05仍待相应前置范围完成。
+
+
+F02 第二轮本机正式 build 成功：编译、类型、RSC／静态生成和90页产物校验均通过。
+首轮 build 因 FW client barrel 的 export-star 被Next16拒绝，已参考精确vxtpl增加产品端具名
+client re-export边界；仍运行正式FW组件，没有复制实现或修改包。移除无消费者的旧next-themes直接依赖。
+完整普通回归首轮5248通过／1旧分隔线失败／734条件skip；该处修正后原断言与偏好宽度专项10项通过。
+候选随后按正常PR继续远端完整回归和真PG，尚未把本机部分证明追认为全UI／生产通过。
+F01主干53309734800原门及CodeQL、Sonarworkflow成功；实际mainSonar仍ERROR，
+与原基线同15个BUG／VULNERABILITY key、无新增失败条件。beta-20270102.1只触发build53311951568，
+不部署环境；Linux启动证据待构建后取得。

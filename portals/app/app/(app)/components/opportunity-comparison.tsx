@@ -44,7 +44,7 @@ function CompareDetails({ parent, record, read }: { readonly parent: LookupRecor
     <Field><FieldLabel htmlFor={`compare-section-${record.id}`}>{C.details}</FieldLabel><NativeSelect id={`compare-section-${record.id}`} value={section} onChange={event => void load(event.target.value as RelatedLookupSection | "")}><option value="">{C.notLoaded}</option>{RELATED_LOOKUP_SECTIONS.map(key => <option key={key} value={key}>{R.sections[key]}</option>)}</NativeSelect></Field>
     {busy ? <div className="flex items-center gap-sm"><span role="status" className="text-body-small">{T.working}</span><Button size="sm" variant="secondary" onClick={stop}>{T.stop}</Button></div> : null}
     {error ? <Banner tone="warning" title={error}/> : null}
-    {loginRequired ? <Button asChild variant="secondary"><a href={lookupSignInHref()}>{T.signIn}</a></Button> : null}
+    {loginRequired ? <Button render={<a href={lookupSignInHref()} />} nativeButton={false} variant="secondary">{T.signIn}</Button> : null}
     {section && !busy && !page ? <Button size="sm" variant="secondary" onClick={() => void load(section)}>{C.reload}</Button> : null}
     {detailReadAt ? <p className="text-body-small text-muted-foreground">{T.readAt}: {new Date(detailReadAt).toLocaleTimeString()}</p> : null}
     {page ? <RelatedLookupResults page={page} detailRecordId={detail} read={patch => void load(section, patch)}/> : null}
@@ -76,7 +76,7 @@ export function OpportunityComparisonResults({ page, selections, setSelections, 
       <Button className="self-end" variant="secondary" onClick={() => search({ selections: undefined })}>{C.reselect}</Button>
       <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-lg">{page.items.map((item, index) => <Card key={`${index}:${item.selection.term}`}><CardContent className="flex min-w-0 flex-col gap-lg">
         {item.state !== "found" || !item.record ? <><h3 className="break-words text-heading-3">{item.selection.term}</h3><p role="status" className="text-body">{C.itemStates[item.state === "found" ? "missing" : item.state]}</p>{item.candidates?.map(r => <Button key={r.id} variant="secondary" onClick={() => choose(item, index, r)}>{rowLabel(r)}</Button>)}{item.more ? <p className="text-body-small text-muted-foreground">{C.more}</p> : null}</> : <>
-          <div className="flex flex-wrap items-center gap-sm"><h3 className="min-w-0 break-words text-heading-3">{item.record.name}</h3><Button asChild size="sm" variant="secondary" className="ml-auto"><Link prefetch={false} href={item.record.href}>{T.open}</Link></Button></div>
+          <div className="flex flex-wrap items-center gap-sm"><h3 className="min-w-0 break-words text-heading-3">{item.record.name}</h3><Button render={<Link prefetch={false} href={item.record.href} />} nativeButton={false} size="sm" variant="secondary" className="ml-auto">{T.open}</Button></div>
           <p className="text-body-small text-muted-foreground">{item.record.number}</p>
           <dl className="flex min-w-0 flex-col gap-md">{(["status", "stage", "amount", "expectedCloseAt", "probability", "requirement"] as const).map(key => {
             const r = item.record!, v = r[key];

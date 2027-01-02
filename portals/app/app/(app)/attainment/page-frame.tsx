@@ -45,7 +45,7 @@ export function AttainmentPageFrame({
           parseFloat(containerStyle.paddingTop) - parseFloat(containerStyle.paddingBottom)));
       }
       const dialog = !!document.querySelector(
-        '[role="dialog"][data-state="open"]',
+        '[role="dialog"][data-open]',
       );
       const needed = scroll.scrollHeight > scroll.clientHeight + 2;
       setGuidance(
@@ -64,7 +64,7 @@ export function AttainmentPageFrame({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-state"],
+      attributeFilter: ["data-open", "data-closed"],
     });
     scroll.addEventListener("scroll", measure, { passive: true });
     measure();

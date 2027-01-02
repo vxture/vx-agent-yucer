@@ -155,14 +155,14 @@ function ProjectRow({
             </span>
             <div className="flex items-center gap-sm">
               <Button
-                asChild
+                render={<BusinessLink href={`/pipeline/${d.id}`} icon="file-text" />}
                 size="default"
                 variant="ghost"
                 className="text-body-small"
               >
-                <BusinessLink href={`/pipeline/${d.id}`} icon="file-text">
+
                   {T.checkEvidence}
-                </BusinessLink>
+
               </Button>
               <Discuss
                 objects={[

@@ -34,13 +34,13 @@ export function StrategyPeriodField({value,onChange,disabled}:{readonly value:st
       <span className="text-body-small text-muted-foreground" data-strategy-period-range>{periodLabel}</span>
     </div>
     <Popover open={open} onOpenChange={next=>{if(next)reset();setOpen(next);}}>
-      <PopoverTrigger asChild><Button id="strategy-period" type="button" size="md" variant="outline" disabled={disabled}
-        className="w-full justify-between" data-form-value data-strategy-period-trigger title={strategyPeriodRangeLabel(value) ?? T.periodNeedsDates}>
+      <PopoverTrigger render={<Button id="strategy-period" type="button" size="md" variant="outline" disabled={disabled}
+        className="w-full justify-between" data-form-value data-strategy-period-trigger title={strategyPeriodRangeLabel(value) ?? T.periodNeedsDates} />}>
         <span className="flex min-w-0 items-center gap-xs"><Icon name="calendar" size="sm"/><span className="truncate tabular-nums">{saved ? strategyPeriodLabel(value) : T.periodNeedsDates}</span></span>
         <Icon name="chevron-down" size="sm" className="shrink-0"/>
-      </Button></PopoverTrigger>
-      <PopoverContent align="start" aria-label={T.executionPeriod} collisionPadding={16} width="xl" data-date-range-panel
-        className="w-auto max-w-[calc(100vw-var(--space-lg)*2)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-md">
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={T.executionPeriod}  width="xl" data-date-range-panel
+        className="w-auto max-w-[calc(100vw-var(--space-lg)*2)] max-h-[var(--available-height)] overflow-y-auto p-md">
         <div className="flex flex-col gap-md" data-business-form data-strategy-period-editor>
           <div className="flex items-center gap-xs" data-strategy-period-presets>
             <Input id="strategy-period-year" aria-label={T.year} type="number" min={1900} max={9999} step={1} inputMode="numeric" value={year} className="w-20 shrink-0" onChange={e=>setYear(e.target.value)}/>

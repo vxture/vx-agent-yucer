@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type ReactElement,
 } from "react";
 import {
   Button,
@@ -56,11 +57,11 @@ function Tip({
   title: string;
   rows: { label: string; value: string }[];
   content?: ReactNode;
-  children: ReactNode;
+  children: ReactElement;
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger render={children}  />
       <TooltipContent variant="surface">
         <div className={`${styles.tip} max-w-overlay-md`}>
           <strong>{title}</strong>

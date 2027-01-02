@@ -229,7 +229,7 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
   const detailContent=detail?<>
     <StrategyDetailGoals plan={detail}/>
     <StrategyDetailMarkets plan={detail} actions={id=>data.canCreateCampaign && isLatest(detail) && detail.status==="active" && detail.targetMarkets?.find(m=>m.segmentId===id)?.status==="active"
-      ? <Button asChild size="md" variant="ghost"><Link href={`/campaign/create?plan=${encodeURIComponent(detail.id)}&market=${encodeURIComponent(id)}`}>{CAMPAIGN_TEXT.newCampaign}</Link></Button>:null}/>
+      ? <Button render={<Link href={`/campaign/create?plan=${encodeURIComponent(detail.id)}&market=${encodeURIComponent(id)}`} />} nativeButton={false} size="md" variant="ghost">{CAMPAIGN_TEXT.newCampaign}</Button>:null}/>
     <StrategyDetailOfferings plan={detail}/>
     {detail.result?<StrategyAdvanced value={detail.result} currency={data.currency}/>:null}
     <StrategyDetailHandoff plan={detail} rows={detailFulfillment}><StrategyFulfillmentPanel rows={detailFulfillment}/></StrategyDetailHandoff>
@@ -255,7 +255,7 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
         description={<span className="flex flex-wrap items-center gap-x-lg gap-y-xs text-body-small text-muted-foreground"><span title={detail.previousNumbers?.length ? `${T.previousNumbers}: ${detail.previousNumbers.join(" / ")}` : undefined}>{detail.planNo}</span>{detail.createdBySub?<span className="inline-flex min-w-0 items-center gap-xs text-body"><StrategyDetailLabel>{T.creator}</StrategyDetailLabel><MemberName sub={detail.createdBySub}/></span>:null}</span>}
         pageActions={{
           secondary: <>
-            {detail.versionNo?<PageActionButton asChild><Link href={validationHref(detail)}><Icon name="chart-line" size="sm" aria-hidden="true"/>{T.validation}</Link></PageActionButton>:null}
+            {detail.versionNo?<PageActionButton render={<Link href={validationHref(detail)} />} nativeButton={false}><Icon name="chart-line" size="sm" aria-hidden="true"/>{T.validation}</PageActionButton>:null}
             {checkButton}
             {detailEdit ? primaryAction(detail,"edit") : null}
           </>,
@@ -314,8 +314,8 @@ export function StrategyWorkspace({ data, view, detailId }: { readonly data: Str
             {p.publishedBySub ? <span className="text-muted-foreground">{T.publishedBy} <MemberName sub={p.publishedBySub}/></span>:null}
             {p.changeReason?<p>{p.changeReason}</p>:null}
             {p.basePlanId?<span className="text-muted-foreground">{T.baseVersion} V{data.plans?.find(base=>base.id===p.basePlanId)?.versionNo ?? "?"}</span>:null}
-            <div className="flex flex-wrap gap-sm"><Button asChild size="md" variant="secondary"><Link href={`/strategy/${p.id}`} onClick={()=>setVersionPlan(null)}>{T.versionRead}</Link></Button>
-              {operations(p).actions.includes("edit") ? <Button asChild size="md" variant="secondary"><Link href={`/strategy/new?id=${encodeURIComponent(p.id)}`}>{p.basePlanId?T.resumeDraft:T.editDraft}</Link></Button>:null}
+            <div className="flex flex-wrap gap-sm"><Button render={<Link href={`/strategy/${p.id}`} onClick={()=>setVersionPlan(null)} />} nativeButton={false} size="md" variant="secondary">{T.versionRead}</Button>
+              {operations(p).actions.includes("edit") ? <Button render={<Link href={`/strategy/new?id=${encodeURIComponent(p.id)}`} />} nativeButton={false} size="md" variant="secondary">{p.basePlanId?T.resumeDraft:T.editDraft}</Button>:null}
             </div>
           </div></CardContent>
         </Card>):null}

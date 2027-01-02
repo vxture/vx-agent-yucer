@@ -3,7 +3,8 @@ import { PageActionButton } from "../../components/page-header-actions";
 import { NewEntryLink } from "../../components/form-page";
 import Link from "next/link";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, Tooltip, TooltipTrigger, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, Tooltip, TooltipTrigger } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -147,7 +148,7 @@ export default async function OrgPage() {
   }));
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]} current={DOMAIN_LABEL.orgUnit} />
       <ViewHeader
         divider
@@ -158,7 +159,7 @@ export default async function OrgPage() {
         pageActions={{
           secondary: editable ? (
               <>
-                <PageActionButton asChild><Link href="/admin/org/kinds">{ORG_TEXT.kindsButton}</Link></PageActionButton>
+                <PageActionButton render={<Link href="/admin/org/kinds" />} nativeButton={false}>{ORG_TEXT.kindsButton}</PageActionButton>
                 <OrgTemplateReset
                   templates={(templates.ok ? templates.value : []).map((t) => ({
                     key: t.key, name: t.name, description: t.description, isDefault: t.isDefault, units: t.units.length,
@@ -172,10 +173,10 @@ export default async function OrgPage() {
                   regionAwareOrgKeys={Object.keys(REGION_AWARE_ORG_TEMPLATES)}
                 />
                 <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
+                  <TooltipTrigger render={<span className="inline-flex" />} >
+
                       <PageActionButton disabled>{ORG_TEXT.thirdParty}</PageActionButton>
-                    </span>
+
                   </TooltipTrigger>
                   <TooltipContent>{ORG_TEXT.thirdPartyHint}</TooltipContent>
                 </Tooltip>
@@ -185,6 +186,6 @@ export default async function OrgPage() {
         }}
       />
       <OrgPanel rows={rows} editable={editable} members={memberRoster} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

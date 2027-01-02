@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { Card, EmptyState, ViewLayout } from "@vxture/design-ui";
+import { Card, EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -56,8 +57,8 @@ export default async function ProjectFormPage({
     const opportunities = deals.ok ? deals.value.filter(d => allowed.has(d.accountId)).map(d => ({ id:d.id, name:d.name, accountId:d.accountId })) : [];
     const opportunity = opportunities.find(d => d.id === query.opportunity && (!query.account || d.accountId === query.account));
     const account = accounts.value.find(a => a.id === (query.account ?? opportunity?.accountId));
-    return <ViewLayout><PageCrumbs trail={[{label:DOMAIN_LABEL.delivery,href:"/delivery"}]} current={DELIVERY_TEXT.newProjectTitle}/><ViewHeader title={DELIVERY_TEXT.newProjectTitle} help={T.hint}/>
-      <ProjectCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? account?.id ?? "new"}`} accounts={accounts.value.map(a=>({id:a.id,name:a.name}))} opportunities={opportunities} defaultCurrency={policy.ok?policy.value.defaultCurrency:"CNY"} initialAccountId={account?.id} initialOpportunityId={opportunity?.id} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz,session.entitlement,"copilot.ask","ui").allowed} onCreate={createNativeProjectAction}/></ViewLayout>;
+    return <DetailPageTemplate><PageCrumbs trail={[{label:DOMAIN_LABEL.delivery,href:"/delivery"}]} current={DELIVERY_TEXT.newProjectTitle}/><ViewHeader title={DELIVERY_TEXT.newProjectTitle} help={T.hint}/>
+      <ProjectCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? account?.id ?? "new"}`} accounts={accounts.value.map(a=>({id:a.id,name:a.name}))} opportunities={opportunities} defaultCurrency={policy.ok?policy.value.defaultCurrency:"CNY"} initialAccountId={account?.id} initialOpportunityId={opportunity?.id} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz,session.entitlement,"copilot.ask","ui").allowed} onCreate={createNativeProjectAction}/></DetailPageTemplate>;
   }
   const [projects, accounts, deals, policy] = await Promise.all([
     listProjects({ ...base, store: getDeliveryStore() }, {}),
@@ -81,7 +82,7 @@ export default async function ProjectFormPage({
         : undefined;
 
   return (
-    <ViewLayout>
+    <DetailPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.delivery, href: "/delivery" }]}
         current={title}
@@ -117,6 +118,6 @@ export default async function ProjectFormPage({
         onSave={saveProject}
       />}
       </Card>
-    </ViewLayout>
+    </DetailPageTemplate>
   );
 }

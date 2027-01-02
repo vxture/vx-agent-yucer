@@ -17,14 +17,14 @@ export function FormChoice({ id, label, options, values, onChange, placeholder, 
   const [open, setOpen] = useState(false);
   const selected = options.filter(o => values.includes(o.value));
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild>
-      <Button id={id} type="button" size="md" variant="outline" role="combobox" aria-label={label} aria-expanded={open}
-        disabled={disabled} data-form-value data-form-placeholder={!selected.length} className="w-full justify-between font-normal">
+    <PopoverTrigger render={<Button id={id} type="button" size="md" variant="outline" role="combobox" aria-label={label} aria-expanded={open}
+        disabled={disabled} data-form-value data-form-placeholder={!selected.length} className="w-full justify-between font-normal" />}>
+
         <span className="min-w-0 truncate">{selected.map(o => o.label).join(" / ") || placeholder}</span>
         <Icon name="chevron-down" size="sm" className="shrink-0 text-muted-foreground" />
-      </Button>
+
     </PopoverTrigger>
-    <PopoverContent align="start" className="w-auto p-0" style={{ width: "var(--radix-popover-trigger-width)" }} data-form-choice-panel>
+    <PopoverContent align="start" className="w-auto p-0" style={{ width: "var(--anchor-width)" }} data-form-choice-panel>
       <Command>
         <CommandList aria-label={label} aria-multiselectable={multiple || undefined}>
           <CommandGroup>

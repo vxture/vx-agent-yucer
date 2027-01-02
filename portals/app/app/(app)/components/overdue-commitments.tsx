@@ -104,11 +104,11 @@ export async function OverdueCommitments({
         title={FIELD_TEXT.commitOverdueTitle}
         titleSuffix={<TitleHelp topic={FIELD_TEXT.commitOverdueTitle}>{FIELD_TEXT.commitOverdueDescription}</TitleHelp>}
         action={
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="md">
+          <CollapsibleTrigger render={<Button variant="ghost" size="md" />}>
+
               {FIELD_TEXT.commitCount(rows.length)}
               <Icon name="chevron-down" size="xs" />
-            </Button>
+
           </CollapsibleTrigger>
         }
       >
@@ -172,14 +172,13 @@ async function Row({ row: r, days }: { row: OverdueRow; days: number }) {
               ? <>{FIELD_TEXT.commitOwner("")}<MemberName sub={r.ownerSub} /></>
               : FIELD_TEXT.commitOwnerNone}
           </p>
-          <Button size="md" asChild>
-            <Link
+          <Button size="md" render={<Link
               href={`/account/${r.accountId}`}
-              title={FIELD_TEXT.commitGoSettleHint(r.accountName)}
-            >
+              title={FIELD_TEXT.commitGoSettleHint(r.accountName)} />} nativeButton={false}>
+
               {FIELD_TEXT.commitGoSettle}
               <Icon name="arrow-right" size="xs" />
-            </Link>
+
           </Button>
         </div>
       </div>

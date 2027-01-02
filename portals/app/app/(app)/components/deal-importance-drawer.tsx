@@ -59,7 +59,7 @@ export function DealImportanceDrawer({
         </div>
       }
     >
-      <RadioGroup value={chosen} onValueChange={setChosen} className="gap-md flex flex-col">
+      <RadioGroup value={chosen} onValueChange={value => { if (typeof value === "string") setChosen(value); }} className="gap-md flex flex-col">
         {options.map((o) => (
           <label className="gap-sm flex items-start" key={o.id} htmlFor={`importance-${o.id}`}>
             <RadioGroupItem id={`importance-${o.id}`} value={o.id} disabled={pending} className="mt-2xs" />

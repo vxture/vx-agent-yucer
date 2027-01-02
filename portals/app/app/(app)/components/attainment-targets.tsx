@@ -78,14 +78,13 @@ function CoverageNote({ row }: { row: ExecutionRow }) {
   const description = T.coveragePlain(multiple);
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span
+      <TooltipTrigger render={<span
           tabIndex={0}
           aria-label={description}
-          className="text-body-small font-normal tabular-nums text-muted-foreground cursor-help"
-        >
+          className="text-body-small font-normal tabular-nums text-muted-foreground cursor-help" />} >
+
           {multiple}x
-        </span>
+
       </TooltipTrigger>
       <TooltipContent>{description}</TooltipContent>
     </Tooltip>
@@ -789,17 +788,16 @@ function AttainmentSourceContent({
             {row.currencyConflict ? T.currencyConflict : T.loadFailed}
           </p>
         ) : null}
-        <Button asChild size="default" variant="outline">
-          <Link
+        <Button render={<Link
             href={attainmentHref({
               period: row.period,
               scope: selectionScope === "personal" ? selectionScope : row.scope,
               planRevision: row.planRevision,
               view: "review",
-            })}
-          >
+            })} />} nativeButton={false} size="default" variant="outline">
+
             {W.review}
-          </Link>
+
         </Button>
       </div>
     );
@@ -852,8 +850,8 @@ function AttainmentSourceContent({
           </p>
         ) : null}
         {canPlan && !row.scope.startsWith("owner:") ? (
-          <Button asChild size="default" variant="outline">
-            <Link href={planning}>{T.planning}</Link>
+          <Button render={<Link href={planning} />} nativeButton={false} size="default" variant="outline">
+            {T.planning}
           </Button>
         ) : null}
       </div>

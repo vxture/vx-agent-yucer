@@ -77,7 +77,7 @@ export function OpportunityForm({ accounts, initialAccountId, territories, onCre
       <p className="text-body-small text-muted-foreground">{T.newSelfSourced}</p>
     </StrategyInfoContent></StrategyInfoCard>
     <div className="flex flex-wrap items-center justify-end gap-sm">
-      <Button asChild variant="secondary" disabled={submit.pending}><Link href="/pipeline" onClick={() => controller.current?.abort()}>{P.cancel}</Link></Button>
+      <Button render={<Link href="/pipeline" onClick={() => controller.current?.abort()} />} nativeButton={false} variant="secondary" disabled={submit.pending}>{P.cancel}</Button>
       <Button disabled={submit.pending || !ready} onClick={() => {
         controller.current?.abort();
         submit.run(async () => {

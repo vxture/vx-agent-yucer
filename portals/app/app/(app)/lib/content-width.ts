@@ -1,8 +1,9 @@
-/** Per-account, product-local display preference. Never use a tenant setting. */
-export type ContentWidth = "standard" | "wide";
+/** Per-account, product-local DS display preference. Never a tenant setting. */
+export type ContentWidth = "narrow" | "default" | "wide";
 
+/** Existing standard/wide cookies stay readable across the framework upgrade. */
 export function contentWidthPreference(value: string | undefined | null): ContentWidth {
-  return value === "wide" ? "wide" : "standard";
+  return value === "wide" || value === "narrow" ? value : "default";
 }
 
 /** A different signed-in account must not inherit the previous user's choice. */

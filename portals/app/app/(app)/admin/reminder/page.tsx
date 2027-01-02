@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -76,7 +77,7 @@ export default async function ReminderConfigPage() {
   }
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.reminderThreshold}
@@ -94,6 +95,6 @@ export default async function ReminderConfigPage() {
         contactRecency={{ policy: recency.value, onSave: saveContactRecencyPolicy }}
         renewal={{ policy: renewal.value, onSave: saveRenewalPolicy }}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

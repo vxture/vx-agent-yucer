@@ -11,7 +11,7 @@ import { customerNameFromInput, mergeCustomerSuggestions } from "../../domains/a
 import { useRouter,useSearchParams } from "next/navigation";
 import { saveBoundNativeForm } from "../lib/xiaoyu-native-save";
 import { accountSaveFailure, AccountSaveFeedback, type AccountSaveFailure, type AccountSaveContext } from "./account-save-feedback";
-import { Button, Card, Combobox, Separator, useToast } from "@vxture/design-ui";
+import { Button, Card, SearchSelect, Separator, useToast } from "@vxture/design-ui";
 import { AccountHierarchyFields, type AccountHierarchyValues } from "./account-hierarchy-fields";
 import { planAccountRegistrationHierarchy, type RegistrationHierarchy } from "../../domains/account/lib/parent";
 import type { RegistrationAccountOption, RegistrationHierarchyResult, RegistrationRelationProposal } from "../../domains/account/lib/registration-hierarchy";
@@ -241,7 +241,7 @@ export function AccountCreateForm({ vocab, accounts, onCreate, onAssist = reques
         {relationResult.proposals.map((proposal,index)=><div key={index} className="flex flex-wrap items-center gap-sm text-body-small">
           <span className="text-muted-foreground">{proposal.kind==="parent"?P.field:P.addChildField}</span><span>{proposal.name}</span>
           <span className="text-muted-foreground">{proposal.status==="missing"?T.relationNotRegistered:proposal.status==="ambiguous"?T.relationChoose:T.relationConflict}</span>
-          {proposal.status==="ambiguous"?<Combobox items={proposal.candidates.map(a=>({value:a.id,label:`${a.name} \u00b7 ${a.accountNo}`}))}
+          {proposal.status==="ambiguous"?<SearchSelect items={proposal.candidates.map(a=>({value:a.id,label:`${a.name} \u00b7 ${a.accountNo}`}))}
             disabled={busy} onValueChange={id=>selectProposal(proposal,id)} placeholder={T.chooseAccount} searchPlaceholder={T.searchAccounts} className="max-w-full"/>
             : proposal.status==="conflict"?<Button type="button" size="md" variant="secondary" disabled={busy} onClick={()=>selectProposal(proposal,proposal.candidates[0]!.id)}>{T.confirmRelation}</Button>:null}
         </div>)}

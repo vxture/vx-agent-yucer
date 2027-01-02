@@ -151,17 +151,17 @@ function FocusDetailHeader({workspace:w,row,edit,canOpenPlanning,starting,onAdju
   const {FOCUS_TEXT:T,POSITION_TEXT:C,DS_LABELS}=useMessages();
   const router=useRouter();
   const primaryAction=()=>{
-    if(edit && canOpenPlanning) return <PageActionButton intent="primary" asChild><Link href={planningHref({year:w.year,revision:w.revision?.id,region:w.regionId ?? (row.regions.length === 1 ? row.regions[0].id : null)})}>{T.inspect}</Link></PageActionButton>;
+    if(edit && canOpenPlanning) return <PageActionButton intent="primary" render={<Link href={planningHref({year:w.year,revision:w.revision?.id,region:w.regionId ?? (row.regions.length === 1 ? row.regions[0].id : null)})} />} nativeButton={false}>{T.inspect}</PageActionButton>;
     if(w.draftId && w.canTeam && !w.closed) {
       const href=w.companyDraft ? planningHref({year:w.year,revision:w.draftId}) : focusHref({...w,revisionId:w.draftId,accountId:row.id});
-      return <PageActionButton asChild><Link href={href}>{T.continueDraft}</Link></PageActionButton>;
+      return <PageActionButton render={<Link href={href} />} nativeButton={false}>{T.continueDraft}</PageActionButton>;
     }
     if(w.canEdit && w.revision?.current) return <PageActionButton disabled={starting} onClick={()=>void onAdjust()}>{T.startDraft}</PageActionButton>;
     return undefined;
   };
   return <ViewHeader title={row.name} icon="star" divider secondary={<Tag>{tierLabel(row.tier,C)}</Tag>}
     description={<span className="flex flex-wrap items-center gap-x-md gap-y-xs text-body-small text-muted-foreground"><span>{row.accountNo}</span><span>{w.period}</span><span>{w.revision?.draft ? T.draft : `V${w.revision?.version}`}</span></span>}
-    pageActions={{secondary:<PageActionButton asChild><Link href={focusHref({...w,revisionId:w.revision?.id})}>{T.back}</Link></PageActionButton>,primary:primaryAction(),more:<RowActions label={DS_LABELS.actionMenu} items={[
+    pageActions={{secondary:<PageActionButton render={<Link href={focusHref({...w,revisionId:w.revision?.id})} />} nativeButton={false}>{T.back}</PageActionButton>,primary:primaryAction(),more:<RowActions label={DS_LABELS.actionMenu} items={[
       {id:"account",label:T.openAccount,icon:"building",onSelect:()=>router.push(`/account/${encodeURIComponent(row.id)}`)},
       ...(canOpenPlanning && !edit ? [{id:"planning",label:T.planning,icon:"target" as const,onSelect:()=>router.push(planningHref({year:w.year,revision:w.revision?.id,region:w.regionId}))}] : []),
       ...(edit ? [{id:"remove",label:T.removeFromPlan,icon:"trash" as const,onSelect:onRemove}] : []),

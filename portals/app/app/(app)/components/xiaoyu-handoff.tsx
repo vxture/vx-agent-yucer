@@ -103,8 +103,8 @@ function TaskHandoff() {
         <Button size="md" variant="ghost" disabled={pending || checking || busy} onClick={() => void checkSaved()}>{checking ? T.checkingShort : T.check}</Button>
       </div>}
     </XiaoyuHandoffCard>
-    <Dialog open={!!currentReview} onOpenChange={open => {if (!open && !pending) setReview(null);}}>
-      <DialogContent className={styles.reviewDialog} data-business-fields onInteractOutside={event => {if(pending) event.preventDefault();}} onEscapeKeyDown={event => {if(pending) event.preventDefault();}}>
+    <Dialog open={!!currentReview} disablePointerDismissal={pending} onOpenChange={(open, details) => {if (!open && pending) { details.cancel(); return; } if (!open) setReview(null);}}>
+      <DialogContent className={styles.reviewDialog} data-business-fields>
         <DialogHeader><DialogTitle>{T.reviewTitle(currentReview?.items.length ?? 0)}</DialogTitle><DialogDescription>{T.reviewHint}</DialogDescription></DialogHeader>
         <XiaoyuHandoffReview items={currentReview?.items ?? []} catalogs={catalogs}/>
         {reviewStale ? <Banner tone="warning" title={T.changed}/> : null}

@@ -131,17 +131,16 @@ export function StrategyGoals({
       action={
         onChange ? (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
+            <DropdownMenuTrigger render={<Button
                 type="button"
                 size="md"
                 variant="secondary"
                 disabled={value.goals.length >= 30}
-                data-strategy-add-goal
-              >
+                data-strategy-add-goal />}>
+
                 <Icon name="plus" size="sm" />
                 {T.addGoal}
-              </Button>
+
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {(
@@ -152,7 +151,7 @@ export function StrategyGoals({
                   disabled={
                     k !== "custom" && value.goals.some((g) => g.metric === k)
                   }
-                  onSelect={() => add(k)}
+                  onClick={() => add(k)}
                 >
                   {T[k]}
                 </DropdownMenuItem>
@@ -207,7 +206,7 @@ export function StrategyGoals({
                           onChange={(e) => patch(g.id, { [k]: e.target.value })}
                         />
                         <InputGroupAddon
-                          align="end"
+                          align="inline-end"
                           className="text-body-small text-muted-foreground"
                         >
                           {unit(g)}
@@ -365,7 +364,7 @@ export function StrategyAdvanced({
                       })
                     }
                   />
-                  <InputGroupAddon align="end" className="text-body-small text-muted-foreground">
+                  <InputGroupAddon align="inline-end" className="text-body-small text-muted-foreground">
                     {resourceUnits[k]}
                   </InputGroupAddon>
                 </InputGroup>
@@ -594,23 +593,22 @@ export function StrategyAdvanced({
         data-strategy-advanced
       >
         <div className="flex items-center gap-xs">
-            <CollapsibleTrigger asChild>
-              <Button
+            <CollapsibleTrigger render={<Button
                 type="button"
                 size="md"
                 variant="ghost"
                 className="group text-body-small font-normal text-muted-foreground"
-                aria-label={T.advanced}
-              >
+                aria-label={T.advanced} />}>
+
                 <Icon name="faders" size="sm" aria-hidden="true" />
                 {T.advanced}
                 <span className="tabular-nums">({T.filled} {count}/2)</span>
                 <Icon
                   name="chevron-down"
                   size="sm"
-                  className="transition-transform group-data-[state=open]:rotate-180"
+                  className="transition-transform group-data-panel-open:rotate-180"
                 />
-              </Button>
+
             </CollapsibleTrigger>
             <TitleHelp topic={T.advanced}>{T.advancedHelp}</TitleHelp>
         </div>

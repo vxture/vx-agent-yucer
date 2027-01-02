@@ -240,7 +240,7 @@ export function DealSolutionPanel({
       icon="stack"
       title={DEAL_PAGE_TEXT.solutionTitle}
       summary={summary}
-      actions={{ primary: editHref ? <SectionActionButton intent="primary" asChild><Link href={editHref}>{PANEL_MENU_TEXT.edit}</Link></SectionActionButton> : undefined }}
+      actions={{ primary: editHref ? <SectionActionButton intent="primary" render={<Link href={editHref} />} nativeButton={false}>{PANEL_MENU_TEXT.edit}</SectionActionButton> : undefined }}
       menu={{ edit: editHref ? { href: editHref } : { hint: editHint } }}
     >
       {rows.length === 0 ? (
@@ -440,10 +440,10 @@ export function DealCustomerPanel({
       // page - underlined on hover, the tooltip says where it goes.
       title={
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Link href={href} className="block min-w-0 truncate hover:text-primary hover:underline">
+          <TooltipTrigger render={<Link href={href} className="block min-w-0 truncate hover:text-primary hover:underline" />} >
+
               {DEAL_PAGE_TEXT.customerInfoTitle}
-            </Link>
+
           </TooltipTrigger>
           <TooltipContent>{DEAL_PAGE_TEXT.customerTitleHint(name)}</TooltipContent>
         </Tooltip>

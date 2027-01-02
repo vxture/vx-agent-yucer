@@ -31,10 +31,10 @@ export function ProductCardPrices({ price, currency, unit }: {
     </LibraryCardFact>
     <div className={`${cardStyles.secondaryPrices} text-body-small`} aria-hidden={price ? undefined : true}>
       {price ? (["floorPrice", "minPrice"] as const).map(key=><Tooltip key={key}>
-        <TooltipTrigger asChild><span tabIndex={0} className="inline-flex items-baseline gap-sm">
+        <TooltipTrigger render={<span tabIndex={0} className="inline-flex items-baseline gap-sm" />} >
           <span className="text-muted-foreground">{key === "floorPrice" ? T.colFloor : T.colMin}</span>
           <span className="tabular-nums text-foreground">{amount(price[key])}</span>
-        </span></TooltipTrigger>
+        </TooltipTrigger>
         <TooltipContent><BusinessTooltipDetails data={{description: key === "floorPrice" ? T.floorHint : T.minHint,
           rows: PRICE_KEYS.map(k => ({label: labels[k],
             value: `${amount(price[k])} ${currency}`, emphasis: k === key,
@@ -62,10 +62,10 @@ export function SolutionCardPrices({ price, missing, currency }: {
         <dt className="text-muted-foreground">{labels[key]}</dt>
         <dd className={cardStyles.solutionPriceValue}>
           <Tooltip>
-            <TooltipTrigger asChild><span tabIndex={0} className={`${cardStyles.solutionPriceNumber} tabular-nums ${value == null ? "text-muted-foreground" : "text-foreground"}`}>
+            <TooltipTrigger render={<span tabIndex={0} className={`${cardStyles.solutionPriceNumber} tabular-nums ${value == null ? "text-muted-foreground" : "text-foreground"}`} />} >
               {absent > 0 ? <Icon name="warning" size="xs" className="shrink-0 text-warning-text" aria-label={T.listTotalPartial(absent)}/> : null}
               <span>{value == null ? T.unpricedShort : value.toLocaleString(locale)}</span>
-            </span></TooltipTrigger>
+            </TooltipTrigger>
             <TooltipContent><BusinessTooltipDetails data={{description: T.solutionUnitHint,
               rows: PRICE_KEYS.map(k => ({label: labels[k],value: `${price[k] == null ? T.unpricedShort : price[k].toLocaleString(locale)} ${currency}`,emphasis:k === key,
                 ...((missing[k] ?? 0) > 0 ? {tone:"warn" as const} : {}),
@@ -106,9 +106,9 @@ export function ProductPriceValues({ price, missing, currency, calculated = fals
   );
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} role="group" aria-label={keys.map(detail).join("; ")}
-          className="inline-flex flex-col items-center gap-2xs tabular-nums">
+      <TooltipTrigger render={<span tabIndex={0} role="group" aria-label={keys.map(detail).join("; ")}
+          className="inline-flex flex-col items-center gap-2xs tabular-nums" />} >
+
           {keys.includes("listPrice") ? (
             <span data-number-role={calculated ? "result" : "value"}>{value("listPrice")}</span>
           ) : null}
@@ -117,7 +117,7 @@ export function ProductPriceValues({ price, missing, currency, calculated = fals
               {keys.filter((key) => key !== "listPrice").map(value)}
             </span>
           ) : null}
-        </span>
+
       </TooltipTrigger>
       <TooltipContent>
         <BusinessTooltipDetails data={{rows: keys.map(key => ({

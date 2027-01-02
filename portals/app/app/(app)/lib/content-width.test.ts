@@ -4,9 +4,11 @@ import { contentWidthCookieName, contentWidthPreference } from "./content-width"
 
 test("unknown display preferences fall back to the standard layout", () => {
   for (const value of [undefined, null, "", "full", "1920", "WIDE"]) {
-    assert.equal(contentWidthPreference(value), "standard");
+    assert.equal(contentWidthPreference(value), "default");
   }
   assert.equal(contentWidthPreference("wide"), "wide");
+  assert.equal(contentWidthPreference("narrow"), "narrow");
+  assert.equal(contentWidthPreference("standard"), "default");
 });
 
 test("display preference cookies cannot collide between signed-in accounts", () => {

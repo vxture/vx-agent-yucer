@@ -1,5 +1,23 @@
 # Agent entry point
 
+
+## 当前：F01 已合并，F02 DS18／FW App 实施验证中
+
+2027-01-02用户要求六批连续执行且彻底接入。F00完成；F01 PR1017 head27847b81原门／CodeQL／
+实际PRSonarOK87.3%dup0新增0，真实PG709+145=854零失败零skip，正常squash72f95a5b。
+主干原门及Linux候选镜像仍单独核，F01未完整退出；不部署生产。F02从该main新分支
+codex/f02-ds18-framework-shell，实际树worktrees/yucer-foundation-f02/yucer，不在旧默认cwd编辑。
+官方DS18.1.4/UI15.1.0/Tokens6.1.0及FWApp2.4.0实际冻结安装，Server/AI包待实际消费。
+234render迁移、19菜单事件、BaseUI状态／关闭／选中、FW工具／两导航／唯一偏好及62页面模板已实施；
+原90页79槽1576控件盘点0错，6偏好+4宽度分隔线专项及8pin守卫正反例过。完整回归／build／UI继续，
+首旧分隔线断言和旧DS默认图片路径已修，首次dev500和浏览器超时保留，尚无成功UI证据。
+TD042保留批准的业务HeaderDSslot编排，FW固定整页Launcher无法保留指标明细且工具固定，不能谎称
+ProductShellPage已整页替换。F03身份后再核scope。全6批未完，不停在无用安装；下一继续F02原门、
+清洁安装与实际五域交互，F01精确镜像，后F03/04/05。生产仍v0164，未新model/业务写/跨仓/DDL。
+私有.codex/yucer-foundation-upgrade-20270102保存本轮全部证据；未来不自动追新版。
+
+以下为前检查点。
+
 ## 当前：剩余 AI 待办已归集，下一阶段 DS / FW 底层升级
 
 用户2027-01-02要求剩余工作登记待办，下一步参考当前vxtpl融合DS/FW。194为集中待办：
