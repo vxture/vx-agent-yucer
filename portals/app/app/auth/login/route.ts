@@ -4,6 +4,7 @@ import { clearCookieOptions } from "../lib/cookie";
 import { SIGNED_OUT_COOKIE } from "../lib/signed-out-marker";
 import { NextResponse } from "next/server";
 import { getOidcConfig } from "../lib/config";
+import { startAuthorization } from "../lib/oidc";
 import { makePkce, randomToken } from "../lib/pkce";
 import { putAuthState } from "../lib/session-store";
 import { safeReturnTo } from "../lib/return-to";
@@ -39,21 +40,13 @@ export async function GET(req: Request): Promise<Response> {
   const { verifier, challenge } = makePkce();
   const state = randomToken();
   const nonce = randomToken();
-  await putAuthState(cfg.clientId, state, { verifier, nonce, returnTo, ...(silent ? { silent: true } : {}) });
-
-  const authorize = new URL(cfg.authorizeUrl);
-  authorize.searchParams.set("response_type", "code");
-  authorize.searchParams.set("client_id", cfg.clientId);
-  authorize.searchParams.set("redirect_uri", cfg.redirectUri);
-  authorize.searchParams.set("scope", cfg.scopes);
-  authorize.searchParams.set("state", state);
-  authorize.searchParams.set("nonce", nonce);
-  authorize.searchParams.set("code_challenge", challenge);
-  authorize.searchParams.set("code_challenge_method", "S256");
-  // The old login is centrally ended before asking for the next account.
-  if (switching) authorize.searchParams.set("prompt", "login");
-  else if (silent) authorize.searchParams.set("prompt", "none");
-  const res = NextResponse.redirect(authorize.toString());
+  let prompt: "login" | "none" | undefined;
+  if (switching) prompt = "login";
+  else if (silent) prompt = "none";
+  const started = await startAuthorization(cfg, { state, nonce, challenge,
+    ...(prompt ? { prompt } : {}) });
+  await putAuthState(cfg.clientId, state, { verifier, nonce, returnTo, ...(silent ? { silent: true } : {}) }, started.callbackTtlSeconds);
+  const res = NextResponse.redirect(started.authorizationUrl);
   // THE MARKER IS SET HERE TOO, not only by the middleware. A silent attempt
   // can now start from the layout (a session that died with its cookie still
   // in the browser - auth/lib/sso.ts shouldResumeSilently), where there is no

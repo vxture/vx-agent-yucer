@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   accessTokenFor,
   accountsStatusAuthority,
-  grantAuthority,
+  grantAuthority as createGrantAuthority,
   LoginStateUnavailableError,
   resolveLoginState,
   type LoginAuthority,
@@ -12,7 +12,6 @@ import {
 import { authDropSnapshot } from "./auth-failures";
 import type { RpSession } from "./session-store";
 import type { OidcConfig } from "./config";
-import type { TokenSet } from "./oidc";
 import { toAuthUser } from "./claims";
 
 // The product's one login state (owner rulings, 2026-09-29), pinned rule by
@@ -29,17 +28,24 @@ function rotatingIdp(opts: { latencyMs?: number; fail?: "refuse" | "network" } =
   let live = "rt-0";
   let issued = 0;
   const calls: string[] = [];
-  const refreshTokens = async (_c: OidcConfig, rt: string): Promise<TokenSet> => {
+  const refreshSession = async (_c: OidcConfig, previous: RpSession): Promise<RpSession> => {
+    const rt = previous.refreshToken!;
     calls.push(rt);
     await new Promise((r) => setTimeout(r, opts.latencyMs ?? 15));
     if (opts.fail === "network") throw new Error("fetch failed");
-    if (opts.fail === "refuse" || rt !== live) throw new Error("token endpoint 400: invalid_grant");
+    if (opts.fail === "refuse" || rt !== live) throw Object.assign(new Error("identity renewal refused"), { code: "invalid_grant" });
     issued += 1;
     live = `rt-${issued}`;
-    return { access_token: `at-${issued}`, refresh_token: live, token_type: "Bearer", expires_in: 300 };
+    return { ...previous, accessToken: `at-${issued}`, refreshToken: live, accessExpiresAt: NOW + 300, nextCheckAt: NOW + 300, claims: { ...CLAIMS } };
   };
-  const verifyToken = (async () => ({ ...CLAIMS })) as never;
-  return { calls, refreshTokens, verifyToken };
+  return { calls, refreshSession };
+}
+
+// The fixture provider issues a 300-second token on this world's test clock.
+function grantAuthority(deps: Parameters<typeof createGrantAuthority>[0], now: () => number) {
+  return createGrantAuthority({ refreshSession: async (cfg, previous) => ({
+    ...await deps!.refreshSession(cfg, previous), accessExpiresAt: now() + 300, nextCheckAt: now() + 300,
+  }) });
 }
 
 function world(record: RpSession | null, authorityOf: (now: () => number) => LoginAuthority) {
@@ -94,7 +100,7 @@ test("token renewal preserves platform organization presentation and the actual 
   };
   const w = world(record(-5), (now) => grantAuthority({
     ...idp,
-    verifyToken: (async () => renewedClaims) as never,
+    refreshSession: async (c, previous) => ({ ...await idp.refreshSession(c, previous), claims: renewedClaims }),
   }, now));
   const state = await resolveLoginState(cfg, "r1", { activity: true }, w.deps);
   assert.ok(state);
@@ -316,7 +322,7 @@ test("foreground return receives current workspace even while old token and stat
   const idp = rotatingIdp();
   let current = { ...CLAIMS, active_org: "organization", active_workspace: "workspace-b" };
   const w = world(record(600), (now) => accountsStatusAuthority("u", {
-    ...idp, verifyToken: (async () => current) as never,
+    ...idp, refreshSession: async (c, previous) => ({ ...await idp.refreshSession(c, previous), claims: current }),
     fetch: statusFetch({ body: { valid: true, next_check_at: NOW + 900 } }),
   }, now));
   for (const selection of [
@@ -353,8 +359,7 @@ test("failed context refresh keeps credentials, blocks old scope and recovers on
     const idp = rotatingIdp({ fail });
     const good = rotatingIdp();
     const w = world(record(600), (now) => accountsStatusAuthority("u", {
-      refreshTokens: (c, token) => (down ? idp : good).refreshTokens(c, token),
-      verifyToken: good.verifyToken,
+      refreshSession: (c, previous) => (down ? idp : good).refreshSession(c, previous),
       fetch: statusFetch({ body: { valid: true, next_check_at: NOW + 900 } }),
     }, now));
     await assert.rejects(resolveLoginState(cfg, "r1", { activity: false, syncContext: true }, w.deps), LoginStateUnavailableError);
@@ -422,7 +427,7 @@ for (const [name, change] of [
     const current = { ...previous, ...change };
     const idp = rotatingIdp();
     const w = world(record(-5, { nextCheckAt: NOW + 900, claims: previous }), (now) => accountsStatusAuthority("u", {
-      ...idp, verifyToken: (async () => current) as never,
+      ...idp, refreshSession: async (c, previous) => ({ ...await idp.refreshSession(c, previous), claims: current }),
       fetch: statusFetch({ body: { valid: true } }),
     }, now));
     await assert.rejects(accessTokenFor(cfg, "r1", w.deps, previous), LoginStateUnavailableError);
@@ -436,7 +441,7 @@ for (const [name, change] of [
 test("unverified refreshed claims never replace the verified workspace", async () => {
   const idp = rotatingIdp();
   const w = world(record(600), (now) => accountsStatusAuthority("u", {
-    ...idp, verifyToken: (async () => { throw new Error("bad signature"); }) as never,
+    ...idp, refreshSession: async () => { throw new Error("unverified renewal"); },
     fetch: statusFetch({ body: { valid: true } }),
   }, now));
   await assert.rejects(resolveLoginState(cfg, "r1", { activity: false, syncContext: true }, w.deps), LoginStateUnavailableError);

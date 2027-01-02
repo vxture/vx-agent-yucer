@@ -2,11 +2,10 @@ import { cookies } from "next/headers";
 import { SIGNED_OUT_COOKIE } from "../../../../auth/lib/signed-out-marker";
 import { NextResponse } from "next/server";
 import { getOidcConfig } from "../../../../auth/lib/config";
-import { accessExpiry, exchangeCode, verifyToken } from "../../../../auth/lib/oidc";
+import { exchangeSession } from "../../../../auth/lib/oidc";
 import { takeAuthState, putSession, deleteSession, type RpSession } from "../../../../auth/lib/session-store";
 import { clearCookieOptions, sessionCookieOptions } from "../../../../auth/lib/cookie";
 import { randomToken } from "../../../../auth/lib/pkce";
-import type { AccessClaims } from "../../../../auth/lib/claims";
 import {
   silentErrorOutcome,
   SSO_FRESH_TTL_SECONDS,
@@ -60,45 +59,13 @@ export async function GET(req: Request): Promise<Response> {
   const authState = await takeAuthState(cfg.clientId, state);
   if (!authState) return reject("unknown or replayed state");
 
-  let tokens;
+  let session: RpSession;
   try {
-    tokens = await exchangeCode(cfg, code, authState.verifier);
+    session = await exchangeSession(cfg, code, authState.verifier, authState.nonce);
   } catch {
-    return reject("code exchange failed");
+    return reject("authentication failed");
   }
-  if (!tokens.id_token) return reject("no id_token");
-
-  let idClaims;
-  try {
-    idClaims = await verifyToken(tokens.id_token, cfg);
-  } catch {
-    return reject("id_token invalid");
-  }
-  if (idClaims.nonce !== authState.nonce) return reject("nonce mismatch");
-
-  let accessClaims;
-  try {
-    accessClaims = await verifyToken(tokens.access_token, cfg);
-  } catch {
-    return reject("access_token invalid");
-  }
-  if (accessClaims.sub !== idClaims.sub) return reject("sub mismatch");
-
-  if (typeof idClaims.sid !== "string" || !idClaims.sid || !idClaims.sub) return reject("missing sid/sub");
   const rpsid = randomToken();
-  const accessExpiresAt = accessExpiry(tokens.access_token, tokens.expires_in, Math.floor(Date.now() / 1000));
-  const session: RpSession = {
-    idToken: tokens.id_token,
-    accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token,
-    accessExpiresAt,
-    sid: typeof idClaims.sid === "string" ? idClaims.sid : undefined,
-    sub: String(idClaims.sub),
-    // The product's one copy of the person (auth/lib/login-state.ts), and when
-    // accounts is next asked about this login - from accounts' own token.
-    claims: accessClaims as AccessClaims,
-    nextCheckAt: accessExpiresAt,
-  };
   if (!(await putSession(cfg.clientId, rpsid, session, cfg.sessionTtlSeconds))) return reject("login already ended");
   const jar = await cookies();
   const previous = jar.get(cfg.cookieName)?.value;
