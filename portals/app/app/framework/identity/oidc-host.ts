@@ -24,7 +24,7 @@ export function identityBinding(cfg: OidcConfig): string {
  */
 async function boundedText(response: Response): Promise<string> {
   const reader = response.body?.getReader();
-  if (!reader) throw Error("Identity response unavailable");
+  if (!reader) throw new Error("Identity response unavailable");
   let size = 0, body = "";
   const decoder = new TextDecoder();
   try {
@@ -32,7 +32,7 @@ async function boundedText(response: Response): Promise<string> {
       const part = await reader.read();
       if (part.done) break;
       size += part.value.byteLength;
-      if (size > 65536) throw Error("Identity response unavailable");
+      if (size > 65536) throw new Error("Identity response unavailable");
       body += decoder.decode(part.value, { stream: true });
     }
     return body + decoder.decode();
@@ -59,7 +59,7 @@ function registrationNetwork(cfg: OidcConfig, now: () => number): OidcNetworkBin
       if (saved && saved.until > now()) return new Response(saved.body, { headers: { "content-type": "application/json" } });
       pending ??= (async () => {
         const response = await pinned.request(url, init);
-        if (!response.ok) throw Error("Identity discovery unavailable");
+        if (!response.ok) throw new Error("Identity discovery unavailable");
         const body = await boundedText(response);
         // Cache only the selected registration's endpoint directory. A bad
         // response must not survive the provider's recovery for this TTL.
@@ -69,7 +69,7 @@ function registrationNetwork(cfg: OidcConfig, now: () => number): OidcNetworkBin
         if (metadata?.issuer !== cfg.issuer || !Array.isArray(metadata.id_token_signing_alg_values_supported)
           || !metadata.id_token_signing_alg_values_supported.includes("RS256")
           || Object.entries(endpoints).some(([field, value]) => metadata[field] !== value)
-          || metadata.vxture_login_start_endpoint !== undefined && metadata.vxture_login_start_endpoint !== `${cfg.issuer}/oidc/authorize/prepare`) throw Error("Identity discovery unavailable");
+          || metadata.vxture_login_start_endpoint !== undefined && metadata.vxture_login_start_endpoint !== `${cfg.issuer}/oidc/authorize/prepare`) throw new Error("Identity discovery unavailable");
         saved = { body, until: now() + 60000 };
         return body;
       })().finally(() => { pending = undefined; });
@@ -88,7 +88,7 @@ export function createIdentityHost(readConfig: () => OidcConfig, ports: Identity
   return Object.freeze({
     forConfig(expected: OidcConfig) {
       const namespace = identityBinding(expected);
-      if (identityBinding(readConfig()) !== namespace) throw Error("Identity registration changed");
+      if (identityBinding(readConfig()) !== namespace) throw new Error("Identity registration changed");
       if (held?.namespace !== namespace) {
         held?.client.dispose();
         const now = ports.now ?? Date.now;
@@ -105,20 +105,20 @@ export function createIdentityHost(readConfig: () => OidcConfig, ports: Identity
             return new Response(body, { status: response.status, headers: response.headers });
           },
         };
-        const current = async (value: string) => value === namespace && identityBinding(readConfig()) === namespace;
+        const current = (value: string) => Promise.resolve(value === namespace && identityBinding(readConfig()) === namespace);
         const client = createBoundOidcClient(namespace, "customer", {
           current,
           async binding() {
             const cfg = readConfig();
-            if (!await current(namespace)) throw Error("Identity registration changed");
+            if (!await current(namespace)) throw new Error("Identity registration changed");
             return {
               namespace,
               registration: { issuer: cfg.issuer, clientId: cfg.clientId, productCode: "yucer", redirectUri: cfg.redirectUri, plane: "customer" as const },
               postLogoutRedirectUri: cfg.postLogoutRedirectUri,
-              async authorization() {
+              authorization() {
                 const active = readConfig();
-                if (identityBinding(active) !== namespace) throw Error("Identity registration changed");
-                return basicClientAuthorization(active.clientId, active.clientSecret);
+                if (identityBinding(active) !== namespace) throw new Error("Identity registration changed");
+                return Promise.resolve(basicClientAuthorization(active.clientId, active.clientSecret));
               },
               network,
             };
@@ -127,14 +127,14 @@ export function createIdentityHost(readConfig: () => OidcConfig, ports: Identity
         const capExpiry = <T extends { accessExpiresAt: number }>(operation: () => Promise<T>) => expiry.run({}, async () => {
           const result = await operation();
           const deadline = expiry.getStore()?.deadline;
-          if (deadline === undefined) throw Error("Identity token response unavailable");
+          if (deadline === undefined) throw new Error("Identity token response unavailable");
           return Object.freeze({ ...result, accessExpiresAt: Math.min(result.accessExpiresAt, deadline) });
         });
         // FW customer registrations request this standard scope set. Refuse a
         // custom login configuration rather than silently requesting more data.
         const authorize = <T>(operation: () => Promise<T>) => {
-          const scopes = [...new Set(expected.scopes.trim().split(/\s+/))].sort().join(" ");
-          if (scopes !== "email openid phone profile") return Promise.reject(Error("Unsupported identity scopes"));
+          const scopes = new Set(expected.scopes.trim().split(/\s+/));
+          if (scopes.size !== 4 || ["openid", "profile", "email", "phone"].some(scope => !scopes.has(scope))) return Promise.reject(new Error("Unsupported identity scopes"));
           return operation();
         };
         held = { namespace, client: Object.freeze({ ...client,

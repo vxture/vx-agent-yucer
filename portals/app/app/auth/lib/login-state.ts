@@ -80,8 +80,10 @@ async function renewGrant(
 }
 
 /** The interim adapter: renewing the grant IS the question. */
+const defaultGrantDeps = Object.freeze({ refreshSession });
+
 export function grantAuthority(
-  deps: { refreshSession: typeof refreshSession } = { refreshSession },
+  deps: { refreshSession: typeof refreshSession } = defaultGrantDeps,
 ): LoginAuthority {
   return {
     check: (cfg, session) => renewGrant(cfg, session, deps),

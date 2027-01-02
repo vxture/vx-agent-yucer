@@ -40,8 +40,11 @@ export async function GET(req: Request): Promise<Response> {
   const { verifier, challenge } = makePkce();
   const state = randomToken();
   const nonce = randomToken();
+  let prompt: "login" | "none" | undefined;
+  if (switching) prompt = "login";
+  else if (silent) prompt = "none";
   const started = await startAuthorization(cfg, { state, nonce, challenge,
-    ...(switching ? { prompt: "login" as const } : silent ? { prompt: "none" as const } : {}) });
+    ...(prompt ? { prompt } : {}) });
   await putAuthState(cfg.clientId, state, { verifier, nonce, returnTo, ...(silent ? { silent: true } : {}) }, started.callbackTtlSeconds);
   const res = NextResponse.redirect(started.authorizationUrl);
   // THE MARKER IS SET HERE TOO, not only by the middleware. A silent attempt
