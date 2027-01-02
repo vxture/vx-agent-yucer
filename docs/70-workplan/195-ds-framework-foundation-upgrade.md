@@ -234,3 +234,15 @@ client re-export边界；仍运行正式FW组件，没有复制实现或修改�
 F01主干53309734800原门及CodeQL、Sonarworkflow成功；实际mainSonar仍ERROR，
 与原基线同15个BUG／VULNERABILITY key、无新增失败条件。beta-20270102.1只触发build53311951568，
 不部署环境；Linux启动证据待构建后取得。
+
+
+PR1018首轮三个安装job被官方FW包403阻断，尚未运行后续类型／普通／PG测试。
+已确认FW发布在VXTURESTUDIO，包为private；当前仓GITHUB_TOKEN不能跨该发布组织读取。
+vxtpl既有做法与Yucer bootstrap规范均使用组织共享NODE_AUTH_TOKEN（已对本仓可用），
+因此仅将ci三处与build校验／BuildKit npm读取改为该既有secret引用；不新增／读取secret值、
+不授予额外权限、不改GHCR登录、触发器／六门／build-deploy分离或生产本人审批。
+修正后必须重跑原CI，不能把403算作代码通过或以本地缓存替代远端正式包读取。
+
+本机localhost实际菜单、筛选、主题／密度／字号／宽度修改及重载保持、中英文切换已通过；
+先前127.0.0.1别名出现Next开发HMR跨来源限制，冷启动期间点选未就绪不记为通过，
+不据此声称生产出现相同根因。客户编辑入口已导航到原生资料，继续核对弹窗／取消与其他域。

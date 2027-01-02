@@ -197,7 +197,7 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           # Read the pinned packages with this job's short-lived token.
-          NODE_AUTH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
       # Named for what it does. It said "(shared)" and was true of the script it
       # ran - `type-check:all` filtered to @yucer/shared, so the APP's
@@ -259,7 +259,7 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           # Read the pinned packages with this job's short-lived token.
-          NODE_AUTH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
       # `tee` with pipefail, so a failing suite still fails the job. Without
       # pipefail the pipeline's exit code is tee's, and a red suite would report
@@ -471,7 +471,7 @@ jobs:
         # by whatever every dependency's postinstall happens to run.
         run: pnpm install --frozen-lockfile --ignore-scripts
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
       - name: Generate the Prisma client
         # One named command, not a blanket lifecycle pass - the security

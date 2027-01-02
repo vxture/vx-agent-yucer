@@ -61,7 +61,7 @@ jobs:
       - name: Validate registry secrets
         shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
           ALIYUN_ACR_USERNAME: ${{ secrets.ALIYUN_ACR_USERNAME }}
           ALIYUN_ACR_PASSWORD: ${{ secrets.ALIYUN_ACR_PASSWORD }}
         run: |
@@ -230,7 +230,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           # Use this job's short-lived package token with package read access
-          # granted to this repository. It rides a BuildKit secret (mounted at
+          # available across the DS/FW package owners via the existing org read token.
+          # It rides a BuildKit secret (mounted at
           # /run/secrets in the Dockerfile deps stage), NOT a build-arg (a
           # build-arg would persist into the exported mode=max gha cache).
           build-args: |
@@ -240,7 +241,7 @@ jobs:
             BUILD_TIME=${{ steps.prov.outputs.build_time }}
             DEPLOY_STAGE=${{ steps.prov.outputs.deploy_stage }}
           secrets: |
-            node_auth_token=${{ github.token }}
+            node_auth_token=${{ secrets.NODE_AUTH_TOKEN }}
           tags: |
             ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.image_tag }}
             ghcr.io/${{ env.GHCR_NAMESPACE }}/${{ env.IMAGE }}:${{ steps.meta.outputs.ref_tag }}
