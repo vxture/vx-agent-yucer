@@ -1,5 +1,17 @@
 # Agent entry point
 
+## 当前：v0.16.4已上线，合同与里程碑本组验收4/4结案
+
+stonesmoker本人批准deploy53278131963，success；生产v0164/e925241e/buildTime2027-01-02T09:12:12Z与build53276751961/1一致，审批和部署实际证据已保存。PR1014最终b42f5c28正常squash e925241eaf677da18c96616a080a9b35bd5ef184，tree306f79eb一致。PR及精确main原六门CodeQL/Sonarworkflow通过，实际PRSonarOK/dup0/issues0（无newcoverage值，不称100%），main同15历史keyERROR新增0。普通CI5248/0fail/729条件skip；真实PG709+145=854/0fail/0skip。本机66相关/9年度/实际双语0/1/2文本渲染/类型、本机普通5243/734skip分列；两个旧年度夹具失败已修且原失败不覆盖，PG8/8真库复验通过。
+
+正式回执/ZIP/匿名OCI及10原层压缩digest和diffID通过；daemon直拉180s超时后导入同一原镜像未重建，Docker原验证两health200/nonroot/internal/noport/nomount/jobsOff通过。任务容器网络新镜像下载全清，原11镜像4卷保持；默认bridgeID变化严格清单FAIL单列，原因不明，未由任务重启/改默认网络/全局配置，不称所有原资源身份不变。Trivy原12含3HIGH新增0。
+
+上线后新鲜tab14只读4/4通过：原项目947bd547 seq1原节点名/未开始/未排期/0%，显示“变更记录2条·恢复QA测试前的节点名称”；原合同c9494ca9原名/草稿/notice30/金额签署起止空保持；原task4346c701合同更名、721ad0ca节点更名仍显示当次已保存新名，href正确/输入空。无发送/新任务/model/业务写。tab14已关，用户原页未动，账号Stone/Ruyin/default仍登录，CUA无openactivity；不要重复验写或发布。本组§43四次成功更新保持，原名恢复但两条只增不改历史保留，非全状态回滚。
+
+当前实际树ai05d-yucer-reconciliation/yucer，docs分支codex/xiaoyu-v0164-production-closeout从verified origin/main e925241e创建，仅四docs正常PR/原CI/合并收尾，不再应用tag/deploy。193§44最终结论；private xiaoyu-delivery-management-20261231/release-v0164保存production-acceptance-results与ownerapproval/deployment/镜像runtime全部证据。原U00—U08、v0162六修、§42四类管理12写结案保持，本组四写另计；完整79+26/其他两档空间禁用/真实多身份硬租户OIDC/广泛异常复杂模型P95及先前短暂其他组织gate根因仍单列。无新子代理/跨仓/费用/DS依赖/DDL/workflow。
+
+以下为历史检查点。
+
 ## 当前：合同与里程碑4次补验完成，修正改名被叫作改期
 
 用户继续验证，原Stone/Ruyin/default重新登录后，在v0163原QA合同c9494ca9/HT-QA-U04-20261230-01和项目947bd547下seq1节点各更名／恢复，共4成功更新/0新对象/0主动model/0对外或生命周期动作。合同set4346c701、restore0efcf8b9，2.345/2.335s；里程碑set721ad0ca初缺reason，原表单补QA计划名称复核后save2.654s，restore带reason的d2d08e9b为1.385s。结果新名／原生独立回读／set task刷新与空输入通过。最终合同原名／草稿／notice30及空日期金额、原项目／seq1／未开始／未排期／0%与原节点名恢复。两条真实名称变更日志保留，原生显示“改期2次”是缺陷；不能说全状态恢复或删除日志。
