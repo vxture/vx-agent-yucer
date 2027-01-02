@@ -36,7 +36,8 @@ test("Postgres: acceptance capacity and calendar overlap are enforced below serv
 }));
 test("Postgres: milestone evidence is append-only, deduplicated, scoped and revocable",{skip},async()=>db(async c=>{
  const f=await seed(c);await c.query("UPDATE yucer_gtm.sales_plan_revision SET state='sealed',version_no=1,content_hash=$2,sealed_by_sub='owner',sealed_at=now() WHERE id=$1",[f.revision,"a".repeat(64)]);
- const record=id();const args=[record,f.ws,f.plan,f.revision,f.acceptance.key,f.sid,f.objective,f.acceptance.allocations[0]!.key,f.region,`${f.year}-01-10`];
+ // The first day stays inside Q1 without becoming a future event in early January.
+ const record=id();const args=[record,f.ws,f.plan,f.revision,f.acceptance.key,f.sid,f.objective,f.acceptance.allocations[0]!.key,f.region,`${f.year}-01-01`];
  const insert="INSERT INTO yucer_gtm.strategic_result(id,workspace_id,plan_id,revision_id,acceptance_key,lineage_id,objective_id,allocation_key,region_id,achieved_on,evidence_url,note,actor_sub) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'https://example.com/signed','Signed','owner')";
  await c.query("SET LOCAL ROLE yucer_svc");await c.query(insert,args);
  await rejected(c,insert,[id(),...args.slice(1)],/duplicate key/);
