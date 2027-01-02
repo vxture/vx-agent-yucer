@@ -51,6 +51,9 @@ F01 再记录实际验证的补丁版和正式镜像身份。
 每个直接 DS/UI/FW 包用精确版本，提交 lockfile；以后升级仍需用户明确指令。
 未来不以 `latest`、范围版本、源码路径、link 或本地打包代替官方发行包。
 当前生效依赖仍以 package.json／lockfile 和 CLAUDE.md 的已安装版本为准，不能把目标写成已上线。
+F02 实际升级完成后，同步仓库的生效版本及用户指定的
+[DS 锁定登记](https://vxturestudio.feishu.cn/wiki/Pd7Bwhp38iTFPbkxw5icB4Eqnpf)，
+记录最终采用版本和升级依据；本次计划登记不提前改写“当前使用版本”。
 
 ## 3. F00 实际盘点
 
