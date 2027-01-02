@@ -6,6 +6,8 @@
 
 ADR-025明确name和due_at都需原因／append-only历史，故原因是必要事实不是再授权，勿放宽规则。page.changeCount原本数全部field记录，当前仅messages.ts/en.ts把“改期N次”改为“变更记录N条”/change records，并说明名称和日期都需原因；不是改计数或历史。本机66原字典／milestone／service tests通过，类型检查通过，组件中英文0/1/2记录实际渲染继续核验。193§43记录计划和实际，候选未部署；下一原PR／CI／正式v0164补丁和owner本人部署后只读复验原项目“变更记录2条”及原task，不新增写入。实际树ai05d-yucer-reconciliation/yucer，分支codex/xiaoyu-delivery-management-verification fresh origin/main fb9eeb8b。
 
+PR1014首5d656f6a构建静态安全通过，普通5243pass/5fail/729条件DBskip。两旧test固定2026却用now当前年，跨2027导致get当前计划空及effective_outside_period；本机同5fail已复现，只给5个现有用例固定2026-07-01 Date clock，两文件9/9通过，未改应用年度规则。实际component文本zh/en×0/1/2全过，Node初CSS加载失败后只忽略CSS模块重跑，非布局验收。全量／类型和精确新head原门继续，首失败保留。
+
 一次原生reload短暂显示Stone/如影智能“尚未开通”，正常重新检查后回Ruyin/default且后续原生合同与项目正常；未切设置／无此页写入，不宣称根因或硬隔离验收。工具waiter在已可见结果／新对话上曾报超时，以随后实际AX为准，未重发业务。临时tab12/13已关，CUA无openactivity，无须再登录；private xiaoyu-delivery-management-20261231/plan及production-results保存真实四次与问题。原四类12写已结案不重复计为本组4；剩余完整矩阵／其他两档／真实多身份／广泛异常P95保持。无新子代理／跨仓／费用／DS依赖／DDL／workflow。
 
 以下为历史检查点。
