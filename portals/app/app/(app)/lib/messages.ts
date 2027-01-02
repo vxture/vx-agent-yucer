@@ -1101,6 +1101,10 @@ export const DOMAIN_FACT_LABEL: Record<string, string> = {
   openDeals: "开放商机",
   overdueCommitments: "逾期未兑现的承诺",
   pendingReviews: "待复盘的商机",
+  // settlement
+  liveProjects: "进行中的交付项目",
+  overdueInstalments: "逾期未收的款项",
+  downgradedProjects: "健康度下降的项目",
 };
 
 export const DOMAIN_HOME_TEXT = {

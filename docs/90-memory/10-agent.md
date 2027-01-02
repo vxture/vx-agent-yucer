@@ -1,20 +1,23 @@
 # Agent entry point
 
 
-## 当前：F01 已合并，F02 DS18／FW App 实施验证中
+## 当前：F01 完成，F02 原门通过并补实际UI修正
 
-2027-01-02用户要求六批连续执行且彻底接入。F00完成；F01 PR1017 head27847b81原门／CodeQL／
-实际PRSonarOK87.3%dup0新增0，真实PG709+145=854零失败零skip，正常squash72f95a5b。
-主干原门及Linux候选镜像仍单独核，F01未完整退出；不部署生产。F02从该main新分支
-codex/f02-ds18-framework-shell，实际树worktrees/yucer-foundation-f02/yucer，不在旧默认cwd编辑。
-官方DS18.1.4/UI15.1.0/Tokens6.1.0及FWApp2.4.0实际冻结安装，Server/AI包待实际消费。
-234render迁移、19菜单事件、BaseUI状态／关闭／选中、FW工具／两导航／唯一偏好及62页面模板已实施；
-原90页79槽1576控件盘点0错，6偏好+4宽度分隔线专项及8pin守卫正反例过。完整回归／build／UI继续，
-首旧分隔线断言和旧DS默认图片路径已修，首次dev500和浏览器超时保留，尚无成功UI证据。
-TD042保留批准的业务HeaderDSslot编排，FW固定整页Launcher无法保留指标明细且工具固定，不能谎称
-ProductShellPage已整页替换。F03身份后再核scope。全6批未完，不停在无用安装；下一继续F02原门、
-清洁安装与实际五域交互，F01精确镜像，后F03/04/05。生产仍v0164，未新model/业务写/跨仓/DDL。
-私有.codex/yucer-foundation-upgrade-20270102保存本轮全部证据；未来不自动追新版。
+2027-01-02连续六批；F00已合并，F01 PR1017/main72f95a5b运行基线退出。独立beta-20270102.1
+build53311951568只构建，官方10原层digest/diffID与实际LinuxNode24非root/internal无凭据启动、两health200过。
+原任务容器/网络/新增镜像/下载清完，原11镜像4卷保持；严格总清单default bridge ID变化FAIL保留ENG-R01。
+无部署/model/生产写。F02实际树worktrees/yucer-foundation-f02/yucer，branch codex/f02-ds18-framework-shell。
+PR1018 draft head a698e213原六门/CodeQL/实际SonarOK(coverage80.9%,dup0,BUG/vuln0,36smells)，
+普通5254pass/729conditionalskip，真PG709+145=854零skip。既有orgsecret NODE_AUTH_TOKEN修FW跨组织读取403，
+未改权限/六门/镜像login/build-deploy语义。当前补窄屏dossier默认收起/Escape、结算域3指标双语及DS细描边，
+待最终head原门重核。官方DS18.1.4/UI15.1.0/Tokens6.1.0/FWApp2.4.0冻结；Server/AI待真实消费。
+234render、19菜单事件、FW工具/两导航/唯一偏好/62模板；Node24类型/build90页79槽1576控件0错。
+本机五域桌面和390/320无document溢出、偏好reload/中英、筛选、原生编辑取消/Escape焦点、tab键盘、
+hover联系人/帮助、FWadmin导航persist/业绩Q1实际选择过；只填名称新建本机内存QA客户89d1384b/ACC0190，
+详情和reload保持。全是本机demo非PG/真实OIDC/模型/生产。偏好中文浅色标准已恢复。tab16本机4079为QA页。
+TD042保留批准业务DSslot外壳，FW固定ProductShellPage会丢指标/工具，不能称整页替换；F03再核scope。
+195§10最新，private.codex/yucer-foundation-upgrade-20270102。最终F02合并后需同步用户Feishu锁定登记，未访问更新。
+F03/04/05未实施；194完整AI矩阵/ENG-R01保持，无新子代理/跨仓/费用/DDL，生产仍v0164。
 
 以下为前检查点。
 

@@ -155,7 +155,7 @@ export default async function DomainHomePage({
               <Link
                 key={f.key}
                 href={f.href}
-                className="hover:border-primary flex flex-col gap-2xs rounded-md border p-md"
+                className="hover:border-primary flex flex-col gap-2xs rounded-md border border-stroke-subtle p-md"
               >
                 <span className="text-muted-foreground text-body-small">
                   {DOMAIN_FACT_LABEL[f.key] ?? f.key}
@@ -190,7 +190,7 @@ export default async function DomainHomePage({
             m.kind === "planned" ? (
               <div
                 key={`planned-${m.key}`}
-                className="text-muted-foreground flex flex-col gap-2xs rounded-md border border-dashed p-md"
+                className="text-muted-foreground flex flex-col gap-2xs rounded-md border border-dashed border-stroke-subtle p-md"
               >
                 <span>{moduleLabel(m)}</span>
                 <span className="text-body-small">{LAUNCHER_TEXT.planned}</span>
@@ -199,7 +199,7 @@ export default async function DomainHomePage({
               <Link
                 key={m.kind === "section" ? `section-${m.key}` : m.key}
                 href={moduleHref(m)}
-                className="hover:border-primary flex flex-col gap-2xs rounded-md border p-md"
+                className="hover:border-primary flex flex-col gap-2xs rounded-md border border-stroke-subtle p-md"
               >
                 <span className="flex items-center gap-xs text-body text-foreground"><Icon name={m.icon} size="sm" />{moduleLabel(m)}</span>
                 <span className={deployment ? "text-muted-foreground text-body" : "text-muted-foreground text-body-small"}>

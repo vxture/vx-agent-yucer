@@ -3326,6 +3326,9 @@ supplement:"Review and supplement",editCommon:"Supplement or edit",retain:"Retai
     openDeals: "Open deals",
     overdueCommitments: "Overdue commitments",
     pendingReviews: "Deals awaiting review",
+    liveProjects: "Active delivery projects",
+    overdueInstalments: "Overdue instalments",
+    downgradedProjects: "Projects with declining health",
   } as Record<string, string>,
   DOMAIN_HOME_TEXT: {
     factsTitle: "Where this domain stands",

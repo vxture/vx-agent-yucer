@@ -238,9 +238,23 @@ export function AppShell({
   const [assistantWidth, setAssistantWidth] = useState<AssistantWidth>(dockWidth);
   const [pageWidth, setPageWidth] = useState<ContentWidth>(contentWidth);
   const [dossierOpen, setDossierOpen] = useState(true);
+  const dossierInline = useMediaQuery("(min-width: 1280px)");
+  const [dossierDrawerOpen, setDossierDrawerOpen] = useState(false);
   const leftAvailable = isDossierPage;
-  const leftOpen = dossierOpen;
-  const toggleLeft = () => setDossierOpen(open => !open);
+  const leftOpen = dossierInline ? dossierOpen : dossierDrawerOpen;
+  const toggleLeft = () => {
+    if (dossierInline) setDossierOpen(open => !open);
+    else setDossierDrawerOpen(open => !open);
+  };
+  useEffect(() => { setDossierDrawerOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (dossierInline || !dossierDrawerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setDossierDrawerOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dossierInline, dossierDrawerOpen]);
   const dockRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   // Wrapped headers reserve their actual height in overlay/fullscreen docks.

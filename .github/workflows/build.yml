@@ -229,8 +229,7 @@ jobs:
           sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # Use this job's short-lived package token with package read access
-          # available across the DS/FW package owners via the existing org read token.
+          # Use the existing org npm read credential across the DS/FW package owners.
           # It rides a BuildKit secret (mounted at
           # /run/secrets in the Dockerfile deps stage), NOT a build-arg (a
           # build-arg would persist into the exported mode=max gha cache).
