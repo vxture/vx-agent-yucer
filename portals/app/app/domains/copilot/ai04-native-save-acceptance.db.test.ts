@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { after, test } from "node:test";
 import { Client } from "pg";
-import { register, type NamespacedUnregister } from "tsx/esm/api";
+import { register } from "tsx/cjs/api";
 import type { AppSession } from "../../(app)/lib/session";
 import { businessBindings } from "../../api/copilot/tasks/business";
 import { readTaskSource } from "../../api/copilot/tasks/context";
@@ -30,15 +29,16 @@ import { changePrivateTask, runPrivateTaskTurn, type TaskContext } from "./task-
 
 const skip = process.env.DATABASE_URL ? false : "no DATABASE_URL";
 // Next evaluates the same server source in independent page/route graphs.
-// An explicit tsx namespace reproduces those separate module closures without
-// query-import/CommonJS ambiguity, copied code or a fake PostgreSQL adapter.
-let graphLoader: NamespacedUnregister | undefined;
-after(async () => { await graphLoader?.unregister(); });
+// This product's TS modules use CommonJS. Register its namespaced CJS loader
+// explicitly: Node 24's synchronous ESM hooks must not turn namespace metadata
+// into a literal filename. The original independent-module assertions remain.
+const createGraphLoader = () => register({ namespace: "yucer-native-acceptance-graph" });
+let graphLoader: ReturnType<typeof createGraphLoader> | undefined;
+after(() => { graphLoader?.unregister(); });
 async function independentDomainGraph(): Promise<typeof import("../../lib/db")> {
-  graphLoader ??= register({ namespace: "yucer-native-acceptance-graph" });
-  const namespace = await graphLoader.import(pathToFileURL(resolve("app/lib/db.ts")).href,
-    pathToFileURL(resolve("app/domains/copilot/ai04-native-save-acceptance.db.test.ts")).href);
-  const graph = namespace.default ?? namespace;
+  graphLoader ??= createGraphLoader();
+  const graph = graphLoader.require(resolve("app/lib/db.ts"),
+    resolve("app/domains/copilot/ai04-native-save-acceptance.db.test.ts"));
   assert.equal(typeof graph.getPrismaClient, "function");
   assert.equal(typeof graph.withDomainTransaction, "function");
   assert.equal(typeof graph.inDomainTransaction, "function");

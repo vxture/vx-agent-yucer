@@ -165,5 +165,22 @@ Node 类型 **24.19.5**，lock 仅该类型及其 undici-types 配套变化，�
 本机 frozen install、完整类型检查和六项运行基线正反例已通过；完整普通回归、正式 FW/DS cohort
 隔离安装／实际 imports、Linux 候选镜像、原 PR／CI 和真实 PG 结果仍待后续记录，不先结案。
 
+F01 首轮 PR1017 的 Node24 构建、普通回归、静态和安全检查通过；真实 PG 管理员 lane 通过，
+服务账号 lane 为 141 通过／4 失败。四项在测试夹具的第二模块实例导入处报
+`MODULE_NOT_FOUND`，Node24 的同步 ESM hook 将 CommonJS namespace 当作文件名；没有运行到事务断言。
+夹具改用 tsx 正式 CommonJS namespaced loader，继续断言模块实例不同以及事务／回滚／并发隔离，
+未修改业务事务代码或减少原测试。原失败证据保留。
+
+本机原 155 份 DDL 的隔离 PG18.7、原 `yucer_svc` 下，整份 native-save 验收 **29/29** 通过，
+零失败零 skip，包含上述四项。任务容器／卷／网络已全部删除，原 11 镜像／4 卷保持。
+严格总资源清单因默认 bridge ID 再次变化而 FAIL，原因未明；与 194 的 ENG-R01 同类观察单列，
+不把整个脚本写成全部通过，也未重启 Docker 或修改全局网络。
+
+官方 DS18.1.4／UI15.1.0 与四份 FW2.4.0 的独立消费目录已经完成冻结安装和真实加载：
+DS 按钮 SSR、FW Shell／HeaderTools、Server runtime、AI controller 和只读 history 均通过。
+慢下载先失败；随后以同 SHA512 的官方 tarball 填充缓存（90 个文件逐一核对），最终 manifest／lock
+仍是官方 registry，没有文件依赖、源码链接或本地重建。此为包运行兼容证明，非 Yucer 接入完成。
+Linux Docker Hub 访问超时，候选容器门仍开放，后续通过原构建流程取得精确镜像再验证。
+
 F01 证据：`/Users/stonesmoker/.codex/yucer-foundation-upgrade-20270102/f01/`。
 此批没有生产业务写入、模型请求、权限扩大或平台应用改动。
