@@ -1,6 +1,7 @@
 import { readPlanActionResults } from "../../../domains/planning/action-result";
 import { PageCrumbs } from "../../components/page-crumbs";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { focusHref, focusQuery } from "../../lib/focus-workspace";
@@ -41,9 +42,9 @@ export default async function FocusDetailPage({ params, searchParams }: Readonly
     let pipelineState: "ready" | "failed" | "denied" = "denied";
     if (canPipeline) pipelineState = deals?.ok ? "ready" : "failed";
     return (
-      <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.namedAccount, href: focusHref({ ...data.workspace, revisionId: data.workspace.revision?.id }) }]} current={data.row.name}/><FocusDetailView key={`${data.row.id}:${data.workspace.year}:${data.workspace.period}:${data.workspace.regionId}:${data.workspace.revision?.id}:${data.workspace.editToken}:${data.workspace.eventNo}`} {...data}
+      <DetailPageTemplate><PageCrumbs trail={[{ label: DOMAIN_LABEL.namedAccount, href: focusHref({ ...data.workspace, revisionId: data.workspace.revision?.id }) }]} current={data.row.name}/><FocusDetailView key={`${data.row.id}:${data.workspace.year}:${data.workspace.period}:${data.workspace.regionId}:${data.workspace.revision?.id}:${data.workspace.editToken}:${data.workspace.eventNo}`} {...data}
           actionResults={results}
-          canVerifyAction={canVerify} opportunities={opportunities} pipelineState={pipelineState} canOpenPlanning={session.scope.kind === "workspace" && can(session.authz, session.entitlement, "planning.target.view", "ui").allowed}/></ViewLayout>
+          canVerifyAction={canVerify} opportunities={opportunities} pipelineState={pipelineState} canOpenPlanning={session.scope.kind === "workspace" && can(session.authz, session.entitlement, "planning.target.view", "ui").allowed}/></DetailPageTemplate>
     );
   } catch (e) { return (
       <EmptyState title={T.notFound} description={E[e instanceof PlanError ? e.code : "source_read_failed"] ?? T.error}/>

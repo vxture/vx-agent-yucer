@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../../framework/page-templates";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../../lib/session";
@@ -67,7 +67,7 @@ export default async function DealLinesPage({
     : null;
 
   return (
-    <ViewLayout>
+    <DetailPageTemplate>
       <PageCrumbs
         trail={[
     { label: DOMAIN_LABEL.pipeline, href: "/pipeline" },
@@ -109,6 +109,6 @@ export default async function DealLinesPage({
         onApprove={approveDiscount}
         doneHref={`/pipeline/${id}`}
       />
-    </ViewLayout>
+    </DetailPageTemplate>
   );
 }

@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -92,7 +93,7 @@ export default async function AuditPage() {
   }));
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.audit}
@@ -105,6 +106,6 @@ export default async function AuditPage() {
         secondary={<Tag tone="info">{AUDIT_TEXT.count(rows.length)}</Tag>}
       />
       <AuditRoster rows={rows} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

@@ -48,7 +48,7 @@ export function XiaoyuDirectCreation() {
         <StatusBadge tone="success">{state?.status === "existing" ? T.existing : T.saved}</StatusBadge>
         <p className="text-body">{readableText(saved.name)}{readableBusinessNumber(saved.number) ? ` \u00b7 ${readableBusinessNumber(saved.number)}` : ""}</p>
         <p className="text-body-small text-muted-foreground">{state && isSettlementCreation(state.module) ? T[`${state.module}Saved` as const] : T.optional}</p>
-        <Button asChild size="default"><Link href={saved.href}>{T.open}</Link></Button>
+        <Button render={<Link href={saved.href} />} nativeButton={false} size="default">{T.open}</Button>
       </> : null}
       {!s.busy && !s.directError && state && !saved ? <>
         {state.status === "cancelled" ? <p>{T.cancelled}</p> : <>

@@ -1,7 +1,8 @@
 import { readSalesTargetBasics } from "../../domains/copilot/planning-lookup-service";
 import { PlanningTargetSource } from "../components/planning-lookup-reading";
 import { UUID } from "../../domains/copilot/lib/task-contract";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { lockedPage } from "../components/locked-page";
 import { getMessages } from "../lib/i18n/server";
@@ -54,7 +55,7 @@ export default async function PlanningPage({
     const result = await readSalesTargetBasics({ workspaceId: session.workspaceId, sub: session.user.sub, holder: session.authz, entitlement: session.entitlement,
       scope: session.scope, planningStore: getPlanningStore }, target);
     if (!result.ok || result.result.state !== "found") return <EmptyState title={AT.contextMissing}/>;
-    return <ViewLayout><PlanningTargetSource result={result.result}/></ViewLayout>;
+    return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><PlanningTargetSource result={result.result}/></div>} />;
   }
   if (session.scope.kind !== "workspace")
     return region || revision ? (
@@ -110,7 +111,7 @@ export default async function PlanningPage({
       )
       .map((t) => t.id);
     return (
-      <ViewLayout>
+      <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
         <PlanningVersionPanel
           key={year}
           initialRevision={revision}
@@ -138,7 +139,7 @@ export default async function PlanningPage({
             ).allowed
           }
         />
-      </ViewLayout>
+      </div>} />
     );
   } catch (error) {
     return (

@@ -58,7 +58,7 @@ export function LeadList({ rows, accounts, initialQuery = "", focusId, canTriage
   const due = (r: Row) => leadActive(r) && !!r.nextFollowUpOn && r.nextFollowUpOn <= today;
   const source = (r: Row) => r.sourceHref ? <Link className={`${styles.inlineLink} inline-flex items-center gap-xs`} href={r.sourceHref}>{r.sourceLabel}<Icon name="arrow-right" size="sm"/></Link> : r.sourceLabel;
   const status = (r: Row) => <Tag tone={r.status === "qualified" ? "info" : r.status === "converted" ? "success" : "neutral"} dot>{STATUS[r.status]}</Tag>;
-  const primary = (r: Row) => !leadActive(r) ? r.opportunityVisible && r.convertedOpportunityId ? <Button asChild size="md" variant="secondary"><Link href={`/pipeline/${r.convertedOpportunityId}`}>{T.opportunity}</Link></Button> : null
+  const primary = (r: Row) => !leadActive(r) ? r.opportunityVisible && r.convertedOpportunityId ? <Button render={<Link href={`/pipeline/${r.convertedOpportunityId}`} />} nativeButton={false} size="md" variant="secondary">{T.opportunity}</Button> : null
     : canTriage && (!r.ownerSub || !r.accountId || !r.displaySubject) ? <Button size="md" variant="secondary" onClick={() => open(r, !r.ownerSub ? "assign" : "edit")}>{!r.ownerSub ? T.assign : T.edit}</Button>
     : r.status === "qualified" && canConvert && !!r.accountId && !!r.ownerSub ? <Button size="md" variant="secondary" onClick={() => open(r, "convert")}>{T.convert}</Button>
     : canTriage && r.status === "new" ? <Button size="md" variant="secondary" disabled={pending} onClick={() => run(() => actOnLead(r.id, "work"))}>{T.start}</Button>

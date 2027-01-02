@@ -69,11 +69,11 @@ export function VisitAttendees({ people, selected, disabled, onChange, onAdd, al
       {chosen.map(person => <VisitPersonName key={person.id} name={person.name} />)}
       {unresolved ? <span className={styles.unknown}>{T.unknown}</span> : null}
       {!selected.length ? <span className={styles.placeholder}>{T.empty}</span> : null}
-      <PopoverTrigger asChild>
-        <Button type="button" size="icon-default" variant="ghost" disabled={disabled} className={styles.trigger}
-          aria-label={`${T.title}: ${selectionLabel}`}>
+      <PopoverTrigger render={<Button type="button" size="icon-default" variant="ghost" disabled={disabled} className={styles.trigger}
+          aria-label={`${T.title}: ${selectionLabel}`} />}>
+
           <Icon name="plus" size="sm" />
-        </Button>
+
       </PopoverTrigger>
     </div>
     <PopoverContent width="md" align="start" className={styles.panel} aria-label={T.title} data-business-fields>

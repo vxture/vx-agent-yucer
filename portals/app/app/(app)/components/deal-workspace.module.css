@@ -34,13 +34,13 @@
 
 .root .primaryTabs > [role="tab"]:last-child { border-inline-end: 0; }
 
-.root .primaryTabs > [role="tab"][data-state="active"] {
+.root .primaryTabs > [role="tab"][aria-selected="true"] {
   background: var(--primary-muted);
   color: var(--primary-text);
   font-weight: var(--label-font-weight);
 }
 
-.root .primaryTabs > [role="tab"][data-state="active"]::after {
+.root .primaryTabs > [role="tab"][aria-selected="true"]::after {
   inset-inline: var(--space-sm);
   height: var(--border-width-thick);
 }

@@ -1,7 +1,8 @@
 import { isLookupPage } from "../../domains/copilot/lib/basic-lookup";
 import { BasicLookup } from "../components/basic-lookup";
 import { ViewHeader } from "../components/business-controls";
-import { Banner, ViewLayout } from "@vxture/design-ui";
+import { Banner } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { VisitWorkspace } from "../components/visit-workspace/visit-workspace";
 import { copilotRoute } from "../lib/copilot-route";
 import { nativeTaskEditor } from "./native-editor";
@@ -22,7 +23,7 @@ export default async function CopilotPage({ searchParams }: { readonly searchPar
     if (!session) return null;
     const { BASIC_LOOKUP_TEXT: T, XIAOYU_TEXT: X } = await getMessages();
     if (!can(session.authz, session.entitlement, "copilot.ask", "ui").allowed) return <WorkspaceContent><Banner tone="warning" title={X.accessChanged}/></WorkspaceContent>;
-    return <WorkspaceContent><ViewLayout><ViewHeader title={T.title} help={T.help}/><BasicLookup key={`${session.workspaceId}:${session.user.sub}`} scope={`${session.workspaceId}:${session.user.sub}`}/></ViewLayout></WorkspaceContent>;
+    return <WorkspaceContent><ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><ViewHeader title={T.title} help={T.help}/><BasicLookup key={`${session.workspaceId}:${session.user.sub}`} scope={`${session.workspaceId}:${session.user.sub}`}/></div>} /></WorkspaceContent>;
   }
   const route = copilotRoute("/copilot", { get: key => query[key as keyof Query] ?? null });
   if (route === "today") {

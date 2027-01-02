@@ -1,4 +1,5 @@
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { ModuleHeadline } from "../components/module-headline";
 import { resolveAppSession } from "../lib/session";
 import { getMessages } from "../lib/i18n/server";
@@ -134,7 +135,7 @@ export default async function QuotePage() {
     .sort((a, b) => b.awaitingSignature - a.awaitingSignature);
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       {/* NO FOLD: a quote's only partition is its approval state, and the
           table below carries it per row. */}
       <ModuleHeadline
@@ -142,6 +143,6 @@ export default async function QuotePage() {
         tags={<StatusBadge tone="success">{QUOTE_TEXT.tagCount(rows.length)}</StatusBadge>}
       />
       <QuoteTable rows={rows} stageDefinitions={stageDefinitions} />
-    </ViewLayout>
+    </div>} />
   );
 }

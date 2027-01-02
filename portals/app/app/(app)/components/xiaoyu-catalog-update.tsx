@@ -19,7 +19,7 @@ function CorrectionReceipt({ result, field }: { readonly result: CreationResult;
       <div><dt className="text-body-small text-muted-foreground">{T.after} {T.fields[field]}</dt><dd className="whitespace-pre-wrap break-words text-body">{(field === "status" ? T.statuses[change.after as keyof typeof T.statuses] ?? change.after : change.after) || T.empty}</dd></div>
     </dl> : null}
     <p className="text-body-small text-muted-foreground">{T.receipt}</p>
-    <Button asChild><Link href={result.href}>{result.removed ? T.back : D.open}</Link></Button>
+    <Button render={<Link href={result.href} />} nativeButton={false}>{result.removed ? T.back : D.open}</Button>
   </>;
 }
 function CorrectionStatus() {

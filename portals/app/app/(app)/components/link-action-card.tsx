@@ -30,8 +30,8 @@ export function LinkActionCard({
 }) {
   return (
     <ActionCard severity={severity} title={title} reason={reason} source={source}>
-      <Button asChild size="md">
-        <a href={href}>{cta}</a>
+      <Button render={<a href={href} />} nativeButton={false} size="md">
+        {cta}
       </Button>
     </ActionCard>
   );

@@ -185,8 +185,8 @@ function ExecutionList({ renderDrafts, catalogs }: DraftRenderer) {
                   {step.status==="failed" && step.lastError && step.lastError in T.failureReasons ? <p className="basis-full pl-lg text-body-small text-warning-text">{T.failureReasons[step.lastError as keyof typeof T.failureReasons]}</p> : null}
                   {receipt ? (
                     <div className="flex w-full flex-wrap items-center gap-xs pl-lg @md:w-auto @md:pl-0">
-                      <Button asChild size="md" variant="ghost">
-                        <Link href={receipt.result.href}>{T.open}</Link>
+                      <Button render={<Link href={receipt.result.href} />} nativeButton={false} size="md" variant="ghost">
+                        {T.open}
                       </Button>
                       {receipt.result.recordUpdated ? null : <Button
                         size="md"

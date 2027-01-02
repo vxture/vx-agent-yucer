@@ -553,8 +553,8 @@ export function PermissionTree({
                   return <StatusBadge tone="warning" dot>{T.holdersNone}</StatusBadge>;
                 }
                 return (
-                  <HoverCard openDelay={150} closeDelay={100}>
-                    <HoverCardTrigger asChild>
+                  <HoverCard  >
+                    <HoverCardTrigger render={<span className="inline-flex cursor-default" />} delay={150} closeDelay={100}>
                       {/* 授权角色只留数字 (owner, 2026-09-10: 表述太啰嗦，
                           满屏一样的字，只留 tag「icon xx」数字) - the column
                           header already says 授权角色; repeating "个角色" on
@@ -562,9 +562,9 @@ export function PermissionTree({
                           not. The hover panel keeps the full sentence -
                           that is the ONE place per row it appears, not the
                           whole screen. */}
-                      <span className="inline-flex cursor-default">
+
                         <StatusBadge tone="brand" icon="users">{list.length}</StatusBadge>
-                      </span>
+
                     </HoverCardTrigger>
                     <HoverCardContent align="start" className="w-auto min-w-[16rem] max-w-[28rem]">
                       <div className="gap-sm flex flex-col">

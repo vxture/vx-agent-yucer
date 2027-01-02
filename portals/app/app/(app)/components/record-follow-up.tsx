@@ -160,7 +160,7 @@ export function RecordFollowUp({
           <Label htmlFor="fu-who">{FIELD_TEXT.recordWho}</Label>
           <ToggleGroup
             id="fu-who"
-            type="multiple"
+            multiple
             variant="outline"
             size="md"
             className="flex-wrap justify-start"

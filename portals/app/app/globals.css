@@ -47,6 +47,7 @@
  * surface reads flat.
  */
 @import "@vxture/design-system/styles/workbench.css";
+@import "@vxturestudio/app-framework/styles/shell.css";
 
 /*
  * Tailwind v4 discovers utility classes by scanning source files, and skips
@@ -65,6 +66,7 @@
  */
 @source "../node_modules/@vxture/design-system/dist";
 @source "../node_modules/@vxture/design-ui/dist";
+@source "../node_modules/@vxturestudio/app-framework/dist";
 
 /*
  * Scrollbars hidden everywhere; scrolling itself untouched.

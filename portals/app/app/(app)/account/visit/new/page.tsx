@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../../framework/page-templates";
 import { ViewHeader } from "../../../components/business-controls";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { VisitCreationForm } from "../../../components/visit-creation-form";
@@ -23,8 +24,8 @@ export default async function NewVisitPage({ searchParams }: { searchParams: Pro
   const opportunity = candidate && candidate.workspaceId === session.workspaceId && accounts.some(a => a.id === candidate.accountId) && (!query.account || candidate.accountId === query.account)
     ? { id: candidate.id, accountId: candidate.accountId, name: candidate.name } : undefined;
   const accountId = accounts.find(a => a.id === (query.account ?? opportunity?.accountId))?.id;
-  return <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={T.title}/><ViewHeader title={T.title} help={T.draftHint}/>
+  return <FormPageTemplate><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={T.title}/><ViewHeader title={T.title} help={T.draftHint}/>
     <VisitCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? accountId ?? "new"}`} accounts={accounts} initialAccountId={accountId} initialOpportunity={opportunity}
       draftScope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed}/>
-  </ViewLayout>;
+  </FormPageTemplate>;
 }

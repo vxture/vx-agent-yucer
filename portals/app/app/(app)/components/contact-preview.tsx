@@ -36,19 +36,19 @@ export function ContactPreview({ accountId, summary, layout = "compact" }: Reado
   const panel = <ContactRosterPanel reply={roster} total={summary.total} onOpen={open} onRetry={() => setAttempt(value => value + 1)}/>;
   return <>
     {layout === "overview" ? first ? <div className={styles.overview}>
-      <HoverCard open={hover && !rosterOpen} onOpenChange={value => setHover(value && !rosterOpen)} openDelay={200} closeDelay={180}>
-        <HoverCardTrigger asChild>
-          <Button variant="ghost" size="sm" data-control-size="preserve" className={styles.overviewTrigger} onFocus={() => { if (!rosterOpen) setHover(true); }} onClick={() => { setHover(false); setSelected(null); setRosterOpen(true); }} aria-label={T.openSummary(first.name, summary.total)}>
+      <HoverCard open={hover && !rosterOpen} onOpenChange={value => setHover(value && !rosterOpen)}  >
+        <HoverCardTrigger render={<Button variant="ghost" size="sm" data-control-size="preserve" className={styles.overviewTrigger} onFocus={() => { if (!rosterOpen) setHover(true); }} onClick={() => { setHover(false); setSelected(null); setRosterOpen(true); }} aria-label={T.openSummary(first.name, summary.total)} />} delay={200} closeDelay={180}>
+
             <ContactIdentity contact={first} extra={Math.max(0, summary.total - 1)} showRole={false}/>
-          </Button>
+
         </HoverCardTrigger>
-        <HoverCardContent align="start" side="bottom" sideOffset={8} collisionPadding={16} avoidCollisions className={styles.panel} aria-label={A.contactsTitle}>
+        <HoverCardContent align="start" side="bottom" sideOffset={8}   className={styles.panel} aria-label={A.contactsTitle}>
           {panel}
         </HoverCardContent>
       </HoverCard>
-    </div> : <Tooltip><TooltipTrigger asChild><span className={styles.empty} tabIndex={0} aria-label={T.none}>{"\u2014"}</span></TooltipTrigger><BusinessTooltipContent>{T.none}</BusinessTooltipContent></Tooltip> : first ? <HoverCard open={hover && !selected} onOpenChange={value => setHover(value && !selected)} openDelay={200} closeDelay={180}>
-      <HoverCardTrigger asChild><Button variant="ghost" size="sm" className="max-w-full min-w-0" onFocus={() => setHover(true)} onClick={() => open(first.id)} aria-label={T.openSummary(first.name, summary.total)}><MemberName name={first.name}/>{first.status !== "active" ? <span className="shrink-0 text-body-small text-muted-foreground">{A.contactStatusLabel[first.status] ?? T.unknownStatus}</span> : null}<span className="shrink-0 text-body-small text-muted-foreground">{T.total(summary.total)}</span></Button></HoverCardTrigger>
-      <HoverCardContent align="start" side="bottom" collisionPadding={16} avoidCollisions className={styles.panel}>
+    </div> : <Tooltip><TooltipTrigger render={<span className={styles.empty} tabIndex={0} aria-label={T.none} />} >{"\u2014"}</TooltipTrigger><BusinessTooltipContent>{T.none}</BusinessTooltipContent></Tooltip> : first ? <HoverCard open={hover && !selected} onOpenChange={value => setHover(value && !selected)}  >
+      <HoverCardTrigger render={<Button variant="ghost" size="sm" className="max-w-full min-w-0" onFocus={() => setHover(true)} onClick={() => open(first.id)} aria-label={T.openSummary(first.name, summary.total)} />} delay={200} closeDelay={180}><MemberName name={first.name}/>{first.status !== "active" ? <span className="shrink-0 text-body-small text-muted-foreground">{A.contactStatusLabel[first.status] ?? T.unknownStatus}</span> : null}<span className="shrink-0 text-body-small text-muted-foreground">{T.total(summary.total)}</span></HoverCardTrigger>
+      <HoverCardContent align="start" side="bottom"   className={styles.panel}>
         {panel}
       </HoverCardContent>
     </HoverCard> : null}

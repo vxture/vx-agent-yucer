@@ -1,4 +1,5 @@
-import { EmptyState, Section, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, Section, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { ModuleHeadline } from "../components/module-headline";
 import { can } from "../../authz/decide";
 import { resolveAppSession } from "../lib/session";
@@ -112,7 +113,7 @@ export default async function AccountPage() {
     : 0;
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       {/* Opens with what is true of the whole page, the same way /signal does.
           It used to start cold on a section heading, so a reader arrived with
           no idea how many customers there were or why they were in this order. */}
@@ -202,6 +203,6 @@ export default async function AccountPage() {
           remove={{ onFootprint: accountFootprintAction, onDelete: deleteAccountAction }}
         />
       </Section>
-    </ViewLayout>
+    </div>} />
   );
 }

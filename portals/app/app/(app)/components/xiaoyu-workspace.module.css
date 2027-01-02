@@ -243,9 +243,9 @@
 
 .reportToggle { margin-top: var(--space-xs); }
 .collapseReport { display: none; }
-.reportToggle[data-state="open"] .expandReport { display: none; }
-.reportToggle[data-state="open"] .collapseReport { display: inline; }
-[data-state="open"] > .reportPreview { display: none; }
+.reportToggle[data-panel-open] .expandReport { display: none; }
+.reportToggle[data-panel-open] .collapseReport { display: inline; }
+[data-open] > .reportPreview { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .conversationDock, .conversationDock .conversationPane { transition: none; }
@@ -261,9 +261,9 @@
 .evidenceTrigger { padding-inline: var(--space-sm); justify-content: flex-start; color: var(--muted-foreground); font-size: var(--body-small-font-size); }
 .evidenceSource { padding-inline: var(--space-sm); color: var(--muted-foreground); font-size: var(--body-small-font-size); }
 .evidenceChevron { transition: transform var(--transition-duration-base) var(--ease-standard); }
-.evidenceTrigger[data-state="open"] .evidenceChevron { transform: rotate(180deg); }
+.evidenceTrigger[data-panel-open] .evidenceChevron { transform: rotate(180deg); }
 .findingEvidence { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-sm); border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in oklab, var(--muted) 30%, var(--card)); padding: var(--space-md); font-size: var(--body-small-font-size); }
-.findingEvidence[data-state="closed"] { display: none; }
+.findingEvidence[data-closed] { display: none; }
 .evidenceRule, .evidenceRecords { display: flex; flex-direction: column; gap: var(--space-xs); }
 .evidenceRecord { display: flex; flex-direction: column; gap: var(--space-xs); border-inline-start: 2px solid var(--border); padding-inline-start: var(--space-sm); padding-block: var(--space-xs); }
 @media (prefers-reduced-motion: reduce) { .evidenceChevron { transition: none; } }

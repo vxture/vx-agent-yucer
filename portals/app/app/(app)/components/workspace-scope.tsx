@@ -1,9 +1,9 @@
 "use client";
 
 import { HEADER_SCOPE_CONTROL } from "./header-ladder";
-import tenantDefaultLogo from "@vxture/design-system/assets/icons/tenant-default.png";
 
 import {
+  tenantDefaultLogoSrc,
   ShellPanelContent,
   ShellPanelHeader,
   ShellPanelRow,
@@ -48,8 +48,7 @@ export function WorkspaceScope({
   const tenantIcon = scopeType === "personal" ? "building-office" : "buildings";
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <ShellScopeButton
+      <PopoverTrigger render={<ShellScopeButton
           className={HEADER_SCOPE_CONTROL}
           icon="buildings"
           label={(
@@ -62,12 +61,13 @@ export function WorkspaceScope({
           ariaLabel={`${HEADER_TEXT.workspaceAria}: ${labels.trigger} · ${workspaceLabel}`}
           active={open}
           caret
-        />
+        />}>
+
       </PopoverTrigger>
       <ShellPanelContent align="start" className="gap-lg">
         <ShellPanelHeader
           lead="avatar"
-          avatarSrc={orgLogoUrl || tenantDefaultLogo.src}
+          avatarSrc={orgLogoUrl || tenantDefaultLogoSrc}
           avatarAlt={labels.panel}
           avatarFallback={<Icon name={tenantIcon} size="sm" />}
           className="[&>span]:rounded-md [&>span>span]:rounded-md"

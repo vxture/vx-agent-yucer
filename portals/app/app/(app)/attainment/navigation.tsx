@@ -10,7 +10,7 @@ import {
   type SetStateAction,
 } from "react";
 import { useSearchParams } from "next/navigation";
-import { ShellSidebarNav } from "@vxture/design-system";
+import { AppSidebarNav } from "@vxturestudio/app-framework/shell/sidebar/react";
 import { useLocale } from "../lib/i18n/provider";
 import {
   attainmentPageHref,
@@ -83,7 +83,7 @@ export function AttainmentNav({
     page: AttainmentScreen,
     label: string,
     icon: ComponentProps<
-      typeof ShellSidebarNav
+      typeof AppSidebarNav
     >["sections"][number]["items"][number]["icon"],
     key = scope,
   ) => ({
@@ -178,7 +178,7 @@ export function AttainmentNav({
       : []),
   ].filter((s) => s.items.length);
   return (
-    <ShellSidebarNav
+    <AppSidebarNav
       sections={sections}
       collapsed={collapsed}
       onToggleCollapsed={onToggleCollapsed}
@@ -189,7 +189,7 @@ export function AttainmentNav({
         collapseAllGroups: zh ? "\u6536\u8d77\u5168\u90e8\u5206\u7ec4" : "Collapse all groups",
       }}
       linkComponent={NavigationLink}
-      storageKeyPrefix="yucer.attainment"
+      namespace="yucer.attainment-groups-closed"
       isActive={(href) => {
         const q = new URL(href, "https://local.invalid").searchParams;
         return (

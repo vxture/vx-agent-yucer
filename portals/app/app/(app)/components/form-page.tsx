@@ -70,10 +70,10 @@ type NewEntry = { readonly label?: string };
 export function NewEntryLink({ href, label, newTab }: NewEntry & { readonly href: string; readonly newTab?: boolean }) {
   const { ASSIST_TEXT } = useMessages();
   return (
-    <PageActionButton asChild intent="primary" data-business-create>
-      <Link href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined}>
+    <PageActionButton render={<Link href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined} />} nativeButton={false} intent="primary" data-business-create>
+
         <Icon name="plus" size="sm" aria-hidden="true" />{label ?? ASSIST_TEXT.newEntry}
-      </Link>
+
     </PageActionButton>
   );
 }

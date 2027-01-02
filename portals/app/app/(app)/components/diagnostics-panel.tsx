@@ -114,10 +114,10 @@ function SpendingProbeCard({
         </div>
         {canRun ? (
           <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="secondary" size="md" disabled={running}>
+            <AlertDialogTrigger render={<Button variant="secondary" size="md" disabled={running} />}>
+
                 {running ? runningLabel : runLabel}
-              </Button>
+
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

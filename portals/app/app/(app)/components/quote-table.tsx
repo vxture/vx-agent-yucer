@@ -382,8 +382,8 @@ function ListCell({ row, text }: { readonly row: QuoteRow; readonly text: string
   if (row.unpriced === 0) return <>{text}</>;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="underline decoration-dotted underline-offset-4">{text}</span>
+      <TooltipTrigger render={<span className="underline decoration-dotted underline-offset-4" />} >
+        {text}
       </TooltipTrigger>
       <TooltipContent tone="warn">{QUOTE_TEXT.unpricedHint(row.unpriced)}</TooltipContent>
     </Tooltip>

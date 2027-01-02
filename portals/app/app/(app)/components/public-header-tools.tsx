@@ -29,8 +29,8 @@ export function PublicHeaderTools() {
         onClick={() => toggle("public-page-root", document.documentElement, { mode: "native" })}>
         <FullscreenIcon size={16} weight="regular" aria-hidden="true" />
       </Button>
-      <Button asChild variant="ghost" size="icon-default" className={styles.toolButton}>
-        <a href="https://vxture.com" aria-label={SHELL_TEXT.website}><Icon name="home" size={16} /></a>
+      <Button render={<a href="https://vxture.com" aria-label={SHELL_TEXT.website} />} nativeButton={false} variant="ghost" size="icon-default" className={styles.toolButton}>
+        <Icon name="home" size={16} />
       </Button>
     </div>
   );

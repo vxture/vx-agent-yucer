@@ -33,7 +33,7 @@ export function DealHandoff({ data, accountHref }: { readonly data: DealHandoffD
   const day = (value: string | null) => value ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value)) : text.unknown;
   const empty = <T,>(read: HandoffRead<T>, noItems: string) => read.kind === "ready" ? read.items.length ? null : noItems : read.kind === "refused" ? text.refused : text.failed;
   return <Section collapsible id="deal-handoff" icon="flag" title={text.title}
-    actions={{ primary: accountHref ? <SectionActionButton intent="primary" asChild><Link href={accountHref}>{text.ledger}<Icon name="arrow-right" size="sm"/></Link></SectionActionButton> : undefined }}>
+    actions={{ primary: accountHref ? <SectionActionButton intent="primary" render={<Link href={accountHref} />} nativeButton={false}>{text.ledger}<Icon name="arrow-right" size="sm"/></SectionActionButton> : undefined }}>
     <div className={styles.grid}>
       <section className={styles.group} aria-label={text.contracts}>
         <SectionHeader level={3} icon="receipt" title={text.contracts}/>

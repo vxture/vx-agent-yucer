@@ -219,8 +219,8 @@ export function SolutionRoster({
       track: "unit" as const,
       cell: () => (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span tabIndex={0}>{CATALOG_TEXT.solutionUnit}</span>
+          <TooltipTrigger render={<span tabIndex={0} />} >
+            {CATALOG_TEXT.solutionUnit}
           </TooltipTrigger>
           <TooltipContent>{CATALOG_TEXT.solutionUnitHint}</TooltipContent>
         </Tooltip>

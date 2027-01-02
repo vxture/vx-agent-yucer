@@ -203,17 +203,16 @@ export async function AttainmentProgress({
           </p>
         ) : null}
         <div>
-          <Button asChild size="default" variant="outline">
-            <Link
+          <Button render={<Link
               href={attainmentHref({
                 period: selection.period,
                 scope: selection.selection,
                 view: "review",
                 planRevision: selection.planRevision,
-              })}
-            >
+              })} />} nativeButton={false} size="default" variant="outline">
+
               {T.reviewNext}
-            </Link>
+
           </Button>
         </div>
       </Section> : null}
@@ -226,12 +225,12 @@ export async function AttainmentProgress({
       </Section>
       {selection.evidence === "open" ? <Collapsible>
         <div className="flex items-center gap-xs">
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="default">
+          <CollapsibleTrigger render={<Button variant="ghost" size="default" />}>
+
               <Icon name="package" size="sm" />
               {T.composition}
               <Icon name="chevron-down" size="sm" />
-            </Button>
+
           </CollapsibleTrigger>
           <TitleHelp topic={T.composition}>{T.compositionHint}</TitleHelp>
         </div>

@@ -31,11 +31,11 @@ export interface SegmentFormRow {
 
 /** Concise inline guidance; DS tooltip supports keyboard focus as well as hover. */
 function SegmentHelp({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return <Tooltip><TooltipTrigger asChild>
-    <Button type="button" variant="ghost" size="icon-md" data-control-size="compact" className="shrink-0 text-muted-foreground" aria-label={label}>
+  return <Tooltip><TooltipTrigger render={<Button type="button" variant="ghost" size="icon-md" data-control-size="compact" className="shrink-0 text-muted-foreground" aria-label={label} />}>
+
       <Icon name="help" size="xs" />
-    </Button>
-  </TooltipTrigger><TooltipContent side="bottom" align="start" collisionPadding={12} className="w-[min(18rem,calc(100dvw-24px))] break-words leading-relaxed">
+
+  </TooltipTrigger><TooltipContent side="bottom" align="start"  className="w-[min(18rem,calc(100dvw-24px))] break-words leading-relaxed">
     {children}
   </TooltipContent></Tooltip>;
 }
@@ -146,7 +146,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
   </div>, slot) : null;
   const title = (key: "basic" | "conditions" | "insights", icon: "clipboard" | "filter" | "lightbulb") =>
     <SectionHeader title={T[key]} icon={icon} />;
-  if(nativeSaved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint}/><Card className="flex flex-col gap-sm p-lg"><p className="text-body">{nativeSaved.name}</p><p className="text-body-small text-muted-foreground">{nativeSaved.segmentCode}</p></Card><div className="flex justify-end"><Button asChild><Link href={`/segment/${encodeURIComponent(nativeSaved.id)}`}>{N.open}</Link></Button></div></div>;
+  if(nativeSaved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={N.saved} description={N.savedHint}/><Card className="flex flex-col gap-sm p-lg"><p className="text-body">{nativeSaved.name}</p><p className="text-body-small text-muted-foreground">{nativeSaved.segmentCode}</p></Card><div className="flex justify-end"><Button render={<Link href={`/segment/${encodeURIComponent(nativeSaved.id)}`} />} nativeButton={false}>{N.open}</Button></div></div>;
   return <>
     {!native && !review ? assistant : null}
     <XiaoyuFormNotice binding={xyForm}/>
@@ -205,7 +205,7 @@ export function SegmentForm({ original, generatedCode, vocabulary, canAssist, on
             }} />
         </fieldset>
         <div className="flex items-center justify-end gap-sm border-t border-dashed border-border pt-lg">
-          <Button type="button" size="default" variant="secondary" disabled={busy} asChild><a href={returnTo}>{T.cancel}</a></Button>
+          <Button type="button" size="default" variant="secondary" disabled={busy} render={<a href={returnTo} />} nativeButton={false}>{T.cancel}</Button>
           <Button type="submit" size="default" disabled={busy || !ready}>{native?N.create:T.save}</Button>
         </div>
         {nativeError ? <Banner tone="danger" title={N.failed} description={nativeError}/> : null}

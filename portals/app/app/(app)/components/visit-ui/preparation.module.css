@@ -69,7 +69,7 @@
 .phaseNav .phaseList { display:flex; align-items:stretch; width:max-content; height:100%; min-height:0; padding:0; background:transparent; border-radius:0; gap:0; color:var(--muted-foreground); }
 .phaseList > .phase { position:relative; display:flex; align-items:center; justify-content:center; flex-shrink:0; min-width:6rem; height:100%; min-height:0; padding:0 var(--space-md); border:0; border-radius:0; box-shadow:none; font-size:var(--body-font-size); line-height:var(--body-line-height); font-weight:var(--body-font-weight); color:var(--muted-foreground); background:transparent; }
 .phaseList > .phase + .phase { border-inline-start:1px dashed var(--border); }
-.phaseList > .phase[data-state="active"] { background:var(--primary-muted); color:var(--primary-text); font-weight:var(--label-font-weight); box-shadow:inset 0 -3px 0 var(--primary); border-radius:0; }
+.phaseList > .phase[data-active] { background:var(--primary-muted); color:var(--primary-text); font-weight:var(--label-font-weight); box-shadow:inset 0 -3px 0 var(--primary); border-radius:0; }
 .phaseList > .phase:hover { color:var(--primary-text); background:var(--muted); }
 .phaseList > .phase:focus-visible { outline:2px solid var(--ring); outline-offset:-3px; }
 .mobilePhase { display:none; min-width:0; width:8rem; margin-left:auto; align-self:center; flex-shrink:0; }

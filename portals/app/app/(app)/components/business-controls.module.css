@@ -5,9 +5,8 @@
 .controls :where(
   [data-slot="button"], [data-slot="input"], [data-slot="native-select"],
   [data-slot="input-group"], [role="combobox"], [role="tablist"],
-  [role="radiogroup"]:has(> button[role="radio"]:not([data-state])),
+  [role="radiogroup"]:has(> button[role="radio"]),
   button[aria-pressed]:not([data-slot]),
-  button[role="radio"]:is([data-state="on"], [data-state="off"]),
   [data-control-size="regular"]
 ):not([data-control-size="preserve"], [data-control-size="preserve"] *) {
   height: var(--space-control-md);
@@ -17,7 +16,7 @@
 
 .controls :where(
   [data-slot="input-group-input"], [role="tab"],
-  [role="radiogroup"] > button[role="radio"]:not([data-state]),
+  [role="radiogroup"] > button[role="radio"],
   [data-slot="textarea"], [role="menuitem"], [role="menuitemcheckbox"],
   [role="menuitemradio"], [role="option"]
 ):not([data-control-size="preserve"], [data-control-size="preserve"] *) {
@@ -33,11 +32,6 @@
   line-height: inherit;
 }
 
-/* DS ToggleGroup uses on/off; radio graphics use checked/unchecked. */
-.controls button[role="radio"]:is([data-state="on"], [data-state="off"])[class*="size-control-"] {
-  width: var(--space-control-md);
-}
-
 /* Sort headings and overlay close glyphs are deliberate compact controls. */
 .controls :where(
   th button:not([role="checkbox"]):not([data-slot]):not([data-control-kind]),
@@ -49,16 +43,6 @@
 }
 .controls :where([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) {
   min-height: var(--space-control-md);
-}
-
-/* One choice-panel surface, including portals outside the page container.
- * Drawers and dialogs are deliberately outside the popper-only selector.
- */
-.controls [data-radix-popper-content-wrapper] > :is(
-  [role="listbox"], [role="menu"], [role="dialog"]
-) {
-  background-color: var(--popover);
-  color: var(--popover-foreground);
 }
 
 /* Customizable native pickers keep actual select/form/keyboard semantics.
@@ -250,8 +234,8 @@
 .tabsNavigation > [role="tab"] { flex: 0 0 auto; border: 0; border-inline-end: var(--border-width-thin) solid var(--border); border-radius: 0; background: transparent; padding-inline: var(--space-sm); box-shadow: none; }
 .tabsNavigation > [role="tab"]:last-child { border-inline-end: 0; }
 .tabsNavigation > [role="tab"]:hover { background: var(--accent); }
-.tabsNavigation > [role="tab"][data-state="active"] { background: transparent; color: var(--primary-text); box-shadow: none; }
-.tabsNavigation > [role="tab"][data-state="active"]::after { position: absolute; inset-inline: var(--space-sm); inset-block-end: 0; height: var(--border-width-thick); background: var(--primary-text); content: ""; }
+.tabsNavigation > [role="tab"][aria-selected="true"] { background: transparent; color: var(--primary-text); box-shadow: none; }
+.tabsNavigation > [role="tab"][aria-selected="true"]::after { position: absolute; inset-inline: var(--space-sm); inset-block-end: 0; height: var(--border-width-thick); background: var(--primary-text); content: ""; }
 
 .toolbar > div:first-child {
   min-width: 0;
@@ -338,10 +322,10 @@
   cursor: pointer;
 }
 
-.compactSelection > div > div > table > tbody > tr:has(> td > .compactToggle > .compactCheck[data-state="checked"]) > td {
+.compactSelection > div > div > table > tbody > tr:has(> td > .compactToggle > .compactCheck[data-checked]) > td {
   background-color: var(--surface-selected);
 }
-.compactSelection > div > div > table > tbody > tr:has(> td > .compactToggle > .compactCheck[data-state="checked"]) > td:global(.sticky) {
+.compactSelection > div > div > table > tbody > tr:has(> td > .compactToggle > .compactCheck[data-checked]) > td:global(.sticky) {
   background-color: var(--vx-table-sticky-bg, var(--background));
   background-image: linear-gradient(var(--surface-selected), var(--surface-selected));
 }

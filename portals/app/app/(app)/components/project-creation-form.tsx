@@ -49,7 +49,7 @@ export function ProjectCreationForm({accounts,opportunities,initialAccountId,ini
       setSaved(result.project);clearProjectCreation(scope,params.get("start"));
     }catch{lock.current=false;setError(T.retained);}finally{setPending(false);}
   }
-  if(saved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/><StrategyInfoCard><StrategyInfoContent><p>{saved.name}</p><p className="text-body-small text-muted-foreground">{saved.projectNo}</p></StrategyInfoContent></StrategyInfoCard><div className="flex justify-end"><Button asChild><Link href={businessPageHref("project",saved.id)??"/delivery"}>{T.open}</Link></Button></div></div>;
+  if(saved)return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/><StrategyInfoCard><StrategyInfoContent><p>{saved.name}</p><p className="text-body-small text-muted-foreground">{saved.projectNo}</p></StrategyInfoContent></StrategyInfoCard><div className="flex justify-end"><Button render={<Link href={businessPageHref("project",saved.id)??"/delivery"} />} nativeButton={false}>{T.open}</Button></div></div>;
   const lengths:Partial<Record<ProjectCreationField,number>>={projectNo:64,name:255};
   const input=(key:"projectNo"|"name"|"currency"|"contractAmount"|"endsAt",label:string,required=false,type="text")=><Field><FieldLabel required={required} htmlFor={`project-create-${key}`}>{label}</FieldLabel><Input id={`project-create-${key}`} type={type} aria-required={required||undefined} maxLength={lengths[key]} value={form[key]} disabled={pending} onInput={e=>set(key,e.currentTarget.value)} onChange={e=>set(key,e.target.value)}/></Field>;
   return <FormPage form={<div className="flex flex-col gap-xl">

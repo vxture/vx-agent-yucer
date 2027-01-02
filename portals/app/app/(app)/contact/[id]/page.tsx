@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
 import { PageCrumbs } from "../../components/page-crumbs";
@@ -22,9 +23,9 @@ export default async function ContactDetailPage({ params, searchParams }: Readon
     const accountHref = `/account/${encodeURIComponent(account)}`;
     const currentHref = `/contact/${encodeURIComponent(id)}?account=${encodeURIComponent(account)}`;
     const editHref = `/contact/new?account=${encodeURIComponent(account)}&edit=${encodeURIComponent(id)}&back=${encodeURIComponent(currentHref)}`;
-    return <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }, { label: result.value.accountName, href: accountHref }]} current={result.value.contact.name}/>
-      <ViewHeader title={result.value.contact.name} icon="user" divider pageActions={{ secondary: <PageActionButton asChild><Link href={accountHref}>{T.openAccount}</Link></PageActionButton>, primary: can(session.authz, session.entitlement, "account.contact.upsert", "ui").allowed ? <PageActionButton intent="primary" asChild><Link href={editHref}>{T.edit}</Link></PageActionButton> : undefined }}/>
+    return <DetailPageTemplate><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }, { label: result.value.accountName, href: accountHref }]} current={result.value.contact.name}/>
+      <ViewHeader title={result.value.contact.name} icon="user" divider pageActions={{ secondary: <PageActionButton render={<Link href={accountHref} />} nativeButton={false}>{T.openAccount}</PageActionButton>, primary: can(session.authz, session.entitlement, "account.contact.upsert", "ui").allowed ? <PageActionButton intent="primary" render={<Link href={editHref} />} nativeButton={false}>{T.edit}</PageActionButton> : undefined }}/>
       <ContactDetails accountId={account} {...result.value}/>
-    </ViewLayout>;
+    </DetailPageTemplate>;
   } catch { return <EmptyState title={T.unavailable}/>; }
 }

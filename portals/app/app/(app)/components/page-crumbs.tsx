@@ -69,20 +69,20 @@ export function PageCrumbs({
   return (
     <div className="gap-2xs flex items-center">
       {up ? (
-        <Button asChild variant="ghost" size="icon-md" aria-label={SHELL_TEXT.backUp}>
-          <Link href={up.href}>
+        <Button render={<Link href={up.href} />} nativeButton={false} variant="ghost" size="icon-md" aria-label={SHELL_TEXT.backUp}>
+
             <Icon name="arrow-left" size="sm" />
-          </Link>
+
         </Button>
       ) : null}
       <Breadcrumb>
         <BreadcrumbList>
           {trail.map((step) => (
             <BreadcrumbItem key={step.href}>
-              {/* asChild + next/link: a breadcrumb is in-app navigation, and a
+              {/* render + next/link: a breadcrumb is in-app navigation, and a
                   bare <a> would reload the whole shell to move one level up. */}
-              <BreadcrumbLink asChild>
-                <Link href={step.href}>{step.label}</Link>
+              <BreadcrumbLink render={<Link href={step.href} />}>
+                {step.label}
               </BreadcrumbLink>
               <BreadcrumbSeparator />
             </BreadcrumbItem>

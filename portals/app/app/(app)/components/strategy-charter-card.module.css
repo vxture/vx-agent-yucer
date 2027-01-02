@@ -110,7 +110,7 @@
 .referencePreview {
   width: var(--container-overlay-xl);
   max-width: calc(100vw - 2 * var(--space-md));
-  max-height: min(var(--container-panel-sm), var(--radix-hover-card-content-available-height));
+  max-height: min(var(--container-panel-sm), var(--available-height));
   overflow-y: auto;
   font-size: var(--body-font-size);
   line-height: var(--body-line-height);

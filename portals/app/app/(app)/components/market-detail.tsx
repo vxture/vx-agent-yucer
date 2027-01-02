@@ -48,8 +48,8 @@ export function MarketDetail({ market, canWrite, at }: {
     <ViewHeader icon="chart-pie-slice" title={market.name} description={market.segmentCode}
       secondary={<Tag tone={market.status === "active" ? "success" : "neutral"}>{S.segmentStatusLabel[market.status]}</Tag>}
       help={D.help} divider={false}
-      pageActions={{ primary: canWrite ? <PageActionButton asChild><Link href={`/segment/new?id=${encodeURIComponent(market.id)}`}><Icon name="edit" size="sm" aria-hidden="true" />{T.editMarket}</Link></PageActionButton> : undefined }} />
-    <Section collapsible title={F.conditions} icon="filter" actions={{ primary: canWrite ? <SectionActionButton asChild intent="primary"><Link href={`/segment/new?id=${encodeURIComponent(market.id)}`}><Icon name="edit" size="sm" aria-hidden="true"/>{T.editMarket}</Link></SectionActionButton> : undefined }} help={<><p>{F.conditionRule}</p><p>{F.noConditions}</p></>}>
+      pageActions={{ primary: canWrite ? <PageActionButton render={<Link href={`/segment/new?id=${encodeURIComponent(market.id)}`} />} nativeButton={false}><Icon name="edit" size="sm" aria-hidden="true" />{T.editMarket}</PageActionButton> : undefined }} />
+    <Section collapsible title={F.conditions} icon="filter" actions={{ primary: canWrite ? <SectionActionButton render={<Link href={`/segment/new?id=${encodeURIComponent(market.id)}`} />} nativeButton={false} intent="primary"><Icon name="edit" size="sm" aria-hidden="true"/>{T.editMarket}</SectionActionButton> : undefined }} help={<><p>{F.conditionRule}</p><p>{F.noConditions}</p></>}>
       <Card className="min-w-0"><CardContent>
         <dl className={styles.conditions}>{conditions.map(row => <div key={row.label} className={styles.field}>
           <dt><StrategyDetailLabel icon={row.icon}>{row.label}</StrategyDetailLabel></dt>

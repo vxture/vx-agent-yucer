@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../../framework/page-templates";
 import { ViewHeader } from "../../../components/business-controls";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { ContractCreationForm } from "../../../components/contract-creation-form";
@@ -21,5 +22,5 @@ export default async function NewContractPage({ searchParams }: { readonly searc
   const opportunities = deals.ok ? deals.value.filter(o => allowed.has(o.accountId)).map(o => ({ id: o.id, accountId: o.accountId, name: o.name })) : [];
   const opportunity = opportunities.find(o => o.id === query.opportunity && (!query.account || o.accountId === query.account));
   const account = accounts.value.find(a => a.id === (query.account ?? opportunity?.accountId));
-  return <ViewLayout><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={T.title} /><ViewHeader title={T.title} help={T.hint} /><ContractCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? account?.id ?? "new"}`} accounts={accounts.value.map(a => ({ id: a.id, name: a.name }))} opportunities={opportunities} initialAccountId={account?.id} initialOpportunityId={opportunity?.id} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createContractAction} /></ViewLayout>;
+  return <FormPageTemplate><PageCrumbs trail={[{ label: DOMAIN_LABEL.account, href: "/account" }]} current={T.title} /><ViewHeader title={T.title} help={T.hint} /><ContractCreationForm key={`${session.workspaceId}:${session.user.sub}:${query.start ?? account?.id ?? "new"}`} accounts={accounts.value.map(a => ({ id: a.id, name: a.name }))} opportunities={opportunities} initialAccountId={account?.id} initialOpportunityId={opportunity?.id} scope={`${session.workspaceId}:${session.user.sub}`} canAssist={can(session.authz, session.entitlement, "copilot.ask", "ui").allowed} onCreate={createContractAction} /></FormPageTemplate>;
 }

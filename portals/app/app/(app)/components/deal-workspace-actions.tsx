@@ -60,11 +60,11 @@ export function DealWorkspaceActions(props: DealWorkspaceActionProps) {
   ];
   return <div className={styles.actions} role="group" aria-label={text.label}>
     {actions.map(action => <Tooltip key={action.key}>
-      <TooltipTrigger asChild><span className={styles.trigger} tabIndex={action.blocked ? 0 : undefined} aria-label={action.blocked ? `${action.label}: ${action.blocked}` : undefined}>
+      <TooltipTrigger render={<span className={styles.trigger} tabIndex={action.blocked ? 0 : undefined} aria-label={action.blocked ? `${action.label}: ${action.blocked}` : undefined} />} >
         <Button size="default" variant={action.primary ? "default" : "outline"} disabled={Boolean(action.blocked)} onClick={action.run}>
           <Icon name={action.icon} size="sm" aria-hidden="true"/>{action.label}
         </Button>
-      </span></TooltipTrigger>
+      </TooltipTrigger>
       <BusinessTooltipContent>{action.blocked ?? action.label}</BusinessTooltipContent>
     </Tooltip>)}
     <DealWorkspaceMenu {...props}/>

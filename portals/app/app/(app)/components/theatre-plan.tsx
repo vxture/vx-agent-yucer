@@ -162,7 +162,7 @@ export function TheatrePlan({
   // Folded: proposals still waiting for a person.
   const pendingSummary = proposals.length > 0 ? COLLAPSE_TEXT.planPending(proposals.length) : COLLAPSE_TEXT.planNone;
   const collaborationHref = `/copilot?account=${encodeURIComponent(accountId)}`;
-  const actions = { primary: <SectionActionButton intent="primary" asChild><Link href={collaborationHref}><Icon name="sparkles" size="sm"/>{PROPOSAL_TEXT.analyze}</Link></SectionActionButton>,
+  const actions = { primary: <SectionActionButton intent="primary" render={<Link href={collaborationHref} />} nativeButton={false}><Icon name="sparkles" size="sm"/>{PROPOSAL_TEXT.analyze}</SectionActionButton>,
     more: [{ id: "queue", label: PROPOSAL_TEXT.viewInQueue, href: collaborationHref, icon: "clipboard" as const }] };
 
   const capCounts = new Map<string, number>();

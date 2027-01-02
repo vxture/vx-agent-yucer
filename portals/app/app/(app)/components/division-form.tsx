@@ -233,7 +233,7 @@ export function DivisionForm({
                 {/* NO ADDON UNDER A PROVINCE FRAME (0045): the province is the
                     header's business, and the code is the unit's own - 610100, or
                     a word. */}
-                {prefix ? <InputGroupAddon align="start">{prefix}</InputGroupAddon> : null}
+                {prefix ? <InputGroupAddon align="inline-start">{prefix}</InputGroupAddon> : null}
                 <InputGroupInput
                   value={local}
                   onChange={(e) => setLocal(e.target.value.toUpperCase())}
@@ -485,7 +485,7 @@ export function DivisionForm({
       >
         {/* 五分法-中部, one per line: the carve's own list of names belongs
             in the roster's reset dialog, not beside every option. */}
-        <RadioGroup value={presetChoice} onValueChange={setPresetChoice} className="gap-sm flex flex-col">
+        <RadioGroup value={presetChoice} onValueChange={value => { if (typeof value === "string") setPresetChoice(value); }} className="gap-sm flex flex-col">
           {presetPool.map((p) => (
             <label className="gap-sm flex items-center" key={`${p.key}:${p.code}`} htmlFor={`preset-${p.key}-${p.code}`}>
               <RadioGroupItem id={`preset-${p.key}-${p.code}`} value={`${p.key}:${p.code}`} />

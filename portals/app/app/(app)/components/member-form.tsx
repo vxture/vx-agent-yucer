@@ -156,8 +156,8 @@ export function MemberForm({
             <Field>
               <div className="gap-sm flex items-center justify-between">
                 <FieldLabel>{MEMBER_TEXT.unitField}</FieldLabel>
-                <Button asChild variant="secondary" size="md" className="shrink-0">
-                  <a href="/admin/org">{MEMBER_TEXT.unitConfigure}</a>
+                <Button render={<a href="/admin/org" />} nativeButton={false} variant="secondary" size="md" className="shrink-0">
+                  {MEMBER_TEXT.unitConfigure}
                 </Button>
               </div>
               {units.length === 0 ? (

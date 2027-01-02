@@ -276,23 +276,22 @@ export function AttainmentWorkspaceHeader({
                 />
               ) : null}
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="icon-md" variant="ghost" aria-label={T.more}>
+                <DropdownMenuTrigger render={<Button size="icon-md" variant="ghost" aria-label={T.more} />}>
+
                     <Icon name="more-vertical" size="md" />
-                  </Button>
+
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setDrawer("source")}>
+                  <DropdownMenuItem onClick={() => setDrawer("source")}>
                     {T.source}
                   </DropdownMenuItem>
                   {data.versions.length > 0 && !scope.startsWith("owner:") ? (
-                    <DropdownMenuItem onSelect={() => setDrawer("versions")}>
+                    <DropdownMenuItem onClick={() => setDrawer("versions")}>
                       {T.versions}
                     </DropdownMenuItem>
                   ) : null}
                   {data.canPlan ? (
-                    <DropdownMenuItem asChild>
-                      <Link
+                    <DropdownMenuItem render={<Link
                         href={planningHref(
                           data.year,
                           scope.startsWith("territory:")
@@ -300,10 +299,10 @@ export function AttainmentWorkspaceHeader({
                             : null,
                           data.revision?.id,
                           data.period,
-                        )}
-                      >
+                        )} />}>
+
                         {T.planning}
-                      </Link>
+
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuContent>

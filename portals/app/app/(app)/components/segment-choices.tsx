@@ -12,13 +12,13 @@ export function SegmentChoices({ id, label, options, values, disabled, onChange 
   const all = [...new Set([...options, ...values])];
   return <div className="flex min-w-0 flex-col gap-sm">
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button id={id} type="button" variant="outline" size="default" className="w-full justify-between font-normal" disabled={disabled} aria-label={label}>
+      <DropdownMenuTrigger render={<Button id={id} type="button" variant="outline" size="default" className="w-full justify-between font-normal" disabled={disabled} aria-label={label} />}>
+
           <span className="min-w-0 truncate">{values.length ? values.join(" / ") : T.notLimited}</span><Icon name="chevron-down" size="sm" className="shrink-0 text-muted-foreground" />
-        </Button>
+
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-64 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto">
-        {all.length ? all.map(value => <DropdownMenuCheckboxItem key={value} checked={values.includes(value)} onSelect={event => event.preventDefault()}
+      <DropdownMenuContent align="start" className="max-h-64 min-w-[var(--anchor-width)] overflow-y-auto">
+        {all.length ? all.map(value => <DropdownMenuCheckboxItem key={value} checked={values.includes(value)} closeOnClick={false}
           onCheckedChange={checked => onChange(checked ? [...values, value] : values.filter(v => v !== value))}>{value}</DropdownMenuCheckboxItem>)
           : <DropdownMenuCheckboxItem disabled>{T.empty}</DropdownMenuCheckboxItem>}
       </DropdownMenuContent>

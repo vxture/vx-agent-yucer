@@ -130,7 +130,7 @@ export function MarketLibrary({ markets, canWrite, summaryFilter = "all" }: { re
     ...(["needSummary", "customerNeed", "buyingScenario", "expectedOutcome", "entryBarrier"] as const).map(key => ({ id: key, label: F[key], render: (m: MarketView) => m.criteria[key] || T.notProvided })),
     { id: "plans", label: T.linkedPlan, render: m => <StrategyReferences market={m}/> },
     { id: "status", label: T.status, render: m => STRATEGY_TEXT.segmentStatusLabel[m.status] },
-    { id: "preview", label: T.openMarket, render: m => <Button asChild variant="secondary" size="md"><Link href={`/segment/${encodeURIComponent(m.id)}`}>{T.openMarket}</Link></Button> },
+    { id: "preview", label: T.openMarket, render: m => <Button render={<Link href={`/segment/${encodeURIComponent(m.id)}`} />} nativeButton={false} variant="secondary" size="md">{T.openMarket}</Button> },
   ];
   return <div className="flex min-w-0 flex-col gap-xl" data-market-library>
     <CollectionToolbar title={T.marketRoster} icon="list-checks" count={filtered.length}

@@ -203,9 +203,9 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
         </div>
         <div className={styles.todayActions}>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button size="md" variant="ghost" className={styles.scopeTrigger} aria-label={`${T.scope}: ${scopeLabels[scope]}`} title={T.scope} data-today-scope>
+            <DropdownMenuTrigger render={<Button size="md" variant="ghost" className={styles.scopeTrigger} aria-label={`${T.scope}: ${scopeLabels[scope]}`} title={T.scope} data-today-scope />}>
               <Icon name="filter" size="sm" className={styles.scopeIcon} /><span>{scopeLabels[scope]}</span><Icon name="chevron-down" size="xs" />
-            </Button></DropdownMenuTrigger>
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="sm">
               <DropdownMenuRadioGroup value={scope} onValueChange={setScope}>
                 <DropdownMenuRadioItem value="auto">{T.defaultScope}</DropdownMenuRadioItem>
@@ -220,7 +220,7 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
         {!compact ? <><Icon name="sparkles" size="sm" /><h2 className="text-heading-3">{T.title}</h2></> : null}
         <span className="text-body-small text-muted-foreground">{T.scopeHint}</span>
         <span className="ml-auto w-36">
-          <Select value={scope} onValueChange={setScope}>
+          <Select value={scope} onValueChange={value => { if (value !== null) setScope(value); }}>
             <SelectTrigger aria-label={T.scope}>
               <SelectValue />
             </SelectTrigger>
@@ -297,13 +297,13 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
             </div>
             <Collapsible>
             <div className={styles.findingFooter} data-judgement-footer>
-              {!row.absent ? <CollapsibleTrigger asChild><Button size="md" variant="ghost" className={styles.evidenceTrigger} data-judgement-evidence>
+              {!row.absent ? <CollapsibleTrigger render={<Button size="md" variant="ghost" className={styles.evidenceTrigger} data-judgement-evidence />}>
                 {T.evidence}<Icon name="chevron-down" size="xs" className={styles.evidenceChevron} />
-              </Button></CollapsibleTrigger> : null}
-              <Button size="md" variant="outline" asChild className={styles.evidenceSource}>
-                <Link data-judgement-evidence-link href={judgementRecordHref(row.finding)}>
+              </CollapsibleTrigger> : null}
+              <Button size="md" variant="outline" render={<Link data-judgement-evidence-link href={judgementRecordHref(row.finding)} />} nativeButton={false} className={styles.evidenceSource}>
+
                   <Icon name="external-link" size="xs" />{T.source}
-                </Link>
+
               </Button>
               <div className={styles.findingActions} data-judgement-actions>
               {!row.absent ? (
@@ -321,16 +321,16 @@ export function XiaoyuTopics({ compact = false, onDiscuss, daily = false }: {
                 </>
               ) : null}
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="icon-default" variant="ghost" aria-label={T.moreActions}>
+                <DropdownMenuTrigger render={<Button size="icon-default" variant="ghost" aria-label={T.moreActions} />}>
+
                     <Icon name="more-vertical" size="sm" />
-                  </Button>
+
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" width="sm">
-                  {row.absent ? <DropdownMenuItem disabled={pending} onSelect={() => void act(row, "verify")}>
+                  {row.absent ? <DropdownMenuItem disabled={pending} onClick={() => void act(row, "verify")}>
                     <Icon name="check-circle" size="sm" />{T.verify}
                   </DropdownMenuItem> : null}
-                  {!row.absent ? <DropdownMenuItem disabled={pending || !!feed?.pendingUpdate} onSelect={() => void act(row, "snooze")}>
+                  {!row.absent ? <DropdownMenuItem disabled={pending || !!feed?.pendingUpdate} onClick={() => void act(row, "snooze")}>
                     <Icon name="pause" size="sm" />{T.snooze}
                   </DropdownMenuItem> : null}
                 </DropdownMenuContent>

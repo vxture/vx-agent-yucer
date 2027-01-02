@@ -2,12 +2,8 @@ import { Section } from "../../components/help-section";
 import { ViewHeader } from "../../components/business-controls";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  EmptyState,
-  Icon,
-  StatusBadge,
-  ViewLayout,
-} from "@vxture/design-ui";
+import { EmptyState, Icon, StatusBadge } from "@vxture/design-ui";
+import { DashboardTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -124,7 +120,7 @@ export default async function DomainHomePage({
   };
 
   return (
-    <ViewLayout>
+    <DashboardTemplate>
       {/* A DOMAIN HOME sits under the launcher, and the launcher lives on
           the home overview - the one page that is nobody's child. */}
       <PageCrumbs
@@ -159,7 +155,7 @@ export default async function DomainHomePage({
               <Link
                 key={f.key}
                 href={f.href}
-                className="hover:border-primary flex flex-col gap-2xs rounded-md border p-md"
+                className="hover:border-primary flex flex-col gap-2xs rounded-md border border-stroke-subtle p-md"
               >
                 <span className="text-muted-foreground text-body-small">
                   {DOMAIN_FACT_LABEL[f.key] ?? f.key}
@@ -194,7 +190,7 @@ export default async function DomainHomePage({
             m.kind === "planned" ? (
               <div
                 key={`planned-${m.key}`}
-                className="text-muted-foreground flex flex-col gap-2xs rounded-md border border-dashed p-md"
+                className="text-muted-foreground flex flex-col gap-2xs rounded-md border border-dashed border-stroke-subtle p-md"
               >
                 <span>{moduleLabel(m)}</span>
                 <span className="text-body-small">{LAUNCHER_TEXT.planned}</span>
@@ -203,7 +199,7 @@ export default async function DomainHomePage({
               <Link
                 key={m.kind === "section" ? `section-${m.key}` : m.key}
                 href={moduleHref(m)}
-                className="hover:border-primary flex flex-col gap-2xs rounded-md border p-md"
+                className="hover:border-primary flex flex-col gap-2xs rounded-md border border-stroke-subtle p-md"
               >
                 <span className="flex items-center gap-xs text-body text-foreground"><Icon name={m.icon} size="sm" />{moduleLabel(m)}</span>
                 <span className={deployment ? "text-muted-foreground text-body" : "text-muted-foreground text-body-small"}>
@@ -214,6 +210,6 @@ export default async function DomainHomePage({
           )}
         </div>
       </Section> : null}
-    </ViewLayout>
+    </DashboardTemplate>
   );
 }

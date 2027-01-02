@@ -64,7 +64,7 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
   const retry = () => setAttempt(value => value + 1);
   return <div className={entry.root}>
     <Section collapsible icon="calendar" title={V.boardLabel} actions={{
-      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" asChild><Link href={href("new")}><Icon name="plus" size="sm"/>{V.newVisit}</Link></SectionActionButton> : undefined,
+      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" render={<Link href={href("new")} />} nativeButton={false}><Icon name="plus" size="sm"/>{V.newVisit}</SectionActionButton> : undefined,
       secondary: failed ? <SectionActionButton onClick={retry}><Icon name="refresh" size="sm"/>{V.refresh}</SectionActionButton> : undefined,
       more: [{ id: "refresh", label: V.refresh, icon: "refresh", onSelect: retry }],
     }}>
@@ -88,7 +88,7 @@ export function VisitEntry({ accountId, opportunityId, allowNew = true, mode = "
         <Tag tone={publication.current ? "success" : "warning"}>{publication.current ? V.published : V.historyReport}</Tag>
         {publication.content.blocks.map(block => <p key={block.id}>{block.type === "goal-comparison" ? block.summary : block.opening}</p>)}
         {publication.content.capability === "account.visit.review" && !publication.content.blocks.length ? [...publication.content.positive, ...publication.content.gaps, ...publication.content.uncertain, ...publication.content.actions].map((row, i) => <p key={i}>{row.text}</p>) : null}
-        <Button size="md" variant="ghost" asChild><Link href={href(publication.visitId)}>{V.sources}</Link></Button>
+        <Button size="md" variant="ghost" render={<Link href={href(publication.visitId)} />} nativeButton={false}>{V.sources}</Button>
       </article>) : null}
     </div></Section>
   </div>;
@@ -138,7 +138,7 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
   const action = { draft: text.prepare, scheduled: text.arrangement, occurred: text.review, closed: text.record, cancelled: text.record };
   return <div className={entry.root}>
     <Section collapsible icon="calendar" title={text.title} actions={{
-      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" asChild><Link href={href("new")}><Icon name="plus" size="sm"/>{text.new}</Link></SectionActionButton> : undefined,
+      primary: allowNew && options.state === "ready" && options.value.canWrite ? <SectionActionButton intent="primary" render={<Link href={href("new")} />} nativeButton={false}><Icon name="plus" size="sm"/>{text.new}</SectionActionButton> : undefined,
       secondary: options.state === "failed" || publications.state === "failed" ? <SectionActionButton onClick={onRetry}><Icon name="refresh" size="sm"/>{text.refresh}</SectionActionButton> : undefined,
       more: [{ id: "refresh", label: text.refresh, icon: "refresh", onSelect: onRetry }],
     }}>
@@ -151,7 +151,7 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
         {!group.rows.length ? <p className={entry.meta}>{text.noPending}</p> : <ul className={entry.list}>{group.rows.map(visit => <li key={visit.id} className={entry.visit}>
           <div className={entry.subject}><Link href={href(visit.id)}>{visit.subject}</Link><Tag tone={visit.status === "scheduled" ? "info" : visit.status === "occurred" ? "success" : "neutral"}>{status[visit.status]}</Tag></div>
           <span className={entry.owner} aria-label={text.owner}><MemberName sub={visit.ownerSub}/></span>
-          <Button size="md" variant="ghost" asChild><Link href={href(visit.id)}>{action[visit.status]}<Icon name="arrow-right" size="xs"/></Link></Button>
+          <Button size="md" variant="ghost" render={<Link href={href(visit.id)} />} nativeButton={false}>{action[visit.status]}<Icon name="arrow-right" size="xs"/></Button>
         </li>)}</ul>}
       </div> : null) : null}
     </div>
@@ -167,7 +167,7 @@ function OpportunityVisitEntry({ options, publications, href, allowNew, onRetry 
         return <article key={publication.id} className={entry.publication}>
           <SectionHeader level={3} title={publication.content.capability === "account.visit.prepare" ? text.preparation : text.comparison}
             titleSuffix={<Tag tone={publication.current ? "success" : "warning"}>{publication.current ? text.current : text.historical}</Tag>}
-            action={<Button size="md" variant="ghost" asChild><Link href={href(publication.visitId)}>{text.source}<Icon name="arrow-right" size="xs"/></Link></Button>}/>
+            action={<Button size="md" variant="ghost" render={<Link href={href(publication.visitId)} />} nativeButton={false}>{text.source}<Icon name="arrow-right" size="xs"/></Button>}/>
           {rows[0] ? <p className={entry.preview}>{rows[0]}</p> : null}
           <div className={entry.publicationFooter}>
             {rows.length ? <details><summary>{text.expand}</summary><div className={entry.result}>{rows.map((row, i) => <p key={i}>{row}</p>)}</div></details> : null}

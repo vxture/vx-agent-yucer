@@ -73,7 +73,7 @@ export function PricingPolicyConfig({
                   open-list row carries just the code and the muted, right-
                   aligned Chinese name - never the trigger's own chevron, since
                   that name never renders in the trigger at all. */}
-              <Select value={currency} onValueChange={onCurrencyChange} disabled={pending || !canWrite}>
+              <Select value={currency} onValueChange={value => { if (value !== null) onCurrencyChange(value); }} disabled={pending || !canWrite}>
                 <SelectTrigger id="pricing-currency" className="max-w-40">
                   <span className="flex items-center gap-xs">
                     <span className="text-muted-foreground">{CURRENCY_SYMBOL[currency]}</span>

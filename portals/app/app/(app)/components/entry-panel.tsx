@@ -64,8 +64,8 @@ function EntryIdentity({ person }: { readonly person?: EntryPerson }) {
 function EntryLogin({ href, resume, signin = false }: { readonly href?: string; readonly resume?: boolean; readonly signin?: boolean }) {
   const { ENTRY_TEXT: t, SIGNIN_TEXT: login } = useMessages();
   if (!href) return null;
-  return <Button asChild data-control-size="preserve" className={styles.gateButton} variant={resume ? "outline" : "default"}>
-    <a href={href} target={resume ? "_blank" : undefined} rel={resume ? "noopener noreferrer" : undefined}>{signin ? login.continueLabel : t.login}{signin && <Icon name="arrow-right" size={16} />}</a>
+  return <Button render={<a href={href} target={resume ? "_blank" : undefined} rel={resume ? "noopener noreferrer" : undefined} />} nativeButton={false} data-control-size="preserve" className={styles.gateButton} variant={resume ? "outline" : "default"}>
+    {signin ? login.continueLabel : t.login}{signin && <Icon name="arrow-right" size={16} />}
   </Button>;
 }
 
@@ -76,11 +76,11 @@ function EntryOperations({ state, pending, retrying, check, loginHref, accountHr
   if (pending) return <Button disabled data-control-size="preserve" className={styles.gateButton}><Spinner size="sm" />{t[state]}</Button>;
   const commerce = (state === "no-subscription" || state === "expired") && purchaseHref;
   return <>
-    {commerce && <Button asChild data-control-size="preserve" className={styles.gateButton}><a href={commerce} target="_blank" rel="noopener noreferrer">{state === "expired" ? t.renew : t.subscribe}</a></Button>}
+    {commerce && <Button render={<a href={commerce} target="_blank" rel="noopener noreferrer" />} nativeButton={false} data-control-size="preserve" className={styles.gateButton}>{state === "expired" ? t.renew : t.subscribe}</Button>}
     {!preserveWork && <EntryLogin href={loginHref} signin={state === "signin"} />}
     {check && <Button onClick={() => void check()} disabled={retrying} aria-busy={retrying} data-control-size="preserve" className={styles.gateButton} variant={commerce ? "outline" : "default"}>{retrying ? t.checkingLabel : t.recheck}</Button>}
     {preserveWork && <EntryLogin href={loginHref} resume />}
-    {state === "signed-out" && accountHref && <Button asChild variant="outline" data-control-size="preserve" className={styles.gateButton}><a href={accountHref} target="_blank" rel="noopener noreferrer">{t.account}</a></Button>}
+    {state === "signed-out" && accountHref && <Button render={<a href={accountHref} target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="outline" data-control-size="preserve" className={styles.gateButton}>{t.account}</Button>}
   </>;
 }
 

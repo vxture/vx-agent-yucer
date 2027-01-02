@@ -267,8 +267,8 @@ export function RoleForm({
                       ))}
                     </NativeSelect>
                   </div>
-                  <Button asChild variant="secondary" className="shrink-0">
-                    <a href="/admin/roles/groups">{ROLE_TEXT.groupConfigure}</a>
+                  <Button render={<a href="/admin/roles/groups" />} nativeButton={false} variant="secondary" className="shrink-0">
+                    {ROLE_TEXT.groupConfigure}
                   </Button>
                 </div>
               </Field>
@@ -283,8 +283,8 @@ export function RoleForm({
                       ))}
                     </NativeSelect>
                   </div>
-                  <Button asChild variant="secondary" className="shrink-0">
-                    <a href="/admin/roles/groups">{ROLE_TEXT.groupConfigure}</a>
+                  <Button render={<a href="/admin/roles/groups" />} nativeButton={false} variant="secondary" className="shrink-0">
+                    {ROLE_TEXT.groupConfigure}
                   </Button>
                 </div>
               </Field>
@@ -427,7 +427,7 @@ export function RoleForm({
           setApplying(false);
         }}
       >
-        <RadioGroup value={presetChoice} onValueChange={setPresetChoice} className="gap-sm flex flex-col">
+        <RadioGroup value={presetChoice} onValueChange={value => { if (typeof value === "string") setPresetChoice(value); }} className="gap-sm flex flex-col">
           {presets.map((p) => (
             <label className="gap-sm flex items-start" key={p.code} htmlFor={`preset-${p.code}`}>
               <RadioGroupItem id={`preset-${p.code}`} value={p.code} className="mt-2xs" />

@@ -115,3 +115,22 @@ test("missing or unsupported lock structure fails closed", t => {
     assert.match(result.stderr, /cannot verify/);
   }
 });
+
+function frameworkFixture(t, version = "2.4.0", extraSnapshot = "") {
+  const manifest = { dependencies: { "@vxture/design-system": "18.1.4", "@vxture/design-ui": "15.1.0", "@vxturestudio/app-framework": version } };
+  const lock = LOCK.replaceAll("17.0.0", "18.1.4").replaceAll("14.0.0", "15.1.0")
+    .replace("packages:", `      '@vxturestudio/app-framework':\n        specifier: ${version}\n        version: 2.4.0(react@19.0.0)\npackages:\n  '@vxturestudio/app-framework@2.4.0': {}`)
+    + "  '@vxturestudio/app-framework@2.4.0(react@19.0.0)': {}\n" + extraSnapshot;
+  return fixture(t, manifest, lock);
+}
+test("FW consumers retain the frozen official cohort and a single runtime", t => {
+  assert.equal(frameworkFixture(t).status, 0);
+  for (const version of ["^2.4.0", "2.4.1", "latest"]) {
+    const result = frameworkFixture(t, version);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /owner-approved exact FW/);
+  }
+  const split = frameworkFixture(t, "2.4.0", "  '@vxturestudio/app-framework@2.4.0(react@18.0.0)': {}\n");
+  assert.equal(split.status, 1);
+  assert.match(split.stderr, /one matching runtime snapshot/);
+});

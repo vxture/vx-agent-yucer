@@ -108,8 +108,8 @@ export function PriceAdvicePanel({
         // way back from a narrowed selection to everything in force (review,
         // 2026-09-05). It belongs to the panel, not to whoever mounts it.
         footer: (
-          <Button asChild size="md" variant="secondary">
-            <Link href="/catalog?analyze=all">{CATALOG_TEXT.adviceRunAll}</Link>
+          <Button render={<Link href="/catalog?analyze=all" />} nativeButton={false} size="md" variant="secondary">
+            {CATALOG_TEXT.adviceRunAll}
           </Button>
         ),
       }}

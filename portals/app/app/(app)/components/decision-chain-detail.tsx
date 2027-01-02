@@ -153,7 +153,7 @@ export function DecisionChainDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [relationSeq]);
   const relationAction = canOpenLinkForm ? <SectionActionButton intent="primary" onClick={() => setLinkOpen(true)}>{RELATION_TEXT.title}</SectionActionButton> : undefined;
-  const dealAction = editHref ? <SectionActionButton intent={relationAction ? "secondary" : "primary"} asChild><Link href={editHref}>{CHAIN_TEXT.editOnDeal}</Link></SectionActionButton> : undefined;
+  const dealAction = editHref ? <SectionActionButton intent={relationAction ? "secondary" : "primary"} render={<Link href={editHref} />} nativeButton={false}>{CHAIN_TEXT.editOnDeal}</SectionActionButton> : undefined;
 
   const nameOf = (id: string) => contacts.find((c) => c.id === id)?.name ?? id;
   const titleOf = (id: string) => contacts.find((c) => c.id === id)?.title ?? null;
@@ -387,12 +387,12 @@ export function DecisionChainDetail({
                         {reachable != null ? (
                           detail ? (
                             <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex">
+                              <TooltipTrigger render={<span className="inline-flex" />} >
+
                                   <StatusBadge tone={reachable ? "success" : "danger"}>
                                     {reachable ? CHAIN_TEXT.reachFlagYes : CHAIN_TEXT.reachFlagNo}
                                   </StatusBadge>
-                                </span>
+
                               </TooltipTrigger>
                               <TooltipContent>{detail}</TooltipContent>
                             </Tooltip>

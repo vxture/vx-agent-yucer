@@ -38,7 +38,7 @@ export function PlanningLookupReading({ value, selected, choose }: { readonly va
 export function PlanningTargetSource({ result }: { readonly result: Extract<LookupResult, { state: "found" }> }) {
   const messages = useMessages(), locale = useLocale(), T = messages.BASIC_LOOKUP_TEXT, P = messages.PLANNING_LOOKUP_TEXT;
   return <div className="flex flex-col gap-lg" data-planning-target-source>
-    <div className="flex flex-wrap items-center justify-between gap-md"><h1 className="text-heading-1">{P.sales_target} / {result.record.name}</h1><Button asChild variant="secondary"><Link href="/planning">{P.back}</Link></Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-md"><h1 className="text-heading-1">{P.sales_target} / {result.record.name}</h1><Button render={<Link href="/planning" />} nativeButton={false} variant="secondary">{P.back}</Button></div>
     <Card><CardContent className="flex flex-col gap-lg"><p className="text-body-small text-muted-foreground">{P.planHint}</p><dl className="grid grid-cols-1 gap-lg md:grid-cols-2">{result.fields.map(f => <div key={f.key}><dt className="text-body-small text-muted-foreground">{T.fields[f.key]}</dt><dd className="break-words text-body">{f.unavailable ? T.notReadable : planningFieldText(f, messages, locale) ?? (f.value === null ? T.notRecorded : String(f.value))}</dd></div>)}</dl></CardContent></Card>
   </div>;
 }

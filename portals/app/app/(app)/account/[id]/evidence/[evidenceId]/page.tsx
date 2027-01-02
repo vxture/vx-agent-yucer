@@ -1,7 +1,7 @@
 import { PageCrumbs } from "../../../../components/page-crumbs";
 import { getMessages } from "../../../../lib/i18n/server";
 import { notFound } from "next/navigation";
-import { ViewLayout } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../../../framework/page-templates";
 import { resolveAppSession } from "../../../../lib/session";
 import { getAccountDetail } from "../../../../../domains/account/service";
 import { listInteractions } from "../../../../../domains/account/field-service";
@@ -23,5 +23,5 @@ export default async function EvidencePage({ params }: { params: Promise<{ id: s
   const evidence = records.value.find((record) => record.id === evidenceId);
   if (!evidence) notFound();
   // Verbatim evidence, scoped again on every visit; no model-generated content.
-  return <ViewLayout><PageCrumbs trail={[{ label: account.value.account.name, href: `/account/${encodeURIComponent(id)}` }]} current={FIELD_TEXT.timelineTitle} /><InteractionTimeline items={[evidence]} hideDescription /></ViewLayout>;
+  return <DetailPageTemplate><PageCrumbs trail={[{ label: account.value.account.name, href: `/account/${encodeURIComponent(id)}` }]} current={FIELD_TEXT.timelineTitle} /><InteractionTimeline items={[evidence]} hideDescription /></DetailPageTemplate>;
 }

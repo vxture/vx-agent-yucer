@@ -47,7 +47,7 @@ export function AccountDetailWorkspace({ overview, business, engagement, advice 
         {SECTIONS.map(key => <TabsTrigger key={key} value={key} className={styles.trigger}>{text[key]}</TabsTrigger>)}
       </TabsList>
     </div>
-    {SECTIONS.map(key => <TabsContent key={key} value={key} forceMount hidden={active !== key} className={active === key ? styles.panel : "hidden"}>
+    {SECTIONS.map(key => <TabsContent key={key} value={key} keepMounted hidden={active !== key} className={active === key ? styles.panel : "hidden"}>
       {visited.includes(key) ? panels[key] : null}
     </TabsContent>)}
   </Tabs>;

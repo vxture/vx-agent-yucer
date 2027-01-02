@@ -1,4 +1,5 @@
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import Link from "next/link";
 import { ModuleHeadline } from "../components/module-headline";
@@ -160,7 +161,7 @@ export default async function PipelinePage({
 
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       {/* The page's name, at the height every other page's sits at. This was the
           last page still opening on a hand-rolled heading inside a card, which
           is what made it look a size and a height apart from the rest. */}
@@ -229,6 +230,6 @@ export default async function PipelinePage({
           the "must review on close" rule creates; without it the rule is a
           sentence in a document. */}
       {/* Its own section, after the board it is derived from. */}
-    </ViewLayout>
+    </div>} />
   );
 }

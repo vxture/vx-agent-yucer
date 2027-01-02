@@ -414,8 +414,8 @@ export function CommitmentList({
 
       {canCreate ? (
         <div className="mt-sm">
-          <Button asChild size="md" variant="secondary">
-            <a href={captureHref}>{FIELD_TEXT.commitCreate}</a>
+          <Button render={<a href={captureHref} />} nativeButton={false} size="md" variant="secondary">
+            {FIELD_TEXT.commitCreate}
           </Button>
         </div>
       ) : null}

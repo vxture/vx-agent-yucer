@@ -46,7 +46,7 @@
   flex-direction: column;
   gap: var(--space-sm);
   max-width: calc(100vw - var(--space-xl));
-  max-height: var(--radix-popover-content-available-height);
+  max-height: var(--available-height);
   padding: var(--space-md);
   overflow-y: auto;
   font-family: var(--body-font-family);

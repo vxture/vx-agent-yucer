@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -36,7 +36,7 @@ export default async function NewRolePage() {
   ]);
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -61,6 +61,6 @@ export default async function NewRolePage() {
         options={permissionOptions(PERMISSION_LABEL, { ...DOMAIN_LABEL, ...PERMISSION_TREE_TEXT.moduleLabel })}
         presets={presets.ok ? presets.value : []}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

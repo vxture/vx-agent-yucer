@@ -166,7 +166,7 @@ function CompactDataTable<Row>({
     header: <span data-compact-index>
       {selectableKeys.length > 0 && !props.loading ? <Checkbox className={styles.compactCheck}
         aria-label={allSelected ? labels?.deselectAll ?? DATA_TABLE_LABELS.deselectAll : labels?.selectAll ?? DATA_TABLE_LABELS.selectAll}
-        checked={allSelected || (someSelected && "indeterminate")} onCheckedChange={() => update(selectableKeys, !allSelected)} /> : null}
+        checked={allSelected} indeterminate={someSelected} onCheckedChange={() => update(selectableKeys, !allSelected)} /> : null}
     </span>,
     cell: (row, i) => {
       const key = rowKey(row, i);

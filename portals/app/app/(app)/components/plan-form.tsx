@@ -223,10 +223,10 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
 
   const numberLabel = initial ? <span className="tabular-nums" data-strategy-number title={initial.previousNumbers?.length ? `${T.previousNumbers}: ${initial.previousNumbers.join(" / ")}` : undefined}>{planNo}</span> :
     <Popover open={numberOpen} onOpenChange={setNumberOpen}>
-      <PopoverTrigger asChild><Button type="button" size="md" variant="ghost" disabled={submit.pending}
-        className="px-0 text-muted-foreground" aria-label={T.strategyNumber} data-strategy-number-trigger>
+      <PopoverTrigger render={<Button type="button" size="md" variant="ghost" disabled={submit.pending}
+        className="px-0 text-muted-foreground" aria-label={T.strategyNumber} data-strategy-number-trigger />}>
         <span className="tabular-nums">{planNo}</span>
-      </Button></PopoverTrigger>
+      </PopoverTrigger>
       <PopoverContent align="start" className="max-w-full">
         <div className="flex flex-col gap-md" data-strategy-number-editor>
           <Field><FieldLabel htmlFor="strategy-number">{T.strategyNumber}</FieldLabel>
@@ -296,7 +296,7 @@ export function NewPlanForm({ strategyTypes, strategyOptions, currency, userKey,
               targets={targets} sharedSolutionIds={solutionIds} sharedProductIds={productIds} productOptions={productOptions} marketOptions={marketOptions} solutionOptions={solutionOptions}
               onSave={saveRelations} onClose={() => setRelationTask(null)}/> : null}
             <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-sm border-t border-dashed border-border bg-background/95 py-lg" data-strategy-save-bar>
-              <Button asChild size="default" variant="secondary" disabled={submit.pending || assisting}><Link href={initial ? `/strategy/${initial.id}` : "/strategy"}>{R.cancel}</Link></Button>
+              <Button render={<Link href={initial ? `/strategy/${initial.id}` : "/strategy"} />} nativeButton={false} size="default" variant="secondary" disabled={submit.pending || assisting}>{R.cancel}</Button>
               <Button type="button" variant="secondary" size="md" onClick={()=>setChecking(true)} disabled={submit.pending || assisting}>{R.check}</Button>
               <Button
                 size="default"

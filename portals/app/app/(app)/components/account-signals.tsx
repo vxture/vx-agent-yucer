@@ -53,11 +53,11 @@ export function AccountSignals({ rows }: { readonly rows: readonly AccountSignal
         </span>
       }
       actions={{ primary:
-        <SectionActionButton asChild intent="primary">
-          <a href="/signal" {...external} title={SIGNAL_PANEL_TEXT.viewAll(rows.length)}>
+        <SectionActionButton render={<a href="/signal" {...external} title={SIGNAL_PANEL_TEXT.viewAll(rows.length)} />} nativeButton={false} intent="primary">
+
             {SIGNAL_PANEL_TEXT.inboxButton}
             <Icon name="external-link" size="xs" />
-          </a>
+
         </SectionActionButton>,
       }}
     >

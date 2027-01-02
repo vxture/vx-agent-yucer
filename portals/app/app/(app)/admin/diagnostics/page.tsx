@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { Button, EmptyState, ViewLayout } from "@vxture/design-ui";
+import { Button, EmptyState } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
@@ -47,7 +48,7 @@ export default async function DiagnosticsPage() {
   const check = await runPlatformCheck(session.workspaceId, await liveIdentity());
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
         current={DOMAIN_LABEL.diagnostics}
@@ -64,22 +65,22 @@ export default async function DiagnosticsPage() {
         <h2 className="text-label">{DIAGNOSTICS_TEXT.standaloneTitle}</h2>
         <p className="text-body-small text-muted-foreground">{DIAGNOSTICS_TEXT.standaloneHint}</p>
         <nav aria-label={DIAGNOSTICS_TEXT.standaloneTitle} className="flex flex-wrap gap-sm">
-          <Button asChild variant="secondary"><a href="/status" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.statusPage}</a></Button>
-          <Button asChild variant="secondary"><a href="/platform-check" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.platformPage}</a></Button>
+          <Button render={<a href="/status" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.statusPage}</Button>
+          <Button render={<a href="/platform-check" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.platformPage}</Button>
         </nav>
       </section>
       {process.env.NODE_ENV === "development" ? <section className="flex flex-col gap-sm">
         <h2 className="text-label">{DIAGNOSTICS_TEXT.previewTitle}</h2>
         <p className="text-body-small text-muted-foreground">{DIAGNOSTICS_TEXT.previewHint}</p>
         <nav aria-label={DIAGNOSTICS_TEXT.previewTitle} className="flex flex-wrap gap-sm">
-          <Button asChild variant="secondary"><a href="/gate-screens" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.gatePreview}</a></Button>
-          <Button asChild variant="secondary"><a href="/product-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.productPreview}</a></Button>
-          <Button asChild variant="secondary"><a href="/position-preview" target="_blank" rel="noopener noreferrer">{"\u9635\u5730\u7ecf\u8425 PO-00"}</a></Button>
-          <Button asChild variant="secondary"><a href="/handoff-preview" target="_blank" rel="noopener noreferrer">{"\u5c0f\u807f\u786e\u8ba4\u4ea4\u63a5"}</a></Button>
-          <Button asChild variant="secondary"><a href="/progression-preview" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.progressionPreview}</a></Button>
-          <Button asChild variant="secondary"><a href="/entitlement-matrix" target="_blank" rel="noopener noreferrer">{DIAGNOSTICS_TEXT.matrixPreview}</a></Button>
+          <Button render={<a href="/gate-screens" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.gatePreview}</Button>
+          <Button render={<a href="/product-preview" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.productPreview}</Button>
+          <Button render={<a href="/position-preview" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{"\u9635\u5730\u7ecf\u8425 PO-00"}</Button>
+          <Button render={<a href="/handoff-preview" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{"\u5c0f\u807f\u786e\u8ba4\u4ea4\u63a5"}</Button>
+          <Button render={<a href="/progression-preview" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.progressionPreview}</Button>
+          <Button render={<a href="/entitlement-matrix" target="_blank" rel="noopener noreferrer" />} nativeButton={false} variant="secondary">{DIAGNOSTICS_TEXT.matrixPreview}</Button>
         </nav>
       </section> : null}
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

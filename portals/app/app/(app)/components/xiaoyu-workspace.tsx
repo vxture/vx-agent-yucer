@@ -114,9 +114,9 @@ function TaskResultPanel({ panel, labels }: { readonly panel: string; readonly l
           <Collapsible key={latest.id}>
             <div className={`${styles.reportPreview} line-clamp-4`}><XiaoyuMarkdown text={latest.content} labels={labels} unavailable={F.referenceUnavailable}/></div>
             <CollapsibleContent className="mt-sm"><XiaoyuMarkdown text={latest.content} labels={labels} unavailable={F.referenceUnavailable}/></CollapsibleContent>
-            <CollapsibleTrigger asChild><Button size="md" variant="ghost" className={styles.reportToggle}>
+            <CollapsibleTrigger render={<Button size="md" variant="ghost" className={styles.reportToggle} />}>
               <span className={styles.expandReport}>{T.expandConclusion}</span><span className={styles.collapseReport}>{T.collapseConclusion}</span><Icon name="chevron-down" size="sm" />
-            </Button></CollapsibleTrigger>
+            </CollapsibleTrigger>
           </Collapsible>
         </Card>;
 }
@@ -147,7 +147,7 @@ function TaskBoard({ outputKey, editor, labels }: { readonly labels: Record<stri
         <span className="flex shrink-0 items-center gap-sm"><Icon name="squares-four" size="sm"/><h1 className="text-heading-2">{H.workspace}</h1></span>
         {bundle && !short ? <TaskIdentity view={view}/> : null}
       </div>
-      <Button asChild size="md" variant="ghost"><Link href="/copilot/today" aria-label={H.today}><span className={styles.sceneLinkLabel}>{H.today}</span><Icon name="arrow-right" size="sm"/></Link></Button>
+      <Button render={<Link href="/copilot/today" aria-label={H.today} />} nativeButton={false} size="md" variant="ghost"><span className={styles.sceneLinkLabel}>{H.today}</span><Icon name="arrow-right" size="sm"/></Button>
     </header>
     <div className={styles.boardScroll}>
       {editor}
@@ -208,10 +208,10 @@ function ConversationHistory() {
   const executionPending = useXiaoyuExecution()?.pending;
   const [open, setOpen] = useState(false);
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild>
-      <Button size="icon-default" variant="ghost" aria-label={T.history} title={T.history} data-assistant-history>
+    <PopoverTrigger render={<Button size="icon-default" variant="ghost" aria-label={T.history} title={T.history} data-assistant-history />}>
+
         <Icon name="list" size="sm" />
-      </Button>
+
     </PopoverTrigger>
     <PopoverContent align="end" width="md" className={styles.history} aria-label={T.history}>
       <h3 className="mb-xs text-label">{T.history}</h3>
@@ -293,29 +293,29 @@ export function XiaoyuConversation({ full, showResults, labels, outputKey, contr
       </Button>
       <ConversationHistory />
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="icon-default" variant="ghost" aria-label={T.moreActions} title={T.moreActions} data-assistant-more><Icon name="more-vertical" size="sm" /></Button>
+        <DropdownMenuTrigger render={<Button size="icon-default" variant="ghost" aria-label={T.moreActions} title={T.moreActions} data-assistant-more />}>
+          <Icon name="more-vertical" size="sm" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" width="sm">
-          {!full ? <DropdownMenuItem asChild><Link href={workspaceHref(task?.id)} data-assistant-workbench><Icon name="squares-four" size="sm" />{T.full}</Link></DropdownMenuItem> : null}
-          {pageTools ? <DropdownMenuItem onSelect={pageTools.open}>{pageTools.label}</DropdownMenuItem> : null}
-          <DropdownMenuItem disabled={busy || loading} onSelect={() => void client.refresh()}>
+          {!full ? <DropdownMenuItem render={<Link href={workspaceHref(task?.id)} data-assistant-workbench />}><Icon name="squares-four" size="sm" />{T.full}</DropdownMenuItem> : null}
+          {pageTools ? <DropdownMenuItem onClick={pageTools.open}>{pageTools.label}</DropdownMenuItem> : null}
+          <DropdownMenuItem disabled={busy || loading} onClick={() => void client.refresh()}>
             <Icon name="refresh" size="sm" />{T.refresh}
           </DropdownMenuItem>
           {task ? <>
-            <DropdownMenuItem asChild><a href={`/api/copilot/tasks/${task.id}/export`} download><Icon name="download" size="sm" />{T.exportCollaboration}</a></DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setShowNotes(v => !v)}><Icon name="clipboard" size="sm" />{showNotes ? T.hideNotes : T.openNotes}</DropdownMenuItem>
+            <DropdownMenuItem render={<a href={`/api/copilot/tasks/${task.id}/export`} download />}><Icon name="download" size="sm" />{T.exportCollaboration}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowNotes(v => !v)}><Icon name="clipboard" size="sm" />{showNotes ? T.hideNotes : T.openNotes}</DropdownMenuItem>
             {!ended ? <>
-              <DropdownMenuItem disabled={frozen || notesDirty} onSelect={() => void client.change(paused
+              <DropdownMenuItem disabled={frozen || notesDirty} onClick={() => void client.change(paused
                 ? { action: "resume", checkpointId: bundle?.checkpoint?.id }
                 : { action: "status", status: "paused" })}>{paused ? T.resume : T.pause}</DropdownMenuItem>
-              <DropdownMenuItem disabled={frozen || notesDirty} onSelect={() => void client.change({ action: "status", status: "completed" })}>{T.complete}</DropdownMenuItem>
-              <DropdownMenuItem disabled={frozen || notesDirty} onSelect={() => setCancel(true)}>{T.cancel}</DropdownMenuItem>
+              <DropdownMenuItem disabled={frozen || notesDirty} onClick={() => void client.change({ action: "status", status: "completed" })}>{T.complete}</DropdownMenuItem>
+              <DropdownMenuItem disabled={frozen || notesDirty} onClick={() => setCancel(true)}>{T.cancel}</DropdownMenuItem>
             </> : null}
           </> : null}
           {full ? <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild><Link href="/copilot?view=proposals">{T.proposals}</Link></DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/copilot?view=proposals" />}>{T.proposals}</DropdownMenuItem>
           </> : null}
         </DropdownMenuContent>
       </DropdownMenu>

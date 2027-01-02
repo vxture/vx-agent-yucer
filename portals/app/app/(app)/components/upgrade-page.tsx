@@ -95,11 +95,11 @@ export function UpgradePage({
             </span>
           </div>
           {canUpgrade ? (
-            <Button asChild size="md" className="shrink-0">
-              <a href={pricingHref} target="_blank" rel="noopener noreferrer">
+            <Button render={<a href={pricingHref} target="_blank" rel="noopener noreferrer" />} nativeButton={false} size="md" className="shrink-0">
+
                 {T.upgrade}
                 <Icon name="external-link" size="sm" />
-              </a>
+
             </Button>
           ) : (
             <span className="text-muted-foreground text-body flex shrink-0 items-center gap-xs">

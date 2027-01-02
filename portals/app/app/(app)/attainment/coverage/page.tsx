@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageActionButton } from "../../components/page-header-actions";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { canReadReportingScope } from "../../../authz/forecast-scope";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { ViewHeader } from "../../components/business-controls";
@@ -38,7 +39,7 @@ export default async function AttainmentCoveragePage({ searchParams }: {
   const locale = await resolveLocale();
   const revisionLabel = selectedPlan?.ok && selectedPlan.value.selected ? `V${selectedPlan.value.selected.version}` : null;
   return (
-    <ViewLayout className="pb-3xl">
+    <DetailPageTemplate className="pb-3xl">
       <PageCrumbs trail={[{ label: DOMAIN_LABEL.attainment, href: back }]} current={D.evidence} />
       <ViewHeader
         icon="chart-pie-slice"
@@ -46,13 +47,13 @@ export default async function AttainmentCoveragePage({ searchParams }: {
         description={[scopeName, selection.period, D.live, revisionLabel].filter(Boolean).join(" / ")}
         help={D.evidenceHelp}
         divider
-        pageActions={{ secondary: <PageActionButton asChild><Link href={back}>{D.back}</Link></PageActionButton>, context: <PeriodTabs value={selection.period} periods={periods.quarters} yearLabel={periods.year} yearText={T.periodYear} compact resetParams={["snapshot"]} /> }}
+        pageActions={{ secondary: <PageActionButton render={<Link href={back} />} nativeButton={false}>{D.back}</PageActionButton>, context: <PeriodTabs value={selection.period} periods={periods.quarters} yearLabel={periods.year} yearText={T.periodYear} compact resetParams={["snapshot"]} /> }}
       />
       <AttainmentProgress selection={selection} />
       <footer className="mt-xl border-t border-dashed border-border pt-lg pb-xl text-body-small text-muted-foreground" data-attainment-cutoff>
         {T.dataCutoff}{" "}<time dateTime={data.observedAt}>{new Date(data.observedAt).toLocaleString(locale, { timeZone: "UTC" })} UTC</time>
       </footer>
-    </ViewLayout>
+    </DetailPageTemplate>
   );
 }
 

@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -66,7 +66,7 @@ export default async function EditOrgUnitPage({ params }: { params: Promise<{ id
           : "partial";
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -93,6 +93,6 @@ export default async function EditOrgUnitPage({ params }: { params: Promise<{ id
         scope={scope}
         effectiveDivisionNames={allDivisions.filter((d) => effectiveSet.has(d.id)).map((d) => d.name)}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

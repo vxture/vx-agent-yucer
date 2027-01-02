@@ -1,5 +1,5 @@
 import { ViewHeader } from "../../../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -38,7 +38,7 @@ export default async function RoleGroupsPage() {
   const rankRows = ranks.ok ? ranks.value : [];
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -55,6 +55,6 @@ export default async function RoleGroupsPage() {
       />
       <RoleGroupsConfig kind="line" rows={lineRows} />
       <RoleGroupsConfig kind="rank" rows={rankRows} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

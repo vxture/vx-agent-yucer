@@ -90,8 +90,8 @@ function BriefEditor() {
       </div> : <p className="text-body text-muted-foreground">{C.empty}</p>}
       {results.length ? <div className="mt-md space-y-sm border-t border-border pt-md"><h3 className="text-body font-medium">{C.kept}</h3>{results.map(result => <p key={result!.messageId} className="text-body">{result!.title}<span className="ml-sm text-body-small text-muted-foreground">{C.private}{result!.excerpt ? ` \u00b7 ${C.excerpt}` : ""}</span></p>)}</div> : null}
     </CollapsibleSection>
-    <Dialog open={dialog !== null} onOpenChange={open => { if (!state.busy && !open) setDialog(null); }}>
-      <DialogContent width="lg" onInteractOutside={event => { if (state.busy) event.preventDefault(); }}>
+    <Dialog open={dialog !== null} disablePointerDismissal={state.busy} onOpenChange={(open, details) => { if (!open && state.busy) { details.cancel(); return; } if (!open) setDialog(null); }}>
+      <DialogContent width="lg">
         <DialogHeader><DialogTitle>{dialog === "brief" ? C.title : C.result}</DialogTitle><DialogDescription>{dialog === "brief" ? C.hint : C.resultHint}</DialogDescription></DialogHeader>
         {error ? <Banner tone="warning" title={C.failed} /> : null}
         <div className="flex max-h-[60vh] min-w-0 flex-col gap-lg overflow-y-auto">

@@ -1,6 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
 import { redirect } from "next/navigation";
-import { ViewLayout } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { Tag } from "../../components/tag";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { getMessages } from "../../lib/i18n/server";
@@ -49,7 +49,7 @@ export default async function ProductSettingsPage() {
           redirect("/admin");
         }
         return (
-          <ViewLayout>
+          <SettingsPageTemplate>
             <PageCrumbs
               trail={[{ label: ADMIN_TEXT.title, href: "/admin" }]}
               current={DOMAIN_LABEL.product}
@@ -82,7 +82,7 @@ export default async function ProductSettingsPage() {
               onMove={moveUnitRow}
               onDelete={deleteUnitRow}
             />
-          </ViewLayout>
+          </SettingsPageTemplate>
         );
       }}
     />

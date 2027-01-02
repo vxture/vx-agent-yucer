@@ -1,5 +1,5 @@
 import { ViewHeader } from "../components/business-controls";
-import { ViewLayout } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { PageCrumbs } from "../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../lib/session";
@@ -71,7 +71,7 @@ export default async function CapturePage({
   const doneHref = back && back.startsWith("/") ? back : `/account/${accountId}`;
 
   return (
-    <ViewLayout>
+    <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
       <PageCrumbs
         trail={[
           { label: DOMAIN_LABEL.account, href: "/account" },
@@ -93,6 +93,6 @@ export default async function CapturePage({
           .map((c) => ({ id: c.id, name: c.name, title: c.title }))}
         doneHref={doneHref}
       />
-    </ViewLayout>
+    </div>} />
   );
 }

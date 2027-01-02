@@ -51,7 +51,7 @@ export function ExecutionCreationForm({ campaigns, initialCampaignId, draftScope
   }
   if (saved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/>
     <StrategyInfoCard><StrategyInfoContent><p className="break-words text-body">{saved.title}</p><p className="text-body-small text-muted-foreground">{campaigns.find(c => c.id === saved.campaignId)?.name}</p></StrategyInfoContent></StrategyInfoCard>
-    <div className="flex justify-end"><Button asChild><Link href={`/campaign?focus=${encodeURIComponent(saved.campaignId)}`}>{T.open}</Link></Button></div></div>;
+    <div className="flex justify-end"><Button render={<Link href={`/campaign?focus=${encodeURIComponent(saved.campaignId)}`} />} nativeButton={false}>{T.open}</Button></div></div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
     {canAssist ? <NativeCreationAssistant directModule="execution" value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
       id="execution-creation-input" dataAttribute="data-execution-assistant" labels={T} readSeed={readExecutionCreation} onAssist={onAssist}

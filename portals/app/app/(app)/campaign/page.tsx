@@ -1,4 +1,5 @@
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { getStrategyStore } from "../../domains/shared/registry";
 import { campaignReturn, listCampaigns, listPlans, listSegments } from "../../domains/strategy/service";
@@ -46,8 +47,8 @@ export default async function CampaignPage({ searchParams }: { readonly searchPa
     };
   }));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <ViewLayout><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} focusExecutionId={(await searchParams).execution} today={today}
+  return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl"><CampaignWorkspace rows={rows} focusId={(await searchParams).focus} focusExecutionId={(await searchParams).execution} today={today}
     canEdit={can(session.authz, session.entitlement, "campaign.upsert", "ui").allowed}
     canExecute={can(session.authz, session.entitlement, "campaign.execution.upsert", "ui").allowed}
-    canRegister={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed} onMove={moveCampaign}/></ViewLayout>;
+    canRegister={can(session.authz, session.entitlement, "signal.lead.upsert", "ui").allowed} onMove={moveCampaign}/></div>} />;
 }

@@ -24,12 +24,12 @@ export function MemberPicker({ value, onValueChange, options, disabled, label, i
   const selected = choices.find(m => m.value === value);
   const pick = (sub: string) => { onValueChange(sub); setOpen(false); };
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild><Button id={id} type="button" variant="outline" size="md" role="combobox" aria-label={label}
-      aria-expanded={open} data-form-value data-form-placeholder={!value} disabled={disabled || options === null} className={`justify-between ${className}`}>
+    <PopoverTrigger render={<Button id={id} type="button" variant="outline" size="md" role="combobox" aria-label={label}
+      aria-expanded={open} data-form-value data-form-placeholder={!value} disabled={disabled || options === null} className={`justify-between ${className}`} />}>
       {value ? value.startsWith("__") ? selected?.label : <MemberName sub={value} name={selected?.label}/> : <span className="text-muted-foreground">{emptyLabel ?? T.noOwner}</span>}
       <Icon name="chevron-down" size="sm" className="shrink-0 text-muted-foreground"/>
-    </Button></PopoverTrigger>
-    <PopoverContent align="start" className="w-auto p-0" style={{ width: "var(--radix-popover-trigger-width)" }} data-form-choice-panel>
+    </PopoverTrigger>
+    <PopoverContent align="start" className="w-auto p-0" style={{ width: "var(--anchor-width)" }} data-form-choice-panel>
       <Command>
         <CommandInput placeholder={T.ownerSearch} aria-label={T.ownerSearch}/>
         <CommandList><CommandEmpty>{T.noOwnerOptions}</CommandEmpty><CommandGroup>

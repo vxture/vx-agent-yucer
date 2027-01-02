@@ -107,16 +107,15 @@ export default async function AttainmentPage({
     return (
       <ViewLayout>
         <EmptyState title={DT.missing} />
-        <PageActionButton asChild>
-          <Link
+        <PageActionButton render={<Link
             href={attainmentHref({
               period: selection.period,
               scope: selection.selection,
               view: selection.view,
-            })}
-          >
+            })} />} nativeButton={false}>
+
             {DT.latest}
-          </Link>
+
         </PageActionButton>
       </ViewLayout>
     );

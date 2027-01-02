@@ -23,9 +23,9 @@ export type MemberView = "list" | "org";
 /* Verbatim the DS's ITEM classes for ViewModeSwitch (design-ui 9.1.0). */
 const ITEM = [
   "text-muted-foreground",
-  "data-[state=on]:bg-primary-muted",
-  "data-[state=on]:text-primary-muted-foreground",
-  "data-[state=on]:hover:bg-primary-muted-hover",
+  "data-pressed:bg-primary-muted",
+  "data-pressed:text-primary-muted-foreground",
+  "data-pressed:hover:bg-primary-muted-hover",
 ].join(" ");
 
 export function MemberViewSwitch({ value, onChange, ariaLabel, labels }: {
@@ -36,11 +36,11 @@ export function MemberViewSwitch({ value, onChange, ariaLabel, labels }: {
 }) {
   return (
     <ToggleGroup
-      type="single"
+
       size="icon-default"
       aria-label={ariaLabel}
-      value={value}
-      onValueChange={(next) => {
+      value={[value]}
+      onValueChange={([next]) => {
         if (next === "list" || next === "org") onChange(next);
       }}
     >

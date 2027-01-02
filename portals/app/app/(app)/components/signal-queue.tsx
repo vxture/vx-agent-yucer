@@ -13,7 +13,7 @@ import { officialPromotionBlock } from "../../domains/signal/lib/official-notice
 import type { SourceSummary, NoticeKind } from "../../platform/official-feed/types";
 import type { ArdaSourceStatus } from "../../platform/arda/run-status";
 import { useEffect, type ReactNode, useMemo, useState, useTransition } from "react";
-import { Button, Combobox, Drawer, Field, FieldLabel, Icon, Input, NativeSelect,
+import { Button, SearchSelect, Drawer, Field, FieldLabel, Icon, Input, NativeSelect,
   Textarea, useListPagination } from "@vxture/design-ui";
 import { Section } from "./help-section";
 import { SectionActionButton } from "./section-actions";
@@ -170,7 +170,7 @@ export function SignalQueue(props: SignalQueueProps) {
     {props.relatedReadFailed ? <p role="status" className="text-body-small text-muted-foreground">{W.dataUnavailable}</p> : null}
     {error && !dialog ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {receipt?.leadId ? <p role="status" className="flex items-center gap-sm text-body-small text-success-text">{W.promoteSuccess}
-      <Button asChild size="default" variant="outline"><Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`}>{W.openLead}</Link></Button></p> : null}
+      <Button render={<Link href={`/lead?search=${encodeURIComponent(receipt.leadNo ?? "")}`} />} nativeButton={false} size="default" variant="outline">{W.openLead}</Button></p> : null}
     {receipt?.recorded !== undefined ? <p role="status" className="text-body-small text-muted-foreground">{W.sync} +{receipt.recorded} / {T.markDuplicate} {receipt.duplicates ?? 0}</p> : null}
     {receipt?.ok && !receipt.queued && !receipt.deferred && !receipt.leadId && receipt.recorded === undefined ? <p role="status" className="text-body-small text-success-text">{R.saved}</p> : null}
     <div className={styles.stack}>{props.groups.filter(g => !focusScope || g.key === focusScope).map(g => (
@@ -207,7 +207,7 @@ export function SignalQueue(props: SignalQueueProps) {
         <ReconField label={R.latestEvidence}>{all.filter(s => ["arda", "ccgp", "ggzy"].includes(s.record.source)).map(s => s.record.detectedAt.toISOString().slice(0, 10)).sort().at(-1) ?? R.dateUnknown}</ReconField>
       </dl>{props.sourceStatus ? <p className={styles.muted}>{R.runNote}</p> : null}<p className={styles.muted}>{props.officialSources?.some(s => s.state !== "disabled") ? O.hint : R.sourceHint}</p>
       {!props.canSync ? <p className={styles.muted}>{props.syncDenial}</p> : null}</section>
-      <section className={styles.section}><h3>{R.focusScope}</h3><p>{D.scopeNote}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button asChild size="md" variant="secondary"><Link href="/named">{R.namedLink}</Link></Button><Button asChild size="md" variant="secondary"><Link href="/segment">{R.marketLink}</Link></Button></div></section></div>
+      <section className={styles.section}><h3>{R.focusScope}</h3><p>{D.scopeNote}</p><p className={styles.muted}>{R.sourceHistory}</p><div className={styles.actions}><Button render={<Link href="/named" />} nativeButton={false} size="md" variant="secondary">{R.namedLink}</Button><Button render={<Link href="/segment" />} nativeButton={false} size="md" variant="secondary">{R.marketLink}</Button></div></section></div>
     </Drawer>
   </>;
 }
@@ -272,7 +272,7 @@ function SignalRow({ signal: s, props, names, suggestion, open, pending, onToggl
           { id: "duplicate", label: T.markDuplicate, icon: "copy", hint: R.duplicateHint, disabled: pending || !props.canTriage, onSelect: () => onAct("duplicate") },
           { id: "rescore", label: T.rescore, icon: "refresh", disabled: pending || !props.canRescore, hint: props.canRescore ? undefined : props.rescoreDenial ?? T.noRescorePermission, onSelect: () => onAct("rescore") },
         ]}/>
-      </> : lead ? <Button asChild size="md" variant="secondary"><Link href={`/lead?search=${encodeURIComponent(lead.no)}`}>{W.openLead}</Link></Button> : <span className={styles.muted}>{W.completed}</span>}
+      </> : lead ? <Button render={<Link href={`/lead?search=${encodeURIComponent(lead.no)}`} />} nativeButton={false} size="md" variant="secondary">{W.openLead}</Button> : <span className={styles.muted}>{W.completed}</span>}
     </div></div>
     {open ? <div className={styles.evidence}>
       <dl><ReconField label={R.evidenceBrief}>{brief ?? W.evidenceMissing}</ReconField><ReconField label={R.evidenceSource}>{sourceName}</ReconField><ReconField label={R.evidenceDate}>{publishedDay}</ReconField>
@@ -315,7 +315,7 @@ function SignalDialog({ dialog, accounts, pending, error, onClose, onSubmit }: {
     <form id="signal-decision-form" data-business-fields className="flex flex-col gap-md pb-[calc(var(--space-6xl)+env(safe-area-inset-bottom,0px))]" onSubmit={e => { e.preventDefault(); if (!disabled) onSubmit(form); }}>
     {error ? <p role="alert" className="text-body-small text-destructive">{error}</p> : null}
     {dialog.kind === "register" || dialog.kind === "match" ? <Field><FieldLabel>{W.account}</FieldLabel>
-      <Combobox items={[{ value: "", label: W.chooseAccount }, ...accounts.map(a => ({ value: a.id, label: a.name }))]}
+      <SearchSelect items={[{ value: "", label: W.chooseAccount }, ...accounts.map(a => ({ value: a.id, label: a.name }))]}
         value={form.accountId ?? ""} placeholder={W.chooseAccount} onValueChange={id => {
           setForm(f => ({ ...f, accountId: id, companyName: accounts.find(a => a.id === id)?.name ?? f.companyName }));
         }} /></Field> : null}

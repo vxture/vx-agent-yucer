@@ -160,8 +160,8 @@ export function CollapsibleSection({
             <Icon name="sparkles" size="xs" />
           </span>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="min-w-0 truncate">{summary}</span>
+            <TooltipTrigger render={<span className="min-w-0 truncate" />} >
+              {summary}
             </TooltipTrigger>
             <TooltipContent>{summary}</TooltipContent>
           </Tooltip>

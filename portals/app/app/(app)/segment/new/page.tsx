@@ -1,6 +1,7 @@
 import { nextBusinessCode } from "../../../domains/shared/business-code";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { notFound, redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -51,7 +52,7 @@ export default async function NewSegmentPage({searchParams}:{readonly searchPara
   const title=existing?T.editMarket:T.newMarket;
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: T.markets, href: "/segment" }, ...(existing ? [{label:existing.name,href:`/segment/${encodeURIComponent(existing.id)}`}] : [])]}
         current={title}
@@ -67,6 +68,6 @@ export default async function NewSegmentPage({searchParams}:{readonly searchPara
         onAssist={assistSegmentDraft}
         onSave={saveSegment}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

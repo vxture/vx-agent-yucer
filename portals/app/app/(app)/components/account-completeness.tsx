@@ -109,7 +109,7 @@ export function AccountCompleteness({
   return (
     <CollapsibleSection
       summary={gapSummary}
-      actions={{ primary: <SectionActionButton intent="primary" asChild><Link href="/account/complete">{BATCH_COMPLETE_TEXT.title}</Link></SectionActionButton> }}
+      actions={{ primary: <SectionActionButton intent="primary" render={<Link href="/account/complete" />} nativeButton={false}>{BATCH_COMPLETE_TEXT.title}</SectionActionButton> }}
       // Same fix as the assessment card: a title without its icon.
       icon="list-checks"
       tone={surface === "panel" ? "default" : "raised"}

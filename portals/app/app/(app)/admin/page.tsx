@@ -1,13 +1,7 @@
 import { ViewHeader } from "../components/business-controls";
 import Link from "next/link";
-import {
-  EmptyState,
-  Icon,
-  PanelCard,
-  Section,
-  StatusBadge,
-  ViewLayout,
-} from "@vxture/design-ui";
+import { EmptyState, Icon, PanelCard, Section, StatusBadge } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../framework/page-templates";
 import { resolveAppSession } from "../lib/session";
 import { resolveNavigation, ADMIN_NAV_ENTRIES } from "../lib/navigation";
 import { ADMIN_NAV_GROUPS } from "../lib/admin-nav";
@@ -121,7 +115,7 @@ export default async function AdminHomePage() {
   };
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       {/* NOT ModuleHeadline, and the attempt is worth recording. This page is
           not a domain MODULE - `admin` lives in ADMIN_NAV_ENTRIES rather than
           the module tables, so moduleIcon() cannot resolve an icon for it and
@@ -214,6 +208,6 @@ export default async function AdminHomePage() {
           </div>
         </Section>
       )}
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

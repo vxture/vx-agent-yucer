@@ -11,7 +11,7 @@ export function ObjectDossierTitle({ name, number }: {
 }) {
   return <span className={styles.title}>
     <Tooltip>
-      <TooltipTrigger asChild><span className={styles.name} tabIndex={0}>{name}</span></TooltipTrigger>
+      <TooltipTrigger render={<span className={styles.name} tabIndex={0} />} >{name}</TooltipTrigger>
       <BusinessTooltipContent>{name}</BusinessTooltipContent>
     </Tooltip>
     <span className={`${styles.number} text-muted-foreground text-body-small font-normal`}>{number}</span>

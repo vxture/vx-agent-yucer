@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ViewHeader } from "../../components/business-controls";
-import { Card, CardContent, EmptyState, ViewLayout } from "@vxture/design-ui";
+import { Card, CardContent, EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -35,11 +36,11 @@ export default async function NewInstalmentPage({ searchParams }: {
     entitlement: session.entitlement, store: getDeliveryStore(),
   };
 
-  const render = (body: ReactNode) => <ViewLayout>
+  const render = (body: ReactNode) => <DetailPageTemplate>
     <PageCrumbs trail={[{ label: DOMAIN_LABEL.collection, href: returnHref }]} current={DELIVERY_TEXT.newInstalment} />
     <ViewHeader title={DELIVERY_TEXT.newInstalment} help={DELIVERY_TEXT.instalmentWhy} />
     {body}
-  </ViewLayout>;
+  </DetailPageTemplate>;
   const failure = (violations: readonly { code: string }[]) => render(
     <Card><CardContent><EmptyState title={SHELL_TEXT.loadFailed}
       description={loadFailureText(violations, LOAD_ERROR)} /></CardContent></Card>);

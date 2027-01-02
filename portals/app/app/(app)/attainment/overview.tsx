@@ -259,17 +259,16 @@ export async function AttainmentOverview({
               ? `${T.none} · V${plan.scheduled.version} ${T.effectiveAt} ${new Date(plan.scheduled.effectiveAt).toLocaleString(locale, { timeZone: "UTC" })} UTC`
               : T.none}
           </span>
-          <Button asChild size="default" variant="outline">
-            <Link
+          <Button render={<Link
               href={planningHref(
                 plan.year,
                 plan.regions.some((r) => r.id === selection.scope.territoryId)
                   ? selection.scope.territoryId
                   : null,
-              )}
-            >
+              )} />} nativeButton={false} size="default" variant="outline">
+
               {T.planning}
-            </Link>
+
           </Button>
         </div>
       ) : null}

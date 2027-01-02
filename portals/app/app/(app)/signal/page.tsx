@@ -1,4 +1,5 @@
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { ListPageTemplate } from "../../framework/page-templates";
 import { listCampaigns } from "../../domains/strategy/service";
 import { readDiscoveryInputs } from "../../domains/signal/discovery-service";
 import { discoverSignals, groupDiscoveryEvents, selectedDiscoveryAccounts } from "../../domains/signal/lib/discovery";
@@ -56,7 +57,7 @@ export default async function SignalPage({ searchParams }: {
   const leadBySignal = Object.fromEntries((leads.status === "fulfilled" && leads.value.ok ? leads.value.value : [])
     .filter(l => l.signalId).map(l => [l.signalId!, { id: l.id, name: l.companyName, no: l.leadNo }]));
   const campaignNames = Object.fromEntries((campaigns.status === "fulfilled" && campaigns.value.ok ? campaigns.value.value : []).map(c => [c.id, c.name]));
-  return <ViewLayout>
+  return <ListPageTemplate table={<div className="flex min-w-0 flex-col gap-xl">
     <SignalQueue key={effectiveFocus ?? "queue"} rawItems={enrichSignals(rawEvents.map(e => e.record))} fetchAvailable={process.env.SIGNAL_OFFICIAL_FEED === "on" || getArdaConfig().enabled} groups={groups} campaignNames={campaignNames} accounts={accountOptions} leadBySignal={leadBySignal}
       focusBySignal={focusBySignal} copiesBySignal={copiesBySignal}
       discovery={{ profile: discovery.profile, revision: discovery.saved?.revision ?? 0, available: discovery.available,
@@ -82,5 +83,5 @@ export default async function SignalPage({ searchParams }: {
       sourceStatus={getArdaConfig().enabled && can(session.authz,session.entitlement,"signal.feed.ingest","ui").allowed ? await readArdaRun(session.workspaceId,getArdaConfig().enabled) : undefined}
       onAct={actOnSignal} onPromote={confirmSignalPromotion} onDismiss={dismissSignal}
       onRegister={saveSignalRegistration} onMatch={matchSignal} onSync={fetchSignalUpdates} />
-  </ViewLayout>;
+  </div>} />;
 }

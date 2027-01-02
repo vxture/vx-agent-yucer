@@ -8,9 +8,6 @@ import {
   ShellIconButton,
   ShellProductTitle,
   ShellPreferencePanel,
-  ShellPanelSlots,
-  ShellPanelControlRow,
-  ShellPanelSection,
   ShellUserMenu,
   useTheme,
 } from "@vxture/design-system";
@@ -22,7 +19,6 @@ import {
   Drawer,
   useMediaQuery,
   StatusBadge,
-  NativeSelect,
 } from "@vxture/design-ui";
 import {
   LOCALE_CONFIGS,
@@ -242,9 +238,23 @@ export function AppShell({
   const [assistantWidth, setAssistantWidth] = useState<AssistantWidth>(dockWidth);
   const [pageWidth, setPageWidth] = useState<ContentWidth>(contentWidth);
   const [dossierOpen, setDossierOpen] = useState(true);
+  const dossierInline = useMediaQuery("(min-width: 1280px)");
+  const [dossierDrawerOpen, setDossierDrawerOpen] = useState(false);
   const leftAvailable = isDossierPage;
-  const leftOpen = dossierOpen;
-  const toggleLeft = () => setDossierOpen(open => !open);
+  const leftOpen = dossierInline ? dossierOpen : dossierDrawerOpen;
+  const toggleLeft = () => {
+    if (dossierInline) setDossierOpen(open => !open);
+    else setDossierDrawerOpen(open => !open);
+  };
+  useEffect(() => { setDossierDrawerOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (dossierInline || !dossierDrawerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setDossierDrawerOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dossierInline, dossierDrawerOpen]);
   const dockRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   // Wrapped headers reserve their actual height in overlay/fullscreen docks.
@@ -480,20 +490,6 @@ export function AppShell({
                   },
                   badges: [],
                 }}
-                extras={
-                  <ShellPanelSlots
-                    label={HEADER_TEXT.userLevel}
-                    lead="identity"
-                    leadIcon="seal-check"
-                    slots={[
-                      { key: "identity", icon: "seal-check", label: HEADER_TEXT.userMedalIdentity },
-                      { key: "security", icon: "shield", label: HEADER_TEXT.userMedalSecurity },
-                      { key: "membership", icon: "star", label: HEADER_TEXT.userMedalMembership },
-                      { key: "contribution", icon: "medal", label: HEADER_TEXT.userMedalContribution },
-                      { key: "benefits", icon: "gift", label: HEADER_TEXT.userMedalBenefits },
-                    ]}
-                  />
-                }
                 links={[
                   { key: "account", label: HEADER_TEXT.accountCentre, href: "https://accounts.vxture.com/account", icon: "user-circle", newTab: true },
                   ...(nav.some(e => e.key === "copilot" && e.state === "visible")
@@ -545,6 +541,14 @@ export function AppShell({
                     theme={mode}
                     density={density}
                     fontSize={fontSize}
+                    showContentWidth
+                    contentWidth={pageWidth}
+                    onContentWidthChange={next => {
+                      setPageWidth(next);
+                      // Keep the legacy default alias so rollback retains the choice.
+                      const saved = next === "default" ? "standard" : next;
+                      document.cookie = `${contentWidthCookieName(userSubject)}=${saved}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+                    }}
                     labels={{
                       title: HEADER_TEXT.prefTitle,
                       locale: HEADER_TEXT.prefLocale,
@@ -562,6 +566,8 @@ export function AppShell({
                       // trade at all.
                       density: HEADER_TEXT.prefDensity,
                       fontSize: HEADER_TEXT.prefFontSize,
+                      contentWidth: HEADER_TEXT.prefContentWidth,
+                      contentWidthOptions: { narrow: HEADER_TEXT.prefWidthNarrow, default: HEADER_TEXT.prefWidthStandard, wide: HEADER_TEXT.prefWidthWide },
                       densityOptions: {
                         compact: HEADER_TEXT.prefDensityCompact,
                         default: HEADER_TEXT.prefDensityDefault,
@@ -584,19 +590,7 @@ export function AppShell({
                     onDensityChange={setDensity}
                     onFontSizeChange={setFontSize}
                   />
-                  <ShellPanelSection title={HEADER_TEXT.prefLayout}>
-                    <ShellPanelControlRow icon="sidebar" label={HEADER_TEXT.prefContentWidth}>
-                      <NativeSelect aria-label={HEADER_TEXT.prefContentWidth} value={pageWidth}
-                        onChange={event => {
-                          const next = event.target.value === "wide" ? "wide" : "standard";
-                          setPageWidth(next);
-                          document.cookie = `${contentWidthCookieName(userSubject)}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
-                        }}>
-                        <option value="standard">{HEADER_TEXT.prefWidthStandard}</option>
-                        <option value="wide">{HEADER_TEXT.prefWidthWide}</option>
-                      </NativeSelect>
-                    </ShellPanelControlRow>
-                  </ShellPanelSection>
+
                   </>
                 }
               />

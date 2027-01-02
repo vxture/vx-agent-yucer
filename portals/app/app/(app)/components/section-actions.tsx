@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { ActionMenu, Button, Icon, type ActionMenuItem, type IconName } from "@vxture/design-ui";
 import { useMessages } from "../lib/i18n/provider";
 import styles from "./section-actions.module.css";
@@ -31,11 +30,10 @@ export function SectionActionRow({ context, primary, secondary, more, collapse, 
   readonly collapse?: { readonly expanded: boolean; readonly onToggle: () => void; readonly controls: string };
 }) {
   const { DS_LABELS, CHAIN_TEXT } = useMessages();
-  const router = useRouter();
   const named = (text: string) => label ? `${text}: ${label}` : text;
   if (!context && !primary && !secondary && !more?.length && !collapse) return null;
   const items = more?.map((item): ActionMenuItem => {
-    if ("href" in item) return { ...item, onSelect: () => { onAction?.(); router.push(item.href); } };
+    if ("href" in item && item.href !== undefined) return item;
     if (item.danger === true && item.confirm) {
       const confirm = item.confirm;
       return { ...item, confirm: { ...confirm, onConfirm: () => { onAction?.(); return confirm.onConfirm(); } } };

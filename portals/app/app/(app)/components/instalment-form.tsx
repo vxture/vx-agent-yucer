@@ -49,7 +49,7 @@ export function InstalmentForm({ choices, initialProjectId, scope, canAssist, re
     } catch { lock.current = false; setError(T.retained); }
     finally { setPending(false); }
   }
-  if (saved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/><StrategyInfoCard><StrategyInfoContent><p>{choices.projects.find(p => p.id === saved.projectId)?.name}</p><p className="text-body-small text-muted-foreground">{T.sequenceValue(saved.sequence)}</p></StrategyInfoContent></StrategyInfoCard><div className="flex justify-end"><Button asChild><Link href={savedHref}>{T.open}</Link></Button></div></div>;
+  if (saved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/><StrategyInfoCard><StrategyInfoContent><p>{choices.projects.find(p => p.id === saved.projectId)?.name}</p><p className="text-body-small text-muted-foreground">{T.sequenceValue(saved.sequence)}</p></StrategyInfoContent></StrategyInfoCard><div className="flex justify-end"><Button render={<Link href={savedHref} />} nativeButton={false}>{T.open}</Button></div></div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
     {canAssist ? <NativeCreationAssistant directModule="instalment" directContext={accountId ? { accountId } : undefined} value={form} scope={scope} disabled={pending} edited={edited} manual={manual} controller={controller} id="instalment-creation-input" dataAttribute="data-instalment-assistant" labels={T} readSeed={readInstalmentCreation} onAssist={onAssist}
       parse={text => { const local = instalmentDraftFromInput(text); return { patch: local.patch, reply: local.literalOnly ? T.ready : undefined }; }}

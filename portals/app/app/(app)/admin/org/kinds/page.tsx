@@ -1,4 +1,4 @@
-import { ViewLayout } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../../framework/page-templates";
 import { redirect } from "next/navigation";
 import { PageCrumbs } from "../../../components/page-crumbs";
 import { resolveAppSession } from "../../../lib/session";
@@ -36,7 +36,7 @@ export default async function OrgKindsPage() {
   const rows = (kinds.ok ? kinds.value : []).map((k) => ({ id: k.id, code: k.kindCode, name: k.name, units: count.get(k.id) ?? 0 }));
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       <PageCrumbs
         trail={[
           { label: ADMIN_TEXT.title, href: "/admin" },
@@ -45,6 +45,6 @@ export default async function OrgKindsPage() {
         current={ORG_KIND_TEXT.title}
       />
       <OrgKindsConfig rows={rows} />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }

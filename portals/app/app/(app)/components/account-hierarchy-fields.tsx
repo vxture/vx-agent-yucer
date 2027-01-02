@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Combobox, Field, FieldDescription, FieldLabel, Icon } from "@vxture/design-ui";
+import { Button, SearchSelect, Field, FieldDescription, FieldLabel, Icon } from "@vxture/design-ui";
 import { planAccountRegistrationHierarchy } from "../../domains/account/lib/parent";
 import type { RegistrationAccountOption } from "../../domains/account/lib/registration-hierarchy";
 import { useMessages } from "../lib/i18n/provider";
@@ -24,13 +24,13 @@ export function AccountHierarchyFields({accounts,value,onChange,disabled}:{
     <div className="flex items-center gap-xs"><h2 className="text-label-medium">{P.sectionTitle}</h2><TitleHelp topic={P.sectionTitle}>{T.hierarchyHelp}</TitleHelp></div>
     <FormFields>
       <Field><FieldLabel>{P.field}</FieldLabel>
-        <Combobox value={value.parentId||"__none__"} disabled={disabled||accounts===null}
+        <SearchSelect value={value.parentId||"__none__"} disabled={disabled||accounts===null}
           onValueChange={id=>onChange({...value,parentId:id==="__none__"?"":id})}
           items={[{value:"__none__",label:P.none},...parents.map(a=>({value:a.id,label:`${a.name} \u00b7 ${a.accountNo}`}))]}
           placeholder={P.none} searchPlaceholder={T.searchAccounts} emptyText={T.noAccountMatches} className="w-full"/>
       </Field>
       <Field className="@xl:col-span-2"><FieldLabel>{P.addChildField}</FieldLabel>
-        <Combobox disabled={disabled||accounts===null||!available.length}
+        <SearchSelect disabled={disabled||accounts===null||!available.length}
           items={available.map(a=>({value:a.id,label:`${a.name} \u00b7 ${a.accountNo}${a.parentId ? ` \u00b7 ${T.currentParent}: ${rows.find(p=>p.id===a.parentId)?.name ?? T.registeredParent}` : ""}`}))}
           onValueChange={id=>{if(available.some(a=>a.id===id))onChange({...value,childIds:[...value.childIds,id]});}}
           placeholder={T.addSubsidiary} searchPlaceholder={T.searchAccounts} emptyText={T.noAccountMatches} className="w-full"/>

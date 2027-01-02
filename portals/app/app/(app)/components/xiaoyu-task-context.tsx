@@ -25,16 +25,16 @@ export function XiaoyuTaskContext({ labels = {} }: { readonly labels?: Record<st
     <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-sm text-body">
       <dt className="text-body-small text-muted-foreground">{C.focus}</dt>
       <dd className="min-w-0" data-xiaoyu-focus><DropdownMenu>
-        <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="md" className="max-w-full justify-start px-0" aria-label={`${C.focus}: ${focusName}`}>
+        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="md" className="max-w-full justify-start px-0" aria-label={`${C.focus}: ${focusName}`} />}>
           <Icon name="map-pin" size="sm" /><span className="truncate">{focusName}</span><Icon name="chevron-down" size="xs" />
-        </Button></DropdownMenuTrigger>
+        </DropdownMenuTrigger>
         <DropdownMenuContent align="start" width="md">
-          <DropdownMenuItem onSelect={() => s.client.setFocus({ mode: "auto" })}>{C.followPage}</DropdownMenuItem>
-          {page?.object ? <DropdownMenuItem onSelect={() => s.client.setFocus({ mode: "manual", object: page.object! })}>{C.currentObject}: {name(page.object)}</DropdownMenuItem> : null}
-          {targets.map(reference => <DropdownMenuItem key={reference.referenceId} onSelect={() => s.client.setFocus({ mode: "manual", object: { kind: reference.kind, id: reference.id } })}>{name(reference)}</DropdownMenuItem>)}
-          <DropdownMenuItem onSelect={() => s.client.setFocus({ mode: "none" })}>{C.noFocus}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => s.client.setFocus({ mode: "auto" })}>{C.followPage}</DropdownMenuItem>
+          {page?.object ? <DropdownMenuItem onClick={() => s.client.setFocus({ mode: "manual", object: page.object! })}>{C.currentObject}: {name(page.object)}</DropdownMenuItem> : null}
+          {targets.map(reference => <DropdownMenuItem key={reference.referenceId} onClick={() => s.client.setFocus({ mode: "manual", object: { kind: reference.kind, id: reference.id } })}>{name(reference)}</DropdownMenuItem>)}
+          <DropdownMenuItem onClick={() => s.client.setFocus({ mode: "none" })}>{C.noFocus}</DropdownMenuItem>
           {page?.object && s.bundle?.task.status === "active" && !targets.some(reference => reference.kind === page.object!.kind && reference.id === page.object!.id) ? <>
-            <DropdownMenuSeparator /><DropdownMenuItem disabled={disabled} onSelect={() => void s.client.change({ action: "link", object: page.object })}>{C.addTarget}</DropdownMenuItem>
+            <DropdownMenuSeparator /><DropdownMenuItem disabled={disabled} onClick={() => void s.client.change({ action: "link", object: page.object })}>{C.addTarget}</DropdownMenuItem>
           </> : null}
         </DropdownMenuContent>
       </DropdownMenu></dd>
@@ -79,10 +79,10 @@ function InheritanceDialog() {
     if (created) { setOpen(false); s.client.openTaskWorkspace(created.id); }
     else setCreationFailed(true);
   }
-  return <Dialog open={open} onOpenChange={value => { if (s.busy) return; setOpen(value); if (value && !s.forkPending) void check(); }}>
+  return <Dialog open={open} disablePointerDismissal={s.busy} onOpenChange={(value, details) => { if (s.busy) { details.cancel(); return; } setOpen(value); if (value && !s.forkPending) void check(); }}>
     <Button type="button" size="default" variant="ghost" disabled={s.busy || s.loading || s.revalidating || s.notesDirty} title={s.notesDirty ? C.saveNotes : undefined}
       onClick={() => { setOpen(true); if (!s.forkPending) void check(); }}>{C.fork}</Button>
-    <DialogContent width="md" data-task-inheritance onInteractOutside={event => { if (s.busy) event.preventDefault(); }} onEscapeKeyDown={event => { if (s.busy) event.preventDefault(); }}>
+    <DialogContent width="md" data-task-inheritance>
       <DialogHeader><DialogTitle>{C.forkTitle}</DialogTitle><DialogDescription>{preview?.mode === "fresh_sources" ? C.freshHint : C.forkHint}</DialogDescription></DialogHeader>
       {checking ? <p role="status" className="text-body text-muted-foreground">{C.loading}</p> : null}
       {failed ? <Banner tone="warning" title={C.previewFailed} /> : null}

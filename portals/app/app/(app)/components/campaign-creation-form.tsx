@@ -64,7 +64,7 @@ export function CampaignCreationForm({ plans, segments, initialPlanId, initialSe
   }
   if (saved) return <div className="flex flex-col gap-lg"><Banner tone="success" title={T.saved} description={T.savedHint}/>
     <StrategyInfoCard><StrategyInfoContent><p className="break-words text-body">{saved.name}</p><p className="break-all text-body-small text-muted-foreground">{saved.campaignNo}</p></StrategyInfoContent></StrategyInfoCard>
-    <div className="flex justify-end"><Button asChild><Link href={`/campaign?focus=${encodeURIComponent(saved.id)}`}>{T.open}</Link></Button></div></div>;
+    <div className="flex justify-end"><Button render={<Link href={`/campaign?focus=${encodeURIComponent(saved.id)}`} />} nativeButton={false}>{T.open}</Button></div></div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
     {canAssist ? <NativeCreationAssistant directModule="campaign" value={form} scope={draftScope} disabled={pending} controller={controller} edited={edited} manual={manual}
       id="campaign-creation-input" dataAttribute="data-campaign-assistant" labels={T} readSeed={readCampaignCreation} onAssist={onAssist}

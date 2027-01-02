@@ -93,7 +93,7 @@ function RelatedDisclosure({ count,label,children }: { readonly count:number; re
   const entries=Children.toArray(children);
   return <Collapsible className="flex min-w-0 flex-col gap-md" data-related-disclosure>
     <div className={styles.relatedGrid} data-strategy-related-grid>{entries.slice(0,3)}</div>
-    {count>3?<CollapsibleTrigger asChild><Button size="md" variant="ghost" className="group self-start text-body-small text-muted-foreground" aria-label={`${D.allRelated} ${label} ${count}`}><span className="group-data-[state=open]:hidden">{D.allRelated} <StrategyQuantity value={count} unit={D.recordUnit}/></span><span className="hidden group-data-[state=open]:inline">{D.collapse}</span><Icon name="chevron-down" size="sm" className="transition-transform group-data-[state=open]:rotate-180"/></Button></CollapsibleTrigger>:null}
+    {count>3?<CollapsibleTrigger render={<Button size="md" variant="ghost" className="group self-start text-body-small text-muted-foreground" aria-label={`${D.allRelated} ${label} ${count}`} />}><span className="group-data-panel-open:hidden">{D.allRelated} <StrategyQuantity value={count} unit={D.recordUnit}/></span><span className="hidden group-data-panel-open:inline">{D.collapse}</span><Icon name="chevron-down" size="sm" className="transition-transform group-data-panel-open:rotate-180"/></CollapsibleTrigger>:null}
     {count>3?<CollapsibleContent><div className={styles.relatedGrid} data-strategy-related-grid>{entries.slice(3)}</div></CollapsibleContent>:null}
   </Collapsible>;
 }
@@ -136,15 +136,15 @@ export function StrategyDetailHandoff({ plan:p, rows, children }: { readonly pla
       <div className={styles.handoffRow}>
         <StrategyDetailLabel icon="chart-bar">{T.openPlanning}</StrategyDetailLabel>
         {linked.length?<div className="flex min-w-0 flex-wrap gap-sm">{linked.map(r=><Link key={r.revisionId} href={`/planning?year=${r.year}&revision=${r.revisionId}`} className={`${links.textLink} text-body`}>{r.year} / V{r.version}</Link>)}</div>:<p className="text-body">{rows===null?T.unknown:H.none}</p>}
-        <Button asChild size="md" variant="ghost"><Link href="/planning">{D.viewPlanning}<Icon name="arrow-right" size="sm" aria-hidden="true"/></Link></Button>
+        <Button render={<Link href="/planning" />} nativeButton={false} size="md" variant="ghost">{D.viewPlanning}<Icon name="arrow-right" size="sm" aria-hidden="true"/></Button>
       </div>
-    {rows?.length?<Collapsible className="flex flex-col gap-md"><CollapsibleTrigger asChild><Button size="md" variant="ghost" className="group self-start"><Icon name="chevron-down" size="sm" className="transition-transform group-data-[state=open]:rotate-180"/>{D.handoffDetails}</Button></CollapsibleTrigger><CollapsibleContent>{children}</CollapsibleContent></Collapsible>:null}
+    {rows?.length?<Collapsible className="flex flex-col gap-md"><CollapsibleTrigger render={<Button size="md" variant="ghost" className="group self-start" />}><Icon name="chevron-down" size="sm" className="transition-transform group-data-panel-open:rotate-180"/>{D.handoffDetails}</CollapsibleTrigger><CollapsibleContent>{children}</CollapsibleContent></Collapsible>:null}
       </CardContent></Card>
       <Card className="min-w-0" data-strategy-handoff-card="campaign"><CardContent>
       <div className={styles.handoffRow}>
         <StrategyDetailLabel icon="ticket">{T.openCampaigns}</StrategyDetailLabel>
         <div className="flex min-w-0 items-start gap-sm text-body"><span className="shrink-0"><StrategyQuantity value={p.campaigns?.length ?? "-"} unit={p.campaigns===null?undefined:D.campaignUnit}/></span><p className="line-clamp-2 min-w-0" title={p.campaigns?.map(c=>c.name).join(" / ")}>{p.campaigns?.map(c=>c.name).join(" / ") || (p.campaigns===null?T.unknown:T.noCampaigns)}</p></div>
-        <Button asChild size="md" variant="ghost"><Link href="/campaign">{D.viewCampaigns}<Icon name="arrow-right" size="sm" aria-hidden="true"/></Link></Button>
+        <Button render={<Link href="/campaign" />} nativeButton={false} size="md" variant="ghost">{D.viewCampaigns}<Icon name="arrow-right" size="sm" aria-hidden="true"/></Button>
       </div>
       </CardContent></Card>
     </div>

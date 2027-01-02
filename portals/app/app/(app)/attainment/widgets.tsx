@@ -46,13 +46,12 @@ export function Hint({
 }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span
+      <TooltipTrigger render={<span
           tabIndex={0}
-          className={`inline-flex min-w-0 cursor-help items-center ${inline ? "shrink-0" : "w-full"}`}
-        >
+          className={`inline-flex min-w-0 cursor-help items-center ${inline ? "shrink-0" : "w-full"}`} />} >
+
           {children}
-        </span>
+
       </TooltipTrigger>
       <TooltipContent variant="surface">{text}</TooltipContent>
     </Tooltip>
@@ -509,7 +508,7 @@ export function BusinessLink({
   icon = "external-link",
 }: {
   href: string;
-  children: ReactNode;
+  children?: ReactNode;
   icon?: import("react").ComponentProps<typeof Icon>["name"];
 }) {
   return (

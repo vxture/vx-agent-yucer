@@ -60,7 +60,7 @@ export function VisitCreationForm({ accounts, initialAccountId, initialOpportuni
   if (saved) return <div className="flex flex-col gap-lg">
     <Banner tone="success" title={T.saved} description={T.savedHint}/>
     <StrategyInfoCard><StrategyInfoContent><p className="break-words text-body">{saved.subject}</p><p className="break-all text-body-small text-muted-foreground">{saved.visitNo}</p></StrategyInfoContent></StrategyInfoCard>
-    <div className="flex flex-wrap justify-end gap-sm"><Button asChild variant="secondary"><Link href={`/account/${saved.accountId}`}>{T.backAccount}</Link></Button><Button asChild><Link href={`/copilot?visit=${saved.id}&account=${saved.accountId}`}>{T.open}</Link></Button></div>
+    <div className="flex flex-wrap justify-end gap-sm"><Button render={<Link href={`/account/${saved.accountId}`} />} nativeButton={false} variant="secondary">{T.backAccount}</Button><Button render={<Link href={`/copilot?visit=${saved.id}&account=${saved.accountId}`} />} nativeButton={false}>{T.open}</Button></div>
   </div>;
   return <FormPage form={<div className="flex flex-col gap-xl">
     {canAssist ? <NativeCreationAssistant directModule="visit" value={form} directContext={{ opportunityId: initialOpportunity?.accountId === form.accountId ? linkedOpportunity : "" }} scope={draftScope} disabled={pending} edited={edited} manual={manual} controller={controller}

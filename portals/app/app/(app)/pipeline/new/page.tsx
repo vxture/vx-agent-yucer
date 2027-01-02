@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { FormPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -47,7 +48,7 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
   const authorizedInitialAccountId = accounts.ok && accounts.value.some(a => a.id === initialAccountId) ? initialAccountId : undefined;
 
   return (
-    <ViewLayout>
+    <FormPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.pipeline, href: "/pipeline" }]}
         current={PIPELINE_TEXT.newTitle}
@@ -72,6 +73,6 @@ export default async function NewOpportunityPage({ searchParams }: { searchParam
         }
         onCreate={createDeal}
       />
-    </ViewLayout>
+    </FormPageTemplate>
   );
 }

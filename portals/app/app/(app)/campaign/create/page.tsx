@@ -1,5 +1,6 @@
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, ViewLayout } from "@vxture/design-ui";
+import { EmptyState } from "@vxture/design-ui";
+import { DetailPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { redirect } from "next/navigation";
 import { resolveAppSession } from "../../lib/session";
@@ -67,7 +68,7 @@ export default async function CreateCampaignPage({
     ? segments.value.find(s => s.id === market)?.id : undefined;
 
   return (
-    <ViewLayout>
+    <DetailPageTemplate>
       <PageCrumbs
         trail={[{ label: DOMAIN_LABEL.campaign, href: "/campaign" }]}
         current={editable ? CAMPAIGN_TEXT.editCampaign : CAMPAIGN_TEXT.newCampaignTitle}
@@ -113,6 +114,6 @@ export default async function CreateCampaignPage({
         onCreate={createCampaignAction}
         onSave={saveCampaign}
       />}
-    </ViewLayout>
+    </DetailPageTemplate>
   );
 }

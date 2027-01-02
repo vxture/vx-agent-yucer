@@ -50,8 +50,8 @@ export function StrategyReferenceSummary({ rows, label, href, kind }: {
   const visible = Math.min(count, rows.length), hidden = rows.slice(visible);
   return <div ref={root} className={styles.references} data-strategy-reference-summary={kind} data-reference-count={visible}>
     {rows.slice(0, visible).map(row => <Reference key={row.id} row={row}/>)}
-    {hidden.length ? <HoverCard openDelay={180} closeDelay={180}>
-      <HoverCardTrigger asChild><Link href={href} className={`${styles.moreReferences} ${links.textLink} tabular-nums`} aria-label={`${label} +${hidden.length}`} data-strategy-reference-overflow={kind}>+{hidden.length}</Link></HoverCardTrigger>
+    {hidden.length ? <HoverCard  >
+      <HoverCardTrigger render={<Link href={href} className={`${styles.moreReferences} ${links.textLink} tabular-nums`} aria-label={`${label} +${hidden.length}`} data-strategy-reference-overflow={kind} />} delay={180} closeDelay={180}>+{hidden.length}</HoverCardTrigger>
       <HoverCardContent align="start" side="bottom" className={styles.referencePreview} aria-label={label} data-strategy-reference-preview={kind}>
         <ul className={styles.referenceList}>{hidden.map(row => <li key={row.id}><Reference row={row}/></li>)}</ul>
       </HoverCardContent>

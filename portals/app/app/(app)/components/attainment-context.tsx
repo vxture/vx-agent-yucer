@@ -36,9 +36,9 @@ export function AttainmentContext({ period, scope, scopeName, view, selected, cu
       </NativeSelect> : <span className="text-muted-foreground">{personal || !selected ? T.legacy : `${T.comparison} V${selected.version}`}</span>}
     </div>
     <div className="flex flex-wrap items-center gap-sm">
-      {historical ? <PageActionButton asChild><Link href={attainmentHref({ period, scope, view })}>{T.latest}</Link></PageActionButton> : null}
-      {canFocus && !personal ? <PageActionButton asChild><Link href={focusHref({ year, revisionId: selected?.id, regionId: region, period })}>{T.focus}</Link></PageActionButton> : null}
-      {canPlan && !personal ? <PageActionButton asChild><Link href={planningHref(year, region, selected?.id, period)}>{T.planning}</Link></PageActionButton> : null}
+      {historical ? <PageActionButton render={<Link href={attainmentHref({ period, scope, view })} />} nativeButton={false}>{T.latest}</PageActionButton> : null}
+      {canFocus && !personal ? <PageActionButton render={<Link href={focusHref({ year, revisionId: selected?.id, regionId: region, period })} />} nativeButton={false}>{T.focus}</PageActionButton> : null}
+      {canPlan && !personal ? <PageActionButton render={<Link href={planningHref(year, region, selected?.id, period)} />} nativeButton={false}>{T.planning}</PageActionButton> : null}
     </div>
     </div>
   </div>;

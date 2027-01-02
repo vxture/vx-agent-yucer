@@ -182,7 +182,7 @@ export default async function CopilotPage({
           grouping exists at all. Low confidence is a badge because it cuts
           ACROSS the kinds: a reader skimming a column of green misses the two
           that needed reading. */}
-      <div className="flex items-center justify-between gap-md"><p className="text-body text-muted-foreground">{X.legacyNotice}</p><Button asChild size="md" variant="secondary"><Link href="/copilot">{X.full}</Link></Button></div>
+      <div className="flex items-center justify-between gap-md"><p className="text-body text-muted-foreground">{X.legacyNotice}</p><Button render={<Link href="/copilot" />} nativeButton={false} size="md" variant="secondary">{X.full}</Button></div>
       <ModuleHeadline
         moduleKey="copilot"
         tags={
@@ -206,8 +206,8 @@ export default async function CopilotPage({
             if (deal) params.set("opportunity", deal.id);
             else if (account) params.set("account", account.id);
             params.set("thread", conversation.id);
-            return <Button key={conversation.id} asChild variant={latest?.id === conversation.id ? "secondary" : "ghost"} size="md">
-              <Link href={`/copilot?${params}`} aria-current={latest?.id === conversation.id ? "page" : undefined}>{conversation.title}</Link>
+            return <Button key={conversation.id} render={<Link href={`/copilot?${params}`} aria-current={latest?.id === conversation.id ? "page" : undefined} />} nativeButton={false} variant={latest?.id === conversation.id ? "secondary" : "ghost"} size="md">
+              {conversation.title}
             </Button>;
           })}
         </nav>

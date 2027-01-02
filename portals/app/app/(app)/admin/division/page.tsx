@@ -1,6 +1,7 @@
 import { NewEntryLink } from "../../components/form-page";
 import { ViewHeader } from "../../components/business-controls";
-import { EmptyState, StatusBadge, ViewLayout } from "@vxture/design-ui";
+import { EmptyState, StatusBadge } from "@vxture/design-ui";
+import { SettingsPageTemplate } from "../../../framework/page-templates";
 import { PageCrumbs } from "../../components/page-crumbs";
 import { resolveAppSession } from "../../lib/session";
 import { getMessages } from "../../lib/i18n/server";
@@ -105,7 +106,7 @@ export default async function DivisionPage() {
   ).allowed;
 
   return (
-    <ViewLayout>
+    <SettingsPageTemplate>
       {/* ViewHeader rather than ModuleHeadline, for the reason /admin gives:
           moduleIcon() resolves icons for MODULES, and this is not one. */}
       <PageCrumbs
@@ -162,6 +163,6 @@ export default async function DivisionPage() {
         // then refuses is worse than one that is not offered.
         editable={upsert}
       />
-    </ViewLayout>
+    </SettingsPageTemplate>
   );
 }
