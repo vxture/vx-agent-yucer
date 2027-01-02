@@ -1,5 +1,5 @@
 import type { OidcConfig } from "./config";
-import { accessExpiry, refreshTokens, verifyToken } from "./oidc";
+import { refreshSession } from "./oidc";
 import {
   acquireCheckLock,
   deleteSession,
@@ -63,58 +63,29 @@ function scheduleFrom(session: RpSession, accountsNextCheckAt: number | undefine
 
 // --- adapters ---------------------------------------------------------------
 
-/** A 4xx from the token endpoint is accounts answering "no". Anything else -
- *  network, timeout, 5xx - is accounts not answering at all. */
-function isRefusal(err: unknown): boolean {
-  return /^token endpoint 4\d\d/.test(err instanceof Error ? err.message : "");
-}
-
+/** Token validation and rotation are the official FW operation. The product
+ * schedule and Redis fence still decide when and whether to persist it. */
 async function renewGrant(
-  cfg: OidcConfig,
-  session: RpSession,
-  deps: { refreshTokens: typeof refreshTokens; verifyToken: typeof verifyToken },
-  now: number,
+  cfg: OidcConfig, session: RpSession,
+  deps: { refreshSession: typeof refreshSession },
 ): Promise<CheckResult> {
   if (!session.refreshToken) return { kind: "ended", detail: "no refresh token to renew with" };
-  let tokens;
   try {
-    tokens = await deps.refreshTokens(cfg, session.refreshToken);
-  } catch (err) {
-    return isRefusal(err)
-      ? { kind: "ended", detail: describeError(err) }
-      : { kind: "unavailable", detail: describeError(err) };
+    const next = await deps.refreshSession(cfg, session);
+    return { kind: "valid", session: next };
+  } catch (error) {
+    const refused = error !== null && typeof error === "object" && "code" in error && error.code === "invalid_grant";
+    return { kind: refused ? "ended" : "unavailable", detail: "identity renewal unavailable" };
   }
-  let claims: AccessClaims;
-  try {
-    claims = (await deps.verifyToken(tokens.access_token, cfg)) as AccessClaims;
-  } catch (err) {
-    return { kind: "unavailable", detail: `renewed token did not verify: ${describeError(err)}` };
-  }
-  if (claims.sub !== session.sub) return { kind: "ended", detail: "renewed subject mismatch" };
-  const accessExpiresAt = accessExpiry(tokens.access_token, tokens.expires_in, now);
-  return {
-    kind: "valid",
-    session: {
-      ...session,
-      accessToken: tokens.access_token,
-      idToken: tokens.id_token ?? session.idToken,
-      // rotation: the IdP returns a fresh refresh token; store it, drop the old
-      refreshToken: tokens.refresh_token ?? session.refreshToken,
-      accessExpiresAt,
-      claims,
-      nextCheckAt: accessExpiresAt,
-    },
-  };
 }
 
 /** The interim adapter: renewing the grant IS the question. */
 export function grantAuthority(
-  deps: { refreshTokens: typeof refreshTokens; verifyToken: typeof verifyToken } = { refreshTokens, verifyToken },
-  now: () => number = nowSeconds,
+  deps: { refreshSession: typeof refreshSession } = { refreshSession },
 ): LoginAuthority {
   return {
-    check: (cfg, session) => renewGrant(cfg, session, deps, now()),
-    freshToken: (cfg, session) => renewGrant(cfg, session, deps, now()),
+    check: (cfg, session) => renewGrant(cfg, session, deps),
+    freshToken: (cfg, session) => renewGrant(cfg, session, deps),
   };
 }
 
@@ -134,10 +105,9 @@ export function grantAuthority(
 export function accountsStatusAuthority(
   url: string,
   deps: {
-    refreshTokens: typeof refreshTokens;
-    verifyToken: typeof verifyToken;
+    refreshSession: typeof refreshSession;
     fetch: typeof fetch;
-  } = { refreshTokens, verifyToken, fetch },
+  } = { refreshSession, fetch },
   now: () => number = nowSeconds,
 ): LoginAuthority {
   return {
@@ -167,7 +137,7 @@ export function accountsStatusAuthority(
       return { kind: "valid", session: { ...session, nextCheckAt: next ?? scheduleFrom(session, undefined, now()) + EARLY_SECONDS } };
     },
     async freshToken(cfg, session) {
-      const r = await renewGrant(cfg, session, deps, now());
+      const r = await renewGrant(cfg, session, deps);
       // Under a real status query, a refused renewal says nothing about the
       // login - only the query does. Downgrade "ended" to "unavailable" and
       // keep the login's own schedule.

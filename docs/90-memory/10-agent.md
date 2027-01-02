@@ -1,23 +1,27 @@
 # Agent entry point
 
 
-## 当前：F01 完成，F02 原门通过并补实际UI修正
+## 当前：F00至F02交付，F03正式身份协议host实施中
 
-2027-01-02连续六批；F00已合并，F01 PR1017/main72f95a5b运行基线退出。独立beta-20270102.1
-build53311951568只构建，官方10原层digest/diffID与实际LinuxNode24非root/internal无凭据启动、两health200过。
-原任务容器/网络/新增镜像/下载清完，原11镜像4卷保持；严格总清单default bridge ID变化FAIL保留ENG-R01。
-无部署/model/生产写。F02实际树worktrees/yucer-foundation-f02/yucer，branch codex/f02-ds18-framework-shell。
-PR1018 draft head a698e213原六门/CodeQL/实际SonarOK(coverage80.9%,dup0,BUG/vuln0,36smells)，
-普通5254pass/729conditionalskip，真PG709+145=854零skip。既有orgsecret NODE_AUTH_TOKEN修FW跨组织读取403，
-未改权限/六门/镜像login/build-deploy语义。当前补窄屏dossier默认收起/Escape、结算域3指标双语及DS细描边，
-待最终head原门重核。官方DS18.1.4/UI15.1.0/Tokens6.1.0/FWApp2.4.0冻结；Server/AI待真实消费。
-234render、19菜单事件、FW工具/两导航/唯一偏好/62模板；Node24类型/build90页79槽1576控件0错。
-本机五域桌面和390/320无document溢出、偏好reload/中英、筛选、原生编辑取消/Escape焦点、tab键盘、
-hover联系人/帮助、FWadmin导航persist/业绩Q1实际选择过；只填名称新建本机内存QA客户89d1384b/ACC0190，
-详情和reload保持。全是本机demo非PG/真实OIDC/模型/生产。偏好中文浅色标准已恢复。tab16本机4079为QA页。
-TD042保留批准业务DSslot外壳，FW固定ProductShellPage会丢指标/工具，不能称整页替换；F03再核scope。
-195§10最新，private.codex/yucer-foundation-upgrade-20270102。最终F02合并后需同步用户Feishu锁定登记，未访问更新。
-F03/04/05未实施；194完整AI矩阵/ENG-R01保持，无新子代理/跨仓/费用/DDL，生产仍v0164。
+工作树worktrees/yucer-foundation-f03/yucer，branch codex/f03-framework-identity-host，基线5967da46。
+F02 PR1018最终7739d8a9正常squash5967da46、tree644654b0一致；PR原六门/CodeQL/实际SonarOK，
+普通5254pass/729skip、真PG709+145=854零skip。精确main CI53317688130和CodeQL53317688156成功；
+实际main Sonar原15个BUG/vuln key完全相同ERROR新增0，不能称全绿。Feishu版本台账Saved to cloud已确认。
+F01 Node24镜像隔离启动完成；原11镜像4卷保留，默认bridge ID差异严格清单FAIL仍ENG-R01。
+F02五域桌面/390/320和基础创建、偏好、菜单、键盘/弹窗真实本机通过，dev5418已停止；
+TD042保留批准的DS slot业务AppShell，不称ProductShellPage整页替换。生产仍v0164/e925241e。
+
+F03官方Server2.4.0已装，oidc-host正式createBoundOidcClient/PinnedNetwork；login准备/回调交换/续期/backchannel真消费。
+删除原postToken/jwtVerify/raw exchange/refresh实现，单实例配置generation fencing、仅公开discovery60s缓存和共享JWKS。
+expires_in与正式已验exp取min，AsyncLocalStorage隔离并发deadline；非标准scope拒绝，不静默扩大。
+原Redis key/cookie/撤销/租约/fenced write和前台active/组织context刷新仍唯一，C2/member/local_authz顺序未动。
+原logout可信导航/清指针在Redis故障可用，不额外依赖discovery；无双会话fallback/第二控制器。
+注意本阶段是正式协议host，非BoundPlaneApp/RegisteredPlaneApp整页会话全替换；F03仍待生命周期/scope兼容核对，
+AI-R04原多身份重载异常未实证根因，留194。F04/05未实施，不空装AI包。
+
+Node24普通初轮5240pass/734条件skip/0fail；auth全选110pass/5Redis条件skip；最终host16pass含并发到期、
+在途换配置、公钥轮换/故障恢复、scope差异。原首fixture时钟失败保留且已修，仅测试夹具。
+最终类型与90页生产构建通过；另加真实Redis＋HTTP IdP完整生命周期测试待真库运行，原Redis/PG/SCA门待CI。195§12最新。无生产写/模型/跨仓/费用/DDL/workflow门改/新子代理。
 
 以下为前检查点。
 

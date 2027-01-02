@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPair, SignJWT } from "jose";
 import { backchannelResponse } from "./backchannel";
-import { verifyToken } from "./oidc";
 import type { OidcConfig } from "./config";
 
 const cfg = { clientId: "yucer", issuer: "https://accounts.example.test", sessionTtlSeconds: 3600 } as OidcConfig;
@@ -49,7 +48,15 @@ test("real signed notifications enforce issuer, product audience and RS256 verif
     const response = await backchannelResponse(new Request("https://yucer.example.test/auth/backchannel-logout", {
       method: "POST", body: new URLSearchParams({ logout_token: token }),
     }), cfg, {
-      verifyToken: (value, config) => verifyToken(value, config, { keyResolver: publicKey }),
+      verifyToken: async (value, config) => {
+        const { createIdentityHost } = await import("../../framework/identity/oidc-host");
+        const full = { ...config, redirectUri: "https://yucer.example.test/api/auth/oidc/callback" };
+        const host = createIdentityHost(() => full, { network: {
+          request: async () => Response.json({ issuer: config.issuer, id_token_signing_alg_values_supported: ["RS256"], authorization_endpoint: `${config.issuer}/oidc/authorize`, token_endpoint: `${config.issuer}/oidc/token`, jwks_uri: `${config.issuer}/oidc/jwks`, userinfo_endpoint: `${config.issuer}/oidc/userinfo`, end_session_endpoint: `${config.issuer}/oidc/end_session` }),
+          keys: () => async () => publicKey,
+        } });
+        try { return await host.forConfig(full).verify(value); } finally { host.dispose(); }
+      },
       revokeSid: async () => { revoked = true; },
     });
     assert.equal(response.status, audience === "yucer" ? 200 : 400);
